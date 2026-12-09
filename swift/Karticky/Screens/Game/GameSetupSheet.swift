@@ -140,7 +140,19 @@ struct GameSetupSheet: View {
     private func deckBinding(_ id: String) -> Binding<MatchDeck?> {
         Binding(
             get: { model.game.player(id)?.deck },
-            set: { value in model.change { $0.assign(id, profileId: $0.player(id)?.profileId, deck: value) } }
+            set: { value in
+                // Můj balíček s velitelem: velitel se rovnou dá na panel (ilustrace a barva).
+                let commander = value?.id.flatMap { deckId in library.library.decks.first { $0.id == deckId } }?.commander.first?.card
+                model.change { game in
+                    game.assign(id, profileId: game.player(id)?.profileId, deck: value)
+                    if let commander {
+                        game.setCommander(
+                            id, name: commander.name, image: commander.imageNormal?.absoluteString,
+                            color: playerColor(forIdentity: commander.colorIdentity)
+                        )
+                    }
+                }
+            }
         )
     }
 
