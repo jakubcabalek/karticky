@@ -118,6 +118,8 @@ targets:
       - path: KartickyTests
         excludes:
           - __Snapshots__
+      # Vzhled widgetu Hodnota pokladu kvůli snímkovým testům.
+      - path: KartickyWidget/TreasureWidgetView.swift
     dependencies:
       - target: Karticky
       - target: KartickyUI

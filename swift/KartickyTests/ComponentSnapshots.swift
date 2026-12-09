@@ -2,6 +2,7 @@ import KartickyCore
 import KartickyUI
 import SnapshotTesting
 import SwiftUI
+import WidgetKit
 import XCTest
 
 /// Komponenty z KartickyUI na mock datech, světlý/tmavý režim a accessibility3.
@@ -81,6 +82,28 @@ final class ComponentSnapshots: XCTestCase {
             }
             .background { KartickyBackground() }
         }
+    }
+
+    /// Widget Hodnota pokladu: malý, střední a prázdný (aplikace ještě nic nezapsala),
+    /// s okraji a pozadím, jaké dává WidgetKit na ploše iPhonu.
+    func testTreasureWidget() {
+        verify(width: 380) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    widgetFace(.placeholder, .systemSmall)
+                    widgetFace(nil, .systemSmall)
+                }
+                widgetFace(.placeholder, .systemMedium)
+            }
+        }
+    }
+
+    private func widgetFace(_ snapshot: TreasureSnapshot?, _ family: WidgetFamily) -> some View {
+        TreasureWidgetView(snapshot: snapshot, family: family)
+            .padding(16)
+            .frame(width: family == .systemSmall ? 170 : 364, height: 170)
+            .background { KartickyBackground() }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
     private func verify<Content: View>(
