@@ -82,6 +82,7 @@ struct DecksScreen: View {
                         .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                         .accessibilityLabel("Nový balíček")
                     }
+                    DeckOverviewLinks()
                     if model.library.decks.isEmpty {
                         ContentUnavailableView {
                             Label("Žádné balíčky", systemImage: "rectangle.stack")

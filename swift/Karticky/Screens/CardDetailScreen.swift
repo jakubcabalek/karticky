@@ -29,6 +29,7 @@ struct CardDetailScreen: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityHint("Zvětší kartu přes celou obrazovku.")
                 header
+                CardDeckUsageSection(card: card)
                 rulesPanel
                 howItWorks
                 explanations
