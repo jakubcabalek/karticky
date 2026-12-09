@@ -41,7 +41,10 @@ struct JSONFileStoreTests {
         try await store.save(prices)
 
         #expect(store.url.lastPathComponent == "karticky-prices-v1.json")
-        #expect(try Data(contentsOf: store.url) == JSONEncoder().encode(prices))
+        // Bez řazení klíčů není pořadí v JSON stálé ani mezi dvěma zápisy, porovná se tedy obsah.
+        let written = try JSONSerialization.jsonObject(with: Data(contentsOf: store.url)) as? NSDictionary
+        let expected = try JSONSerialization.jsonObject(with: JSONEncoder().encode(prices)) as? NSDictionary
+        #expect(written != nil && written == expected)
         #expect(await store.load().ratesCheckedAt == prices.ratesCheckedAt)
     }
 
