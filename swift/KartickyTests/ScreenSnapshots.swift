@@ -13,6 +13,7 @@ final class ScreenSnapshots: XCTestCase {
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
     func testDecksEmpty() { verify(model: .preview(Library())) { tabbed(.decks) { DecksScreen() } } }
     func testDeckDetail() { verify { tabbed(.decks) { DecksScreen(path: ["atraxa"]) } } }
+    func testGoldfish() { verify { NavigationStack { GoldfishScreen(game: .preview()) } } }
     func testEdhrec() { verify { EdhrecSheet(deckId: "atraxa", preloaded: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
