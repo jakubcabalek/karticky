@@ -69,7 +69,10 @@ private func lookup(
 ) -> ScanLookup {
     ScanLookup(
         bySetNumber: { set, number, lang in sets["\(set)/\(number)/\(lang ?? "")"] },
-        byName: { name, exact in exact ? names[foldScanText(name)] ?? [] : names["~" + foldScanText(name)] ?? [] },
+        byName: { name, exact, lang in
+            let key = (exact ? "" : "~") + foldScanText(name) + (lang.map { "@" + $0 } ?? "")
+            return names[key] ?? []
+        },
         fuzzy: { name in fuzzy[foldScanText(name)] }
     )
 }
@@ -208,6 +211,7 @@ private func lookup(
     let deck = try #require(library.decks.first)
     #expect(deck.name == "Les")
     #expect(deck.deckFormat == .commander)
+    #expect(deck.kind == .physical)
     #expect(deck.commander.map(\.card.id) == ["c"])
     #expect(deck.main.map(\.card.id) == ["e"])
     #expect(Set(library.collection.map(\.card.id)) == ["c", "e", "s"])
@@ -220,4 +224,18 @@ private func lookup(
     let again = try JSONDecoder().decode(ScanBatch.self, from: JSONEncoder().encode(batch))
     #expect(again == batch)
     #expect(again.items[0].destination == .deck("d"))
+}
+
+@Test func ocrTypoInTranslatedNameFoundByFragment() async {
+    // „Fulmlne“: přesné i volné hledání nic, kus jména „Fulm“ v italštině kartu najde.
+    #expect(nameFragments("Fulmlne") == ["fulm", "mlne"])
+    #expect(nameFragments("Shock").isEmpty)
+    let printings = [
+        card("it", "Lightning Bolt", lang: "it", printed: "Fulmine"),
+        card("it2", "Fulminate", lang: "it", printed: "Fulminazione", oracle: "o2"),
+    ]
+    let result = await identifyScan(lines: ["Fulmlne R", "Istantaneo"], lookup: lookup(names: ["~fulm@it": printings]))
+    #expect(result.printing?.id == "it")
+    #expect(result.printing?.lang == "it")
+    #expect(result.status == .found)
 }

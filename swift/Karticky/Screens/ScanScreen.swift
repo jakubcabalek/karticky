@@ -9,6 +9,7 @@ import SwiftUI
 struct ScanScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scan: ScanController
     @State private var torch = false
     @State private var reviewing = false
@@ -196,7 +197,7 @@ struct ScanScreen: View {
                     .foregroundStyle(Color(hex: 0xB9AE9F))
             }
             if !scan.batch.items.isEmpty {
-                recentStrip
+                if !typeSize.isAccessibilitySize { recentStrip }
                 footer
             }
         }
@@ -234,7 +235,10 @@ struct ScanScreen: View {
     }
 
     private var footer: some View {
-        HStack(alignment: .center, spacing: 12) {
+        // Velké písmo: pod sebou, jinak se text i tlačítko zkrátí na „Hot…“.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        return layout {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Naskenováno: \(scan.batch.cardCount) karet")
                     .font(.subheadline.weight(.bold))
@@ -316,6 +320,7 @@ private struct LastCardPanel: View {
     let onFoil: () -> Void
     let onReplace: (CardPrinting) -> Void
     let onUndo: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -335,7 +340,9 @@ private struct LastCardPanel: View {
                         .foregroundStyle(Color(hex: 0xF0CF8A))
                 }
             }
-            HStack(spacing: 8) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 Button(action: onFoil) {
                     Label("Foil", systemImage: item.finish == .foil ? "sparkles" : "circle.dashed")
                 }

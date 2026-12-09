@@ -155,9 +155,10 @@ extension ScanLookup {
     /// Rozpoznání přes Scryfall: přesné jméno ve všech jazycích, pak volné hledání slov jména.
     static let scryfall = ScanLookup(
         bySetNumber: { set, number, lang in try await ScryfallClient.shared.card(set: set, number: number, lang: lang) },
-        byName: { name, exact in
+        byName: { name, exact, lang in
             let quoted = name.replacingOccurrences(of: "\"", with: "")
-            let query = exact ? "!\"\(quoted)\" lang:any" : "\(quoted) lang:any"
+            let language = "lang:" + (lang ?? "any")
+            let query = exact ? "!\"\(quoted)\" \(language)" : "\(quoted) \(language)"
             return try await ScryfallClient.shared.search(query, unique: .prints, multilingual: true, order: "released", direction: "desc")
         },
         fuzzy: { name in try await ScryfallClient.shared.named(fuzzy: name) }

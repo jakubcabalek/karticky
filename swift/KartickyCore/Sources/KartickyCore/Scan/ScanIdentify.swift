@@ -12,14 +12,15 @@ import Foundation
 public struct ScanLookup: Sendable {
     /// Printing podle edice, čísla a volitelně jazyka; nic = `nil`.
     public var bySetNumber: @Sendable (_ set: String, _ number: String, _ lang: String?) async throws -> CardPrinting?
-    /// Printingy, jejichž jméno (i přeložené) odpovídá, všechny jazyky, nejnovější první.
-    public var byName: @Sendable (_ name: String, _ exact: Bool) async throws -> [CardPrinting]
+    /// Printingy, jejichž jméno (i přeložené) odpovídá, nejnovější první. `exact`: celé jméno přesně,
+    /// jinak slova jména kdekoli ve jméně. `lang`: jen v tom jazyce (`nil` = všechny jazyky).
+    public var byName: @Sendable (_ name: String, _ exact: Bool, _ lang: String?) async throws -> [CardPrinting]
     /// Anglická karta podle přibližného jména.
     public var fuzzy: @Sendable (_ name: String) async throws -> CardPrinting?
 
     public init(
         bySetNumber: @escaping @Sendable (String, String, String?) async throws -> CardPrinting?,
-        byName: @escaping @Sendable (String, Bool) async throws -> [CardPrinting],
+        byName: @escaping @Sendable (String, Bool, String?) async throws -> [CardPrinting],
         fuzzy: @escaping @Sendable (String) async throws -> CardPrinting?
     ) {
         self.bySetNumber = bySetNumber
@@ -73,10 +74,19 @@ public func identifyScan(lines: [String], preferredLanguages: [String] = [], loo
     }
 
     for name in cardNameCandidates(lines) {
-        var printings = (try? await lookup.byName(name, true)) ?? []
-        if printings.isEmpty { printings = (try? await lookup.byName(name, false)) ?? [] }
+        var printings = (try? await lookup.byName(name, true, nil)) ?? []
+        if printings.isEmpty { printings = (try? await lookup.byName(name, false, nil)) ?? [] }
         if let result = pickByName(name, printings, hinted: hinted, preferred: preferredLanguages, setHint: line?.set) {
             return result
+        }
+        // OCR spletl písmeno („Fulmlne“): Scryfall hledá slova jako podřetězce, takže kus jména
+        // bez chyby kartu najde. V jazyce z typového řádku, ať je výsledků málo.
+        let lang = hinted.first { $0 != "en" }
+        for fragment in nameFragments(name) {
+            let found = (try? await lookup.byName(fragment, false, lang)) ?? []
+            if let result = pickByName(name, found, hinted: hinted, preferred: preferredLanguages, setHint: line?.set) {
+                return result
+            }
         }
     }
 
@@ -92,6 +102,17 @@ public func identifyScan(lines: [String], preferredLanguages: [String] = [], loo
         }
     }
     return .notFound
+}
+
+/// Kusy jména pro hledání, když OCR spletl písmeno: první a druhá polovina (nejvýš jedna z nich
+/// chybu obsahuje, když je jedna), aspoň 4 písmena. „Fulmlne“ → „Fulm“, „mlne“.
+public func nameFragments(_ name: String) -> [String] {
+    let letters = Array(foldScanText(name).replacingOccurrences(of: " ", with: ""))
+    guard letters.count >= 7 else { return [] }
+    let half = letters.count / 2
+    let first = String(letters[..<max(4, half)])
+    let second = String(letters[min(letters.count - 4, half)...])
+    return first == second ? [first] : [first, second]
 }
 
 /// Z výsledků hledání podle jména vybere printing. Veřejné kvůli testům.

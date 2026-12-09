@@ -135,7 +135,10 @@ struct DeckScannedScreen: View {
                     }
                 }
             }
+            .padding(.trailing, 20)
         }
+        // Štítky jdou posunout až k okraji obrazovky, ne useknout u okraje obsahu.
+        .scrollClipDisabled()
     }
 
     // MARK: - Kontrola
