@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Hra – životy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Cormorant+Garamond:ital,wght@1,500;1,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F0D0B}
+a{color:#D9A653;text-decoration:none}a:hover{color:#F0CF8A}
+h1,h2{font-family:'Cinzel',Georgia,serif;letter-spacing:0.4px}
+.lore{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;min-width:56px;padding:6px 0;text-decoration:none}
+.k{position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(217,166,83,0.45),0 8px 20px rgba(0,0,0,0.55)}
+.k i{position:absolute;left:7%;right:7%;top:12%;height:46%;border-radius:3px;background:rgba(0,0,0,0.18);font-style:normal}
+.k b{position:absolute;left:7%;right:7%;top:62%;bottom:8%;border-radius:3px;background:rgba(255,250,240,0.16)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:#1C1610;color:#EDE2CC;font-size:14px;font-weight:600;white-space:nowrap;border:1px solid rgba(217,166,83,0.3)}
+.orn{display:flex;align-items:center;gap:8px;color:#D9A653}.orn::before,.orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,166,83,0.6),transparent)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 55% at 50% -8%, #2E2014, #0D0A08 62%); color: #F3EEE7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+<div style="position: absolute; inset: 6px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 6px">
+<sc-for list="{{players}}" as="p" hint-placeholder-count="4">
+<div style="position: relative; border-radius: 26px; overflow: hidden; background: {{p.bg}}; box-shadow: inset 0 0 0 1px rgba(240,207,138,0.45), inset 0 0 0 6px rgba(0,0,0,0.18), inset 0 0 60px rgba(0,0,0,0.35); transform: {{p.rot}}; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #FFFFFF">
+<button type="button" onClick="{{p.minus}}" aria-label="Ubrat život" style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border: 0; background: transparent; color: rgba(255,255,255,0.55); font-size: 34px; font-weight: 300; text-align: left; padding-left: 14px">−</button>
+<button type="button" onClick="{{p.plus}}" aria-label="Přidat život" style="position: absolute; right: 0; top: 0; bottom: 0; width: 50%; border: 0; background: transparent; color: rgba(255,255,255,0.55); font-size: 34px; font-weight: 300; text-align: right; padding-right: 14px">+</button>
+<span style="font-family: Cinzel, serif; font-size: 14px; font-weight: 700; letter-spacing: 1px; opacity: 0.9; pointer-events: none">{{p.name}}</span>
+<span style="font-family: Cinzel, Georgia, serif; font-size: 76px; font-weight: 700; line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,0.45); font-variant-numeric: tabular-nums; pointer-events: none">{{p.life}}</span>
+<span style="margin-top: 8px; display: flex; gap: 6px; pointer-events: none"><span style="padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,0.25); font-size: 11px; font-weight: 600">{{p.tag1}}</span><span style="padding: 3px 8px; border-radius: 10px; background: rgba(0,0,0,0.25); font-size: 11px; font-weight: 600">{{p.tag2}}</span></span>
+</div>
+</sc-for>
+</div>
+<div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 30px; background: rgba(18,13,9,0.88); backdrop-filter: blur(20px); border: 1px solid rgba(217,166,83,0.55); box-shadow: 0 0 0 3px rgba(18,13,9,0.6), 0 10px 30px rgba(0,0,0,0.5)">
+<button type="button" onClick="{{undo}}" aria-label="Zpět" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #F3EEE7"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+<button type="button" aria-label="Kostka a mince" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #F3EEE7"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg></button>
+<button type="button" style="height: 44px; padding: 0 12px; border-radius: 22px; border: 0; background: linear-gradient(180deg, #EBC57E, #B9873C); color: #241708; box-shadow: inset 0 1px 0 rgba(255,240,200,0.6), 0 4px 14px rgba(217,166,83,0.3); font: inherit; font-size: 13px; font-weight: 700">Kdo začne?</button>
+<a href="Main.dc.html" aria-label="Ukončit hru" style="width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; color: #F3EEE7"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14"/></svg></a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = '#D9A653', off = '#9C8E78';
+const t = '3';
+return { c1: t === '1' ? on : off, c2: t === '2' ? on : off, c3: t === '3' ? on : off, c4: t === '4' ? on : off , players: (() => {
+const life = (this.state && this.state.life) || [37, 40, 22, 31];
+const meta = [
+{ name: 'Petr', bg: 'linear-gradient(160deg,#F49A5C,#5A1C0C)', rot: 'rotate(180deg)', tag1: 'jed 2', tag2: 'velitel 6' },
+{ name: 'Míša', bg: 'linear-gradient(160deg,#7D6E8A,#1A151E)', rot: 'rotate(180deg)', tag1: 'jed 0', tag2: 'velitel 0' },
+{ name: 'Jakub', bg: 'linear-gradient(160deg,#6FAEDD,#16324A)', rot: 'none', tag1: 'jed 0', tag2: 'velitel 12' },
+{ name: 'Ondra', bg: 'linear-gradient(160deg,#9CC870,#1F3514)', rot: 'none', tag1: 'jed 4', tag2: 'velitel 0' }
+];
+return meta.map((m, i) => Object.assign({}, m, { life: String(life[i]), minus: () => this.change(i, -1), plus: () => this.change(i, 1) }));
+})(), undo: () => { const s = this.state || {}; const h = (s.hist || []).slice(); const last = h.pop(); if (last) this.setState({ life: last, hist: h }); } };
+}
+componentDidMount() { this.setState({ life: [37, 40, 22, 31], hist: [] }); }
+change(i, d) {
+const s = this.state || {}; const life = (s.life || [37, 40, 22, 31]).slice();
+const hist = (s.hist || []).concat([life.slice()]); life[i] += d; this.setState({ life: life, hist: hist });
+}
+}
+</script>
+</body>
+</html>

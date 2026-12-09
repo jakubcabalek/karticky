@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Balíček naskenován</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Cormorant+Garamond:ital,wght@1,500;1,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F0D0B}
+a{color:#D9A653;text-decoration:none}a:hover{color:#F0CF8A}
+h1,h2{font-family:'Cinzel',Georgia,serif;letter-spacing:0.4px}
+.lore{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;min-width:56px;padding:6px 0;text-decoration:none}
+.k{position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(217,166,83,0.45),0 8px 20px rgba(0,0,0,0.55)}
+.k i{position:absolute;left:7%;right:7%;top:12%;height:46%;border-radius:3px;background:rgba(0,0,0,0.18);font-style:normal}
+.k b{position:absolute;left:7%;right:7%;top:62%;bottom:8%;border-radius:3px;background:rgba(255,250,240,0.16)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:#1C1610;color:#EDE2CC;font-size:14px;font-weight:600;white-space:nowrap;border:1px solid rgba(217,166,83,0.3)}
+.orn{display:flex;align-items:center;gap:8px;color:#D9A653}.orn::before,.orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,166,83,0.6),transparent)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 55% at 50% -8%, #2E2014, #0D0A08 62%); color: #F3EEE7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+<div style="padding: 50px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<a href="Skenovat.dc.html" style="display: flex; align-items: center; gap: 4px; height: 40px; font-size: 17px"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg>Skenovat dál</a>
+<div style="display: flex; flex-direction: column"><h1 style="margin: 0; font-size: 28px; font-weight: 700; color: #F3E6C8">Balíček naskenován</h1><span class="lore" style="font-size: 17px; color: #BFA67A">100 karet ve 4 jazycích, hodnota 6 480 Kč</span></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: #BFA67A; text-transform: uppercase; letter-spacing: 1px">Název<input type="text" value="Mlha a kořeny" style="height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(217,166,83,0.35); background: #18120D; color: #F3E6C8; font: inherit; font-size: 17px; font-weight: 600; text-transform: none; letter-spacing: 0; outline: none"></label>
+<a href="Karta.dc.html" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(217,166,83,0.32); background: linear-gradient(180deg, #1D1610, #130E0A); color: #F3EEE7">
+<div class="k" style="width: 40px; flex: none; background: linear-gradient(160deg,#8FC0E8,#3F6328)"><i></i><b></b></div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #BFA67A">Commander · velitel</span><span style="font-size: 16px; font-weight: 700">Strážkyně mlhy</span><span style="font-size: 12px; color: #A89E92">Jediná legendární bytost v barvách balíčku</span></div>
+<span style="color: #D9A653; font-size: 14px">Změnit</span>
+</a>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<span class="chip" style="height: 30px; font-size: 13px">Angličtina 61</span><span class="chip" style="height: 30px; font-size: 13px">Němčina 22</span><span class="chip" style="height: 30px; font-size: 13px">Japonština 9</span><span class="chip" style="height: 30px; font-size: 13px">Francouzština 8</span>
+</div>
+<sc-if value="{{hasCheck}}" hint-placeholder-val="{{ true }}">
+<section style="border-radius: 18px; border: 1px solid rgba(242,193,78,0.45); background: rgba(242,193,78,0.08); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 700; color: #F2C14E">Zkontroluj {{checkCount}}</h2>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px">
+<div class="k" style="width: 34px; flex: none; background: {{c.bg}}"><i></i><b></b></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">{{c.name}}</span><span style="font-size: 12px; color: #C9B88F">{{c.why}}</span></div>
+<button type="button" onClick="{{c.ok}}" style="height: 34px; padding: 0 12px; border-radius: 10px; border: 0; font: inherit; font-size: 13px; font-weight: 700; background: linear-gradient(180deg, #EBC57E, #B9873C); color: #241708">Ano</button>
+<button type="button" style="height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(217,166,83,0.3); font: inherit; font-size: 13px; font-weight: 600; background: #1C1610; color: #EDE2CC">Jiná</button>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 600">Přidat karty i do sbírky</span><span style="font-size: 12px; color: #A89E92">Do šanonu „Balíčky“, ať víš, co máš</span></span>
+<button type="button" role="switch" aria-checked="{{toCollection}}" aria-label="Přidat karty i do sbírky" onClick="{{toggle}}" style="width: 52px; height: 32px; flex: none; border-radius: 16px; border: 0; padding: 3px; display: flex; justify-content: {{knob}}; background: {{switchBg}}"><span style="width: 26px; height: 26px; border-radius: 13px; background: #FFF8EA"></span></button>
+</label>
+</div>
+<div style="position: absolute; left: 20px; right: 20px; bottom: 34px">
+<a href="Balicek.dc.html" style="height: 54px; border-radius: 16px; background: linear-gradient(180deg, #EBC57E, #B9873C); color: #241708; box-shadow: inset 0 1px 0 rgba(255,240,200,0.6), 0 6px 20px rgba(217,166,83,0.35); font-family: Cinzel, serif; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">Uložit balíček</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = '#D9A653', off = '#9C8E78';
+const t = '0';
+return { c1: t === '1' ? on : off, c2: t === '2' ? on : off, c3: t === '3' ? on : off, c4: t === '4' ? on : off , ...(() => {
+const s = this.state || {};
+const done = s.done || {};
+const all = [
+{ id: 'a', name: 'Noční sova', why: 'Rozmazaný sken, jistota 72 %', bg: 'linear-gradient(160deg,#F4EBCF,#A8966C)' },
+{ id: 'b', name: 'Šeptající kořen', why: 'Japonská verze, 2 edice se stejnou ilustrací', bg: 'linear-gradient(160deg,#9CC870,#3F6328)' }
+];
+const checks = all.filter(c => !done[c.id]).map(c => Object.assign({}, c, { ok: () => this.setState({ done: Object.assign({}, done, { [c.id]: true }) }) }));
+const on = s.toCollection !== false;
+return {
+checks: checks, hasCheck: checks.length > 0, checkCount: checks.length === 1 ? '1 kartu' : checks.length + ' karty',
+toCollection: on ? 'true' : 'false', knob: on ? 'flex-end' : 'flex-start', switchBg: on ? '#C9923F' : '#3A3027',
+toggle: () => this.setState({ toCollection: !on })
+};
+})() };
+}
+
+}
+</script>
+</body>
+</html>
