@@ -97,6 +97,8 @@ struct PlayerPanel: View {
             }
             if status.isActive && status.defeat == nil {
                 EndTurnButton(status: status, action: endTurn)
+                    // Tlačítko má vlastní pozadí, smí sahat blíž k okraji než text panelu.
+                    .padding(.horizontal, -side * 0.1)
             }
         }
         .foregroundStyle(.white)
@@ -330,11 +332,16 @@ struct EndTurnButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "hourglass")
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(verbatim: label(now: context.date))
-                        .monospacedDigit()
+            // Na úzkých panelech (5–6 hráčů, velké písmo) se popisek zkracuje, aby se nikdy neořízl.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Detail.allCases, id: \.self) { detail in
+                        HStack(spacing: 6) {
+                            Image(systemName: "hourglass")
+                            Text(verbatim: label(now: context.date, detail: detail)).monospacedDigit()
+                        }
+                        .fixedSize()
+                    }
                 }
             }
             .font(.caption.weight(.bold))
@@ -351,13 +358,18 @@ struct EndTurnButton: View {
         .accessibilityLabel(Text(verbatim: status.isMonarch ? "Konec tahu, monarcha si lízne kartu" : "Konec tahu"))
     }
 
-    private func label(now: Date) -> String {
+    /// Od nejdelšího popisku po nejkratší: „Tah 3 · 2:00 · Konec tahu“ → bez času → jen „Konec“.
+    private enum Detail: CaseIterable { case full, noTimer, short }
+
+    private func label(now: Date, detail: Detail) -> String {
+        let finish = status.isMonarch ? "Konec · lízni kartu" : "Konec tahu"
+        if detail == .short { return status.isMonarch ? "Konec · lízni" : "Konec" }
         var parts = ["Tah \(status.turn ?? 1)"]
-        if let start = status.turnStartedAt {
+        if detail == .full, let start = status.turnStartedAt {
             let seconds = max(0, Int(now.timeIntervalSince(start)))
             parts.append(String(format: "%d:%02d", seconds / 60, seconds % 60))
         }
-        parts.append(status.isMonarch ? "Konec · lízni kartu" : "Konec tahu")
+        parts.append(finish)
         return parts.joined(separator: " · ")
     }
 }
