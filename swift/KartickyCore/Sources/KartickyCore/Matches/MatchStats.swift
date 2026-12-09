@@ -254,13 +254,17 @@ public extension PlayerStats {
         }) {
             let deck = nemesis.decks.first.map { ", nejčastěji s \($0)" } ?? ""
             result.append(Insight(
-                "\(nemesis.name) tě poráží: z \(gamesWord(nemesis.games)) vyhrál \(nemesis.theirWins)×, ty \(nemesis.myWins)×\(deck).", .bad
+                "\(nemesis.name) tě poráží: ve společných hrách je to \(nemesis.myWins) : \(nemesis.theirWins) "
+                    + "(\(gamesCount(nemesis.games)))\(deck).", .bad
             ))
         }
         if let victim = opponents.filter({ $0.games >= minimum && $0.myWins > $0.theirWins }).max(by: { lhs, rhs in
             Double(lhs.myWins - lhs.theirWins) / Double(lhs.games) < Double(rhs.myWins - rhs.theirWins) / Double(rhs.games)
         }) {
-            result.append(Insight("Proti hráči \(victim.name) se ti daří: vyhráls \(victim.myWins)× z \(gamesWord(victim.games)).", .good))
+            result.append(Insight(
+                "Proti hráči \(victim.name) se ti daří: ve společných hrách je to \(victim.myWins) : \(victim.theirWins) "
+                    + "(\(gamesCount(victim.games))).", .good
+            ))
         }
 
         if wentFirst.games >= 2, wentLater.games >= 2 {

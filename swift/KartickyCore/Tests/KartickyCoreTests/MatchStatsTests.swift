@@ -96,7 +96,7 @@ private func match(_ id: Int, kubaDeck: MatchDeck, kubaWins: Bool, players: Int 
     let texts = stats.insights.map(\.text)
     #expect(texts.contains { $0.contains("Nejlíp ti jde Atraxa: 2 z 3 her") })
     #expect(texts.contains { $0.contains("Krenko zaostává") })
-    #expect(texts.contains { $0.hasPrefix("Eva tě poráží") })
+    #expect(texts.contains { $0.hasPrefix("Eva tě poráží: ve společných hrách je to 2 : 4 (6 her), nejčastěji s Edgar") })
     #expect(texts.contains { $0.contains("commander damage (4 z 4)") })
     #expect(texts.contains { $0.hasPrefix("Poslední 4 hry bez výhry") })
 }
