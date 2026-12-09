@@ -1,5 +1,6 @@
 import Foundation
 import KartickyCore
+import KartickyUI
 import Testing
 @testable import Karticky
 
@@ -68,5 +69,22 @@ struct PriceTrackerTests {
         #expect(tracker.problem != nil)
         #expect(model.library.collection[0].card.prices.eur == 2)
         #expect(tracker.history.snapshots.count == 1)
+    }
+
+    @Test func priceDisplayKeepsSourceCurrencyUnlessCrownsAreOn() {
+        let rates = ExchangeRates(date: "2026-12-09", eur: 25, usd: 20)
+        let euro = PriceDisplay()
+        #expect(euro.format(12.5) == formatPrice(12.5, .eur))
+        #expect(euro.formatChange(-1.2) == "\u{2212}" + formatPrice(1.2, .eur))
+        #expect(euro.source == "Cardmarket")
+        let dollar = PriceDisplay(currency: .usd)
+        #expect(dollar.format(3) == formatPrice(3, .usd))
+        #expect(dollar.source == "TCGplayer")
+        let crowns = PriceDisplay(currency: .usd, czkRates: rates)
+        #expect(crowns.format(3) == formatCzk(60))
+        #expect(crowns.formatChange(1) == "+" + formatCzk(20))
+        #expect(crowns.amount(2) == 40)
+        #expect(PriceSettings.display(currency: .eur, inCzk: false, rates: rates).czkRates == nil)
+        #expect(PriceSettings.display(currency: .eur, inCzk: true, rates: rates).czkRates == rates)
     }
 }

@@ -5,16 +5,17 @@ import Testing
 // Sledování ceny sbírky (PriceTracking.swift): nové funkce bez protějšku v TypeScriptu,
 // proto vlastní testy místo fixture.
 
-private func card(_ id: String, eur: Double?, foil: Double? = nil) -> CardPrinting {
+private func card(_ id: String, eur: Double?, foil: Double? = nil, usd: Double? = nil) -> CardPrinting {
     var prices: [String: JSONValue] = [:]
     if let eur { prices["eur"] = .number(eur) }
+    if let usd { prices["usd"] = .number(usd) }
     if let foil { prices["eurFoil"] = .number(foil) }
     return CardPrinting(json: ["id": .string(id), "name": .string("Karta \(id)"), "prices": .object(prices)])
 }
 
-private func entry(_ id: String, eur: Double?, quantity: Int = 1, target: Double? = nil) -> CardEntry {
+private func entry(_ id: String, eur: Double?, usd: Double? = nil, quantity: Int = 1, target: Double? = nil) -> CardEntry {
     CardEntry(
-        key: entryKey(id, .nonfoil), card: card(id, eur: eur), quantity: quantity, finish: .nonfoil,
+        key: entryKey(id, .nonfoil), card: card(id, eur: eur, usd: usd), quantity: quantity, finish: .nonfoil,
         addedAt: nil, targetPrice: target
     )
 }
@@ -117,6 +118,38 @@ USA|dolar|1|USD|20,876
         history = recordSnapshot(history, [entry("a", eur: 1)], day: day)
     }
     #expect(valuePoints(history, today: "2026-12-09").map(\.day) == ["2026-11-10", "2026-12-09"])
+}
+
+@Test func historyKeepsDollarsNextToEuros() throws {
+    // Starší uložený den bez dolarů se načte dál.
+    let old = """
+    {"snapshots": [{"day": "2026-12-01", "total": 10, "cards": 1, "unpriced": 0, "prices": {"a:nonfoil": 10}}]}
+    """
+    var history = try JSONDecoder().decode(PriceHistory.self, from: Data(old.utf8))
+    #expect(history.snapshots[0].total(.usd) == nil)
+
+    history = recordSnapshot(history, [entry("a", eur: 10, usd: 12, quantity: 2), entry("b", eur: 1)], day: "2026-12-02")
+    let today = history.snapshots[1]
+    #expect(today.total(.usd) == 24)
+    #expect(today.unpriced(.usd) == 1)
+    #expect(today.prices(.usd) == ["a:nonfoil": 12])
+    #expect(today.total(.eur) == 21)
+
+    // Graf v dolarech vynechá den bez dolarů, v eurech ne.
+    #expect(valuePoints(history, today: "2026-12-09", currency: .usd).map(\.day) == ["2026-12-02"])
+    #expect(valuePoints(history, today: "2026-12-09").map(\.total) == [10, 21])
+
+    // Změna v dolarech srovnává s posledním dnem, který dolary má.
+    let change = try #require(valueChange(history, [entry("a", eur: 11, usd: 15, quantity: 2)], today: "2026-12-09", currency: .usd))
+    #expect(change.since == "2026-12-02")
+    #expect(change.change == 6)
+    let euro = try #require(valueChange(history, [entry("a", eur: 11, usd: 15, quantity: 2)], today: "2026-12-09"))
+    #expect(euro.change == 2)
+
+    // Po 40 dnech zmizí ceny karet v obou měnách, součty zůstanou.
+    let later = recordSnapshot(history, [], day: "2027-01-20")
+    #expect(later.snapshots[1].pricesUsd == nil)
+    #expect(later.snapshots[1].totalUsd == 24)
 }
 
 @Test func targetPriceInputIsNeverSilentlyDropped() {

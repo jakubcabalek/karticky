@@ -1,6 +1,7 @@
 import BackgroundTasks
 import Foundation
 import KartickyCore
+import KartickyUI
 import UserNotifications
 
 /// Upozornění „Zlevnilo“ pro karty ze seznamu Chci. O povolení se aplikace ptá až ve chvíli,
@@ -16,12 +17,13 @@ enum PriceNotifications {
         let center = UNUserNotificationCenter.current()
         let status = await center.notificationSettings().authorizationStatus
         guard status == .authorized || status == .provisional else { return }
-        let rates = rates ?? .fallback
+        // Koruny jen se zapnutým přepočtem v Nastavení, jinak eura (cílová cena je z Cardmarketu).
+        let display = PriceDisplay(currency: .eur, czkRates: PriceSettings.inCzk ? rates ?? .fallback : nil)
         for alert in alerts.prefix(5) {
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Zlevnilo: \(alert.entry.card.name)")
-            let price = formatCzk(toCzk(alert.price, .eur, rates))
-            let target = alert.entry.targetPrice.map { formatCzk(toCzk($0, .eur, rates)) } ?? ""
+            let price = display.format(alert.price)
+            let target = alert.entry.targetPrice.map(display.format) ?? ""
             content.body = String(localized: "Teď stojí \(price), tvůj cíl je \(target).")
             content.sound = .default
             content.threadIdentifier = "chci"

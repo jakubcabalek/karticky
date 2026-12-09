@@ -9,8 +9,10 @@ import SwiftUI
 struct CollectionValueScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(PriceTracker.self) private var tracker
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var priceDisplay
     @State private var period = Period.month
+
+    private var display: PriceDisplay { priceDisplay ?? PriceDisplay() }
 
     enum Period: Int, CaseIterable, Identifiable {
         case month = 30, quarter = 90, year = 365
@@ -28,13 +30,13 @@ struct CollectionValueScreen: View {
 
     var body: some View {
         let collection = model.library.collection
-        let value = listValue(collection, .eur)
-        let change = tracker.weeklyChange(collection)
-        let points = tracker.points(days: period.rawValue)
+        let value = listValue(collection, display.currency)
+        let change = tracker.weeklyChange(collection, currency: display.currency)
+        let points = tracker.points(days: period.rawValue, currency: display.currency)
         List {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(verbatim: czk(value.total))
+                    Text(verbatim: display.format(value.total))
                         .font(.cinzel(34, relativeTo: .largeTitle))
                         .monospacedDigit()
                         .foregroundStyle(Color.kartickyHeading)
@@ -46,7 +48,7 @@ struct CollectionValueScreen: View {
                     }
                     .pickerStyle(.segmented)
                     if points.count >= 2 {
-                        ValueChart(points: points, rates: rates)
+                        ValueChart(points: points, display: display)
                             .frame(height: 180)
                             .accessibilityLabel(Text(trendLabel(points)))
                     } else {
@@ -77,8 +79,10 @@ struct CollectionValueScreen: View {
             }
 
             Section {
-                LabeledContent("Kurz ČNB") {
-                    Text(verbatim: rateText)
+                if display.czkRates != nil {
+                    LabeledContent("Kurz ČNB") {
+                        Text(verbatim: rateText)
+                    }
                 }
                 LabeledContent("Ceny") {
                     if tracker.isRefreshing {
@@ -91,13 +95,13 @@ struct CollectionValueScreen: View {
                     Text(problem).font(.footnote).foregroundStyle(Color.kartickyWarning)
                 }
                 if value.unpriced > 0 {
-                    Text("\(value.unpriced) karet nemá cenu na Cardmarketu, v součtu chybí.")
+                    Text("\(value.unpriced) karet nemá cenu na \(display.source), v součtu chybí.")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyMuted)
                 }
             } footer: {
                 Text(
-                    "Ceny z Cardmarketu přes Scryfall, obnovují se jednou denně. "
+                    "Ceny z \(display.source) přes Scryfall, obnovují se jednou denně. "
                         + "Změna za týden počítá jen pohyb cen, ne nově přidané karty. Data o kartách: Scryfall"
                 )
             }
@@ -118,14 +122,15 @@ struct CollectionValueScreen: View {
         }
     }
 
-    private func czk(_ eur: Double) -> String {
-        rates.map { formatCzk(toCzk(eur, .eur, $0)) } ?? formatPrice(eur, .eur)
-    }
-
     private var rateText: String {
-        guard let rates = tracker.rates else { return String(localized: "zatím přibližně 24,50 Kč/€") }
-        let euro = String(format: "%.3f", rates.eur).replacingOccurrences(of: ".", with: ",")
-        return String(localized: "\(euro) Kč/€ (\(czechDate(rates.date)))")
+        let symbol = display.currency == .eur ? "€" : "$"
+        guard let rates = tracker.rates else {
+            let rough = display.currency == .eur ? "24,50" : "22,60"
+            return String(localized: "zatím přibližně \(rough) Kč/\(symbol)")
+        }
+        let perUnit = display.currency == .eur ? rates.eur : rates.usd
+        let rate = String(format: "%.3f", perUnit).replacingOccurrences(of: ".", with: ",")
+        return String(localized: "\(rate) Kč/\(symbol) (\(czechDate(rates.date)))")
     }
 
     private var updatedText: String {
@@ -146,18 +151,20 @@ func czechDate(_ day: String) -> String {
 /// Řádek s kartou, která se pohnula: obrázek, jméno, cena předtím → teď, rozdíl za všechny kusy.
 private struct MoveRow: View {
     let move: CardMove
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var priceDisplay
+
+    private var display: PriceDisplay { priceDisplay ?? PriceDisplay() }
 
     var body: some View {
-        let card = CardSummary(entry: move.entry)
+        let card = CardSummary(entry: move.entry, currency: display.currency)
         HStack(spacing: 12) {
             CardImage(card).frame(width: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(card.name).font(.body.weight(.semibold)).lineLimit(2)
                 HStack(spacing: 4) {
-                    PriceText(move.before, showsChange: false).foregroundStyle(Color.kartickyMuted)
+                    PriceText(move.before, currency: display.currency, showsChange: false).foregroundStyle(Color.kartickyMuted)
                     Image(systemName: "arrow.right").font(.caption2).foregroundStyle(Color.kartickyMuted)
-                    PriceText(move.now, showsChange: false)
+                    PriceText(move.now, currency: display.currency, showsChange: false)
                     if move.entry.quantity > 1 {
                         Text(verbatim: "· \(move.entry.quantity)×").foregroundStyle(Color.kartickyMuted)
                     }
@@ -174,14 +181,13 @@ private struct MoveRow: View {
     }
 
     private var amount: String {
-        guard let rates else { return (move.change < 0 ? "\u{2212}" : "+") + formatPrice(abs(move.change), .eur) }
-        return formatCzkChange(toCzk(move.change, .eur, rates))
+        display.formatChange(move.change)
     }
 }
 
 /// Malý zlatý graf v kartě Hodnota pokladu: čára a jemná plocha pod ní, bez os.
 struct ValueSparkline: View {
-    let points: [ValueSnapshot]
+    let points: [ValuePoint]
 
     var body: some View {
         let values = points.map(\.total)
@@ -204,10 +210,10 @@ struct ValueSparkline: View {
     }
 }
 
-/// Velký graf na obrazovce Hodnota pokladu: osa s daty a hodnoty v Kč.
+/// Velký graf na obrazovce Hodnota pokladu: osa s daty a hodnoty ve zvolené měně (nebo v Kč).
 private struct ValueChart: View {
-    let points: [ValueSnapshot]
-    let rates: ExchangeRates?
+    let points: [ValuePoint]
+    let display: PriceDisplay
 
     var body: some View {
         let values = points.map { czk($0.total) }
@@ -231,7 +237,7 @@ private struct ValueChart: View {
                 AxisGridLine().foregroundStyle(Color.kartickyGoldLine)
                 AxisValueLabel {
                     if let amount = value.as(Double.self) {
-                        Text(verbatim: rates == nil ? formatPrice(amount, .eur) : formatCzk(amount))
+                        Text(verbatim: display.formatAxis(amount))
                     }
                 }
             }
@@ -243,7 +249,7 @@ private struct ValueChart: View {
         }
     }
 
-    private func czk(_ eur: Double) -> Double { rates.map { toCzk(eur, .eur, $0) } ?? eur }
+    private func czk(_ amount: Double) -> Double { display.amount(amount) }
 
     private func date(_ day: String) -> Date {
         (try? Date.ISO8601FormatStyle().year().month().day().parse(day)) ?? .distantPast
@@ -256,7 +262,7 @@ private struct ValueChart: View {
     return NavigationStack { CollectionValueScreen() }
         .environment(AppModel.preview())
         .environment(tracker)
-        .environment(\.exchangeRates, tracker.effectiveRates)
+        .environment(\.priceDisplay, PriceDisplay(czkRates: tracker.effectiveRates))
         .task { await tracker.load() }
 }
 #endif

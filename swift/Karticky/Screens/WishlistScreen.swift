@@ -5,7 +5,7 @@ import SwiftUI
 /// Seznam „Chci“ (dřívější Wishlist) s hlídáním ceny, otevírá se z kapsle ve Sbírce.
 /// Nahoře karty, které stojí cílovou cenu nebo méně (`priceAlerts`).
 /// Swipe doleva smaže, doprava „Mám ji“ (přesun do sbírky), ťuknutí otevře hlídání ceny
-/// (cílová cena v Kč, ceny v českých e-shopech).
+/// (cílová cena z Cardmarketu, kde koupit).
 struct WishlistScreen: View {
     @Environment(AppModel.self) private var model
     @State private var editing: CardEntry?
@@ -80,14 +80,15 @@ struct WishlistRow: View {
     let entry: CardEntry
     var dropped = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var priceDisplay
 
+    /// Cílová cena je vždy z Cardmarketu (EUR), v Kč jen se zapnutým přepočtem.
     private func targetText(_ target: Double) -> String {
-        rates.map { formatCzk(toCzk(target, .eur, $0)) } ?? formatPrice(target, .eur)
+        PriceDisplay(currency: .eur, czkRates: priceDisplay?.czkRates).format(target)
     }
 
     var body: some View {
-        let card = CardSummary(entry: entry)
+        let card = CardSummary(entry: entry, currency: priceDisplay?.currency ?? .eur)
         // Při velkém písmu pod sebou, ať se název ani cena nelámou po písmenech.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))

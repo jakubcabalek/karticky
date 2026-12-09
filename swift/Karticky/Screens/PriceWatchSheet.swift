@@ -2,12 +2,13 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Hlídání ceny karty ze seznamu Chci: cílová cena v korunách (uloží se v eurech jako v Expo
-/// aplikaci), kontrola překlepů (nesmysl se neuloží potichu, ukáže se chyba) a ceny v českých e-shopech.
+/// Hlídání ceny karty ze seznamu Chci: cílová cena podle Cardmarketu (uloží se v eurech jako v Expo
+/// aplikaci; v poli v korunách, když je v Nastavení zapnutý přepočet), kontrola překlepů
+/// (nesmysl se neuloží potichu, ukáže se chyba) a kde kartu koupit.
 struct PriceWatchSheet: View {
     let entry: CardEntry
     @Environment(AppModel.self) private var model
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var priceDisplay
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @FocusState private var focused: Bool
@@ -34,7 +35,7 @@ struct PriceWatchSheet: View {
                             HStack(spacing: 6) {
                                 Text("Teď")
                                     .foregroundStyle(Color.kartickyMuted)
-                                PriceText(entryPrice(entry, .eur), showsChange: false)
+                                PriceText(entryPrice(entry, .eur), currency: .eur, showsChange: false)
                             }
                             .font(.subheadline)
                         }
@@ -87,6 +88,9 @@ struct PriceWatchSheet: View {
             if entry.targetPrice == nil { focused = true }
         }
     }
+
+    /// Kurz pro pole cílové ceny: jen se zapnutým přepočtem na koruny.
+    private var rates: ExchangeRates? { priceDisplay?.czkRates }
 
     @ViewBuilder private func footer(_ input: TargetPriceInput) -> some View {
         switch input {
@@ -201,7 +205,7 @@ private struct CardmarketRow: View {
                     Text("Prodejci z celé EU, i z Česka").font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                PriceText(price, showsChange: false)
+                PriceText(price, currency: .eur, showsChange: false)
                 Image(systemName: "arrow.up.right").foregroundStyle(Color.kartickyMuted)
             }
         }
@@ -266,6 +270,6 @@ private struct ShopRow: View {
         }
         .environment(AppModel.preview())
         .environment(tracker)
-        .environment(\.exchangeRates, tracker.effectiveRates)
+        .environment(\.priceDisplay, PriceDisplay(czkRates: tracker.effectiveRates))
 }
 #endif

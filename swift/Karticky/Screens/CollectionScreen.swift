@@ -8,7 +8,9 @@ import SwiftUI
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.priceDisplay) private var priceDisplay
     @State private var path: [CollectionRoute]
+    @State private var showsSettings = false
 
     init(path: [CollectionRoute] = []) {
         _path = State(initialValue: path)
@@ -24,7 +26,7 @@ struct CollectionScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") {
-                        Button {} label: { Crest() }
+                        Button { showsSettings = true } label: { Crest() }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Profil")
                     }
@@ -55,6 +57,7 @@ struct CollectionScreen: View {
             }
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showsSettings) { SettingsScreen() }
             .navigationDestination(for: CollectionRoute.self) { route in
                 switch route {
                 case .wishlist: WishlistScreen()
@@ -96,7 +99,7 @@ struct CollectionScreen: View {
             SectionTitle("Naposledy přidané")
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(recent) { entry in
-                    CardTile(card: CardSummary(entry: entry))
+                    CardTile(card: CardSummary(entry: entry, currency: (priceDisplay ?? PriceDisplay()).currency))
                         .contextMenu { menu(for: entry) }
                 }
             }
@@ -150,18 +153,20 @@ struct SectionTitle: View {
     }
 }
 
-/// Karta „Hodnota pokladu“ (docs/redesign/Main.dc.html): počet karet, hodnota v Kč podle kurzu ČNB,
-/// změna za týden (jen pohyb cen, ne nově přidané karty) a graf za 30 dní. Bez trackeru
-/// (náhledy komponent) jen hodnota v EUR.
+/// Karta „Hodnota pokladu“ (docs/redesign/Main.dc.html): počet karet, hodnota ve zvolené měně
+/// (s přepočtem v Kč podle kurzu ČNB), změna za týden (jen pohyb cen, ne nově přidané karty)
+/// a graf za 30 dní. Bez trackeru (náhledy komponent) jen hodnota.
 struct TreasureCard: View {
     let collection: [CardEntry]
     @Environment(PriceTracker.self) private var tracker: PriceTracker?
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var priceDisplay
+
+    private var display: PriceDisplay { priceDisplay ?? PriceDisplay() }
 
     var body: some View {
-        let value = listValue(collection, .eur)
-        let change = tracker?.weeklyChange(collection)
-        let points = tracker?.points(days: 30) ?? []
+        let value = listValue(collection, display.currency)
+        let change = tracker?.weeklyChange(collection, currency: display.currency)
+        let points = tracker?.points(days: 30, currency: display.currency) ?? []
         GildedPanel(double: true, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 Ornament(verbatim: "Hodnota pokladu · \(cardCount(totalCards(collection)))")
@@ -191,8 +196,8 @@ struct TreasureCard: View {
         .accessibilityHint(tracker == nil ? Text(verbatim: "") : Text("Otevře vývoj hodnoty a pohyby cen"))
     }
 
-    private func total(_ eur: Double) -> some View {
-        Text(verbatim: rates.map { formatCzk(toCzk(eur, .eur, $0)) } ?? formatPrice(eur, .eur))
+    private func total(_ amount: Double) -> some View {
+        Text(verbatim: display.format(amount))
             .font(.cinzel(32, relativeTo: .largeTitle))
             .monospacedDigit()
             .foregroundStyle(Color.kartickyHeading)
@@ -204,7 +209,7 @@ struct TreasureCard: View {
 /// „+1 240 Kč za týden“ (zeleně, když hodnota roste).
 struct ChangeLabel: View {
     let change: ValueChange
-    @Environment(\.exchangeRates) private var rates
+    @Environment(\.priceDisplay) private var display
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -226,8 +231,7 @@ struct ChangeLabel: View {
     }
 
     private var amount: String {
-        guard let rates else { return (change.change < 0 ? "\u{2212}" : "+") + formatPrice(abs(change.change), .eur) }
-        return formatCzkChange(toCzk(change.change, .eur, rates))
+        (display ?? PriceDisplay()).formatChange(change.change)
     }
 
     private var period: LocalizedStringKey {
@@ -241,7 +245,7 @@ struct ChangeLabel: View {
 }
 
 /// „Vývoj hodnoty za 30 dní, roste“ pro VoiceOver.
-func trendLabel(_ points: [ValueSnapshot]) -> String {
+func trendLabel(_ points: [ValuePoint]) -> String {
     guard let first = points.first?.total, let last = points.last?.total else { return "" }
     let direction = last > first * 1.01 ? "roste" : last < first * 0.99 ? "klesá" : "drží se"
     return String(localized: "Vývoj hodnoty za 30 dní, \(direction)")

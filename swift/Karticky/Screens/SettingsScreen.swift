@@ -1,0 +1,75 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+// MARK: - Uložená volba
+
+/// Volba zobrazení cen v UserDefaults (jen na zařízení, ne v účtu). Výchozí: euro z Cardmarketu
+/// bez přepočtu na koruny (přání vlastníka 9. 12. 2026: měnu neřešit, koruny až na přání).
+enum PriceSettings {
+    static let currencyKey = "priceCurrency"
+    static let inCzkKey = "pricesInCzk"
+
+    /// Přepočítávat na koruny? Čte i obnova cen na pozadí pro oznámení.
+    static var inCzk: Bool { UserDefaults.standard.bool(forKey: inCzkKey) }
+
+    static func display(currency: PriceCurrency, inCzk: Bool, rates: ExchangeRates) -> PriceDisplay {
+        PriceDisplay(currency: currency, czkRates: inCzk ? rates : nil)
+    }
+}
+
+// MARK: - Obrazovka
+
+/// Nastavení (z erbu „Profil“ ve Sbírce): měna cen a přepočet na koruny podle ČNB.
+struct SettingsScreen: View {
+    @Environment(PriceTracker.self) private var tracker: PriceTracker?
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PriceSettings.currencyKey) private var currency = PriceCurrency.eur
+    @AppStorage(PriceSettings.inCzkKey) private var inCzk = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Měna", selection: $currency) {
+                        Text("Euro (Cardmarket)").tag(PriceCurrency.eur)
+                        Text("Dolar (TCGplayer)").tag(PriceCurrency.usd)
+                    }
+                    Toggle("Přepočítat na koruny podle ČNB", isOn: $inCzk)
+                        .tint(Color.kartickyAccent)
+                } header: {
+                    Text("Ceny")
+                } footer: {
+                    Text(verbatim: footer)
+                }
+                .listRowBackground(Color.kartickyChip)
+            }
+            .scrollContentBackground(.hidden)
+            .kartickyScreenBackground()
+            .navigationTitle("Nastavení")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Hotovo") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private var footer: String {
+        let source = String(localized: "Ceny posílá Scryfall jednou denně.")
+        guard let rates = tracker?.rates else {
+            return source + " " + String(localized: "Kurz ČNB zatím nemám, počítá se s přibližným.")
+        }
+        let perUnit = currency == .eur ? rates.eur : rates.usd
+        let rate = String(format: "%.3f", perUnit).replacingOccurrences(of: ".", with: ",")
+        let symbol = currency == .eur ? "€" : "$"
+        return source + " " + String(localized: "Kurz ČNB k \(czechDate(rates.date)): \(rate) Kč/\(symbol).")
+    }
+}
+
+#if DEBUG
+#Preview("Nastavení") {
+    SettingsScreen().environment(PriceTracker.preview())
+}
+#endif

@@ -98,12 +98,12 @@ final class PriceTracker {
 
     // MARK: - Pro obrazovky
 
-    func weeklyChange(_ collection: [CardEntry]) -> ValueChange? {
-        valueChange(history, collection, today: today)
+    func weeklyChange(_ collection: [CardEntry], currency: PriceCurrency = .eur) -> ValueChange? {
+        valueChange(history, collection, today: today, currency: currency)
     }
 
-    func points(days: Int) -> [ValueSnapshot] {
-        valuePoints(history, today: today, days: days)
+    func points(days: Int, currency: PriceCurrency = .eur) -> [ValuePoint] {
+        valuePoints(history, today: today, days: days, currency: currency)
     }
 
     /// Ceny z českých e-shopů pro kartu (podle anglického jména). Drží se 6 hodin v paměti,

@@ -87,8 +87,9 @@ public func formatCzkChange(_ value: Double) -> String {
 
 // MARK: - Historie hodnoty sbírky
 
-/// Hodnota sbírky v jeden den (v eurech). U posledních dní i ceny jednotlivých řádků,
-/// aby šlo spočítat pohyb cen bez vlivu nově přidaných karet.
+/// Hodnota sbírky v jeden den v eurech (Cardmarket) a od 9. 12. 2026 i v dolarech (TCGplayer).
+/// U posledních dní i ceny jednotlivých řádků, aby šlo spočítat pohyb cen bez vlivu nově přidaných karet.
+/// Dolarová pole jsou volitelná: starší uložená historie je nemá a načte se dál.
 public struct ValueSnapshot: Hashable, Sendable, Codable {
     /// Den v Praze, „2026-12-09“.
     public var day: String
@@ -97,13 +98,49 @@ public struct ValueSnapshot: Hashable, Sendable, Codable {
     public var unpriced: Int
     /// Klíč řádku sbírky (`entryKey`) → cena jednoho kusu v EUR. Starší dny ho nemají.
     public var prices: [String: Double]?
+    public var totalUsd: Double?
+    public var unpricedUsd: Int?
+    /// Jako `prices`, v USD.
+    public var pricesUsd: [String: Double]?
 
-    public init(day: String, total: Double, cards: Int, unpriced: Int, prices: [String: Double]? = nil) {
+    public init(
+        day: String, total: Double, cards: Int, unpriced: Int, prices: [String: Double]? = nil,
+        totalUsd: Double? = nil, unpricedUsd: Int? = nil, pricesUsd: [String: Double]? = nil
+    ) {
         self.day = day
         self.total = total
         self.cards = cards
         self.unpriced = unpriced
         self.prices = prices
+        self.totalUsd = totalUsd
+        self.unpricedUsd = unpricedUsd
+        self.pricesUsd = pricesUsd
+    }
+
+    /// Součet v dané měně, nil když ho den nemá (dolary před 9. 12. 2026).
+    public func total(_ currency: PriceCurrency) -> Double? {
+        currency == .eur ? total : totalUsd
+    }
+
+    public func unpriced(_ currency: PriceCurrency) -> Int? {
+        currency == .eur ? unpriced : unpricedUsd
+    }
+
+    public func prices(_ currency: PriceCurrency) -> [String: Double]? {
+        currency == .eur ? prices : pricesUsd
+    }
+}
+
+/// Bod grafu hodnoty sbírky v jedné měně.
+public struct ValuePoint: Hashable, Sendable {
+    public var day: String
+    public var total: Double
+    public var unpriced: Int
+
+    public init(day: String, total: Double, unpriced: Int) {
+        self.day = day
+        self.total = total
+        self.unpriced = unpriced
     }
 }
 
@@ -150,13 +187,11 @@ func dayNumber(_ day: String) -> Int? {
 
 /// Zapíše dnešní hodnotu sbírky (stejný den se přepíše) a odřízne stará data.
 public func recordSnapshot(_ history: PriceHistory, _ collection: [CardEntry], day: String) -> PriceHistory {
-    let value = listValue(collection, .eur)
-    var prices: [String: Double] = [:]
-    for entry in collection {
-        if let price = entryPrice(entry, .eur) { prices[entry.key] = price }
-    }
+    let eur = listValue(collection, .eur)
+    let usd = listValue(collection, .usd)
     let today = ValueSnapshot(
-        day: day, total: value.total, cards: totalCards(collection), unpriced: value.unpriced, prices: prices
+        day: day, total: eur.total, cards: totalCards(collection), unpriced: eur.unpriced, prices: entryPrices(collection, .eur),
+        totalUsd: usd.total, unpricedUsd: usd.unpriced, pricesUsd: entryPrices(collection, .usd)
     )
     var snapshots = history.snapshots.filter { $0.day != day && (daysBetween($0.day, day) ?? -1) >= 0 }
     snapshots.append(today)
@@ -164,13 +199,25 @@ public func recordSnapshot(_ history: PriceHistory, _ collection: [CardEntry], d
     snapshots = snapshots.compactMap { snapshot in
         guard let age = daysBetween(snapshot.day, day), age <= PriceHistory.totalsDays else { return nil }
         var kept = snapshot
-        if age > PriceHistory.pricesDays { kept.prices = nil }
+        if age > PriceHistory.pricesDays {
+            kept.prices = nil
+            kept.pricesUsd = nil
+        }
         return kept
     }
     return PriceHistory(snapshots: snapshots)
 }
 
-/// Pohyb ceny jedné karty ve sbírce za období (všechny kusy dohromady, v EUR).
+/// Klíč řádku → cena jednoho kusu (řádky bez ceny chybí).
+private func entryPrices(_ collection: [CardEntry], _ currency: PriceCurrency) -> [String: Double] {
+    var prices: [String: Double] = [:]
+    for entry in collection {
+        if let price = entryPrice(entry, currency) { prices[entry.key] = price }
+    }
+    return prices
+}
+
+/// Pohyb ceny jedné karty ve sbírce za období (všechny kusy dohromady, v měně výpočtu).
 public struct CardMove: Hashable, Sendable {
     public var entry: CardEntry
     public var before: Double
@@ -181,7 +228,7 @@ public struct CardMove: Hashable, Sendable {
 
 /// Změna hodnoty sbírky jen kvůli cenám (nové a smazané karty se nepočítají).
 public struct ValueChange: Hashable, Sendable {
-    /// Součet změn v EUR.
+    /// Součet změn v měně výpočtu.
     public var change: Double
     /// Od kterého dne se počítá a kolik dní to je (7, nebo méně, když historie ještě není týden stará).
     public var since: String
@@ -192,17 +239,19 @@ public struct ValueChange: Hashable, Sendable {
 
 /// Změna za posledních `days` dní: srovnání se snímkem z doby před `days` dny (nebo nejstarším
 /// mladším, když historie tak daleko nesahá). Nil, když není žádný starší den s cenami karet.
-public func valueChange(_ history: PriceHistory, _ collection: [CardEntry], today: String, days: Int = 7) -> ValueChange? {
+public func valueChange(
+    _ history: PriceHistory, _ collection: [CardEntry], today: String, days: Int = 7, currency: PriceCurrency = .eur
+) -> ValueChange? {
     let older = history.snapshots.filter { snapshot in
-        guard snapshot.prices != nil, let age = daysBetween(snapshot.day, today) else { return false }
+        guard snapshot.prices(currency) != nil, let age = daysBetween(snapshot.day, today) else { return false }
         return age >= 1
     }
     let base = older.last { (daysBetween($0.day, today) ?? 0) >= days } ?? older.first
-    guard let base, let before = base.prices, let age = daysBetween(base.day, today) else { return nil }
+    guard let base, let before = base.prices(currency), let age = daysBetween(base.day, today) else { return nil }
     var total = 0.0
     var moves: [CardMove] = []
     for entry in collection {
-        guard let then = before[entry.key], let now = entryPrice(entry, .eur) else { continue }
+        guard let then = before[entry.key], let now = entryPrice(entry, currency) else { continue }
         let change = (now - then) * Double(entry.quantity)
         total += change
         if abs(change) >= 0.005 { moves.append(CardMove(entry: entry, before: then, now: now, change: change)) }
@@ -211,11 +260,14 @@ public func valueChange(_ history: PriceHistory, _ collection: [CardEntry], toda
     return ValueChange(change: roundCents(total), since: base.day, days: age, moves: moves)
 }
 
-/// Body grafu: hodnota sbírky v EUR za posledních `days` dní (včetně dneška), nejstarší první.
-public func valuePoints(_ history: PriceHistory, today: String, days: Int = 30) -> [ValueSnapshot] {
-    history.snapshots.filter { snapshot in
-        guard let age = daysBetween(snapshot.day, today) else { return false }
-        return age >= 0 && age < days
+/// Body grafu: hodnota sbírky v měně za posledních `days` dní (včetně dneška), nejstarší první.
+/// Dny bez součtu v té měně (dolary před 9. 12. 2026) se vynechají.
+public func valuePoints(_ history: PriceHistory, today: String, days: Int = 30, currency: PriceCurrency = .eur) -> [ValuePoint] {
+    history.snapshots.compactMap { snapshot in
+        guard let age = daysBetween(snapshot.day, today), age >= 0, age < days,
+              let total = snapshot.total(currency)
+        else { return nil }
+        return ValuePoint(day: snapshot.day, total: total, unpriced: snapshot.unpriced(currency) ?? 0)
     }
 }
 

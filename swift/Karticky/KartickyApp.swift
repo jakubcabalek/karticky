@@ -6,13 +6,18 @@ struct KartickyApp: App {
     @State private var model = AppModel.live()
     @State private var prices = PriceTracker.live()
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(PriceSettings.currencyKey) private var priceCurrency = PriceCurrency.eur
+    @AppStorage(PriceSettings.inCzkKey) private var pricesInCzk = false
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
                 .environment(prices)
-                .environment(\.exchangeRates, prices.effectiveRates)
+                .environment(
+                    \.priceDisplay,
+                    PriceSettings.display(currency: priceCurrency, inCzk: pricesInCzk, rates: prices.effectiveRates)
+                )
                 .task { await model.load() }
                 .onChange(of: model.library.collection) { _, collection in prices.collectionChanged(collection) }
         }
