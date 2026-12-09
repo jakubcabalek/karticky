@@ -40,6 +40,7 @@ struct DeckDetailScreen: View {
                 results(deck)
                 curve(deck, stats: stats)
                 DeckAnalysisPanel(deck: deck)
+                edhrecButton(deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
                 credit
@@ -52,15 +53,7 @@ struct DeckDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .search: DeckCardSearchSheet(deckId: deckId)
-            case .missing: MissingCardsSheet(deckId: deckId)
-            case .hand: SampleHandSheet(deck: deck)
-            case .paste: DeckImportSheet(mode: .into(deckId))
-            case .card(let entry): DeckCardDetailSheet(entry: entry)
-            }
-        }
+        .sheet(item: $sheet) { sheet in sheetContent(sheet, deck: deck) }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
             TextField("Název", text: $newName)
             Button("Uložit") { model.renameDeck(deckId, to: newName) }
@@ -105,6 +98,36 @@ struct DeckDetailScreen: View {
         }
     }
 
+    @ViewBuilder
+    private func sheetContent(_ sheet: DeckSheet, deck: Deck) -> some View {
+        switch sheet {
+        case .search: DeckCardSearchSheet(deckId: deckId)
+        case .missing: MissingCardsSheet(deckId: deckId)
+        case .hand: SampleHandSheet(deck: deck)
+        case .paste: DeckImportSheet(mode: .into(deckId))
+        case .edhrec: EdhrecSheet(deckId: deckId)
+        case .card(let entry): DeckCardDetailSheet(entry: entry)
+        }
+    }
+
+    /// Doporučení k veliteli z EDHREC (jen balíček s velitelem).
+    @ViewBuilder
+    private func edhrecButton(_ deck: Deck) -> some View {
+        if !deck.commander.isEmpty {
+            edhrecLink
+        }
+    }
+
+    private var edhrecLink: some View {
+        Button { sheet = .edhrec } label: {
+            Label("Doporučení k veliteli", systemImage: "sparkles")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
+        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
+    }
+
     private var credit: some View {
         Text("Data o kartách: Scryfall")
             .font(.footnote)
@@ -123,6 +146,9 @@ struct DeckDetailScreen: View {
                 Button("Zkušební ruka", systemImage: "hand.raised") { sheet = .hand }
                     .disabled(deck.main.isEmpty)
                 Button("Vložit seznam karet", systemImage: "doc.on.clipboard") { sheet = .paste }
+                if !deck.commander.isEmpty {
+                    Button("Doporučení k veliteli", systemImage: "sparkles") { sheet = .edhrec }
+                }
                 Button("Zkopírovat seznam", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = deckToText(deck)
                     copies += 1
@@ -418,7 +444,7 @@ func bestPrice(_ card: CardPrinting) -> Double? {
 }
 
 enum DeckSheet: Identifiable {
-    case search, missing, hand, paste
+    case search, missing, hand, paste, edhrec
     case card(CardEntry)
 
     var id: String {
@@ -427,6 +453,7 @@ enum DeckSheet: Identifiable {
         case .missing: "missing"
         case .hand: "hand"
         case .paste: "paste"
+        case .edhrec: "edhrec"
         case .card(let entry): "card-\(entry.key)"
         }
     }
