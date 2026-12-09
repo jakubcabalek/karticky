@@ -35,11 +35,23 @@ struct ScanScreen: View {
                 )
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
-                VStack(spacing: 12) {
-                    header
-                    frame
-                    Spacer(minLength: 0)
-                    panel
+                if typeSize.isAccessibilitySize {
+                    // Velké písmo se na výšku nevejde: hlavička a panel se posouvají, kamera zůstává za nimi.
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            header
+                            panel
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.bottom)
+                } else {
+                    VStack(spacing: 12) {
+                        header
+                        frame
+                        Spacer(minLength: 0)
+                        panel
+                    }
                 }
             }
             .background(Color(hex: 0x0B0908))
@@ -175,6 +187,9 @@ struct ScanScreen: View {
             }
     }
 
+}
+
+extension ScanScreen {
     // MARK: - Panel dole
 
     private var panel: some View {
@@ -197,11 +212,13 @@ struct ScanScreen: View {
                     .foregroundStyle(Color(hex: 0xB9AE9F))
             }
             if !scan.batch.items.isEmpty {
-                if !typeSize.isAccessibilitySize { recentStrip }
+                if !typeSize.isAccessibilitySize, scan.waitingForChoice == nil { recentStrip }
                 footer
             }
         }
         .padding(16)
+        // Panel si vezme svou výšku (náhledy karet se jinak smrsknou); ustoupí rámeček kamery.
+        .fixedSize(horizontal: false, vertical: true)
         .background {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(Color(hex: 0x16100B, opacity: 0.92))
@@ -379,6 +396,12 @@ private struct ChoosePanel: View {
     let decks: [Deck]
     let onChoose: (ScanDestination) -> Void
     let onDiscard: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Velké písmo: volby pod sebou, ať se jejich názvy nezkracují.
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -386,7 +409,7 @@ private struct ChoosePanel: View {
             Text("Kam s ní?")
                 .font(.cinzel(15, relativeTo: .headline))
                 .foregroundStyle(Color(hex: 0xF3E6C8))
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: columns, spacing: 8) {
                 Button("Do sbírky", systemImage: "square.grid.2x2") { onChoose(.collection) }
                 Button("Chci", systemImage: "star") { onChoose(.wishlist) }
                 Button("Nový balíček", systemImage: "plus.rectangle.on.rectangle") { onChoose(.newDeck) }
