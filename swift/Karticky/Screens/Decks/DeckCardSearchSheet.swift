@@ -137,9 +137,10 @@ struct DeckCardSearchSheet: View {
     private func row(_ card: CardPrinting) -> some View {
         let entry = CardEntry(key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil)
         let summary = CardSummary(entry: entry)
-        let inDeck = model.deck(deckId).map { deck in
-            deckEntries(deck).filter { $0.card.identity == card.identity }.reduce(0) { $0 + $1.quantity }
-        } ?? 0
+        let deck = model.deck(deckId)
+        let inDeck = deck.map { copiesInDeck($0, card) } ?? 0
+        // Plný limit kusů (Commander 1, jinak 4): další kus by balíček udělal nelegálním.
+        let full = deck.flatMap { deckCopyLimit($0.deckFormat, card) }.map { inDeck >= $0 } ?? false
         let owned = copiesOf(model.library.collection, card)
         return HStack(spacing: 12) {
             CardImage(summary).frame(width: 44)
@@ -165,14 +166,15 @@ struct DeckCardSearchSheet: View {
                 Button("Do sideboardu", systemImage: "arrow.turn.down.right") { add(card, to: .sideboard) }
                 Button("Do Chci", systemImage: "star") { model.add(card, to: .wishlist) }
             } label: {
-                Image(systemName: "plus")
+                Image(systemName: full ? "checkmark" : "plus")
                     .font(.system(size: 16, weight: .bold))
                     .frame(width: 40, height: 40)
             } primaryAction: {
                 add(card, to: needsCommander && isCommanderCandidate(card) ? .commander : .main)
             }
             .buttonStyle(GoldButtonStyle(cornerRadius: 20, horizontalPadding: 0))
-            .accessibilityLabel(Text("Přidat \(summary.name)"))
+            .disabled(full)
+            .accessibilityLabel(full ? Text("\(summary.name) už je v balíčku") : Text("Přidat \(summary.name)"))
             .accessibilityHint("Podržením vybereš velitele nebo sideboard")
         }
         .padding(.vertical, 4)
