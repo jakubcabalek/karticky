@@ -51,19 +51,18 @@ struct DiceSheet: View {
     private var diceSection: some View {
         GildedPanel(double: true) {
             VStack(spacing: 14) {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(Self.dice, id: \.self) { die in
-                            KartickyChip(
-                                Text(verbatim: "k\(die)"), selected: die == sides,
-                                leading: { EmptyView() }, badge: { EmptyView() }
-                            )
-                                .onTapGesture { sides = die }
-                                .accessibilityAddTraits(.isButton)
-                        }
+                // Mřížka místo vodorovného posunu: všech sedm kostek je vidět najednou
+                // (v řadě se k20 ořízla o okraj panelu a k100 nebyla vidět vůbec).
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 68), spacing: 8)], spacing: 8) {
+                    ForEach(Self.dice, id: \.self) { die in
+                        KartickyChip(
+                            Text(verbatim: "k\(die)"), selected: die == sides,
+                            leading: { EmptyView() }, badge: { EmptyView() }
+                        )
+                            .onTapGesture { sides = die }
+                            .accessibilityAddTraits(.isButton)
                     }
                 }
-                .scrollIndicators(.hidden)
                 Stepper(value: $count, in: 1...6) {
                     Text("Počet kostek: \(count)").font(.subheadline.weight(.semibold))
                 }
