@@ -3,7 +3,7 @@ import KartickyUI
 import SwiftUI
 
 /// Zkušební ruka: zamíchat, líznout 7, mulligan (London: po mulliganu vrátíš karty pod balíček,
-/// v Commanderu je první zdarma) a dobírat jako v dalších tazích.
+/// v Commanderu je první zdarma) a hrát tahy: ve hře dvou hráčů začínající v prvním tahu nelíže.
 struct SampleHandSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var game: SampleHand
@@ -22,6 +22,7 @@ struct SampleHandSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    turnBar
                     summary
                     if game.stillToBottom > 0 {
                         Label(
@@ -78,10 +79,10 @@ struct SampleHandSheet: View {
                     }
                     .disabled(game.mulligans >= 6)
                     Spacer()
-                    Button("Líznout", systemImage: "plus.rectangle.portrait") {
-                        withAnimation(.snappy) { game.draw() }
+                    Button("Další tah", systemImage: "forward.frame") {
+                        withAnimation(.snappy) { game.nextTurn() }
                     }
-                    .disabled(game.library.isEmpty || game.stillToBottom > 0)
+                    .disabled(game.stillToBottom > 0)
                 }
             }
             .labelStyle(.titleAndIcon)
@@ -92,6 +93,31 @@ struct SampleHandSheet: View {
                     .presentationDetents([.large])
                     .presentationBackground(.ultraThinMaterial)
                     .onTapGesture { zoomed = nil }
+            }
+        }
+    }
+
+    /// Tah, kdo začíná (jen ve hře dvou hráčů, dokud hra nezačala) a karta navíc (efekty karet).
+    private var turnBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(game.turn == 0 ? "Úvodní ruka" : "Tah \(game.turn)")
+                    .font(.cinzel(20, relativeTo: .title3))
+                    .foregroundStyle(Color.kartickyHeading)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Líznout kartu", systemImage: "plus.rectangle.portrait") {
+                    withAnimation(.snappy) { game.draw() }
+                }
+                .font(.subheadline.weight(.semibold))
+                .disabled(game.library.isEmpty || game.stillToBottom > 0)
+            }
+            if !game.drawsOnFirstTurn && game.turn == 0 {
+                Picker("Kdo začíná", selection: $game.onThePlay) {
+                    Text("Začínám").tag(true)
+                    Text("Jsem druhý").tag(false)
+                }
+                .pickerStyle(.segmented)
             }
         }
     }

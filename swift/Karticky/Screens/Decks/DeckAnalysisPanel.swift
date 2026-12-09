@@ -43,6 +43,7 @@ struct DeckAnalysisPanel: View {
                         .foregroundStyle(odds >= 0.7 ? Color.kartickyPositive : Color.kartickyWarning)
                 }
                 .font(.subheadline.weight(.semibold))
+                landDrops
             }
             if !balance.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -55,13 +56,47 @@ struct DeckAnalysisPanel: View {
                     .textCase(.uppercase)
                     .foregroundStyle(Color.kartickyMuted)
                     ForEach(balance, id: \.color) { item in
-                        row(item, pipShare: Double(item.pips) / Double(totalPips), sourceShare: Double(item.sources) / Double(totalSources))
+                        row(
+                            item, pipShare: Double(item.pips) / Double(totalPips),
+                            sourceShare: Double(item.sources) / Double(totalSources)
+                        )
                     }
                 }
             }
         }
         .padding(16)
         .gildedPanel()
+    }
+
+    /// Zem na každý tah do 3. a 4. tahu. Ve hře dvou hráčů zvlášť, když začínáš a když jsi druhý
+    /// (začínající v prvním tahu nelíže); v Commanderu líže každý, tak stačí jedno číslo.
+    private var landDrops: some View {
+        let twoPlayer = !drawsOnFirstTurn(deck.deckFormat)
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach([3, 4], id: \.self) { turn in
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(turn) země do \(turn). tahu")
+                    Spacer()
+                    if twoPlayer {
+                        percent(landDropOdds(deck: deck, turn: turn, onThePlay: true))
+                        Text(verbatim: "/").foregroundStyle(Color.kartickyMuted)
+                    }
+                    percent(landDropOdds(deck: deck, turn: turn, onThePlay: false))
+                }
+            }
+            if twoPlayer {
+                Text("Když začínáš / když jsi druhý (začínající v prvním tahu nelíže).")
+                    .font(.caption)
+                    .foregroundStyle(Color.kartickyMuted)
+            }
+        }
+        .font(.subheadline)
+    }
+
+    private func percent(_ value: Double) -> some View {
+        Text(value, format: .percent.precision(.fractionLength(0)))
+            .monospacedDigit()
+            .foregroundStyle(Color.kartickyPrice)
     }
 
     private func row(_ item: ColorBalance, pipShare: Double, sourceShare: Double) -> some View {

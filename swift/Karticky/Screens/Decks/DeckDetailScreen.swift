@@ -37,10 +37,7 @@ struct DeckDetailScreen: View {
                 DeckAnalysisPanel(deck: deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
-                Text("Data o kartách: Scryfall")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(maxWidth: .infinity)
+                credit
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -79,6 +76,13 @@ struct DeckDetailScreen: View {
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
         }
+    }
+
+    private var credit: some View {
+        Text("Data o kartách: Scryfall")
+            .font(.footnote)
+            .foregroundStyle(Color.kartickyMuted)
+            .frame(maxWidth: .infinity)
     }
 
     @ToolbarContentBuilder

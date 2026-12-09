@@ -32,7 +32,7 @@ public struct SampleHand: Sendable {
         self.deck = cards
         library = cards
         freeMulligan = deck.deckFormat == .commander
-        drawsOnFirstTurn = deck.deckFormat == .commander
+        drawsOnFirstTurn = KartickyCore.drawsOnFirstTurn(deck.deckFormat)
     }
 
     /// Kolik karet z ruky má jít pod balíček (London mulligan).
