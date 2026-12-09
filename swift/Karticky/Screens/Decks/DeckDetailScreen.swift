@@ -254,6 +254,9 @@ struct DeckDetailScreen: View {
         .gildedPanel()
     }
 
+}
+
+extension DeckDetailScreen {
     // MARK: - Karty
 
     @ViewBuilder
@@ -312,11 +315,14 @@ struct DeckDetailScreen: View {
                 model.setDeckQuantity(entry.key, in: board, of: deckId, to: entry.quantity - 1)
             }
         }
-        if board != .commander, entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander") {
+        let canLead = entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander")
+        if board != .commander, canLead {
             Button("Udělat velitelem", systemImage: "crown") { model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId) }
         }
         if board == .main {
-            Button("Do sideboardu", systemImage: "arrow.turn.down.right") { model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId) }
+            Button("Do sideboardu", systemImage: "arrow.turn.down.right") {
+                model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId)
+            }
         } else {
             Button("Do balíčku", systemImage: "arrow.turn.up.left") { model.moveDeckEntry(entry.key, from: board, to: .main, of: deckId) }
         }
@@ -369,6 +375,12 @@ enum DeckSheet: String, Identifiable {
 /// Hlavička balíčku: přechod barev velitele, jeho karta, formát a barvy, jméno v Cinzelu.
 struct DeckHeader: View {
     let deck: Deck
+
+    /// Přechod potřebuje aspoň dvě barvy: jedna se zdvojí, bezbarvý balíček je šedý.
+    private static func gradientColors(_ colors: [ManaColor]) -> [ManaColor] {
+        if colors.count == 1 { return [colors[0], colors[0]] }
+        return colors.isEmpty ? [.colorless, .colorless] : colors
+    }
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -406,8 +418,7 @@ struct DeckHeader: View {
         .padding(.top, 8)
         .background(alignment: .top) {
             LinearGradient(
-                colors: (summary.colors.count == 1 ? [summary.colors[0], summary.colors[0]] : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors)
-                    .map { $0.color.opacity(0.3) },
+                colors: Self.gradientColors(summary.colors).map { $0.color.opacity(0.3) },
                 startPoint: .leading, endPoint: .trailing
             )
             .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))

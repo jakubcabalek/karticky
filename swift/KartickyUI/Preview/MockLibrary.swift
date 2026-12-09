@@ -39,7 +39,8 @@ public extension Library {
         let added = "2026-11-10T12:00:00.000Z"
         let all = CardSummary.samples + CardSummary.wishlistSamples
         func card(_ id: String, _ quantity: Int = 1) -> CardEntry {
-            var summary = all.first { $0.id == id }!
+            // Ukázková data: neznámé id je chyba v náhledu, ne v aplikaci.
+            guard var summary = all.first(where: { $0.id == id }) else { preconditionFailure("Chybí ukázková karta \(id)") }
             summary.quantity = quantity
             summary.foil = false
             return entry(summary, nil)
@@ -66,7 +67,10 @@ public extension Library {
             ),
             Deck(
                 id: "izzet", name: "Izzet tempo", format: "modern",
-                main: [card("lightning-bolt", 4), card("counterspell", 4), card("cyclonic", 2), land("Island", 10, .blue), land("Mountain", 10, .red)],
+                main: [
+                    card("lightning-bolt", 4), card("counterspell", 4), card("cyclonic", 2),
+                    land("Island", 10, .blue), land("Mountain", 10, .red)
+                ],
                 createdAt: added, updatedAt: added, extra: ["kind": .string("physical")]
             )
         ]
