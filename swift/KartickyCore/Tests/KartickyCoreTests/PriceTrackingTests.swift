@@ -80,8 +80,9 @@ USA|dolar|1|USD|20,876
     #expect(history.snapshots[2].prices == ["a:nonfoil": 4])
     #expect(history.snapshots[2].total == 12)
 
-    let yearLater = recordSnapshot(history, [], day: "2028-01-01")
-    #expect(yearLater.snapshots.map(\.day) == ["2028-01-01"])
+    // Součty se drží 400 dní; vše starší zmizí.
+    let yearLater = recordSnapshot(history, [], day: "2028-02-01")
+    #expect(yearLater.snapshots.map(\.day) == ["2028-02-01"])
 }
 
 @Test func weeklyChangeCountsOnlyPriceMoves() throws {

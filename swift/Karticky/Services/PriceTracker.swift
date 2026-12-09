@@ -177,8 +177,8 @@ enum PriceNetwork {
     /// Denní kurz ČNB (text, aktualizuje se ve všední dny po 14:30).
     static let cnbURL = URL(
         string: "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt"
-    )!
-    static let shopPricesURL = URL(string: "https://karticky-9w4.pages.dev/api/shop-prices")!
+    ) ?? URL(fileURLWithPath: "/")
+    static let shopPricesURL = URL(string: "https://karticky-9w4.pages.dev/api/shop-prices") ?? URL(fileURLWithPath: "/")
 
     enum Failure: Error {
         case badResponse
@@ -187,7 +187,8 @@ enum PriceNetwork {
     static func fetchRates() async throws -> ExchangeRates {
         let (data, response) = try await URLSession.shared.data(from: cnbURL)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
-              let rates = parseCnbRates(String(decoding: data, as: UTF8.self))
+              let text = String(bytes: data, encoding: .utf8),
+              let rates = parseCnbRates(text)
         else { throw Failure.badResponse }
         return rates
     }
@@ -255,13 +256,15 @@ extension ShopPrices {
     static func sample(_ name: String) -> ShopPrices {
         ShopPrices(name: name, shops: [
             ShopResult(id: "najada", name: "Najada", searchUrl: URL(string: "https://www.najada.games"), status: .ok, offers: [
-                ShopOffer(title: name, price: 89, inStock: true, url: URL(string: "https://www.najada.games")),
+                ShopOffer(title: name, price: 89, inStock: true, url: URL(string: "https://www.najada.games"))
             ]),
             ShopResult(id: "cernyrytir", name: "Černý rytíř", searchUrl: URL(string: "https://www.cernyrytir.cz"), status: .ok, offers: [
                 ShopOffer(title: name, price: 79, inStock: true, url: URL(string: "https://www.cernyrytir.cz")),
-                ShopOffer(title: "\(name) (foil)", price: 149, inStock: false, url: nil),
+                ShopOffer(title: "\(name) (foil)", price: 149, inStock: false, url: nil)
             ]),
-            ShopResult(id: "blacklotus", name: "Blacklotus", searchUrl: URL(string: "https://www.blacklotus.cz"), status: .empty, offers: []),
+            ShopResult(
+                id: "blacklotus", name: "Blacklotus", searchUrl: URL(string: "https://www.blacklotus.cz"), status: .empty, offers: []
+            )
         ])
     }
 }

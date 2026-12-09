@@ -211,12 +211,18 @@ struct ChangeLabel: View {
             Text(verbatim: amount)
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
-                .foregroundStyle(change.change >= 0.005 ? Color.kartickyPositive : change.change <= -0.005 ? Color.kartickyWarning : Color.kartickyMuted)
+                .foregroundStyle(color)
             Text(period)
                 .font(.footnote)
                 .foregroundStyle(Color.kartickyMuted)
         }
         .lineLimit(1)
+    }
+
+    private var color: Color {
+        if change.change >= 0.005 { return .kartickyPositive }
+        if change.change <= -0.005 { return .kartickyWarning }
+        return .kartickyMuted
     }
 
     private var amount: String {

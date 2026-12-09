@@ -96,7 +96,10 @@ struct CollectionValueScreen: View {
                         .foregroundStyle(Color.kartickyMuted)
                 }
             } footer: {
-                Text("Ceny z Cardmarketu přes Scryfall, obnovují se jednou denně. Změna za týden počítá jen pohyb cen, ne nově přidané karty. Data o kartách: Scryfall")
+                Text(
+                    "Ceny z Cardmarketu přes Scryfall, obnovují se jednou denně. "
+                        + "Změna za týden počítá jen pohyb cen, ne nově přidané karty. Data o kartách: Scryfall"
+                )
             }
             .listRowBackground(Color.kartickyChip)
         }
