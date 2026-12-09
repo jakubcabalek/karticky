@@ -64,9 +64,9 @@ struct DeckImportSheet: View {
                     Text(mode == .new ? "Seznam karet (nepovinné)" : "Seznam karet")
                 } footer: {
                     Text("""
-                        Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
-                        Export z Moxfieldu, Archidektu i MTG Areny funguje.
-                        """)
+                    Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
+                    Export z Moxfieldu, Archidektu i MTG Areny funguje.
+                    """)
                 }
                 if let failure {
                     Section {
