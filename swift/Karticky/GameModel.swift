@@ -12,24 +12,15 @@ protocol GameStore: Sendable {
 /// Expo aplikace). Poškozený soubor = nová hra, nic nespadne.
 actor FileGameStore: GameStore {
     static let fileName = "karticky-life-game-v1.json"
-    nonisolated let url: URL
+    private nonisolated let file: JSONFileStore<LifeGame>
+    nonisolated var url: URL { file.url }
 
     init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: Self.fileName)
+        file = JSONFileStore(fileName: Self.fileName, directory: directory)
     }
 
-    func load() -> LifeGame? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(LifeGame.self, from: data)
-    }
-
-    func save(_ game: LifeGame) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        try encoder.encode(game).write(to: url, options: [.atomic])
-    }
+    func load() -> LifeGame? { file.read() }
+    func save(_ game: LifeGame) throws { try file.write(game) }
 }
 
 /// Hra jen v paměti: náhledy, snapshoty, testy.
@@ -60,7 +51,7 @@ final class GameModel {
     @ObservationIgnored private let store: GameStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored let random: @Sendable () -> Double
-    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private let pendingSave = SaveDebouncer()
     @ObservationIgnored private var isLoaded: Bool
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
@@ -73,14 +64,10 @@ final class GameModel {
         self.clock = clock
         self.random = random
         isLoaded = game != nil
-        self.game = game ?? LifeGame(players: 4, format: .commander, now: Self.iso(clock()))
+        self.game = game ?? LifeGame(players: 4, format: .commander, now: isoString(clock()))
     }
 
-    private static func iso(_ date: Date) -> String {
-        Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(date)
-    }
-
-    var now: String { Self.iso(clock()) }
+    var now: String { isoString(clock()) }
     var currentDate: Date { clock() }
 
     /// Načte uloženou hru (jednou, při startu). Žádná uložená = Commander pro 4 hráče.
@@ -100,19 +87,12 @@ final class GameModel {
     }
 
     private func scheduleSave() {
-        pendingSave?.cancel()
-        let delay = saveDelay
-        pendingSave = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            await self?.saveNow()
-        }
+        pendingSave.schedule(after: saveDelay) { [weak self] in await self?.saveNow() }
     }
 
     /// Okamžitý zápis (aplikace jde do pozadí).
     func saveNow() async {
-        pendingSave?.cancel()
-        pendingSave = nil
+        pendingSave.cancel()
         guard isLoaded else { return }
         try? await store.save(game)
     }

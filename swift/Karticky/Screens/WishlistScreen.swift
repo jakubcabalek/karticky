@@ -41,12 +41,7 @@ struct WishlistScreen: View {
         .navigationTitle("Chci")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Chci")
-                    .font(.cinzel(20, relativeTo: .headline))
-                    .foregroundStyle(Color.kartickyHeading)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            ToolbarItem(placement: .principal) { ToolbarTitle("Chci") }
         }
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)
