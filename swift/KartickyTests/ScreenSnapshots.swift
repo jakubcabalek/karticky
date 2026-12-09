@@ -11,16 +11,30 @@ final class ScreenSnapshots: XCTestCase {
     func testCollection() { verify { tabbed(.collection) { CollectionScreen() } } }
     func testCollectionEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen() } } }
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
+    func testDecksEmpty() { verify(model: .preview(Library())) { tabbed(.decks) { DecksScreen() } } }
+    func testDeckDetail() { verify { tabbed(.decks) { DecksScreen(path: ["atraxa"]) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
-    func testGame() { verify { LifeScreen().environment(GameModel.preview()) } }
-    func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)) } }
-    func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)) } }
+    func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
+    func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
+    func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
-    func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()) } }
+    func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
-    func testScan() { verify { ScanScreen() } }
+    func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
+    func testScanChoose() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sampleAsking)) } }
+    func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
+    func testDeckScanned() {
+        verify {
+            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {} }
+        }
+    }
+    func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
+    func testDraftPick() { verify { DraftScreen(model: .preview()) } }
+    func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
+    func testStats() { verify { NavigationStack { StatsScreen() } } }
+    func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     // MARK: - Ceny
 
@@ -89,7 +103,8 @@ final class ScreenSnapshots: XCTestCase {
         file: StaticString = #filePath, testName: String = #function, line: UInt = #line,
         @ViewBuilder content: () -> Content
     ) {
-        let screen = content().environment(model).environment(tracker).environment(\.priceDisplay, display)
+        let screen = content().environment(model).environment(StatsModel.preview()).environment(tracker)
+            .environment(\.priceDisplay, display)
         warmUp(styled(screen, .lightStandard))
         for device in [SnapshotDevice.pro, SnapshotDevice.se] {
             for variant in SnapshotVariant.allCases {

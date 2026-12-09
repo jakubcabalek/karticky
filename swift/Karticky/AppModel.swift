@@ -168,6 +168,35 @@ final class AppModel {
         change { $0.wishlist = KartickyCore.setTargetPrice($0.wishlist, key, target) }
     }
 
+    // MARK: - Šanony, stav, import, výměna
+
+    /// Změna řádků jednoho seznamu (šanony, stav karty, import).
+    func update(_ list: LibraryList, _ transform: ([CardEntry]) -> [CardEntry]) {
+        change { library in
+            switch list {
+            case .collection: library.collection = transform(library.collection)
+            case .wishlist: library.wishlist = transform(library.wishlist)
+            }
+        }
+    }
+
+    /// Zapíše spárované řádky z CSV.
+    func applyImport(_ matches: [ImportMatch], to list: LibraryList) {
+        let now = now
+        update(list) { KartickyCore.applyImport($0, matches, now: now) }
+    }
+
+    /// Obnova ze zálohy: spojí se s tím, co v telefonu je (nic se nesmaže, u stejné karty platí telefon).
+    func restore(_ backup: Library) {
+        change { $0 = mergeLibraries($0, backup) }
+    }
+
+    /// Výměna je domluvená: moje karty ze sbírky odejdou, ty druhé přibudou (do šanonu `binder`).
+    func complete(_ trade: Trade, binder: String?) {
+        let now = now
+        change { $0 = completeTrade($0, trade, now: now, binder: binder) }
+    }
+
     /// Karta z wishlistu je koupená: přesune se do sbírky.
     func markAcquired(_ key: String) {
         let now = now

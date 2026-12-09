@@ -97,6 +97,10 @@ public struct LifePlayer: Hashable, Sendable, Identifiable {
     public var conceded: Bool
     /// Hráč má dva velitele (partner, background, „Friends forever“ …).
     public var partner: Bool
+    /// Kdo u panelu sedí: id hráče s aplikací (`PlayerProfile.id`), nil = host. Pro statistiky.
+    public var profileId: String?
+    /// Balíček, se kterým hraje. Pro statistiky.
+    public var deck: MatchDeck?
     /// Velitel hráče: jméno a obrázek (Scryfall), panel ho má jako pozadí.
     public var commanderName: String?
     public var commanderImage: String?
@@ -284,6 +288,20 @@ public extension LifeGame {
 
     mutating func setPartner(_ playerId: String, _ partner: Bool) {
         update(playerId, record: nil) { $0.partner = partner }
+    }
+
+    /// Kdo u panelu sedí a s jakým balíčkem hraje (pro statistiky). Hráč s aplikací může sedět
+    /// jen u jednoho panelu: z jiného se odebere.
+    mutating func assign(_ playerId: String, profileId: String?, deck: MatchDeck?) {
+        if let profileId {
+            for index in players.indices where players[index].id != playerId && players[index].profileId == profileId {
+                players[index].profileId = nil
+            }
+        }
+        update(playerId, record: nil) { player in
+            player.profileId = profileId
+            player.deck = deck
+        }
     }
 
     /// Velitel na panelu hráče (nil = bez obrázku). Barva panelu se řídí jeho barvami.
@@ -498,6 +516,7 @@ extension LifePlayer {
             life: life, counters: emptyCounters().merging(intMap(value["counters"])) { $1 },
             commanderDamage: intMap(value["commanderDamage"]),
             conceded: value["conceded"] == .bool(true), partner: value["partner"] == .bool(true),
+            profileId: value["profileId"]?.stringValue, deck: value["deck"].flatMap(MatchDeck.init(json:)),
             commanderName: value["commanderName"]?.stringValue, commanderImage: value["commanderImage"]?.stringValue
         )
     }
@@ -510,6 +529,8 @@ extension LifePlayer {
             "conceded": .bool(conceded),
         ]
         if partner { object["partner"] = .bool(true) }
+        if let profileId { object["profileId"] = .string(profileId) }
+        if let deck { object["deck"] = deck.json }
         if let commanderName { object["commanderName"] = .string(commanderName) }
         if let commanderImage { object["commanderImage"] = .string(commanderImage) }
         return .object(object)

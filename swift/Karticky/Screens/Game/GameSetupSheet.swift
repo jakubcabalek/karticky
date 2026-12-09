@@ -45,6 +45,7 @@ struct GameSetupSheet: View {
 
     // MARK: - Nová hra
 
+    @ViewBuilder
     private var newGameSection: some View {
         Section {
             Picker("Formát", selection: $format) {
@@ -75,6 +76,10 @@ struct GameSetupSheet: View {
                 .onChange(of: commander) { _, on in
                     if let current = format, current.commanderDamage != on { format = nil }
                 }
+        } header: {
+            Text("Nová hra")
+        }
+        Section {
             Button {
                 saveNames()
                 model.newGame(players: players, startingLife: life, commander: commander, format: format)
@@ -85,10 +90,11 @@ struct GameSetupSheet: View {
             .buttonStyle(GoldButtonStyle())
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
-        } header: {
-            Text("Nová hra")
         } footer: {
-            Text("Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. Jména a barvy hráčů zůstanou.")
+            Text("""
+                Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. \
+                Jména, barvy a balíčky hráčů zůstanou.
+                """)
         }
     }
 
@@ -104,15 +110,50 @@ struct GameSetupSheet: View {
                         .onSubmit(saveNames)
                     commanderPicker(player)
                     colorPicker(player)
+                    SeatFields(
+                        profileId: profileBinding(player.id),
+                        name: nameBinding(player.id),
+                        deck: deckBinding(player.id)
+                    )
+                    .font(.subheadline)
                 }
                 .padding(.vertical, 4)
             }
         } header: {
             Text("Hráči")
         } footer: {
-            Text("Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
+            Text("Vyber, u kterého panelu sedíš ty a s jakým balíčkem hraješ. Na konci hry se výsledek zapíše do Statistik.")
+                + Text(" Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
                 + Text(" Jeho ilustrace je pozadím panelu a barva panelu se řídí jeho barvami.")
         }
+    }
+
+    /// Kdo sedí u panelu (pro statistiky): mění se hned ve hře.
+    private func profileBinding(_ id: String) -> Binding<String?> {
+        Binding(
+            get: { model.game.player(id)?.profileId },
+            set: { value in model.change { $0.assign(id, profileId: value, deck: $0.player(id)?.deck) } }
+        )
+    }
+
+    /// S jakým balíčkem hráč hraje (pro statistiky).
+    private func deckBinding(_ id: String) -> Binding<MatchDeck?> {
+        Binding(
+            get: { model.game.player(id)?.deck },
+            set: { value in
+                // Můj balíček s velitelem: velitel se rovnou dá na panel (ilustrace a barva).
+                let commander = value?.id.flatMap { deckId in library.library.decks.first { $0.id == deckId } }?.commander.first?.card
+                model.change { game in
+                    game.assign(id, profileId: game.player(id)?.profileId, deck: value)
+                    if let commander {
+                        game.setCommander(
+                            id, name: commander.name, image: commander.imageNormal?.absoluteString,
+                            color: playerColor(forIdentity: commander.colorIdentity)
+                        )
+                    }
+                }
+            }
+        )
     }
 
     private func nameBinding(_ id: String) -> Binding<String> {
@@ -236,5 +277,9 @@ struct GameSetupSheet: View {
 }
 
 #if DEBUG
-#Preview { Color.black.sheet(isPresented: .constant(true)) { GameSetupSheet().environment(GameModel.preview()) } }
+#Preview {
+    Color.black.sheet(isPresented: .constant(true)) {
+        GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()).environment(AppModel.preview())
+    }
+}
 #endif
