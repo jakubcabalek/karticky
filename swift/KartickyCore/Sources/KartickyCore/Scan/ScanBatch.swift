@@ -125,7 +125,7 @@ public struct ScanBatch: Codable, Hashable, Sendable {
     /// jednou ze jména), ne druhý kus.
     public func isRepeat(_ card: CardPrinting, at now: Date, within seconds: TimeInterval = 2.5) -> Bool {
         guard let last = items.last, last.card.id == card.id,
-              let time = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(last.scannedAt)
+              let time = parseISODateWithFraction(last.scannedAt)
         else { return false }
         return now.timeIntervalSince(time) < seconds
     }

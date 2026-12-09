@@ -173,11 +173,8 @@ private func loyaltyCost(_ line: String) -> String? {
 }
 
 private func counters(_ amount: String) -> String {
-    switch Int(amount) {
-    case 1: "žeton"
-    case 2, 3, 4: "žetony"
-    default: "žetonů"
-    }
+    // Text, který není číslo („X“), je „žetonů“.
+    czechPlural(Int(amount) ?? 0, "žeton", "žetony", "žetonů")
 }
 
 // MARK: - Spouštěné schopnosti

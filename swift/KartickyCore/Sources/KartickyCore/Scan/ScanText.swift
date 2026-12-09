@@ -152,22 +152,3 @@ public func choosePrinting(_ printings: [CardPrinting], _ languages: [String]) -
     }
     return printings.first
 }
-
-/// Česká jména jazyků Scryfallu.
-public func czechLanguageName(_ code: String) -> String {
-    switch code {
-    case "en": "Angličtina"
-    case "de": "Němčina"
-    case "it": "Italština"
-    case "fr": "Francouzština"
-    case "es": "Španělština"
-    case "pt": "Portugalština"
-    case "ja": "Japonština"
-    case "ko": "Korejština"
-    case "ru": "Ruština"
-    case "zhs": "Čínština (zjednodušená)"
-    case "zht": "Čínština (tradiční)"
-    case "ph": "Phyrexianština"
-    default: code.uppercased()
-    }
-}

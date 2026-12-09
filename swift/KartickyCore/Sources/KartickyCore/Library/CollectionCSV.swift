@@ -185,25 +185,6 @@ public func parseCSV(_ text: String) -> [[String]] {
     return rows.filter { !$0.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
 }
 
-/// Jazyk z textu jiné aplikace („Italian“, „IT“, „Deutsch“, „it“) → kód Scryfallu.
-public func parseLanguage(_ text: String) -> String? {
-    let key = text.trimmingCharacters(in: .whitespaces).lowercased()
-    guard !key.isEmpty else { return nil }
-    let names: [String: String] = [
-        "english": "en", "italian": "it", "italiano": "it", "german": "de", "deutsch": "de", "french": "fr",
-        "français": "fr", "francais": "fr", "spanish": "es", "español": "es", "espanol": "es", "portuguese": "pt",
-        "português": "pt", "portugues": "pt", "japanese": "ja", "korean": "ko", "russian": "ru",
-        "chinese simplified": "zhs", "simplified chinese": "zhs", "chinese traditional": "zht",
-        "traditional chinese": "zht", "chinese": "zhs", "phyrexian": "ph", "latin": "la", "hebrew": "he",
-        "arabic": "ar", "sanskrit": "sa", "ancient greek": "grc", "quenya": "qya",
-        "jp": "ja", "kr": "ko", "cs": "zhs", "ct": "zht", "zh-cn": "zhs", "zh-tw": "zht", "zh_cn": "zhs", "zh_tw": "zht",
-        "sp": "es", "ge": "de", "fra": "fr", "ita": "it", "deu": "de", "ger": "de", "eng": "en"
-    ]
-    if let code = names[key] { return code }
-    let codes: Set = ["en", "it", "de", "fr", "es", "pt", "ja", "ko", "ru", "zhs", "zht", "ph", "la", "he", "ar", "sa", "grc", "qya"]
-    return codes.contains(key) ? key : nil
-}
-
 /// Foil z textu („foil“, „etched“, „Yes“, „true“, „1“; Dragon Shield „Printing: Foil“).
 func parseFoil(_ text: String) -> Bool {
     let key = text.trimmingCharacters(in: .whitespaces).lowercased()
@@ -391,20 +372,10 @@ public func applyImport(_ list: [CardEntry], _ matches: [ImportMatch], now: Stri
         result = addCard(result, card, quantity: match.row.quantity, finish: match.row.finish, now: now)
         let key = entryKey(card.id, match.row.finish)
         if let condition = match.row.condition {
-            result = result.map { entry in
-                guard entry.key == key, entry.condition == nil else { return entry }
-                var updated = entry
-                updated.condition = condition
-                return updated
-            }
+            result = result.updating(key) { if $0.condition == nil { $0.condition = condition } }
         }
         if let binder = match.row.binder {
-            result = result.map { entry in
-                guard entry.key == key, entry.binder == nil else { return entry }
-                var updated = entry
-                updated.binder = binder
-                return updated
-            }
+            result = result.updating(key) { if $0.binder == nil { $0.binder = binder } }
         }
     }
     return result
@@ -439,7 +410,7 @@ public func exportCollectionCSV(_ list: [CardEntry], format: CSVExportFormat) ->
             lines.append([
                 entry.binder ?? "", card.name, card.set.uppercased(), card.setName, card.collectorNumber,
                 entry.finish == .foil ? "foil" : "normal", card.rarity, String(entry.quantity), card.id,
-                manaboxCondition(entry.condition), languageName(card.lang)
+                manaboxCondition(entry.condition), englishLanguageName(card.lang)
             ])
         }
     case .moxfield:
@@ -451,7 +422,7 @@ public func exportCollectionCSV(_ list: [CardEntry], format: CSVExportFormat) ->
             let card = entry.card
             lines.append([
                 String(entry.quantity), entry.binder == tradeBinder ? String(entry.quantity) : "0", card.name,
-                card.set.lowercased(), moxfieldCondition(entry.condition), languageName(card.lang),
+                card.set.lowercased(), moxfieldCondition(entry.condition), englishLanguageName(card.lang),
                 entry.finish == .foil ? "foil" : "", entry.binder ?? "", entry.addedAt ?? "", card.collectorNumber,
                 "False", "False", ""
             ])
@@ -483,13 +454,4 @@ private func moxfieldCondition(_ condition: CardCondition?) -> String {
     case .hp: "Heavily Played"
     case .dmg: "Damaged"
     }
-}
-
-private func languageName(_ code: String) -> String {
-    let names = [
-        "en": "English", "it": "Italian", "de": "German", "fr": "French", "es": "Spanish", "pt": "Portuguese",
-        "ja": "Japanese", "ko": "Korean", "ru": "Russian", "zhs": "Chinese Simplified", "zht": "Chinese Traditional",
-        "ph": "Phyrexian"
-    ]
-    return names[code] ?? "English"
 }

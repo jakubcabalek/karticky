@@ -16,6 +16,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/project-thread-5gvpz9` | Draft simulátor (z Balíčků): edice ze Scryfallu, 8 hráčů se 7 boty, 3 boostery, stavba balíčku na 40 karet a uložení do Balíčků | PR #27 otevřený |
 | Claude Code | `claude/project-thread-uf8t21` | Statistiky her: hráč a balíček u panelu ve Hře, zápis výsledku na konci hry, Statistiky (podle balíčku, soupeři, rozbor, žebříček party), ruční zápis, Parta přes MultipeerConnectivity (staví na větvích Hry 5uz3ct a Balíčků r7rihw) | rozpracované |
 | Claude Code | `claude/project-thread-girumj` | Fáze 4 (část): detail karty – anglický text u cizojazyčných karet (přepínač na jazyk karty), „Co karta umí“ z offline slovníku (`Keywords.swift`, port keywords.ts) | PR #18 otevřený |
+| Claude Code | `claude/project-thread-bt0t5w` | Refaktoring po krocích, 1. krok KartickyCore beze změny chování: `Dates.swift` (jedno čtení ISO data), `CzechPlural.swift`, `updating`/`cardEntries` pro řádky sbírky, `CardLanguages.swift`, počítadlo rozdělené na `LifeCounter` / `LifeGameJSON` / `TableTools`. Další krok: obrazovky (jen s buildem na Macu) | PR otevřený |
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 

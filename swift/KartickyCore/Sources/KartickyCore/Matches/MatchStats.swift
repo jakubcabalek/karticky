@@ -299,11 +299,7 @@ public func gamesWord(_ count: Int) -> String {
 
 /// „1 hra“, „2 hry“, „5 her“.
 public func gamesCount(_ count: Int) -> String {
-    switch abs(count) {
-    case 1: "\(count) hra"
-    case 2...4: "\(count) hry"
-    default: "\(count) her"
-    }
+    "\(count) " + czechPlural(abs(count), "hra", "hry", "her")
 }
 
 /// „67 %“ (česky s mezerou).
