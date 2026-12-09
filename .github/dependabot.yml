@@ -1,0 +1,11 @@
+# Dependabot hlídá verze akcí ve workflowech (jsou připnuté na commit, viz .github/workflows).
+# Jednou měsíčně otevře jeden PR s novými verzemi; nic se neslučuje samo.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

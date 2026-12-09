@@ -1,0 +1,8 @@
+# Cloudflare Pages: bezpečnostní hlavičky pro statický web (expo export kopíruje public/ do web-build; na /api se nevztahují).
+# Kartičky se nesmí vkládat do cizích stránek (clickjacking), prohlížeč nehádá typ souborů,
+# odkazy ven neprozradí celou adresu a kameru smí chtít jen tahle stránka (skenování).
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
