@@ -55,7 +55,10 @@ struct CardDetailScreen: View {
                     .font(.lore(18))
                     .foregroundStyle(Color.kartickyLore)
             }
-            Text(verbatim: [card.typeLine, card.setName, card.collectorNumber, card.lang == "en" ? "" : CardLanguage.adverb(card.lang).lowercased()]
+            Text(verbatim: [
+                card.typeLine, card.setName, card.collectorNumber,
+                card.lang == "en" ? "" : CardLanguage.adverb(card.lang).lowercased()
+            ]
                 .filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.subheadline)
                 .foregroundStyle(Color.kartickyMuted)
@@ -107,13 +110,13 @@ struct CardDetailScreen: View {
                     .buttonStyle(GoldButtonStyle())
             }
         case .loaded(let text):
-            faces(text.faces.map { ($0.nameCs, $0.typeLineCs, $0.textCs) })
+            faces(text.faces.map { FaceText(name: $0.nameCs, type: $0.typeLineCs, text: $0.textCs) })
         }
     }
 
     @ViewBuilder private var originalText: some View {
         if let printed {
-            faces(printed.faces.map { ($0.name, $0.typeLine, $0.text) })
+            faces(printed.faces.map { FaceText(name: $0.name, type: $0.typeLine, text: $0.text) })
         } else if let oracle = card.oracleText {
             Text(verbatim: oracle).font(.body)
         } else {
@@ -122,7 +125,13 @@ struct CardDetailScreen: View {
     }
 
     /// U jednostranné karty jen text, u víc stran i jméno a typ každé strany.
-    private func faces(_ faces: [(name: String, type: String, text: String)]) -> some View {
+    private struct FaceText {
+        let name: String
+        let type: String
+        let text: String
+    }
+
+    private func faces(_ faces: [FaceText]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(faces.enumerated()), id: \.offset) { _, face in
                 VStack(alignment: .leading, spacing: 4) {
@@ -191,7 +200,10 @@ struct CardDetailScreen: View {
 #if DEBUG
 #Preview("Detail karty") {
     NavigationStack {
-        CardDetailScreen(card: AppModel.preview().library.collection.first?.card ?? CardPrinting(json: ["id": .string("x"), "name": .string("Lightning Bolt")]))
+        CardDetailScreen(
+            card: AppModel.preview().library.collection.first?.card
+                ?? CardPrinting(json: ["id": .string("x"), "name": .string("Lightning Bolt")])
+        )
     }
     .environment(AppModel.preview())
 }

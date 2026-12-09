@@ -7,8 +7,8 @@ actor CardTextService {
     static let shared = CardTextService()
 
     /// Cloudflare Pages, kde běží funkce `functions/api/` (i ceny z obchodů).
-    static let apiBase = URL(string: "https://karticky-9w4.pages.dev")!
-    private static let scryfall = URL(string: "https://api.scryfall.com")!
+    static let apiBase = URL(string: "https://karticky-9w4.pages.dev") ?? URL(filePath: "/")
+    private static let scryfall = URL(string: "https://api.scryfall.com") ?? URL(filePath: "/")
     private static let userAgent = "Karticky/0.2 (MTG collection app; +https://karticky-9w4.pages.dev)"
 
     enum Failure: LocalizedError {
