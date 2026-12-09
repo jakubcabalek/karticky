@@ -107,6 +107,7 @@ struct PlayerTray: View {
                     model.change { $0.toggleInitiative(player.id) }
                 }
             }
+            toggle("Je na tahu", "hourglass", on: game.activePlayer == player.id) { model.makeActive(player.id) }
             HStack(spacing: 6) {
                 if showsTax {
                     toggle("Partner", "person.2.fill", on: player.partner) { model.change { $0.setPartner(player.id, !player.partner) } }

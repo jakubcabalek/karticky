@@ -9,7 +9,8 @@ import Foundation
 // - 903.10a: 21 a více bojového zranění od jednoho a téhož velitele = prohra. Partneři se počítají
 //   každý zvlášť. Commander damage je zranění, takže zároveň ubírá životy.
 // - 903.8: daň za velitele, {2} navíc za každé předchozí seslání z command zóny (každý partner zvlášť).
-// - Brawl má daň za velitele, ale ne pravidlo 21 zranění od velitele.
+// - 903.12: Brawl má daň za velitele, ale ne pravidlo 21 zranění od velitele; začíná se na 25 životech
+//   ve dvou hráčích a na 30 ve více hráčích.
 // - 104.3a: hráč se může kdykoli vzdát.
 
 /// Barva panelu hráče.
@@ -64,11 +65,12 @@ public enum GameFormat: String, CaseIterable, Sendable {
         }
     }
 
-    /// Počáteční životy podle oficiálních pravidel (903.7, Brawl 25, ostatní 103.4: 20).
-    public var startingLife: Int {
+    /// Počáteční životy podle oficiálních pravidel: Commander 40 (903.7), Brawl 25 ve dvou
+    /// a 30 ve více hráčích (903.12), ostatní 20 (103.4).
+    public func startingLife(players: Int) -> Int {
         switch self {
         case .commander: 40
-        case .brawl: 25
+        case .brawl: players > 2 ? 30 : 25
         case .constructed: 20
         }
     }
@@ -99,6 +101,17 @@ public struct LifePlayer: Hashable, Sendable, Identifiable {
     public var profileId: String?
     /// Balíček, se kterým hraje. Pro statistiky.
     public var deck: MatchDeck?
+    /// Velitel hráče: jméno a obrázek (Scryfall), panel ho má jako pozadí.
+    public var commanderName: String?
+    public var commanderImage: String?
+
+    /// Výřez ilustrace velitele: Scryfall má `art_crop` na stejné adrese jako `normal`.
+    public var commanderArtURL: URL? {
+        guard let commanderImage else { return nil }
+        return URL(string: commanderImage.replacingOccurrences(of: "/normal/", with: "/art_crop/")
+            .replacingOccurrences(of: "/large/", with: "/art_crop/")
+            .replacingOccurrences(of: "/small/", with: "/art_crop/"))
+    }
 
     public func counter(_ kind: CounterKind) -> Int { counters[kind.rawValue] ?? 0 }
 
@@ -161,6 +174,10 @@ public struct LifeGame: Hashable, Sendable {
     public var dayNight: DayNight?
     /// Kdo byl vylosován jako začínající.
     public var firstPlayer: String?
+    /// Kdo je na tahu, kolikátý tah hry běží (každý tah každého hráče se počítá) a od kdy.
+    public var activePlayer: String?
+    public var turn: Int?
+    public var turnStartedAt: String?
 
     /// Daň za velitele má smysl v Commanderu i v Brawlu.
     public var showsCommanderTax: Bool { commander || format == .brawl }
@@ -183,16 +200,17 @@ public extension LifeGame {
                 return LifePlayer(
                     id: "p\(index + 1)", name: name.isEmpty ? "Hráč \(index + 1)" : name,
                     color: index < colors.count ? colors[index] : playerColorOrder[index % playerColorOrder.count],
-                    life: life, counters: emptyCounters(), commanderDamage: [:], conceded: false, partner: false
+                    life: life, counters: emptyCounters(), commanderDamage: [:], conceded: false, partner: false,
+                    commanderName: nil, commanderImage: nil
                 )
             },
             startedAt: now, history: []
         )
     }
 
-    /// Nová hra ve formátu (Commander 40, Brawl 25, ostatní 20).
+    /// Nová hra ve formátu (Commander 40, Brawl 25 nebo 30, ostatní 20).
     init(players count: Int, format: GameFormat, names: [String] = [], colors: [PlayerColor] = [], now: String) {
-        self.init(players: count, startingLife: format.startingLife, format: format, names: names, colors: colors, now: now)
+        self.init(players: count, startingLife: format.startingLife(players: count), format: format, names: names, colors: colors, now: now)
     }
 
     /// Stejní hráči, jména, barvy a partneři, všechno ostatní od začátku.
@@ -204,6 +222,9 @@ public extension LifeGame {
         game.initiative = nil
         game.dayNight = nil
         game.firstPlayer = nil
+        game.activePlayer = nil
+        game.turn = nil
+        game.turnStartedAt = nil
         game.players = players.map { player in
             var player = player
             player.life = startingLife
@@ -283,6 +304,15 @@ public extension LifeGame {
         }
     }
 
+    /// Velitel na panelu hráče (nil = bez obrázku). Barva panelu se řídí jeho barvami.
+    mutating func setCommander(_ playerId: String, name: String?, image: String?, color: PlayerColor?) {
+        update(playerId, record: nil) { player in
+            player.commanderName = name
+            player.commanderImage = image
+            if let color { player.color = color }
+        }
+    }
+
     mutating func rename(_ playerId: String, to name: String, color: PlayerColor? = nil) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         update(playerId, record: nil) { player in
@@ -308,9 +338,48 @@ public extension LifeGame {
         dayNight = dayNight == .day ? .night : .day
     }
 
+    /// Hra začíná: hráč je na tahu jako první (tah 1).
+    mutating func startTurns(with playerId: String, at: String) {
+        guard player(playerId) != nil else { return }
+        firstPlayer = playerId
+        activePlayer = playerId
+        turn = 1
+        turnStartedAt = at
+    }
+
+    /// Další hráč po směru hry, který ještě hraje.
+    func nextPlayer(after playerId: String) -> LifePlayer? {
+        guard let index = players.firstIndex(where: { $0.id == playerId }) else { return nil }
+        for offset in 1...players.count {
+            let candidate = players[(index + offset) % players.count]
+            if defeat(candidate) == nil { return candidate }
+        }
+        return nil
+    }
+
+    /// Konec tahu: na tahu je další hráč ve hře. Storm počítá kouzla jen v tomto tahu, takže se
+    /// všem vynuluje (pravidlo 702.40a). Jde vrátit přes Zpět.
+    mutating func endTurn(at: String) {
+        guard let active = activePlayer, let next = nextPlayer(after: active) else { return }
+        let storms = players.filter { $0.counter(.storm) > 0 }
+        for player in storms {
+            update(player.id, record: nil) { $0.counters[CounterKind.storm.rawValue] = 0 }
+        }
+        update(active, record: LifeChange(playerId: active, what: "turn", from: next.id, delta: 1, at: at)) { _ in }
+        activePlayer = next.id
+        turn = (turn ?? 1) + 1
+        turnStartedAt = at
+    }
+
     /// Vrátí nejnovější změnu.
     mutating func undo() {
         guard let last = history.first else { return }
+        if last.what == "turn" {
+            history.removeFirst()
+            activePlayer = last.playerId
+            turn = max(1, (turn ?? 2) - 1)
+            return
+        }
         switch last.what {
         case "life": changeLife(last.playerId, by: -last.delta, at: last.at)
         case "commander": if let from = last.from { changeCommanderDamage(last.playerId, from: from, by: -last.delta, at: last.at) }
@@ -391,7 +460,8 @@ public extension LifeGame {
             history: (object["history"]?.arrayValue ?? []).prefix(Self.historyLength).compactMap(LifeChange.init(json:)),
             monarch: playerId("monarch"), initiative: playerId("initiative"),
             dayNight: object["dayNight"]?.stringValue.flatMap(DayNight.init(rawValue:)),
-            firstPlayer: playerId("firstPlayer")
+            firstPlayer: playerId("firstPlayer"), activePlayer: playerId("activePlayer"),
+            turn: object["turn"]?.numberValue.flatMap(intValue), turnStartedAt: object["turnStartedAt"]?.stringValue
         )
     }
 
@@ -406,6 +476,9 @@ public extension LifeGame {
         if let initiative { object["initiative"] = .string(initiative) }
         if let dayNight { object["dayNight"] = .string(dayNight.rawValue) }
         if let firstPlayer { object["firstPlayer"] = .string(firstPlayer) }
+        if let activePlayer { object["activePlayer"] = .string(activePlayer) }
+        if let turn { object["turn"] = .number(Double(turn)) }
+        if let turnStartedAt { object["turnStartedAt"] = .string(turnStartedAt) }
         return .object(object)
     }
 }
@@ -443,7 +516,8 @@ extension LifePlayer {
             life: life, counters: emptyCounters().merging(intMap(value["counters"])) { $1 },
             commanderDamage: intMap(value["commanderDamage"]),
             conceded: value["conceded"] == .bool(true), partner: value["partner"] == .bool(true),
-            profileId: value["profileId"]?.stringValue, deck: value["deck"].flatMap(MatchDeck.init(json:))
+            profileId: value["profileId"]?.stringValue, deck: value["deck"].flatMap(MatchDeck.init(json:)),
+            commanderName: value["commanderName"]?.stringValue, commanderImage: value["commanderImage"]?.stringValue
         )
     }
 
@@ -457,6 +531,8 @@ extension LifePlayer {
         if partner { object["partner"] = .bool(true) }
         if let profileId { object["profileId"] = .string(profileId) }
         if let deck { object["deck"] = deck.json }
+        if let commanderName { object["commanderName"] = .string(commanderName) }
+        if let commanderImage { object["commanderImage"] = .string(commanderImage) }
         return .object(object)
     }
 }
@@ -487,6 +563,7 @@ public extension LifeGame {
         switch change.what {
         case "life": return "\(who) \(amount) \(lifeWord(abs(change.delta)))"
         case "commander": return "\(who) \(amount) commander damage od \(change.from.map(sourceName) ?? "soupeře")"
+        case "turn": return "\(who) ukončil tah"
         default: return "\(who) \(amount) \(CounterKind(rawValue: change.what)?.label ?? change.what)"
         }
     }
@@ -540,4 +617,13 @@ public func pickStartingPlayer(_ game: LifeGame, random: () -> Double) -> LifePl
     let candidates = game.players.filter { !$0.conceded }
     guard !candidates.isEmpty else { return nil }
     return candidates[min(candidates.count - 1, Int(random() * Double(candidates.count)))]
+}
+
+/// Barva panelu podle barev velitele (color identity ze Scryfallu): jedna barva = ta, víc = zlatá,
+/// bezbarvý velitel = nic se nemění.
+public func playerColor(forIdentity letters: [String]) -> PlayerColor? {
+    let map: [String: PlayerColor] = ["W": .white, "U": .blue, "B": .black, "R": .red, "G": .green]
+    let colors = Set(letters.compactMap { map[$0] })
+    if colors.count > 1 { return .gold }
+    return colors.first
 }

@@ -12,6 +12,7 @@ private let t0 = "2026-12-09T12:00:00.000Z"
     #expect(LifeGame(players: 4, format: .commander, now: t0).commander)
     let brawl = LifeGame(players: 2, format: .brawl, now: t0)
     #expect(brawl.startingLife == 25)
+    #expect(LifeGame(players: 4, format: .brawl, now: t0).startingLife == 30, "Brawl ve více hráčích: 30 (903.12)")
     #expect(!brawl.commander, "Brawl nemá pravidlo 21 zranění od velitele")
     #expect(brawl.showsCommanderTax)
     let constructed = LifeGame(players: 2, format: .constructed, now: t0)
@@ -125,4 +126,38 @@ private let t0 = "2026-12-09T12:00:00.000Z"
     #expect(pickStartingPlayer(game, random: { 0.5 })?.name == "B")
     game.setConceded("p2", true)
     #expect(pickStartingPlayer(game, random: { 0.5 })?.name == "C")
+}
+
+@Test func turnsGoClockwiseSkipThePlayersOutAndResetStorm() throws {
+    var game = LifeGame(players: 4, format: .commander, now: t0)
+    game.startTurns(with: "p3", at: t0)
+    game.changeCounter("p3", .storm, by: 4, at: t0)
+    game.endTurn(at: "2026-12-09T12:05:00.000Z")
+    #expect(game.activePlayer == "p4")
+    #expect(game.turn == 2)
+    #expect(game.player("p3")?.counter(.storm) == 0)
+    game.setConceded("p1", true)
+    game.endTurn(at: t0)
+    #expect(game.activePlayer == "p2", "kdo vypadl, ten se přeskočí")
+    #expect(game.describe(game.history[0]) == "Hráč 4 ukončil tah")
+    game.undo()
+    #expect(game.activePlayer == "p4")
+    #expect(game.turn == 2)
+    let restarted = game.restarted(now: t0)
+    #expect(restarted.activePlayer == nil && restarted.turn == nil)
+}
+
+@Test func commanderSetsArtAndColor() throws {
+    var game = LifeGame(players: 2, format: .commander, now: t0)
+    game.setCommander(
+        "p1", name: "Atraxa", image: "https://cards.scryfall.io/normal/front/d/0/d0d33d52.jpg",
+        color: playerColor(forIdentity: ["W", "U", "B", "G"])
+    )
+    let player = try #require(game.player("p1"))
+    #expect(player.color == .gold)
+    #expect(player.commanderArtURL?.absoluteString == "https://cards.scryfall.io/art_crop/front/d/0/d0d33d52.jpg")
+    #expect(playerColor(forIdentity: ["R"]) == .red)
+    #expect(playerColor(forIdentity: []) == nil)
+    let loaded = try JSONDecoder().decode(LifeGame.self, from: JSONEncoder().encode(game))
+    #expect(loaded == game)
 }

@@ -101,13 +101,16 @@ struct LifeScreen: View {
                 startsGame: game.firstPlayer == player.id && game.history.isEmpty,
                 isMonarch: game.monarch == player.id,
                 hasInitiative: game.initiative == player.id,
-                showsTax: game.showsCommanderTax
+                showsTax: game.showsCommanderTax,
+                turnStartedAt: game.activePlayer == player.id ? game.turnStartedAt.flatMap(parseISODate) : nil,
+                turn: game.activePlayer == player.id ? game.turn : nil
             ),
             trayOpen: trayPlayer == player.id,
             changeLife: { model.changeLife(player.id, by: $0) },
             toggleTray: {
                 withAnimation(.snappy) { trayPlayer = trayPlayer == player.id ? nil : player.id }
-            }
+            },
+            endTurn: { withAnimation(.snappy) { model.endTurn() } }
         )
     }
 

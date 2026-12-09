@@ -6,6 +6,7 @@ import SwiftUI
 /// hráčů, den a noc, znovu od začátku a historie změn.
 struct GameSetupSheet: View {
     @Environment(GameModel.self) private var model
+    @Environment(AppModel.self) private var library
     @Environment(\.dismiss) private var dismiss
 
     @State private var format: GameFormat? = .commander
@@ -55,17 +56,21 @@ struct GameSetupSheet: View {
             }
             .onChange(of: format) { _, format in
                 guard let format else { return }
-                life = format.startingLife
+                life = format.startingLife(players: players)
                 commander = format.commanderDamage
             }
             Stepper(value: $players, in: 1...LifeGame.maxPlayers) {
                 LabeledContent("Hráči", value: "\(players)")
             }
+            // Brawl začíná na 25 ve dvou, na 30 ve více hráčích.
+            .onChange(of: players) { _, players in
+                if let format { life = format.startingLife(players: players) }
+            }
             Stepper(value: $life, in: 1...999) {
                 LabeledContent("Počáteční životy", value: "\(life)")
             }
             .onChange(of: life) { _, life in
-                if let current = format, current.startingLife != life { format = nil }
+                if let current = format, current.startingLife(players: players) != life { format = nil }
             }
             Toggle("21 zranění od velitele = prohra", isOn: $commander)
                 .onChange(of: commander) { _, on in
@@ -86,7 +91,7 @@ struct GameSetupSheet: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         } footer: {
-            Text("Commander 40 životů, Brawl 25 (bez pravidla 21 zranění), ostatní formáty 20. Jména, barvy a balíčky hráčů zůstanou.")
+            Text("Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. Jména, barvy a balíčky hráčů zůstanou.")
         }
     }
 
@@ -100,6 +105,7 @@ struct GameSetupSheet: View {
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit(saveNames)
+                    commanderPicker(player)
                     colorPicker(player)
                     SeatFields(
                         profileId: profileBinding(player.id),
@@ -114,6 +120,8 @@ struct GameSetupSheet: View {
             Text("Hráči")
         } footer: {
             Text("Vyber, u kterého panelu sedíš ty a s jakým balíčkem hraješ. Na konci hry se výsledek zapíše do Statistik.")
+                + Text(" Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
+                + Text(" Jeho ilustrace je pozadím panelu a barva panelu se řídí jeho barvami.")
         }
     }
 
@@ -141,6 +149,40 @@ struct GameSetupSheet: View {
         model.change { game in
             for (id, name) in names { game.rename(id, to: name) }
         }
+    }
+
+    /// Velitelé z balíčků a legendární bytosti ze sbírky, každý jednou.
+    private var commanders: [CardPrinting] {
+        let fromDecks = library.library.decks.flatMap { $0.commander.map(\.card) }
+        let legends = library.library.collection.map(\.card).filter {
+            $0.typeLine.contains("Legendary") && $0.typeLine.contains("Creature")
+        }
+        var seen = Set<String>()
+        return (fromDecks + legends.sorted { $0.name < $1.name }).filter { seen.insert($0.name).inserted }
+    }
+
+    private func commanderPicker(_ player: LifePlayer) -> some View {
+        Menu {
+            Button("Bez velitele") {
+                model.change { $0.setCommander(player.id, name: nil, image: nil, color: nil) }
+            }
+            ForEach(commanders, id: \.name) { card in
+                Button(card.name) {
+                    model.change {
+                        $0.setCommander(
+                            player.id, name: card.name, image: card.imageNormal?.absoluteString,
+                            color: playerColor(forIdentity: card.colorIdentity)
+                        )
+                    }
+                }
+            }
+        } label: {
+            LabeledContent("Velitel") {
+                Text(verbatim: player.commanderName ?? "Vybrat")
+                    .foregroundStyle(player.commanderName == nil ? Color.kartickyMuted : Color.kartickyAccent)
+            }
+        }
+        .disabled(commanders.isEmpty && player.commanderName == nil)
     }
 
     private func colorPicker(_ player: LifePlayer) -> some View {
