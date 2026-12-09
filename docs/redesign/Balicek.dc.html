@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Balíček</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Cormorant+Garamond:ital,wght@1,500;1,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F0D0B}
+a{color:#D9A653;text-decoration:none}a:hover{color:#F0CF8A}
+h1,h2{font-family:'Cinzel',Georgia,serif;letter-spacing:0.4px}
+.lore{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;min-width:56px;padding:6px 0;text-decoration:none}
+.k{position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(217,166,83,0.45),0 8px 20px rgba(0,0,0,0.55)}
+.k i{position:absolute;left:7%;right:7%;top:12%;height:46%;border-radius:3px;background:rgba(0,0,0,0.18);font-style:normal}
+.k b{position:absolute;left:7%;right:7%;top:62%;bottom:8%;border-radius:3px;background:rgba(255,250,240,0.16)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:#1C1610;color:#EDE2CC;font-size:14px;font-weight:600;white-space:nowrap;border:1px solid rgba(217,166,83,0.3)}
+.orn{display:flex;align-items:center;gap:8px;color:#D9A653}.orn::before,.orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,166,83,0.6),transparent)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 55% at 50% -8%, #2E2014, #0D0A08 62%); color: #F3EEE7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 330px; background: linear-gradient(120deg, rgba(92,155,209,0.55), rgba(94,155,76,0.5)); mask-image: linear-gradient(#000 40%, transparent)"></div>
+<div style="position: relative; padding: 50px 20px 0; display: flex; flex-direction: column; gap: 14px">
+<a href="#" style="display: flex; align-items: center; gap: 4px; height: 40px; font-size: 17px; color: #F3EEE7"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M10 2 2 10l8 8"/></svg>Balíčky</a>
+<div style="display: flex; gap: 14px; align-items: flex-end">
+<a href="Karta.dc.html" class="k" style="width: 92px; flex: none; background: linear-gradient(160deg,#8FC0E8,#3F6328)"><i></i><b></b></a>
+<div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 0.6px; color: #EDE6DC; text-transform: uppercase">Commander · modrá + zelená</span>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700; line-height: 1.1; color: #F3E6C8">Mlha a kořeny</h1>
+<span style="font-size: 14px; color: #E2D9CC">Velitel: Strážkyně mlhy</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="border-radius: 16px; background: linear-gradient(180deg, #1D1610, #130E0A); border: 1px solid rgba(217,166,83,0.32); padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800">99/100</span><span style="font-size: 12px; color: #B9AE9F">karet</span></div>
+<div style="border-radius: 16px; background: linear-gradient(180deg, #1D1610, #130E0A); border: 1px solid rgba(217,166,83,0.32); padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 22px; font-weight: 800">3,1</span><span style="font-size: 12px; color: #B9AE9F">průměr many</span></div>
+<a href="#" style="border-radius: 16px; background: rgba(242,193,78,0.14); border: 1px solid rgba(242,193,78,0.35); padding: 12px; display: flex; flex-direction: column; gap: 2px; color: #F2C14E"><span style="font-size: 22px; font-weight: 800">7 chybí</span><span style="font-size: 12px; color: #E9CF8E">1 340 Kč · do Chci</span></a>
+</div>
+<section style="border-radius: 18px; border: 1px solid rgba(217,166,83,0.32); background: linear-gradient(180deg, #1D1610, #130E0A); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.5), inset 0 0 30px rgba(217,166,83,0.06); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-size: 16px; font-weight: 700; color: #F0CF8A">Křivka many</h2><span style="font-size: 12px; color: #8FE0A8">Legální v Commanderu</span></div>
+<div role="img" aria-label="Počet karet podle many: 0 mana 2, 1 mana 9, 2 many 14, 3 many 16, 4 many 11, 5 many 7, 6 many 4, 7 a víc 3" style="display: flex; align-items: flex-end; gap: 8px; height: 96px">
+<sc-for list="{{curve}}" as="b" hint-placeholder-count="8">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="font-size: 11px; color: #B9AE9F">{{b.n}}</span><div style="width: 100%; border-radius: 5px 5px 2px 2px; background: #D9A653; height: {{b.h}}"></div><span style="font-size: 11px; color: #A89E92">{{b.cmc}}</span></div>
+</sc-for>
+</div>
+</section>
+<section style="border-radius: 18px; border: 1px solid rgba(217,166,83,0.32); background: linear-gradient(180deg, #1D1610, #130E0A); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.5), inset 0 0 30px rgba(217,166,83,0.06); padding: 2px 16px">
+<sc-for list="{{types}}" as="t" hint-placeholder-count="4">
+<a href="#" style="display: flex; align-items: center; justify-content: space-between; height: 46px; border-bottom: 1px solid rgba(255,255,255,0.06); color: #F3EEE7; font-size: 15px"><span>{{t.name}}</span><span style="color: #A89E92">{{t.n}} <span aria-hidden="true">›</span></span></a>
+</sc-for>
+</section>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(transparent, #0D0A08 70%)"></div>
+<nav aria-label="Hlavní navigace" style="position: absolute; left: 12px; right: 12px; bottom: 22px; display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; display: flex; justify-content: space-around; align-items: center; height: 62px; border-radius: 31px; background: rgba(24,18,13,0.9); border: 1px solid rgba(217,166,83,0.4); box-shadow: inset 0 1px 0 rgba(240,207,138,0.15); backdrop-filter: blur(20px)">
+<a href="Main.dc.html" class="tab" style="color: {{c1}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Sbírka</a>
+<a href="Balicek.dc.html" class="tab" style="color: {{c2}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 2h9a2 2 0 0 1 2 2v13"/></svg>Balíčky</a>
+<a href="Hra.dc.html" class="tab" style="color: {{c3}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/></svg>Hra</a>
+<a href="Hledat.dc.html" class="tab" style="color: {{c4}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Hledat</a>
+</div>
+<a href="Skenovat.dc.html" aria-label="Skenovat kartu" style="width: 62px; height: 62px; border-radius: 31px; background: radial-gradient(circle at 35% 30%, #F6DDA0, #C9923F 55%, #7A5320); display: flex; align-items: center; justify-content: center; color: #241708; box-shadow: 0 0 0 3px #1A130C, 0 0 0 4px rgba(217,166,83,0.7), 0 8px 28px rgba(217,166,83,0.45)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></a>
+</nav>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = '#D9A653', off = '#9C8E78';
+const t = '2';
+return { c1: t === '1' ? on : off, c2: t === '2' ? on : off, c3: t === '3' ? on : off, c4: t === '4' ? on : off , curve: [[0,2],[1,9],[2,14],[3,16],[4,11],[5,7],[6,4],['7+',3]].map(([c,n]) => ({ cmc: String(c), n: String(n), h: Math.round(n / 16 * 62) + 'px' })), types: [{ name: 'Tvorové', n: '31' }, { name: 'Instanty a sesílání', n: '18' }, { name: 'Artefakty a očarování', n: '13' }, { name: 'Země', n: '37' }] };
+}
+
+}
+</script>
+</body>
+</html>
