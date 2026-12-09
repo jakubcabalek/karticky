@@ -14,12 +14,9 @@ public func addCard(
     let key = entryKey(card.id, finish)
     let count = max(1, quantity)
     if list.contains(where: { $0.key == key }) {
-        return list.map { entry in
-            guard entry.key == key else { return entry }
-            var updated = entry
-            updated.card = card
-            updated.quantity = entry.quantity + count
-            return updated
+        return list.updating(key) { entry in
+            entry.card = card
+            entry.quantity += count
         }
     }
     return list + [CardEntry(key: key, card: card, quantity: count, finish: finish, addedAt: now)]
@@ -28,12 +25,7 @@ public func addCard(
 /// Nastaví počet jednoho řádku; nula a méně ho smaže.
 public func setQuantity(_ list: [CardEntry], _ key: String, _ quantity: Int) -> [CardEntry] {
     guard quantity >= 1 else { return list.filter { $0.key != key } }
-    return list.map { entry in
-        guard entry.key == key else { return entry }
-        var updated = entry
-        updated.quantity = quantity
-        return updated
-    }
+    return list.updating(key) { $0.quantity = quantity }
 }
 
 public func totalCards(_ list: [CardEntry]) -> Int { list.reduce(0) { $0 + $1.quantity } }
@@ -70,7 +62,7 @@ public func listValue(_ list: [CardEntry], _ currency: PriceCurrency) -> ListVal
 /// Kolik kusů téhle karty (jakýkoli printing a provedení) je v seznamu.
 public func copiesOf(_ list: [CardEntry], _ card: CardPrinting) -> Int {
     let identity = card.identity
-    return list.filter { $0.card.identity == identity }.reduce(0) { $0 + $1.quantity }
+    return totalCards(list.filter { $0.card.identity == identity })
 }
 
 public func createDeck(_ library: Library, _ name: String, id: String, now: String, format: DeckFormat = .commander) -> Library {
@@ -161,19 +153,13 @@ public func markWishAcquired(_ library: Library, _ key: String, now: String) -> 
 public func normalizeLibrary(_ value: JSONValue) -> Library {
     // V JavaScriptu je pole také objekt; normalizeLibrary([]) tedy dá prázdnou knihovnu s `deleted`.
     if case .array = value { return Library(deleted: [:]) }
-    guard let object = value.objectValue else { return emptyLibrary() }
-    func entries(_ key: String) -> [CardEntry] { (object[key]?.arrayValue ?? []).compactMap(CardEntry.init(json:)) }
-    let decks: [Deck] = (object["decks"]?.arrayValue ?? []).compactMap { item in
-        guard var deck = Deck(json: item) else { return nil }
-        if DeckFormat(rawValue: deck.format) == nil { deck.format = DeckFormat.casual.rawValue }
-        return deck
+    guard value.objectValue != nil else { return emptyLibrary() }
+    // Čtení je stejné jako v `Library(json:)`; navíc se doplní `deleted` a opraví neznámý formát balíčku.
+    var library = Library(json: value)
+    library.deleted = library.deleted ?? [:]
+    for index in library.decks.indices where DeckFormat(rawValue: library.decks[index].format) == nil {
+        library.decks[index].format = DeckFormat.casual.rawValue
     }
-    var library = Library(
-        collection: entries("collection"), wishlist: entries("wishlist"), decks: decks,
-        deleted: object["deleted"]?.objectValue?.compactMapValues(\.stringValue) ?? [:],
-        pricesUpdatedAt: object["pricesUpdatedAt"]?.stringValue
-    )
-    library.extra = object.filter { !Library.knownKeys.contains($0.key) }
     return library
 }
 
@@ -231,16 +217,13 @@ public func priceAlerts(_ wishlist: [CardEntry]) -> [PriceAlert] {
 }
 
 public func setTargetPrice(_ list: [CardEntry], _ key: String, _ target: Double?) -> [CardEntry] {
-    list.map { entry in
-        guard entry.key == key else { return entry }
-        var updated = entry
-        updated.extra["targetPrice"] = nil
+    list.updating(key) { entry in
+        entry.extra["targetPrice"] = nil
         if let target, target.isFinite, target > 0 {
-            updated.targetPrice = roundCents(target)
+            entry.targetPrice = roundCents(target)
         } else {
-            updated.targetPrice = nil
+            entry.targetPrice = nil
         }
-        return updated
     }
 }
 
@@ -262,7 +245,7 @@ public func recordDeletions(_ before: Library, _ after: Library, now: String) ->
         let oldest = nowMs - tombstoneDays * 86_400_000
         // Data ve tvaru z `toISOString` jdou porovnat jako text (stejné pořadí jako čas),
         // bez čtení data: smazaných záznamů můžou být tisíce a tohle běží při každé změně.
-        let oldestText = isoWithFraction.format(Date(timeIntervalSince1970: oldest / 1000))
+        let oldestText = isoString(Date(timeIntervalSince1970: oldest / 1000))
         let textComparable = isCanonicalISO(oldestText)
         deleted = deleted.filter { _, at in
             if textComparable, isCanonicalISO(at) { return at >= oldestText }
@@ -323,31 +306,3 @@ public func mergeLibraries(_ local: Library, _ remote: Library) -> Library {
 public func sameLibrary(_ lhs: Library, _ rhs: Library) -> Bool {
     normalizeLibrary(lhs.json) == normalizeLibrary(rhs.json)
 }
-
-/// `Date.parse` z JavaScriptu pro texty ISO 8601: milisekundy od roku 1970, `nil` místo NaN.
-func parseDate(_ text: String) -> Double? {
-    if let date = try? isoWithFraction.parse(text) { return date.timeIntervalSince1970 * 1000 }
-    if let date = try? isoPlain.parse(text) { return date.timeIntervalSince1970 * 1000 }
-    return nil
-}
-
-/// Přesně tvar `Date.toISOString()`: „2026-11-17T12:00:00.000Z“ (24 znaků, UTC, milisekundy).
-func isCanonicalISO(_ text: String) -> Bool {
-    let utf8 = text.utf8
-    guard utf8.count == 24 else { return false }
-    for (index, byte) in utf8.enumerated() {
-        switch index {
-        case 4, 7: guard byte == UInt8(ascii: "-") else { return false }
-        case 10: guard byte == UInt8(ascii: "T") else { return false }
-        case 13, 16: guard byte == UInt8(ascii: ":") else { return false }
-        case 19: guard byte == UInt8(ascii: ".") else { return false }
-        case 23: guard byte == UInt8(ascii: "Z") else { return false }
-        default: guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else { return false }
-        }
-    }
-    return true
-}
-
-// Formáty se vytvoří jednou: `recordDeletions` čte datum každého smazaného záznamu při každé změně.
-private let isoWithFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-private let isoPlain = Date.ISO8601FormatStyle()

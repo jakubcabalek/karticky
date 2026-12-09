@@ -40,10 +40,8 @@ public struct DeckStats: Hashable, Sendable {
 
 /// České tvary slova karta (`cardsWord`): 1 karta, 2–4 karty, 0 a 5+ karet.
 public func cardsWord(_ count: Int) -> String {
-    "\(count) " + (count == 1 ? "karta" : (2...4).contains(count) ? "karty" : "karet")
+    "\(count) " + czechPlural(count, "karta", "karty", "karet")
 }
-
-private func count(_ entries: [CardEntry]) -> Int { entries.reduce(0) { $0 + $1.quantity } }
 
 /// Přední strana typu („Creature — Elf“ u „Creature — Elf // Sorcery“).
 func frontType(_ entry: CardEntry) -> String {
@@ -67,7 +65,7 @@ private func isWordCharacter(_ character: Character?) -> Bool {
     return character.isLetter || character.isNumber || character == "_"
 }
 
-private func isLand(_ entry: CardEntry) -> Bool { containsWord(frontType(entry), "Land") }
+func isLand(_ entry: CardEntry) -> Bool { containsWord(frontType(entry), "Land") }
 
 /// Statistika hlavního balíčku s velitelem (karty, se kterými se hraje, ne sideboard).
 public func deckStats(_ deck: Deck) -> DeckStats {
@@ -86,7 +84,7 @@ public func deckStats(_ deck: Deck) -> DeckStats {
         spells += entry.quantity
     }
     let types = deckCardTypes
-        .map { type in DeckStats.TypeCount(type: type, count: count(played.filter { containsWord(frontType($0), type) })) }
+        .map { type in DeckStats.TypeCount(type: type, count: totalCards(played.filter { containsWord(frontType($0), type) })) }
         .filter { $0.count > 0 }
     var colorCounts: [String: Int] = [:]
     for entry in played where !isLand(entry) {
@@ -96,7 +94,7 @@ public func deckStats(_ deck: Deck) -> DeckStats {
         for color in colors.isEmpty ? ["C"] : colors { colorCounts[color, default: 0] += entry.quantity }
     }
     return DeckStats(
-        total: count(played),
+        total: totalCards(played),
         curve: curve,
         averageManaValue: spells > 0 ? ((manaSum / Double(spells)) * 100 + 0.5).rounded(.down) / 100 : nil,
         types: types,
@@ -137,14 +135,14 @@ private func byName(_ entries: [CardEntry]) -> [(entry: CardEntry, quantity: Int
 public func deckProblems(_ deck: Deck) -> [String] {
     if deck.format == DeckFormat.casual.rawValue { return [] }
     var problems: [String] = []
-    let mainCount = count(deck.main)
-    let sideCount = count(deck.sideboard)
+    let mainCount = totalCards(deck.main)
+    let sideCount = totalCards(deck.sideboard)
 
     if deck.format == DeckFormat.commander.rawValue {
         let commanders = deck.commander
-        let total = count(commanders) + mainCount
+        let total = totalCards(commanders) + mainCount
         if commanders.isEmpty { problems.append("Chybí velitel. Přidej ho do části Commander.") }
-        if count(commanders) > 2 { problems.append("Velitelé můžou být nejvýš dva (partner, background).") }
+        if totalCards(commanders) > 2 { problems.append("Velitelé můžou být nejvýš dva (partner, background).") }
         for entry in commanders {
             let type = frontType(entry)
             if !type.contains("Legendary") || !type.contains("Creature"), !matches(oracle(entry), "can be your commander") {

@@ -14,8 +14,8 @@ public func cardsSeen(byTurn turn: Int, onThePlay: Bool, format: DeckFormat) -> 
 
 /// Šance, že má hráč v daném tahu aspoň tolik zemí, kolik je tah (zem na každý tah, bez mulliganu).
 public func landDropOdds(deck: Deck, turn: Int, onThePlay: Bool) -> Double {
-    let library = deck.main.reduce(0) { $0 + $1.quantity }
-    let lands = deck.main.filter { containsWord(frontType($0), "Land") }.reduce(0) { $0 + $1.quantity }
+    let library = totalCards(deck.main)
+    let lands = totalCards(deck.main.filter(isLand))
     let seen = cardsSeen(byTurn: turn, onThePlay: onThePlay, format: deck.deckFormat)
     guard library >= seen, turn >= 1 else { return 0 }
     return drawProbability(deckSize: library, successes: lands, hand: seen, in: turn...seen)

@@ -14,7 +14,7 @@ public func deckCopyLimit(_ format: DeckFormat, _ card: CardPrinting) -> Int? {
 /// Kolik kusů karty (podle jména) už balíček má, i s velitelem a sideboardem.
 public func copiesInDeck(_ deck: Deck, _ card: CardPrinting) -> Int {
     let name = card.name.lowercased()
-    return (deck.commander + deck.main + deck.sideboard)
-        .filter { $0.card.name.lowercased() == name || ($0.card.oracleId != nil && $0.card.oracleId == card.oracleId) }
-        .reduce(0) { $0 + $1.quantity }
+    return totalCards(deckEntries(deck).filter {
+        $0.card.name.lowercased() == name || ($0.card.oracleId != nil && $0.card.oracleId == card.oracleId)
+    })
 }

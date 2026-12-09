@@ -152,6 +152,30 @@ public struct CardEntry: Hashable, Sendable, Identifiable {
     }
 }
 
+extension [CardEntry] {
+    /// Seznam, ve kterém se řádek s klíčem `key` upraví; ostatní řádky i pořadí zůstanou.
+    func updating(_ key: String, _ change: (inout CardEntry) -> Void) -> [CardEntry] {
+        updating(where: { $0.key == key }, change)
+    }
+
+    /// Totéž pro všechny řádky, které splní podmínku.
+    func updating(where matches: (CardEntry) -> Bool, _ change: (inout CardEntry) -> Void) -> [CardEntry] {
+        map { entry in
+            guard matches(entry) else { return entry }
+            var updated = entry
+            change(&updated)
+            return updated
+        }
+    }
+}
+
+extension [String: JSONValue] {
+    /// Platné řádky z pole pod klíčem `key`; poškozené vypadnou, chybějící pole je prázdný seznam.
+    func cardEntries(_ key: String) -> [CardEntry] {
+        (self[key]?.arrayValue ?? []).compactMap(CardEntry.init(json:))
+    }
+}
+
 public enum DeckFormat: String, CaseIterable, Sendable {
     case commander, standard, pioneer, modern, legacy, vintage, pauper, casual
 
@@ -223,11 +247,11 @@ public struct Deck: Hashable, Sendable, Identifiable {
     /// Balíček z dat tak, jak je (bez oprav; ty dělá `normalizeLibrary`). Bez id nic.
     init?(json: JSONValue) {
         guard var object = json.objectValue, let id = object["id"]?.stringValue else { return nil }
-        func entries(_ key: String) -> [CardEntry] { (object[key]?.arrayValue ?? []).compactMap(CardEntry.init(json:)) }
         func text(_ key: String, _ fallback: String) -> String { object[key]?.stringValue ?? fallback }
         self.init(
             id: id, name: text("name", "Balíček"), format: text("format", DeckFormat.casual.rawValue),
-            commander: entries("commander"), main: entries("main"), sideboard: entries("sideboard"),
+            commander: object.cardEntries("commander"), main: object.cardEntries("main"),
+            sideboard: object.cardEntries("sideboard"),
             createdAt: text("createdAt", ""), updatedAt: text("updatedAt", "")
         )
         for known in Self.knownKeys { object[known] = nil }
@@ -278,9 +302,8 @@ public struct Library: Hashable, Sendable, Codable {
     /// Knihovna z dat tak, jak je, bez oprav. Pro načtení uložených dat slouží `normalizeLibrary`.
     public init(json: JSONValue) {
         var object = json.objectValue ?? [:]
-        func entries(_ key: String) -> [CardEntry] { (object[key]?.arrayValue ?? []).compactMap(CardEntry.init(json:)) }
         self.init(
-            collection: entries("collection"), wishlist: entries("wishlist"),
+            collection: object.cardEntries("collection"), wishlist: object.cardEntries("wishlist"),
             decks: (object["decks"]?.arrayValue ?? []).compactMap(Deck.init(json:)),
             deleted: object["deleted"]?.objectValue?.compactMapValues(\.stringValue),
             pricesUpdatedAt: object["pricesUpdatedAt"]?.stringValue

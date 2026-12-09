@@ -60,20 +60,6 @@ public struct CardFaces: Hashable, Sendable {
     }
 }
 
-/// Jazyky karet ze Scryfallu česky, pro přepínač „Anglicky / Italsky“.
-public enum CardLanguage {
-    private static let adverbs: [String: String] = [
-        "en": "Anglicky", "de": "Německy", "it": "Italsky", "fr": "Francouzsky", "es": "Španělsky",
-        "pt": "Portugalsky", "ja": "Japonsky", "ko": "Korejsky", "ru": "Rusky", "zhs": "Čínsky", "zht": "Čínsky",
-        "he": "Hebrejsky", "la": "Latinsky", "grc": "Starořecky", "ar": "Arabsky", "sa": "Sanskrtem", "ph": "Phyrexijsky",
-    ]
-
-    /// „it“ → „Italsky“; neznámý kód velkými písmeny.
-    public static func adverb(_ lang: String) -> String {
-        adverbs[lang.lowercased()] ?? lang.uppercased()
-    }
-}
-
 /// Upřesnění pravidel ke kartě ze Scryfallu (`/cards/{id}/rulings`), anglicky jako na Gatherer.
 public struct CardRuling: Hashable, Sendable {
     public var date: String

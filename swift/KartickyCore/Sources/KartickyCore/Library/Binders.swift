@@ -67,30 +67,15 @@ public func entries(_ collection: [CardEntry], inBinder binder: String?) -> [Car
 
 /// Přesune řádky do šanonu (`nil` nebo prázdný text = vyndat ze šanonu).
 public func setBinder(_ list: [CardEntry], _ keys: Set<String>, _ binder: String?) -> [CardEntry] {
-    list.map { entry in
-        guard keys.contains(entry.key) else { return entry }
-        var updated = entry
-        updated.binder = binder
-        return updated
-    }
+    list.updating(where: { keys.contains($0.key) }) { $0.binder = binder }
 }
 
 /// Přejmenuje šanon u všech jeho karet (prázdné jméno = zrušit šanon, karty zůstanou ve sbírce).
 public func renameBinder(_ list: [CardEntry], from old: String, to new: String?) -> [CardEntry] {
-    list.map { entry in
-        guard entry.binder == old else { return entry }
-        var updated = entry
-        updated.binder = new
-        return updated
-    }
+    list.updating(where: { $0.binder == old }) { $0.binder = new }
 }
 
 /// Nastaví stav karty u jednoho řádku.
 public func setCondition(_ list: [CardEntry], _ key: String, _ condition: CardCondition?) -> [CardEntry] {
-    list.map { entry in
-        guard entry.key == key else { return entry }
-        var updated = entry
-        updated.condition = condition
-        return updated
-    }
+    list.updating(key) { $0.condition = condition }
 }

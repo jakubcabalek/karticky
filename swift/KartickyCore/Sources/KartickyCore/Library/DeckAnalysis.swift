@@ -10,7 +10,7 @@ public func recommendedLands(_ format: DeckFormat) -> ClosedRange<Int> {
 
 /// Počet zemí, se kterými se hraje (velitel a hlavní balíček).
 public func landCount(_ deck: Deck) -> Int {
-    (deck.commander + deck.main).filter { containsWord(frontType($0), "Land") }.reduce(0) { $0 + $1.quantity }
+    totalCards((deck.commander + deck.main).filter(isLand))
 }
 
 /// Kombinační číslo n nad k v Double (pro balíčky do stovek karet bez přetečení).
