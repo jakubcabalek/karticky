@@ -132,7 +132,7 @@ public struct MatchRecord: Hashable, Sendable, Codable, Identifiable {
     }
 
     /// Hráli v ní všichni tito hráči.
-    public func includes(_ playerKeys: some Collection<String>) -> Bool {
+    public func includes(_ playerKeys: [String]) -> Bool {
         let keys = Set(seats.map(\.playerKey))
         return playerKeys.allSatisfy(keys.contains)
     }
