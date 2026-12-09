@@ -35,9 +35,14 @@ public struct TreasureSnapshot: Hashable, Sendable, Codable {
     public static let fileName = "treasure.json"
 
     /// Soubor ve sdíleném kontejneru, nil když aplikace App Group nemá.
+    /// Sdílené kontejnery jsou jen na platformách Apple; `swift test` na Linuxu (CI) je nemá.
     public static var fileURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+        #if canImport(Darwin)
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
             .appendingPathComponent(fileName)
+        #else
+        return nil
+        #endif
     }
 
     public static func load() -> TreasureSnapshot? {
