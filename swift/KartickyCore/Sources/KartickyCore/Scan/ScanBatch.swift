@@ -156,6 +156,8 @@ public func applyScanBatch(
         let format: DeckFormat = commanderItemId == nil ? .casual : .commander
         result = createDeck(result, deckName, id: newDeckId, now: now, format: format)
         result = updateDeck(result, newDeckId, now: now) { deck in
+            // Naskenovaný balíček máš doma (na rozdíl od online návrhu).
+            deck.kind = .physical
             for item in newDeckItems {
                 if item.id == commanderItemId {
                     deck.commander = addCard(deck.commander, item.card, quantity: item.quantity, finish: item.finish, now: now)

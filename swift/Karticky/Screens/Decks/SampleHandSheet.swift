@@ -1,0 +1,113 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Zkušební ruka: zamíchat, líznout 7, mulligan (London: po mulliganu vrátíš karty pod balíček,
+/// v Commanderu je první zdarma) a dobírat jako v dalších tazích.
+struct SampleHandSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var game: SampleHand
+    @State private var shuffles = 0
+    @State private var zoomed: SampleHand.Card?
+
+    init(deck: Deck) {
+        var hand = SampleHand(deck)
+        hand.newHand()
+        _game = State(initialValue: hand)
+    }
+
+    private let columns = [GridItem(.adaptive(minimum: 100), spacing: 10)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    summary
+                    if game.stillToBottom > 0 {
+                        Label(
+                            "Mulligan: ťukni na \(game.stillToBottom) karet, které dáš pod balíček.",
+                            systemImage: "arrow.down.to.line"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.kartickyWarning)
+                    }
+                    LazyVGrid(columns: columns, spacing: 10) {
+                        ForEach(game.hand) { card in
+                            Button {
+                                if game.stillToBottom > 0 {
+                                    withAnimation(.snappy) { game.putOnBottom(card.id) }
+                                } else {
+                                    zoomed = card
+                                }
+                            } label: {
+                                CardImage(CardSummary(entry: card.entry))
+                                    .shadow(color: .black.opacity(0.4), radius: 6, y: 4)
+                                    .overlay(alignment: .bottom) {
+                                        if game.stillToBottom > 0 {
+                                            Image(systemName: "arrow.down.circle.fill")
+                                                .font(.title2)
+                                                .foregroundStyle(Color.kartickyWarning, .black.opacity(0.6))
+                                                .padding(6)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(card.entry.card.printedName ?? card.entry.card.name))
+                            .transition(.scale.combined(with: .opacity))
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .kartickyScreenBackground()
+            .navigationTitle("Zkušební ruka")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Hotovo") { dismiss() }
+                }
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button("Nová ruka", systemImage: "shuffle") {
+                        withAnimation(.snappy) { game.newHand() }
+                        shuffles += 1
+                    }
+                    Spacer()
+                    Button("Mulligan", systemImage: "arrow.uturn.backward") {
+                        withAnimation(.snappy) { game.mulligan() }
+                        shuffles += 1
+                    }
+                    .disabled(game.mulligans >= 6)
+                    Spacer()
+                    Button("Líznout", systemImage: "plus.rectangle.portrait") {
+                        withAnimation(.snappy) { game.draw() }
+                    }
+                    .disabled(game.library.isEmpty || game.stillToBottom > 0)
+                }
+            }
+            .labelStyle(.titleAndIcon)
+            .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
+            .sheet(item: $zoomed) { card in
+                CardImage(CardSummary(entry: card.entry))
+                    .padding(24)
+                    .presentationDetents([.large])
+                    .presentationBackground(.ultraThinMaterial)
+                    .onTapGesture { zoomed = nil }
+            }
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: 10) {
+            StatTile(value: Text(verbatim: "\(game.hand.count)"), label: Text("v ruce"))
+            StatTile(value: Text(verbatim: "\(game.landsInHand)"), label: Text("zemí"))
+            StatTile(value: Text(verbatim: "\(game.library.count)"), label: Text("v knihovně"))
+            if game.mulligans > 0 {
+                StatTile(value: Text(verbatim: "\(game.mulligans)"), label: Text("mulligan"), tint: .kartickyWarning)
+            }
+        }
+    }
+}
+
+#if DEBUG
+#Preview { SampleHandSheet(deck: Library.sample.decks[0]) }
+#endif
