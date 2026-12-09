@@ -1,9 +1,11 @@
 import KartickyCore
 import KartickyUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Nový balíček (jméno, formát, volitelně vložený seznam karet), nebo vložení seznamu do
-/// existujícího balíčku. Seznam umí export z Moxfieldu, Archidektu, MTG Areny a MTGO.
+/// existujícího balíčku. Seznam umí export z Moxfieldu, Archidektu, MTG Areny a MTGO; ze souboru
+/// i CSV (Moxfield, Archidekt, ManaBox …), MTGO .dek a Forge .dck (`readDeckFile`).
 struct DeckImportSheet: View {
     enum Mode: Equatable {
         case new
@@ -22,6 +24,8 @@ struct DeckImportSheet: View {
     @State private var failure: String?
     @State private var notFound: [String] = []
     @State private var createdId: String?
+    @State private var pickingFile = false
+    @State private var loadedFile: String?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -65,12 +69,20 @@ struct DeckImportSheet: View {
                     }
                     .tint(Color.kartickyAccent)
                     .disabled(done)
+                    Button("Načíst ze souboru", systemImage: "doc.badge.plus") { pickingFile = true }
+                        .disabled(done)
+                    if let loadedFile {
+                        Label(loadedFile, systemImage: "checkmark.circle.fill")
+                            .font(.footnote)
+                            .foregroundStyle(Color.kartickyPositive)
+                    }
                 } header: {
                     Text(mode == .new ? "Seznam karet (nepovinné)" : "Seznam karet")
                 } footer: {
                     Text("""
                     Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
-                    Export z Moxfieldu, Archidektu i MTG Areny funguje.
+                    Export z Moxfieldu, Archidektu i MTG Areny funguje. Ze souboru načteme \
+                    text (.txt), CSV z Moxfieldu, Archidektu či ManaBoxu, MTGO .dek i Forge .dck.
                     """)
                 }
                 if let failure {
@@ -108,7 +120,42 @@ struct DeckImportSheet: View {
                 }
             }
             .interactiveDismissDisabled(working)
+            .fileImporter(isPresented: $pickingFile, allowedContentTypes: Self.fileTypes) { result in
+                switch result {
+                case .success(let url): load(url)
+                case .failure(let error): failure = error.localizedDescription
+                }
+            }
         }
+    }
+
+    /// Textové soubory všeho druhu (.txt, .csv, .dek, .dck …); neznámé přípony jako data.
+    static let fileTypes: [UTType] = [.plainText, .commaSeparatedText, .tabSeparatedText, .xml, .text, .data]
+
+    /// Načte soubor do pole seznamu (a jméno balíčku, když ještě žádné není). Uloží se až Založit/Vložit.
+    private func load(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), data.count < 5_000_000 else {
+            failure = String(localized: "Soubor nejde otevřít.")
+            return
+        }
+        // Export z Windows bývá ve Windows-1250; Latin-1 přečte jakékoli bajty.
+        let content = String(bytes: data, encoding: .utf8)
+            ?? String(bytes: data, encoding: .windowsCP1250)
+            ?? String(bytes: data, encoding: .isoLatin1) ?? ""
+        let file = readDeckFile(content, fileName: url.lastPathComponent)
+        let lines = parseDecklist(file.text, commander: format == .commander).lines
+        guard !lines.isEmpty else {
+            failure = String(localized: "V souboru jsme nenašli žádné karty.")
+            return
+        }
+        failure = nil
+        text = file.text
+        if name.trimmingCharacters(in: .whitespaces).isEmpty, let suggested = file.name { name = suggested }
+        if mode == .new, lines.contains(where: { $0.board == .commander }) { format = .commander }
+        let count = lines.reduce(0) { $0 + $1.quantity }
+        loadedFile = String(localized: "\(url.lastPathComponent): \(cardsWord(count))")
     }
 
     /// Po založení nebo vložení se už needituje: výsledek je hotový, zbývá Zavřít.

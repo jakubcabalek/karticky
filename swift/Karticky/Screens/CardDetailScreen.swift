@@ -14,14 +14,20 @@ struct CardDetailScreen: View {
     @State private var faces: CardFaces?
     @State private var showsPrinted = false
     @State private var rulings: [CardRuling] = []
+    @State private var zoomed = false
+    @State private var keyword: KeywordExplanation?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                CardImage(url: card.imageNormal ?? card.imageSmall, name: card.name, colors: ManaColor.from(card.colors))
-                    .frame(maxWidth: 260)
-                    .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
-                    .frame(maxWidth: .infinity)
+                Button { zoomed = true } label: {
+                    CardImage(url: card.imageNormal ?? card.imageSmall, name: card.name, colors: ManaColor.from(card.colors))
+                        .frame(maxWidth: 260)
+                        .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity)
+                .accessibilityHint("Zvětší kartu přes celou obrazovku.")
                 header
                 rulesPanel
                 howItWorks
@@ -38,6 +44,8 @@ struct CardDetailScreen: View {
         .kartickyScreenBackground()
         .navigationTitle(card.printedName ?? card.name)
         .navigationBarTitleDisplayMode(.inline)
+        .cardZoom(card, isPresented: $zoomed)
+        .sheet(item: $keyword) { KeywordSheet(explanation: $0) }
         .task(id: card.id) {
             async let loadedRulings = CardFacesService.shared.rulings(cardId: card.id)
             faces = await CardFacesService.shared.faces(cardId: card.id)
@@ -114,7 +122,8 @@ struct CardDetailScreen: View {
                     if face.text.isEmpty {
                         Text("Bez textu pravidel.").foregroundStyle(Color.kartickyMuted)
                     } else {
-                        Text(verbatim: face.text).font(.body)
+                        KeywordText(text: face.text, keywords: card.keywords) { keyword = $0 }
+                            .font(.body)
                     }
                 }
             }

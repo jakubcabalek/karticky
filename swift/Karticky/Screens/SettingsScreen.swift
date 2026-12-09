@@ -20,7 +20,7 @@ enum PriceSettings {
 
 // MARK: - Obrazovka
 
-/// Nastavení (z erbu „Profil“ ve Sbírce): měna cen a přepočet na koruny podle ČNB.
+/// Nastavení (z erbu „Profil“ ve Sbírce): účet a synchronizace, měna cen a přepočet na koruny podle ČNB.
 struct SettingsScreen: View {
     @Environment(PriceTracker.self) private var tracker: PriceTracker?
     @Environment(\.dismiss) private var dismiss
@@ -30,6 +30,8 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                AccountSection()
+
                 Section {
                     // Řádky místo nabídky: při velkém písmu se nabídka zkracovala („Euro (…market)“).
                     Picker("Měna", selection: $currency) {

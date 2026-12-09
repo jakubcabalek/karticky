@@ -29,7 +29,11 @@ struct ScanScreen: View {
             ZStack {
                 CardCamera(
                     isActive: !reviewing && !scan.cameraDenied, torch: torch,
-                    onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() }
+                    onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() },
+                    onTorchUnavailable: {
+                        torch = false
+                        scan.showHint("Svítilna teď nejde zapnout")
+                    }
                 )
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -70,6 +74,7 @@ struct ScanScreen: View {
         .preferredColorScheme(.dark)
         .sensoryFeedback(.success, trigger: scan.batch.items.count) { old, new in new > old }
         .onAppear { scan.model = model }
+        .environment(\.cardZoomChanged, { isZoomed in scan.paused = isZoomed })
         .task(id: scan.batch.items.count) { await confirmLastCard() }
         .confirmationDialog("Rozdělané skenování", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Nechat na později") { dismiss() }
@@ -418,11 +423,18 @@ struct ScanConfirmation: View {
 /// Řádek karty: obrázek, jméno v jazyce karty, anglické jméno, edice, jazyk.
 struct ScannedCardRow: View {
     let item: ScanItem
+    @State private var zoomed = false
+    @Environment(\.cardZoomChanged) private var zoomChanged
 
     var body: some View {
         HStack(spacing: 12) {
-            CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
-                .frame(width: 52)
+            // Ťuknutím na obrázek se karta zvětší přes celou obrazovku (CardZoom.swift).
+            Button { zoomed = true } label: {
+                CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
+                    .frame(width: 52)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Zvětšit kartu")
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.card.printedName ?? item.card.name)
                     .font(.headline)
@@ -443,7 +455,9 @@ struct ScannedCardRow: View {
             }
             Spacer(minLength: 0)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+        .cardZoom(item.card, isPresented: $zoomed)
+        .onChange(of: zoomed) { _, isZoomed in zoomChanged(isZoomed) }
     }
 
     private var meta: String {
