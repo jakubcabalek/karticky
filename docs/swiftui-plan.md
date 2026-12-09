@@ -1,7 +1,12 @@
 # Přepis Kartiček do SwiftUI
 
-Stav: plán, schválený majitelem 17. 11. 2026 („Teď pojedeme jen appku na iPhone“).
-Důvod: Fakturo ve Swiftu je vizuálně i v plynulosti o level jinde. Vzhled: nativní iOS, grafiku dělají obrázky karet (majitel 17. 11. 2026 zrušil koncept „každá obrazovka je karta“), viz `docs/swiftui-design.md`.
+Stav: plán, schválený majitelem 17. 11. 2026 („Teď pojedeme jen appku na iPhone“), **přepracovaný 9. 12. 2026 podle redesignu** („je to v úplným začátku, klidně udělejme redesign“).
+Důvod: Fakturo ve Swiftu je vizuálně i v plynulosti o level jinde. Vzhled: nativní iOS s fantasy duchem, grafiku dělají obrázky karet, viz `docs/swiftui-design.md` a návrh „Kartičky – redesign“ (claude.ai, https://claude.ai/artifact/5yRL9gAUkCWqyzfqxFQMXp).
+
+**Co je pro majitele zásadní (9. 12. 2026):**
+1. „Jednoduše naskenovat rychle celý balíček a ten se mi hezky uloží“ – skenování balíčku je hlavní cesta aplikace (fáze 3).
+2. „Aby to četlo i karty, co nejsou anglicky. Mám italský a německý karty“ – italské a německé karty se musí poznat včetně jazyka, i starší bez řádku se sběratelským číslem (fáze 3; jak, viz část 3 „Jazyk naskenované karty“).
+3. „Aby to umělo rovnou kartu přeložit a vysvětlit, co dělá“ – český překlad textu karty a vysvětlení lidskou řečí v detailu karty (fáze 4).
 
 Swift píše agent s Xcode na Macu (Codex nebo Claude Code), Claude v cloudu navrhuje, převádí logiku do testovacích dat a reviduje každý PR. Stejný postup jako u Fakturo (`jakubcabalek/fakturo`, `docs/swiftui-plan.md`).
 
@@ -45,6 +50,8 @@ swift/
 | Obrázky karet | `AsyncImage` s vlastní cache na disku (`Caches/cards/`), nikdy neořezávat řádek s autorem a copyrightem | Pravidla Scryfall a WotC. |
 | Ceny z e-shopů | `GET https://karticky-9w4.pages.dev/api/shop-prices?name=…` | Funkce už běží, Swift nic neparsuje. |
 | Skenování | `Services/Scanner`: `AVCaptureSession` + `VNDetectRectanglesRequest` + perspektivní srovnání + Vision OCR, převzaté z `modules/card-scanner/ios` (bez ExpoModulesCore). Rozpoznání: `cardHash`, `liveScan`, `scanIdentify` z `KartickyCore`. Index `scan-index-v1.bin` v balíčku aplikace. | Kód kamery už je Swift; logika rozpoznání je otestovaná na fixture. |
+| Jazyk naskenované karty | Pořadí: (1) řádek se sběratelským číslem (karty od 2020, „MH3 • IT“) → přesný printing; (2) **jméno karty z OCR** (horní řádek) → Scryfall `/cards/search?q=!"<jméno>" lang:any&unique=prints` (Scryfall hledá i přeložená jména, `printed_name`); (3) **slova v typovém řádku** („Creatura“, „Istantaneo“, „Stregoneria“, „Terra“ = it; „Kreatur“, „Spontanzauber“, „Hexerei“, „Land“ + další = de; podobně fr, es, pt) jako `languagesFromScript` pro latinku; (4) ilustrace z indexu (stejná ve všech jazycích) a obvyklý jazyk uživatele. Výsledek vždy ukáže jazyk a jde jedním ťuknutím změnit. | Majitel má italské a německé karty včetně starších bez řádku se sběratelským číslem; ilustrace sama jazyk neřekne. |
+| Překlad a vysvětlení karty | Nová funkce `functions/api/card-text?oracleId=…` (Cloudflare): z anglického Oracle textu (Scryfall) udělá český překlad textu a jména a krátké vysvětlení „Co dělá“ přes Claude API (nejmenší model, klíč jen na serveru). Výsledek se cachuje podle `oracleId` + verze promptu (Cloudflare KV), takže každou kartu přeložíme jednou pro všechny. V aplikaci cache na disku. Klíčová slova vysvětluje offline slovník (`keywords.ts` → `Keywords.swift`). Původní text v jazyce karty z Scryfallu (`printed_text`) jde zobrazit přepínačem. U překladu vždy „Překlad strojový, může být nepřesný“. | Apple Translation češtinu neumí (ani v iOS 27, ověřeno 9. 12. 2026). Překládat Oracle text místo vytištěného je přesnější a stejný pro všechny jazykové verze. |
 | Lokální data | `Application Support/karticky-library-v1.json`, rozehraná hra `karticky-life-game-v1.json`; zápis po každé změně (s krátkým zpožděním) | Stejné názvy jako klíče v AsyncStorage. |
 | Účty | Supabase: Sign in with Apple nativně (`ASAuthorizationController` → `signInWithIdToken`), Google/Facebook přes `ASWebAuthenticationSession` (PKCE, `karticky://auth-callback`), e-mail + heslo. Bez účtu vše funguje lokálně. | Jako `cloud.ts`. Účty jsou volitelné; bez `Secrets.xcconfig` jsou vypnuté. |
 | Haptika | `sensoryFeedback` u změny životů, přidání karty, rozpoznání karty | Část „plynulosti“. |
@@ -78,19 +85,20 @@ Pravidla: stejné názvy funkcí (camelCase), ať jde review dělat vedle sebe; 
 
 Každá fáze je jeden nebo víc PR do `main` (větve `codex/swift-<téma>` nebo `claude/swift-<téma>`). Další fáze začíná, až je předchozí sloučená.
 
-0. **Kostra** – hotová v tomto PR: `project.yml`, `KartickyCore` s `JSONValue` a testem fixture, `KartickyUI/Theme.swift`, prázdná aplikace, skripty `swift-check.sh` a `testflight.sh`, workflow na Macu. Úkol pro Mac: `xcodegen generate`, build v simulátoru, opravit, co v kostře nejde přeložit (psáno bez Xcode).
-1. **Navigace a komponenty** – `TabView` (Sbírka, Balíčky, Wishlist, Životy + tlačítko Skenovat), `CardImage`, `FoilShine`, `ManaDots`, `PriceText`, `ColorIdentityGradient`, barvy a akcent. Náhledy a snapshoty s mock daty, bez sítě.
-2. **Knihovna offline** – modely a `normalizeLibrary`, `LocalStore`, `AppModel`, hledání ve Sbírce (Scryfall) **s filtry** (barva, typ, edice, mana, cena, foil), Detail karty (obrázek, ceny Scryfall + e-shopy v Kč, „Co karta umí“, **rulings ze Scryfallu**), Sbírka, Wishlist (cílová cena, zlevnilo), denní obnova cen.
-3. **Šanony a import/export** – sbírka rozdělená do šanonů a seznamů („Šanon“, „Na výměnu“, „Bulk“…), přesun karet mezi nimi, hodnota po šanonech. **Import sbírky z CSV** (ManaBox, Moxfield, Dragon Shield, Delver Lens, Archidekt; náhled před zápisem) a **export do CSV** (stejné formáty + záloha). Bez tohohle si appku nikdo se stovkami karet nevybere.
-4. **Balíčky** – seznam, detail s commanderem, statistiky (křivka, typy, barvy), legalita, import a export textu, chybějící karty do wishlistu, **zkušební ruka** (7 karet, mulligan, líznutí).
-5. **Skenování** – živá kamera, rozpoznání (index + OCR + jazyky), volba cíle (sbírka / šanon / wishlist / balíček / jen ceny), foil, série karet za sebou, **součet hodnoty dávky, zamčení edice, hromadná oprava, dávka přežije zavření appky**.
-6. **Životy** – celé počítadlo (panely v barvách many, otočená horní polovina, jed, commander damage, žetony, kostky, zpět), uložení hry, obrazovka nezhasíná (`isIdleTimerDisabled`).
-7. **Účet a převod** – přihlášení, synchronizace, převzetí dat z Expo aplikace, Profil, porovnání s Expo aplikací obrazovku po obrazovce, první Swift build do TestFlightu.
-8. **Po prvním buildu** (podle konkurence: ManaBox, Dragon Shield, Delver Lens) – doporučení z EDHREC k commanderovi, nástroj na výměnu (porovnání hodnoty dvou hromádek), vývoj hodnoty sbírky v čase + widget, stav karty (NM/LP…) a jazyk u kusu, sdílení balíčku odkazem.
+0. **Kostra** – hotovo (#9).
+1. **Navigace a komponenty** – hotovo (#9), po redesignu se mění: lišta **Sbírka · Balíčky · Skenovat (kulaté zlaté) · Hra · Hledat**, Wishlist je seznam „Chci“ ve Sbírce, vzhled podle `docs/swiftui-design.md` (písmo Cinzel, staré zlato, zlacené panely).
+2. **Knihovna offline** – modely a `normalizeLibrary`, `LocalStore`, `AppModel` (#13, #14), Sbírka s hodnotou v Kč a seznamy (šanony, Na výměnu, Bulk, Chci), Hledat jako samostatná záložka (nejdřív karty, které mám, pak Scryfall) **s filtry**, denní obnova cen.
+3. **Skenování balíčku a jazyky (priorita majitele)** – živá kamera, karty se přikládají jedna po druhé a ukládají samy, cíl „Nový balíček“ / existující balíček / sbírka / Chci, štítek jazyka u každé karty, průběh a hodnota dávky, zamčení edice, dávka přežije zavření appky. Po dokončení obrazovka **„Balíček naskenován“**: název, velitel (navržený: jediná legendární bytost v barvách balíčku), přehled jazyků, „Zkontroluj N karet“ jen u nejistých, přepínač „Přidat i do sbírky“, Uložit. Rozpoznání jazyka podle bodu „Jazyk naskenované karty“ v části 3. **Testovací sada:** fotky skutečných italských a německých karet majitele (i starších bez řádku se sběratelským číslem) v `KartickyCoreTests`, cíl: správná karta i jazyk u ≥ 95 %.
+4. **Detail karty s překladem** – velká karta (lesk, natočení), původní jméno + česky, Máš N× a kde, „Text karty“ s přepínačem Česky / jazyk karty, „Co dělá“ (vysvětlení), klíčová slova offline, „Kde ji koupit“ (e-shopy v Kč, nejlevnější zvýrazněná), rulings ze Scryfallu. Server: `functions/api/card-text` (část 3).
+5. **Balíčky** – seznam, detail s velitelem, chybí N karet + cena → do Chci, křivka many, typy, legalita, import a export textu, zkušební ruka.
+6. **Šanony a import/export** – přesun karet mezi seznamy, hodnota po šanonech, import CSV (ManaBox, Moxfield, Dragon Shield, Delver Lens, Archidekt; náhled před zápisem), export CSV + záloha.
+7. **Hra** – počítadlo životů 2–6 hráčů (panely v barvách many, otočená horní řada, jed, commander damage, žetony, kostky, „Kdo začne?“, zpět), uložení hry, obrazovka nezhasíná.
+8. **Účet a převod** – přihlášení, synchronizace, převzetí dat z Expo aplikace, Profil, první Swift build se skutečnými daty do TestFlightu.
+9. **Po prvním buildu** – doporučení z EDHREC k veliteli, nástroj na výměnu, vývoj hodnoty sbírky + widget, stav karty (NM/LP…) u kusu, sdílení balíčku odkazem.
 
 Nová pole v datech (šanon, stav karty …) jsou volitelná a TypeScript je nezná. Proto: zapisuje je jen Swift, Expo aplikace a web po prvním Swift buildu do synchronizace nezapisují (web je zmrazený, Expo aplikaci nahradí Swift), a pole se popíšou v tomto souboru u fáze, která je přidává.
 
-Build do TestFlightu jde udělat po kterékoli fázi (`scripts/testflight.sh`), ale nahradí Expo aplikaci u testerů. Proto první Swift build až po fázi 3 a s převzetím dat (část fáze 7 se udělá dřív).
+Build do TestFlightu jde udělat po kterékoli fázi (`scripts/testflight.sh`), ale nahradí Expo aplikaci u testerů. Proto první Swift build se skutečnými daty až po fázi 3 (skenování balíčku) a s převzetím dat (část fáze 8 se udělá dřív).
 
 ## 7. Co se nedělá (zatím)
 

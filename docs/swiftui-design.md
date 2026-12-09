@@ -1,39 +1,53 @@
-# Vzhled Swift aplikace: nativní iOS, grafiku dělají karty
+# Vzhled Swift aplikace: nativní iOS s fantasy duchem, grafiku dělají karty
 
-Majitel 17. 11. 2026: „Zahoďme ten koncept, že každá stránka je jiná karta. Chci, ať to je native vypadající a do toho nějaká hezká grafika.“ Koncept „každá obrazovka je karta“ (Expo verze, `theme.ts`, `cardFrame.tsx`) se do Swiftu **nepřebírá**.
+Majitel 17. 11. 2026: „Zahoďme ten koncept, že každá stránka je jiná karta. Chci, ať to je native vypadající a do toho nějaká hezká grafika.“ Redesign 9. 12. 2026: „Klidně udělejme redesign“, „dej tomu trošku víc fantasy ducha“.
 
-Náhledy: návrhové plátno „Kartičky – nový design“ (claude.ai), řada „Nativní iOS verze“ (Sbírka, Detail karty, Skenování, Balíček, Životy).
+Návrh: plátno „Kartičky – redesign“ (claude.ai, https://claude.ai/artifact/5yRL9gAUkCWqyzfqxFQMXp), 7 klikacích obrazovek: Sbírka, Detail karty, Skenování balíčku, Balíček naskenován, Balíček, Hra, Hledat. Při rozporu platí plátno, tento soubor ho popisuje slovy.
+
+## Koncept
+
+Kartičky jsou appka pro hráče Commanderu v Česku. Odlišuje je: **všechno v korunách** (ceny českých e-shopů, nejlevnější zvýrazněná), **rychlé skenování celého balíčku** včetně italských, německých a dalších jazykových verzí, **česky**: překlad textu karty a vysvětlení, co karta dělá.
 
 ## Zásady
 
-- **Systémové všechno.** `TabView` s Liquid Glass lištou (iOS 26, jinak systémová lišta), `NavigationStack` s velkými titulky, `List` / `.insetGrouped`, `.searchable`, `sheet` s detenty, `Menu`, `confirmationDialog`, swipe akce, kontextové menu s náhledem karty. Písmo SF (Dynamic Type do accessibility3), ikony SF Symbols.
-- **Grafiku dělají karty samy.** Obrázky karet ze Scryfallu jsou hlavní vizuál: mřížka karet ve Sbírce, velká karta v detailu, karty v seznamech. Kolem nich jen jemná „atmosféra“: rozmazaný obrázek karty jako pozadí hlavičky (`.blur` + gradient do pozadí), barevná identita balíčku jako přechod v hlavičce.
-- **Pohyb a světlo tam, kde dávají smysl:** fólie s duhovým leskem podle náklonu telefonu (`CMMotionManager`, při „Omezit pohyb“ statický), detail karty jde natočit prstem (`rotation3DEffect`), zoom přechod z mřížky do detailu (`navigationTransition(.zoom)`), haptika při změně životů a při rozpoznání karty.
-- **Tmavý i světlý režim** (systémové barvy). Tmavý je výchozí na náhledech, protože karty v něm vyniknou.
-- **Žádné kopie grafiky Magicu** (rámy, mana symboly, písmo Beleren/Plantin). Barvy many jsou naše jednoduché kolečka; obrázky karet jen celé, s řádkem autora.
+- **Systémové ovládání, fantasy povrch.** `TabView`, `NavigationStack`, `List`, `.searchable`, `sheet`, `Menu`, swipe akce a kontextová menu zůstávají systémové (chování, přístupnost, Dynamic Type do accessibility3). Fantasy dělá písmo, zlato, světlo a ornamenty, ne vlastní ovládací prvky.
+- **Grafiku dělají karty samy.** Obrázky karet ze Scryfallu jsou hlavní vizuál; kolem nich teplá záře (rozmazaný obrázek karty nebo barvy many jako pozadí hlavičky).
+- **Noční stůl při svíčce.** Výchozí je tmavý režim: téměř černé teplé pozadí s jemnou zlatavou září nahoře (`#2E2014` → `#0D0A08`). Světlý režim později jako „pergamen“.
+- **Pohyb a světlo tam, kde dávají smysl:** lesk fólie podle náklonu (`CMMotionManager`, při „Omezit pohyb“ statický), natočení karty prstem, zoom přechod z mřížky do detailu, haptika u životů a rozpoznání karty.
+- **Žádné kopie grafiky Magicu** (rámy, mana symboly, písmo Beleren/Plantin). Obrázky karet jen celé, s řádkem autora. Fantasy písmo je naše (Cinzel), ne Beleren.
+
+## Písmo
+
+- **Nadpisy a velká čísla:** Cinzel (Google Fonts, licence OFL, přibalené v aplikaci), 600–700, mírně prostrkané. Titulky obrazovek, hodnota sbírky, životy ve hře, název balíčku, jméno karty v panelu skeneru.
+- **Podtitulky „lore“:** Cormorant Garamond kurzíva 16–17 pt pod titulkem („Tvoje pokladnice karet“, „Celý multivesmír karet“, „Přikládej karty jednu po druhé, ukládá se samo“). Nejvýš jeden na obrazovku.
+- **Všechno ostatní:** SF (systém), Dynamic Type. Cinzel se při accessibility velikostech zmenšuje opatrně, text nesmí zmizet.
 
 ## Barvy
 
-- **Akcent:** jantarová `#E8973A` (tint aplikace, hlavní tlačítka, ceny, tlačítko Skenovat). Žádná fialová.
-- **Barvy many** (kolečka, grafy, přechody balíčků): W `#F4EBCF`, U `#5C9BD1`, B `#4A3F4F`, R `#E0663A`, G `#5E9B4C`, C `#B8AE9C`.
-- **Životy:** panely hráčů v přechodech barev many (modrá `#6FAEDD → #16324A`, zelená `#9CC870 → #1F3514`, červená `#F49A5C → #5A1C0C`, černá `#7D6E8A → #1A151E`, bílá a zlatá podobně).
-- Zelená `#6FCF8E` pro „přidáno“ / „zlevnilo“, žlutá `#F2C14E` pro varování (chybí karty).
+- **Akcent: staré zlato `#D9A653`** (tint, odkazy, aktivní záložka, rámečky), světlé zlato `#F0CF8A` (ceny), pergamenová `#F3E6C8` (nadpisy), `#BFA67A` (lore, popisky). Žádná fialová.
+- **Hlavní tlačítka:** zlatý přechod `#EBC57E → #B9873C`, tmavý text `#241708`, jemný horní lesk.
+- **Zlacené panely:** pozadí `#1D1610 → #130E0A`, okraj 1 pt `rgba(217,166,83,0.32)`, vnitřní záře. Karta hodnoty sbírky má dvojitý rámeček.
+- **Ornament:** tenká zlatá linka mizící do stran kolem malých nadpisů sekcí („Co dělá“, „Ve sbírce · 2“).
+- **Barvy many** (kolečka, grafy, panely hry): W `#F4EBCF`, U `#5C9BD1`, B `#4A3F4F`, R `#E0663A`, G `#5E9B4C`, C `#B8AE9C`.
+- Zelená `#6FCF8E` / `#8FE0A8` pro „máš“, „přidáno“, „zlevnilo“, „skladem“; žlutá `#F2C14E` pro „chybí“ a „zkontroluj“.
 
 ## Navigace
 
-Spodní lišta se čtyřmi záložkami **Sbírka, Balíčky, Wishlist, Životy** a vedle ní samostatné kulaté tlačítko **Skenovat** (akcent, ikona fotoaparátu), jako hledání v Apple Music na iOS 26. Hledání karet je `.searchable` ve Sbírce (hledá ve sbírce i na Scryfallu). Profil je avatar vpravo nahoře ve Sbírce.
+Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat** a vedle ní kulaté tlačítko **Skenovat** jako zlatý drahokam s prstencem. Wishlist je seznam „Chci“ ve Sbírce. Profil je erb s iniciálami vpravo nahoře ve Sbírce.
 
 ## Obrazovky
 
-- **Sbírka**: velký titulek, pod ním počet karet a hodnota (s týdenní změnou), vyhledávání, filtry jako kapsle (Vše, Foil, barvy many, Commander, řazení), mřížka 3 sloupce: obrázek karty, název, počet × edice, cena. Fólie se lesknou.
-- **Detail karty**: rozmazaný obrázek karty jako pozadí, velká karta (lesk, natočení prstem), název + mana, typ · edice · číslo, tlačítka *Do sbírky* (akcent) / *Wishlist* / *Balíček*, „Máš 2×…“, sekce **Ceny** (Scryfall, e-shopy) a **Co karta umí** (vysvětlení klíčových slov česky), „Data o kartách: Scryfall“.
-- **Skenování**: celá obrazovka kamera, rohy rámečku v akcentu, které se chytí karty; nahoře skleněná tlačítka (Zavřít, *Ukládat do: Sbírka ▾*, blesk); dole skleněný panel s poslední rozpoznanou kartou (obrázek, název, edice, jazyk, cena, „✓ Přidáno… máš 4×“), tlačítka Foil / Jiná edice / Vrátit a seznam posledních.
-- **Balíček**: hlavička s přechodem barevné identity a kartou commandera, dlaždice (98/100 karet, průměr many, chybí ti), křivka many jako graf (Swift Charts), seznam po typech s náhledy karet.
-- **Životy**: celá obrazovka, 2–6 panelů v barvách many (horní řada otočená), velká čísla (SF, `tabular-nums`, `contentTransition(.numericText())`), „−3“ bublina, jed a commander damage jako štítky, uprostřed skleněná kapsle s nástroji (Zpět, kostka, zavřít).
+- **Sbírka:** titulek + lore, karta „Hodnota pokladu“ (Kč, změna za týden, graf 30 dní), Seznamy jako kapsle (Vše, šanony, Na výměnu, Chci s odznakem „3 zlevnily“, Bulk), mřížka karet po 3 (jméno, počet a foil, cena v Kč).
+- **Detail karty:** záře v barvě karty, karta s leskem, jméno v jazyce karty + „česky …“, mana, typ, edice, jazyk, „Máš 2× · foil“. Tlačítka *Do sbírky* / *Chci* / *Do balíčku*. **Text karty** s přepínačem Česky / jazyk karty, ornament **Co dělá** s vysvětlením lidskou řečí. **Kde ji koupit:** e-shopy v Kč se skladem, nejlevnější zlatě. Patička „Data o kartách: Scryfall · překlad strojový, může být nepřesný“.
+- **Skenování balíčku:** celá obrazovka kamera, zlaté rohy rámečku, nad kartou štítek „jméno · edice · jazyk“. Nahoře Zavřít, *Ukládat do: Nový balíček ▾*, světlo. Dole zlacený skleněný panel: poslední karta (jméno v jazyce karty, edice, cena, „Přidáno do balíčku“), Foil / Jiná edice / Vrátit, pás posledních karet se štítky jazyka (DE, JA, IT…), průběh „Balíček: 64 karet“ s hodnotou a počtem ke kontrole, *Hotovo, uložit balíček*.
+- **Balíček naskenován:** titulek + lore („100 karet ve 4 jazycích, hodnota …“), název, velitel (navržený), kapsle jazyků s počty, žlutý panel „Zkontroluj N karet“ (Ano / Jiná), přepínač „Přidat karty i do sbírky“, velké *Uložit balíček*.
+- **Balíček:** hlavička v přechodu barev velitele s jeho kartou, dlaždice (99/100 karet, průměr many, „7 chybí · 1 340 Kč · do Chci“), křivka many (Swift Charts, zlaté sloupce), typy karet.
+- **Hra:** 2–6 panelů v přechodech barev many se zlatým vnitřním rámečkem a vinětou, horní řada otočená, životy v Cinzel, štítky jed a velitel, uprostřed zlacená kapsle (Zpět, kostka, *Kdo začne?*, Ukončit).
+- **Hledat:** titulek + lore, pole hledání (jména ve všech jazycích), filtry jako kapsle (barvy, typ, cena v Kč, edice), sekce „Ve sbírce“ (s „máš N×“) a „Všechny karty“ (+ do Chci).
 
 ## Komponenty (`KartickyUI`)
 
-`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`. Obrazovky si je nekreslí samy.
+`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder, tenký zlatý okraj), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`, `GildedPanel` (zlacený panel), `Ornament` (nadpis sekce s linkou), `LanguageBadge` (štítek jazyka karty), `GoldButtonStyle`. Obrazovky si je nekreslí samy.
 
 ## Snapshoty
 
