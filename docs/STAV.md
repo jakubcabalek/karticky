@@ -10,6 +10,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-redesign` | Redesign Swift aplikace pro build 102 (Cinzel, staré zlato, lišta Sbírka · Balíčky · Hra · Hledat + Skenovat, Chci ve Sbírce) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/project-thread-r7rihw` | Fáze 5: Balíčky (seznam, detail s velitelem, přidávání karet ze Scryfallu, chybí + do Chci, křivka many, legalita, import/export textu); `ScryfallClient` pro síť Scryfallu | rozpracované |
+| Claude Code | `claude/project-thread-uf8t21` | Statistiky her: hráč a balíček u panelu ve Hře, zápis výsledku na konci hry, Statistiky (podle balíčku, soupeři, rozbor, žebříček party), ruční zápis, Parta přes MultipeerConnectivity (staví na větvích Hry 5uz3ct a Balíčků r7rihw) | rozpracované |
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 
