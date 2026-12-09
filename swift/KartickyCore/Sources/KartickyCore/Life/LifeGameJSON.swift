@@ -82,7 +82,8 @@ extension LifePlayer {
             commanderDamage: intMap(value["commanderDamage"]),
             conceded: value["conceded"] == .bool(true), partner: value["partner"] == .bool(true),
             profileId: value["profileId"]?.stringValue, deck: value["deck"].flatMap(MatchDeck.init(json:)),
-            commanderName: value["commanderName"]?.stringValue, commanderImage: value["commanderImage"]?.stringValue
+            commanderName: value["commanderName"]?.stringValue, commanderImage: value["commanderImage"]?.stringValue,
+            infect: value["infect"] == .bool(true)
         )
     }
 
@@ -94,6 +95,7 @@ extension LifePlayer {
             "conceded": .bool(conceded),
         ]
         if partner { object["partner"] = .bool(true) }
+        if infect { object["infect"] = .bool(true) }
         if let profileId { object["profileId"] = .string(profileId) }
         if let deck { object["deck"] = deck.json }
         if let commanderName { object["commanderName"] = .string(commanderName) }

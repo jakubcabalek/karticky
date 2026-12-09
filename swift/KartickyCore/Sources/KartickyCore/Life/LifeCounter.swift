@@ -104,6 +104,9 @@ public struct LifePlayer: Hashable, Sendable, Identifiable {
     /// Velitel hráče: jméno a obrázek (Scryfall), panel ho má jako pozadí.
     public var commanderName: String?
     public var commanderImage: String?
+    /// Velitel hráče má infect (702.90): jeho zranění hráčům dává jed místo ubírání životů,
+    /// commander damage se počítá dál (21 = prohra platí i tak).
+    public var infect: Bool = false
 
     /// Výřez ilustrace velitele: Scryfall má `art_crop` na stejné adrese jako `normal`.
     public var commanderArtURL: URL? {
@@ -270,16 +273,30 @@ public extension LifeGame {
     }
 
     /// Commander damage je bojové zranění: počítá se zvlášť od každého velitele a zároveň ubírá
-    /// životy (jako v každém počítadle), takže jedno ťuknutí udělá obojí.
+    /// životy (jako v každém počítadle), takže jedno ťuknutí udělá obojí. Velitel s infectem
+    /// místo životů dává jed (záznam „commanderInfect“, ať ho jde vrátit stejně).
+    /// Zdrojem může být i vlastní velitel hráče, když ho ovládá soupeř (903.10a: počítá se podle velitele).
     mutating func changeCommanderDamage(_ playerId: String, from source: String, by delta: Int, at: String) {
         let sourcePlayer = source.split(separator: ":").first.map(String.init) ?? source
-        guard let player = player(playerId), self.player(sourcePlayer) != nil else { return }
-        let current = player.commanderDamage[source] ?? 0
+        guard let player = player(playerId), let dealer = self.player(sourcePlayer) else { return }
+        changeCommanderDamage(playerId, from: source, by: delta, infect: dealer.infect, at: at, current: player.commanderDamage[source] ?? 0)
+    }
+
+    private mutating func changeCommanderDamage(_ playerId: String, from source: String, by delta: Int, infect: Bool, at: String, current: Int) {
         let applied = max(0, current + delta) - current
-        update(playerId, record: LifeChange(playerId: playerId, what: "commander", from: source, delta: applied, at: at)) {
-            $0.life -= applied
+        let what = infect ? "commanderInfect" : "commander"
+        update(playerId, record: LifeChange(playerId: playerId, what: what, from: source, delta: applied, at: at)) {
+            if infect {
+                $0.counters[CounterKind.poison.rawValue] = max(0, ($0.counters[CounterKind.poison.rawValue] ?? 0) + applied)
+            } else {
+                $0.life -= applied
+            }
             $0.commanderDamage[source] = current + applied
         }
+    }
+
+    mutating func setInfect(_ playerId: String, _ infect: Bool) {
+        update(playerId, record: nil) { $0.infect = infect }
     }
 
     mutating func setConceded(_ playerId: String, _ conceded: Bool) {
@@ -382,7 +399,14 @@ public extension LifeGame {
         }
         switch last.what {
         case "life": changeLife(last.playerId, by: -last.delta, at: last.at)
-        case "commander": if let from = last.from { changeCommanderDamage(last.playerId, from: from, by: -last.delta, at: last.at) }
+        case "commander", "commanderInfect":
+            // Vrátí se tak, jak se to zapsalo (i když se mezitím přepnul infect).
+            if let from = last.from, let player = player(last.playerId) {
+                changeCommanderDamage(
+                    last.playerId, from: from, by: -last.delta, infect: last.what == "commanderInfect", at: last.at,
+                    current: player.commanderDamage[from] ?? 0
+                )
+            }
         default: changeCounter(last.playerId, key: last.what, by: -last.delta, at: last.at)
         }
         // Vrácení samo přidá záznam; ten i vrácený záznam zmizí.
@@ -442,6 +466,8 @@ public extension LifeGame {
         switch change.what {
         case "life": return "\(who) \(amount) \(lifeWord(abs(change.delta)))"
         case "commander": return "\(who) \(amount) commander damage od \(change.from.map(sourceName) ?? "soupeře")"
+        case "commanderInfect":
+            return "\(who) \(amount) commander damage (infect, jed) od \(change.from.map(sourceName) ?? "soupeře")"
         case "turn": return "\(who) ukončil tah"
         default: return "\(who) \(amount) \(CounterKind(rawValue: change.what)?.label ?? change.what)"
         }
