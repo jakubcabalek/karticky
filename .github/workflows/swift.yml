@@ -4,6 +4,10 @@ name: Swift checks (Jakubův Mac)
 # nemusejí testy pouštět ručně a číst jejich výpis. Zapíná se proměnnou repozitáře
 # MAC_RUNNER=true (Settings → Secrets and variables → Actions → Variables), viz
 # docs/lokalne.md. Když je Mac vypnutý, úloha počká ve frontě, nic se nerozbije.
+#
+# Bezpečnost: repozitář je veřejný, takže PR může poslat kdokoli z forku. Kód z cizího
+# forku by na Macu běžel s Jakubovými právy, proto úloha běží jen pro větve přímo
+# v tomto repozitáři (agenti, Jakub) a pro ruční spuštění. PR z forku se tu přeskočí.
 
 on:
   pull_request:
@@ -20,18 +24,23 @@ concurrency:
 
 jobs:
   swift:
-    if: vars.MAC_RUNNER == 'true'
+    if: >-
+      vars.MAC_RUNNER == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: [self-hosted, macOS]
     timeout-minutes: 60
     env:
       KARTICKY_SIM: Karticky CI
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Kontroly Swiftu
         run: scripts/swift-check.sh
       - name: Výpisy při chybě
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: swift-check-logs
           path: |
