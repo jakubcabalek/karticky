@@ -95,6 +95,10 @@ public struct LifePlayer: Hashable, Sendable, Identifiable {
     public var conceded: Bool
     /// Hráč má dva velitele (partner, background, „Friends forever“ …).
     public var partner: Bool
+    /// Kdo u panelu sedí: id hráče s aplikací (`PlayerProfile.id`), nil = host. Pro statistiky.
+    public var profileId: String?
+    /// Balíček, se kterým hraje. Pro statistiky.
+    public var deck: MatchDeck?
 
     public func counter(_ kind: CounterKind) -> Int { counters[kind.rawValue] ?? 0 }
 
@@ -265,6 +269,20 @@ public extension LifeGame {
         update(playerId, record: nil) { $0.partner = partner }
     }
 
+    /// Kdo u panelu sedí a s jakým balíčkem hraje (pro statistiky). Hráč s aplikací může sedět
+    /// jen u jednoho panelu: z jiného se odebere.
+    mutating func assign(_ playerId: String, profileId: String?, deck: MatchDeck?) {
+        if let profileId {
+            for index in players.indices where players[index].id != playerId && players[index].profileId == profileId {
+                players[index].profileId = nil
+            }
+        }
+        update(playerId, record: nil) { player in
+            player.profileId = profileId
+            player.deck = deck
+        }
+    }
+
     mutating func rename(_ playerId: String, to name: String, color: PlayerColor? = nil) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         update(playerId, record: nil) { player in
@@ -424,7 +442,8 @@ extension LifePlayer {
             color: value["color"]?.stringValue.flatMap(PlayerColor.init(rawValue:)) ?? playerColorOrder[index % playerColorOrder.count],
             life: life, counters: emptyCounters().merging(intMap(value["counters"])) { $1 },
             commanderDamage: intMap(value["commanderDamage"]),
-            conceded: value["conceded"] == .bool(true), partner: value["partner"] == .bool(true)
+            conceded: value["conceded"] == .bool(true), partner: value["partner"] == .bool(true),
+            profileId: value["profileId"]?.stringValue, deck: value["deck"].flatMap(MatchDeck.init(json:))
         )
     }
 
@@ -436,6 +455,8 @@ extension LifePlayer {
             "conceded": .bool(conceded),
         ]
         if partner { object["partner"] = .bool(true) }
+        if let profileId { object["profileId"] = .string(profileId) }
+        if let deck { object["deck"] = deck.json }
         return .object(object)
     }
 }
