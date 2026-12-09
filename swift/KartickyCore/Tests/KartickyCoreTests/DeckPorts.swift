@@ -15,6 +15,7 @@ enum DeckPorts {
                 "unknown": .number(Double(stats.unknown))
             ])
         },
+        "deckStats.cardsWord": { args in .string(cardsWord(Int(try LibraryPorts.number(args, 0)))) },
         "deckStats.deckProblems": { args in .array(deckProblems(try LibraryPorts.deck(args, 0)).map(JSONValue.string)) },
         "deckText.parseDecklist": { args in
             let options = LibraryPorts.arg(args, 1).objectValue ?? [:]

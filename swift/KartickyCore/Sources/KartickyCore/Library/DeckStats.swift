@@ -38,6 +38,11 @@ public struct DeckStats: Hashable, Sendable {
     public var unknown: Int
 }
 
+/// České tvary slova karta (`cardsWord`): 1 karta, 2–4 karty, 0 a 5+ karet.
+public func cardsWord(_ count: Int) -> String {
+    "\(count) " + (count == 1 ? "karta" : (2...4).contains(count) ? "karty" : "karet")
+}
+
 private func count(_ entries: [CardEntry]) -> Int { entries.reduce(0) { $0 + $1.quantity } }
 
 /// Přední strana typu („Creature — Elf“ u „Creature — Elf // Sorcery“).
@@ -146,7 +151,7 @@ public func deckProblems(_ deck: Deck) -> [String] {
                 problems.append("\(entry.card.name) nemůže být velitel (musí to být legendární tvor).")
             }
         }
-        if total != 100 { problems.append("Balíček má \(total) karet i s velitelem, Commander jich potřebuje přesně 100.") }
+        if total != 100 { problems.append("Balíček má \(cardsWord(total)) i s velitelem, Commander jich potřebuje přesně 100.") }
         for (entry, quantity) in byName(commanders + deck.main) where quantity > 1 && !anyNumberAllowed(entry) {
             problems.append("\(entry.card.name): \(quantity)×, v Commanderu smí být každá karta jen jednou.")
         }
@@ -161,8 +166,8 @@ public func deckProblems(_ deck: Deck) -> [String] {
             }
         }
     } else {
-        if mainCount < 60 { problems.append("Hlavní balíček má \(mainCount) karet, potřebuje aspoň 60.") }
-        if sideCount > 15 { problems.append("Sideboard má \(sideCount) karet, smí mít nejvýš 15.") }
+        if mainCount < 60 { problems.append("Hlavní balíček má \(cardsWord(mainCount)), potřebuje aspoň 60.") }
+        if sideCount > 15 { problems.append("Sideboard má \(cardsWord(sideCount)), smí mít nejvýš 15.") }
         for (entry, quantity) in byName(deck.main + deck.sideboard) {
             if quantity > 4 && !anyNumberAllowed(entry) { problems.append("\(entry.card.name): \(quantity)×, smí být nejvýš 4 kusy.") }
             if deck.format == DeckFormat.vintage.rawValue, entry.card.legalities["vintage"] == "restricted", quantity > 1 {
