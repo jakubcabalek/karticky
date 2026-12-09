@@ -99,7 +99,7 @@ struct ScanScreen: View {
                     }
                 }
                 Spacer()
-                Text("Skenování balíčku")
+                Text(screenTitle)
                     .font(.cinzel(18, relativeTo: .headline))
                     .foregroundStyle(Color(hex: 0xF3E6C8))
                     .accessibilityAddTraits(.isHeader)
@@ -125,7 +125,10 @@ struct ScanScreen: View {
             Section("S kontrolou na konci") { destinationButtons(ScanTarget.always) }
         } label: {
             HStack(spacing: 6) {
-                Text("Ukládat do").foregroundStyle(Color(hex: 0xBFA67A))
+                if !typeSize.isAccessibilitySize {
+                    // Při největším písmu se „Ukládat do“ lámalo uprostřed slova; cíl stačí sám.
+                    Text("Ukládat do").foregroundStyle(Color(hex: 0xBFA67A))
+                }
                 Text(targetTitle).foregroundStyle(Color(hex: 0xEDE2CC))
                 Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color(hex: 0xD9A653))
             }
@@ -146,6 +149,14 @@ struct ScanScreen: View {
         }
         targetButton("Sbírka", systemImage: "square.grid.2x2", make(.collection))
         targetButton("Chci", systemImage: "star", make(.wishlist))
+    }
+
+    /// Do balíčku „Skenování balíčku“, do Sbírky nebo Chci „Skenování karet“.
+    private var screenTitle: LocalizedStringKey {
+        switch scan.batch.target.destination {
+        case .collection?, .wishlist?: "Skenování karet"
+        default: "Skenování balíčku"
+        }
     }
 
     private var loreText: LocalizedStringKey {
