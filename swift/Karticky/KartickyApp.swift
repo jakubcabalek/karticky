@@ -4,17 +4,23 @@ import SwiftUI
 @main
 struct KartickyApp: App {
     @State private var model = AppModel.live()
+    @State private var game = GameModel.live()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
+                .environment(game)
                 .task { await model.load() }
+                .task { await game.load() }
         }
         .onChange(of: scenePhase) { _, phase in
             // Odcházející aplikace uloží hned, ne až po zpoždění.
-            if phase != .active { Task { await model.saveNow() } }
+            if phase != .active {
+                Task { await model.saveNow() }
+                Task { await game.saveNow() }
+            }
         }
     }
 }
