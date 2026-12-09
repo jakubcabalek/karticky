@@ -34,6 +34,7 @@ struct DeckDetailScreen: View {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
                 curve(deck, stats: stats)
+                DeckAnalysisPanel(deck: deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
                 Text("Data o kartách: Scryfall")
@@ -55,6 +56,7 @@ struct DeckDetailScreen: View {
             case .missing: MissingCardsSheet(deckId: deckId)
             case .hand: SampleHandSheet(deck: deck)
             case .paste: DeckImportSheet(mode: .into(deckId))
+            case .card(let entry): DeckCardDetailSheet(entry: entry)
             }
         }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
@@ -101,6 +103,10 @@ struct DeckDetailScreen: View {
                     Button("Postavil jsem ho, mám ho doma", systemImage: "house") { confirmingBuilt = true }
                 } else {
                     Button("Přesunout do online návrhů", systemImage: "cloud") { model.setDeckKind(deckId, to: .online) }
+                }
+                Button("Udělat kopii", systemImage: "plus.square.on.square") {
+                    model.duplicateDeck(deckId)
+                    copies += 1
                 }
                 Button("Přejmenovat", systemImage: "pencil") {
                     newName = deck.name
@@ -294,6 +300,9 @@ struct DeckDetailScreen: View {
                     owned: model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card),
                     isCommander: board == .commander
                 )
+                .onTapGesture { sheet = .card(entry) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Ukáže kartu a její text")
                 .contextMenu { menu(entry, board: board) }
                 if entry.id != entries.last?.id {
                     Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
@@ -361,9 +370,19 @@ func bestPrice(_ card: CardPrinting) -> Double? {
     card.prices.eur ?? card.prices.eurFoil
 }
 
-enum DeckSheet: String, Identifiable {
+enum DeckSheet: Identifiable {
     case search, missing, hand, paste
-    var id: String { rawValue }
+    case card(CardEntry)
+
+    var id: String {
+        switch self {
+        case .search: "search"
+        case .missing: "missing"
+        case .hand: "hand"
+        case .paste: "paste"
+        case .card(let entry): "card-\(entry.key)"
+        }
+    }
 }
 
 /// Hlavička balíčku: přechod barev velitele, jeho karta, formát a barvy, jméno v Cinzelu.
