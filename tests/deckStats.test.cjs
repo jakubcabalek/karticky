@@ -35,7 +35,7 @@ test('Commander: 100 cards, singleton except basics, legendary commander, colour
   const kenrithless = deck('commander', { main: [entry(card('Sol Ring', 'Artifact', { colorIdentity: [] }), 2)] });
   const problems = stats.deckProblems(kenrithless).join('\n');
   assert.match(problems, /Chybí velitel/);
-  assert.match(problems, /2 karet i s velitelem/);
+  assert.match(problems, /2 karty i s velitelem/);
   assert.match(problems, /Sol Ring: 2×/);
 
   const lotus = card('Black Lotus', 'Artifact', { colorIdentity: [], legalities: { commander: 'banned' } });
@@ -64,4 +64,8 @@ test('60-card formats: at least 60, sideboard up to 15, four copies; casual has 
     'Pyro: 16×, smí být nejvýš 4 kusy.',
   ]);
   assert.deepEqual(plain(stats.deckProblems({ ...d, format: 'casual' })), []);
+});
+
+test('cardsWord uses Czech plural forms', () => {
+  assert.deepEqual([0, 1, 2, 4, 5, 22, 100].map(stats.cardsWord), ['0 karet', '1 karta', '2 karty', '4 karty', '5 karet', '22 karet', '100 karet']);
 });

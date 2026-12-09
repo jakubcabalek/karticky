@@ -9,6 +9,9 @@ export const TYPE_NAMES: Record<string, string> = {
 };
 export const COLOR_NAMES: Record<string, string> = { W: 'Bílá', U: 'Modrá', B: 'Černá', R: 'Červená', G: 'Zelená', C: 'Bezbarvá' };
 
+/** Czech plural of "karta": 1 karta, 2–4 karty, 0 and 5+ karet. */
+export const cardsWord = (n: number) => `${n} ${n === 1 ? 'karta' : n >= 2 && n <= 4 ? 'karty' : 'karet'}`;
+
 const count = (entries: CardEntry[]) => entries.reduce((sum, entry) => sum + entry.quantity, 0);
 const frontType = (entry: CardEntry) => entry.card.typeLine.split(' // ')[0];
 const isLand = (entry: CardEntry) => /\bLand\b/.test(frontType(entry));
@@ -89,7 +92,7 @@ export const deckProblems = (deck: Deck): string[] => {
         if (!/can be your commander/i.test(entry.card.oracleText ?? '')) problems.push(`${entry.card.name} nemůže být velitel (musí to být legendární tvor).`);
       }
     }
-    if (total !== 100) problems.push(`Balíček má ${total} karet i s velitelem, Commander jich potřebuje přesně 100.`);
+    if (total !== 100) problems.push(`Balíček má ${cardsWord(total)} i s velitelem, Commander jich potřebuje přesně 100.`);
     for (const { entry, quantity } of byName([...commanders, ...deck.main])) {
       if (quantity > 1 && !anyNumberAllowed(entry)) problems.push(`${entry.card.name}: ${quantity}×, v Commanderu smí být každá karta jen jednou.`);
     }
@@ -101,8 +104,8 @@ export const deckProblems = (deck: Deck): string[] => {
       }
     }
   } else {
-    if (mainCount < 60) problems.push(`Hlavní balíček má ${mainCount} karet, potřebuje aspoň 60.`);
-    if (sideCount > 15) problems.push(`Sideboard má ${sideCount} karet, smí mít nejvýš 15.`);
+    if (mainCount < 60) problems.push(`Hlavní balíček má ${cardsWord(mainCount)}, potřebuje aspoň 60.`);
+    if (sideCount > 15) problems.push(`Sideboard má ${cardsWord(sideCount)}, smí mít nejvýš 15.`);
     for (const { entry, quantity } of byName([...deck.main, ...deck.sideboard])) {
       if (quantity > 4 && !anyNumberAllowed(entry)) problems.push(`${entry.card.name}: ${quantity}×, smí být nejvýš 4 kusy.`);
       if (deck.format === 'vintage' && entry.card.legalities?.vintage === 'restricted' && quantity > 1) {
