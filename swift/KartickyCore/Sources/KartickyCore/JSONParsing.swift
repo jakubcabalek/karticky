@@ -138,7 +138,7 @@ private struct JSONByteParser {
     }
 
     private mutating func expect(_ word: StaticString) throws {
-        let count = word.utf8CodeUnitsCount
+        let count = word.utf8CodeUnitCount
         guard index + count <= bytes.count else { throw fail("neočekávaný konec") }
         let start = word.utf8Start
         for offset in 0..<count where bytes[index + offset] != start[offset] {
