@@ -91,7 +91,10 @@ struct GameSetupSheet: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         } footer: {
-            Text("Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. Jména, barvy a balíčky hráčů zůstanou.")
+            Text("""
+                Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. \
+                Jména, barvy a balíčky hráčů zůstanou.
+                """)
         }
     }
 
