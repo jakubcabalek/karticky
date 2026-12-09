@@ -22,24 +22,15 @@ protocol StatsStore: Sendable {
 /// Statistiky v `Application Support/karticky-matches-v1.json`.
 actor FileStatsStore: StatsStore {
     static let fileName = "karticky-matches-v1.json"
-    nonisolated let url: URL
+    private nonisolated let file: JSONFileStore<StatsData>
+    nonisolated var url: URL { file.url }
 
     init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: Self.fileName)
+        file = JSONFileStore(fileName: Self.fileName, directory: directory)
     }
 
-    func load() -> StatsData? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(StatsData.self, from: data)
-    }
-
-    func save(_ data: StatsData) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        try encoder.encode(data).write(to: url, options: [.atomic])
-    }
+    func load() -> StatsData? { file.read() }
+    func save(_ data: StatsData) throws { try file.write(data) }
 }
 
 actor MemoryStatsStore: StatsStore {
@@ -61,7 +52,7 @@ final class StatsModel {
 
     @ObservationIgnored private let store: StatsStore
     @ObservationIgnored private let clock: @Sendable () -> Date
-    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private let pendingSave = SaveDebouncer()
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
     init(store: StatsStore, data: StatsData? = nil, clock: @escaping @Sendable () -> Date = Date.init) {
@@ -71,7 +62,7 @@ final class StatsModel {
         isLoaded = data != nil
     }
 
-    var now: String { Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()) }
+    var now: String { isoString(clock()) }
 
     var profile: PlayerProfile { data.profile }
     var friends: [Friend] { data.friends }
@@ -97,18 +88,11 @@ final class StatsModel {
     }
 
     private func scheduleSave() {
-        pendingSave?.cancel()
-        let delay = saveDelay
-        pendingSave = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            await self?.saveNow()
-        }
+        pendingSave.schedule(after: saveDelay) { [weak self] in await self?.saveNow() }
     }
 
     func saveNow() async {
-        pendingSave?.cancel()
-        pendingSave = nil
+        pendingSave.cancel()
         guard isLoaded else { return }
         try? await store.save(data)
     }

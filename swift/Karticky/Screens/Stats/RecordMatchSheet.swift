@@ -100,7 +100,7 @@ struct RecordMatchSheet: View {
 
     private func save() {
         let now = stats.now
-        let playedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(date)
+        let playedAt = isoString(date)
         let match = MatchRecord(
             id: "manual-\(UUID().uuidString.lowercased())", playedAt: playedAt, format: format.rawValue,
             seats: seats.map { seat in

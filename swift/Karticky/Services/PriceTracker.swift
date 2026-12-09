@@ -152,23 +152,17 @@ protocol PriceStore: Sendable {
 
 /// `Application Support/karticky-prices-v1.json`; poškozený nebo chybějící soubor = prázdná historie.
 actor FilePriceStore: PriceStore {
-    nonisolated let url: URL
+    static let fileName = "karticky-prices-v1.json"
+    private nonisolated let file: JSONFileStore<StoredPrices>
+    nonisolated var url: URL { file.url }
 
     init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: "karticky-prices-v1.json")
+        // Bez řazení klíčů, jak se ceny zapisovaly vždycky.
+        file = JSONFileStore(fileName: Self.fileName, directory: directory, sortedKeys: false)
     }
 
-    func load() -> StoredPrices {
-        guard let data = try? Data(contentsOf: url), let prices = try? JSONDecoder().decode(StoredPrices.self, from: data)
-        else { return .empty }
-        return prices
-    }
-
-    func save(_ prices: StoredPrices) throws {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(prices).write(to: url, options: [.atomic])
-    }
+    func load() -> StoredPrices { file.read() ?? .empty }
+    func save(_ prices: StoredPrices) throws { try file.write(prices) }
 }
 
 actor MemoryPriceStore: PriceStore {

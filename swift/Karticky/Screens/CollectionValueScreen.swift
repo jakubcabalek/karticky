@@ -135,7 +135,7 @@ struct CollectionValueScreen: View {
 
     private var updatedText: String {
         guard let updated = model.library.pricesUpdatedAt,
-              let date = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(updated)
+              let date = parseISODateWithFraction(updated)
         else { return String(localized: "zatím neobnovené") }
         return date.formatted(.relative(presentation: .named).locale(Locale(identifier: "cs_CZ")))
     }
