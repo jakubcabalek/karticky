@@ -78,6 +78,25 @@ struct DeckModelTests {
         #expect(model.deck(scanned)?.kind == .physical)
     }
 
+    @Test func physicalDeckCardsGoToCollection() throws {
+        let model = model()
+        let online = model.createDeck(named: "Návrh")
+        model.addToDeck(card("bolt"), deckId: online, quantity: 2)
+        #expect(model.library.collection.isEmpty)
+
+        let home = model.createDeck(named: "Doma", format: .modern, kind: .physical)
+        model.add(card("bolt"), to: .collection)
+        model.addToDeck(card("bolt"), deckId: home, quantity: 2)
+        model.addToDeck(card("ring", type: "Artifact"), deckId: home)
+        // Bolt: 1 už ve sbírce byl, přidá se jen chybějící kus; Ring nový.
+        #expect(model.library.collection.map(\.quantity) == [2, 1])
+        model.addToDeck(card("ring", type: "Artifact"), deckId: home)
+        #expect(model.library.collection.first { $0.card.id == "ring" }?.quantity == 2)
+        // Odebrání z balíčku sbírku nemění.
+        model.setDeckQuantity("ring:nonfoil", in: .main, of: home, to: 0)
+        #expect(model.library.collection.first { $0.card.id == "ring" }?.quantity == 2)
+    }
+
     @Test func deleteIsRecorded() {
         let model = model()
         let id = model.createDeck(named: "D")

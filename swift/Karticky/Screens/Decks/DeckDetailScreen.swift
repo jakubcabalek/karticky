@@ -37,6 +37,7 @@ struct DeckDetailScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
+                if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
                 results(deck)
                 curve(deck, stats: stats)
                 DeckAnalysisPanel(deck: deck)
@@ -52,15 +53,7 @@ struct DeckDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .search: DeckCardSearchSheet(deckId: deckId)
-            case .missing: MissingCardsSheet(deckId: deckId)
-            case .hand: SampleHandSheet(deck: deck)
-            case .paste: DeckImportSheet(mode: .into(deckId))
-            case .card(let entry): DeckCardDetailSheet(entry: entry)
-            }
-        }
+        .sheet(item: $sheet) { sheetView($0, deck: deck) }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
             TextField("Název", text: $newName)
             Button("Uložit") { model.renameDeck(deckId, to: newName) }
@@ -80,6 +73,17 @@ struct DeckDetailScreen: View {
             Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
+    }
+
+    @ViewBuilder
+    private func sheetView(_ sheet: DeckSheet, deck: Deck) -> some View {
+        switch sheet {
+        case .search: DeckCardSearchSheet(deckId: deckId)
+        case .missing: MissingCardsSheet(deckId: deckId)
+        case .hand: SampleHandSheet(deck: deck)
+        case .paste: DeckImportSheet(mode: .into(deckId))
+        case .card(let entry): DeckCardDetailSheet(entry: entry)
         }
     }
 
@@ -155,6 +159,30 @@ struct DeckDetailScreen: View {
                 Button("Smazat balíček", systemImage: "trash", role: .destructive) { confirmingDelete = true }
             }
         }
+    }
+
+    /// Fyzický balíček, jehož karty ve sbírce chybí (přidané dřív, naskenované bez sbírky): jedním ťuknutím je zapsat.
+    private func notInCollection(_ missing: [MissingCard]) -> some View {
+        let count = missing.reduce(0) { $0 + $1.missing }
+        return VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text("\(cardsWord(count)) z balíčku není ve sbírce.")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .foregroundStyle(Color.kartickyWarning)
+            .font(.subheadline.weight(.semibold))
+            Button {
+                model.addDeckToCollection(deckId)
+                copies += 1
+            } label: {
+                Label("Zapsat do sbírky", systemImage: "square.grid.2x2")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.gold)
+        }
+        .padding(14)
+        .gildedPanel(cornerRadius: 14)
     }
 
     // MARK: - Dlaždice
