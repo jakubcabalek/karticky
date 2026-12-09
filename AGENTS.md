@@ -52,7 +52,7 @@ Docs: https://docs.expo.dev/eas/index.md
 - Decks: `DecksScreen.tsx` (formats, Commander zone, stats, legality, import/export), `deckText.ts` (decklist text in/out), `deckStats.ts` (curve, types, colours, format rules in Czech). Default format is Commander (the owner's format).
 - Wishlist price watch: `WishlistScreen.tsx`, `priceAlerts`/`refreshCards` in `cardData.ts`; the whole library is refreshed from Scryfall's collection endpoint at most once a day. Alerts are in the app only (no push yet).
 - `lifeCounter.ts` + `LifeScreen.tsx`: life counter (players, life, poison, commander damage, counters, dice), the running game is saved on the device.
-- `keywords.ts`: Czech explanations of keyword abilities and common rules terms ("Co karta umí", `CardExplain.tsx`). Add an entry when a new set brings a new keyword.
+- `keywords.ts`: Czech explanations of keyword abilities and common rules terms ("Co karta umí", `CardExplain.tsx`, Swift card detail). Add an entry when a new set brings a new keyword, then run `node scripts/swift-keywords.cjs` (writes `KeywordGlossary.swift`; CI checks it) and `node scripts/swift-fixtures.cjs`.
 - `functions/api/` is for Cloudflare Pages Functions (server code for things the browser cannot call directly, e.g. Czech e-shops without CORS).
 
 ## Card data (Scryfall)
