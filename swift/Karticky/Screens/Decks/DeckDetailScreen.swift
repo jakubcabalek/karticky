@@ -8,8 +8,12 @@ import SwiftUI
 /// legalita a karty po částech. Karty se přidávají hledáním ve Scryfallu nebo vložením seznamu.
 struct DeckDetailScreen: View {
     let deckId: String
+    /// Otevře jiný balíček v tomtéž zásobníku navigace (třeba právě udělanou kopii).
+    var openDeck: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
+    @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: DeckSheet?
     @State private var renaming = false
     @State private var newName = ""
@@ -33,6 +37,7 @@ struct DeckDetailScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
+                results(deck)
                 curve(deck, stats: stats)
                 DeckAnalysisPanel(deck: deck)
                 if !stats.types.isEmpty { types(stats) }
@@ -78,6 +83,28 @@ struct DeckDetailScreen: View {
         }
     }
 
+    /// Jak se s balíčkem hraje (Statistiky): hry, výhry proti průměru u stolu, posledních 10 her.
+    @ViewBuilder
+    private func results(_ deck: Deck) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        if let result = matchStats.myStats.deck(MatchDeck(deck: deck).key) {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament("Ve hře")
+                layout {
+                    StatTile(value: Text(verbatim: "\(result.record.games)"), label: Text("odehraných her"))
+                    StatTile(
+                        value: Text(verbatim: percent(result.record.winRate)), label: Text("výher (\(result.record.wins))"),
+                        tint: result.record.performance >= 1 ? .kartickyPositive : .kartickyHeading
+                    )
+                    StatTile(value: Text(verbatim: percent(result.record.expectedRate)), label: Text("průměr u stolu"))
+                }
+                WinBar(record: result.record)
+                FormDots(form: result.form)
+            }
+        }
+    }
+
     private var credit: some View {
         Text("Data o kartách: Scryfall")
             .font(.footnote)
@@ -110,8 +137,9 @@ struct DeckDetailScreen: View {
                     Button("Přesunout do online návrhů", systemImage: "cloud") { model.setDeckKind(deckId, to: .online) }
                 }
                 Button("Udělat kopii", systemImage: "plus.square.on.square") {
-                    model.duplicateDeck(deckId)
+                    let copy = model.duplicateDeck(deckId)
                     copies += 1
+                    openDeck(copy)
                 }
                 Button("Přejmenovat", systemImage: "pencil") {
                     newName = deck.name
@@ -172,7 +200,6 @@ struct DeckDetailScreen: View {
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
         }
     }
-
 }
 
 // MARK: - Křivka many a typy
@@ -538,9 +565,9 @@ struct DeckCardRow: View {
 
 #if DEBUG
 #Preview("Atraxa") {
-    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #Preview("Modern") {
-    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #endif

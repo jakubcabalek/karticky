@@ -25,7 +25,7 @@ extension DeckSummary {
             : deck.commander.flatMap(\.card.colorIdentity)
         self.init(
             id: deck.id, name: deck.name, format: format.label, kind: deck.kind,
-            commander: deck.commander.first.map(CardSummary.init(entry:)),
+            commander: deck.commander.first.map { CardSummary(entry: $0) },
             colors: ManaColor.from(Array(Set(letters))).filter { $0 != .colorless },
             cardCount: played.reduce(0) { $0 + $1.quantity },
             targetCount: format.targetCount,
@@ -48,7 +48,7 @@ struct DecksScreen: View {
     @State private var creating = false
     @State private var drafting = false
     @State private var deleting: Deck?
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var showingStats = false
 
     init(path: [String] = []) {
         _path = State(initialValue: path)
@@ -59,21 +59,19 @@ struct DecksScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
-                        Button { drafting = true } label: {
-                            // Při velkém písmu jen ikona, jako tlačítko +, aby se hlavička nerozpadla.
-                            if typeSize.isAccessibilitySize {
-                                Image(systemName: "square.stack.3d.up.fill")
-                                    .font(.system(size: 18, weight: .bold))
-                                    .frame(width: 44, height: 44)
-                            } else {
-                                Label("Draft", systemImage: "square.stack.3d.up.fill")
-                                    .font(.subheadline.weight(.bold))
-                                    .lineLimit(1)
-                                    .fixedSize()
-                                    .frame(minHeight: 44)
-                            }
+                        Button { showingStats = true } label: {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
                         }
-                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: typeSize.isAccessibilitySize ? 0 : 14))
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                        .accessibilityLabel("Statistiky her")
+                        Button { drafting = true } label: {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                         .accessibilityLabel("Draft")
                         .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
@@ -125,7 +123,10 @@ struct DecksScreen: View {
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
-                DeckDetailScreen(deckId: id)
+                DeckDetailScreen(deckId: id) { path.append($0) }
+            }
+            .navigationDestination(isPresented: $showingStats) {
+                StatsScreen()
             }
             .fullScreenCover(isPresented: $drafting) {
                 DraftScreen { id in path.append(id) }
@@ -227,6 +228,6 @@ struct DeckRow: View {
 }
 
 #if DEBUG
-#Preview { DecksScreen().environment(AppModel.preview()) }
-#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())) }
+#Preview { DecksScreen().environment(AppModel.preview()).environment(StatsModel.preview()) }
+#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())).environment(StatsModel.preview()) }
 #endif

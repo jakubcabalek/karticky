@@ -1,0 +1,257 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+import UIKit
+
+/// Hra (docs/redesign/Hra.dc.html): panely 1–6 hráčů v přechodech barev many, rozsazené kolem
+/// stolu (protější řada otočená, u 5–6 hráčů i hráči po stranách), uprostřed zlacená kapsle
+/// (Zpět, kostky, Kdo začne?, nastavení, zavřít). Obrazovka během hry nezhasíná.
+struct LifeScreen: View {
+    @Environment(GameModel.self) private var model
+    @Environment(StatsModel.self) private var stats
+    /// Zavře Hru (hra zůstane uložená) a vrátí se na Sbírku.
+    var onClose: () -> Void = {}
+
+    @State private var trayPlayer: String?
+    @State private var sheet: GameSheet?
+    @State private var controlsOpen = true
+    /// Krátké potvrzení, že se výsledek zapsal do Statistik.
+    @State private var recorded = false
+
+    enum GameSheet: String, Identifiable {
+        case dice, setup
+        var id: String { rawValue }
+    }
+
+    var body: some View {
+        let game = model.game
+        VStack(spacing: 6) {
+            ForEach(Array(seatRows(game.players.count).enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 6) {
+                    ForEach(row, id: \.index) { seat in
+                        if seat.index < game.players.count {
+                            SeatView(angle: seat.angle) { panel(game.players[seat.index]) }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(6)
+        .background(Color(hex: 0x0D0A08).ignoresSafeArea())
+        .overlay { centerControls }
+        .overlay(alignment: .center) {
+            if recorded {
+                Label("Zapsáno do Statistik", systemImage: "chart.bar.fill")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color(hex: 0x120D09, opacity: 0.9)))
+                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
+                    .foregroundStyle(Color(hex: 0xF3EEE7))
+                    .offset(y: 56)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .allowsHitTesting(false)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        // Hra je vždy „noční stůl“: tmavé panely i ve světlém režimu.
+        .environment(\.colorScheme, .dark)
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .dice: DiceSheet(random: model.random)
+            case .setup: GameSetupSheet()
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: game.history.first)
+        .sensoryFeedback(.success, trigger: game.winner?.id) { _, new in new != nil }
+        .sensoryFeedback(.selection, trigger: model.spotlight)
+        .onAppear {
+            controlsOpen = game.players.count <= 4
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: game.players.count) { _, count in controlsOpen = count <= 4 }
+        // Konec hry (zbyl jeden hráč) se zapíše do Statistik; „Zpět“ zápis zase smaže.
+        .onChange(of: game.winner?.id) { _, winner in
+            stats.record(model.game)
+            guard winner != nil else { return }
+            withAnimation(.snappy) { recorded = true }
+        }
+        .task(id: recorded) {
+            guard recorded else { return }
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.snappy) { recorded = false }
+        }
+        .task(id: controlsOpen) {
+            // U 5–6 hráčů kapsle zakrývá panely po stranách: po chvíli se sbalí zpět do drahokamu.
+            guard controlsOpen, model.game.players.count > 4 else { return }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { withAnimation(.snappy) { controlsOpen = false } }
+        }
+    }
+
+    private func panel(_ player: LifePlayer) -> some View {
+        let game = model.game
+        return PlayerPanel(
+            player: player,
+            status: PanelStatus(
+                defeat: game.defeat(player),
+                isWinner: game.winner?.id == player.id,
+                isSpotlit: model.spotlight == player.id,
+                startsGame: game.firstPlayer == player.id && game.history.isEmpty,
+                isMonarch: game.monarch == player.id,
+                hasInitiative: game.initiative == player.id,
+                showsTax: game.showsCommanderTax,
+                turnStartedAt: game.activePlayer == player.id ? game.turnStartedAt.flatMap(parseISODate) : nil,
+                turn: game.activePlayer == player.id ? game.turn : nil
+            ),
+            trayOpen: trayPlayer == player.id,
+            changeLife: { model.changeLife(player.id, by: $0) },
+            toggleTray: {
+                withAnimation(.snappy) { trayPlayer = trayPlayer == player.id ? nil : player.id }
+            },
+            endTurn: { withAnimation(.snappy) { model.endTurn() } }
+        )
+    }
+
+    // MARK: - Kapsle uprostřed
+
+    private var centerControls: some View {
+        Group {
+            if controlsOpen {
+                GameControls(
+                    canUndo: !model.game.history.isEmpty,
+                    isPicking: model.isPicking,
+                    dayNight: model.game.dayNight,
+                    undo: { withAnimation(.snappy) { model.undo() } },
+                    dice: { sheet = .dice },
+                    pickFirst: { Task { await model.pickFirstPlayer() } },
+                    toggleDayNight: { model.change { $0.toggleDayNight() } },
+                    setup: { sheet = .setup },
+                    close: onClose
+                )
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            } else {
+                Button {
+                    withAnimation(.snappy) { controlsOpen = true }
+                } label: {
+                    ScanGem(size: 44).overlay {
+                        Image(systemName: "sparkles").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color(hex: 0x241708))
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ovládání hry")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+    }
+}
+
+// MARK: - Rozesazení
+
+/// Místo u stolu: index hráče a natočení panelu (0 = dole, 180 = naproti, ±90 = po stranách).
+struct Seat: Hashable {
+    let index: Int
+    let angle: Double
+}
+
+/// Řady panelů od horní. Hráči jdou po směru hodinových ručiček (tahy jdou doleva), hráč 1 vlevo dole.
+func seatRows(_ count: Int) -> [[Seat]] {
+    switch count {
+    case 1: [[Seat(index: 0, angle: 0)]]
+    case 2: [[Seat(index: 1, angle: 180)], [Seat(index: 0, angle: 0)]]
+    case 3: [[Seat(index: 1, angle: 180)], [Seat(index: 0, angle: 0), Seat(index: 2, angle: 0)]]
+    case 4: [[Seat(index: 1, angle: 180), Seat(index: 2, angle: 180)], [Seat(index: 0, angle: 0), Seat(index: 3, angle: 0)]]
+    case 5:
+        [[Seat(index: 2, angle: 180), Seat(index: 3, angle: 180)],
+         [Seat(index: 1, angle: 90), Seat(index: 4, angle: -90)],
+         [Seat(index: 0, angle: 0)]]
+    default:
+        [[Seat(index: 2, angle: 180), Seat(index: 3, angle: 180)],
+         [Seat(index: 1, angle: 90), Seat(index: 4, angle: -90)],
+         [Seat(index: 0, angle: 0), Seat(index: 5, angle: 0)]]
+    }
+}
+
+/// Panel natočený k hráči. Při ±90° se obsahu prohodí šířka a výška, ať vyplní místo.
+struct SeatView<Content: View>: View {
+    let angle: Double
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        GeometryReader { proxy in
+            let sideways = abs(angle) == 90
+            content
+                .frame(
+                    width: sideways ? proxy.size.height : proxy.size.width,
+                    height: sideways ? proxy.size.width : proxy.size.height
+                )
+                .rotationEffect(.degrees(angle))
+                .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+        }
+    }
+}
+
+// MARK: - Ovládání
+
+/// Zlacená kapsle uprostřed: Zpět, kostky, Kdo začne?, den/noc, nastavení, zavřít.
+struct GameControls: View {
+    let canUndo: Bool
+    let isPicking: Bool
+    let dayNight: DayNight?
+    let undo: () -> Void
+    let dice: () -> Void
+    let pickFirst: () -> Void
+    let toggleDayNight: () -> Void
+    let setup: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 2) {
+            iconButton("arrow.uturn.backward", label: "Zpět", action: undo).disabled(!canUndo).opacity(canUndo ? 1 : 0.4)
+            iconButton("dice", label: "Kostky a mince", action: dice)
+            Button(action: pickFirst) {
+                Text("Kdo začne?")
+                    .font(.footnote.weight(.bold))
+                    .lineLimit(1)
+                    .frame(height: 44)
+            }
+            .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 12))
+            .disabled(isPicking)
+            if let dayNight {
+                let isDay = dayNight == .day
+                iconButton(isDay ? "sun.max.fill" : "moon.stars.fill", label: isDay ? "Den" : "Noc", action: toggleDayNight)
+                    .foregroundStyle(isDay ? Color(hex: 0xF2C14E) : Color(hex: 0x9DB8E8))
+            }
+            iconButton("slider.horizontal.3", label: "Nastavení hry", action: setup)
+            iconButton("xmark", label: "Zavřít hru", action: close)
+        }
+        .padding(5)
+        .background {
+            Capsule()
+                .fill(Color(hex: 0x120D09, opacity: 0.88))
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
+                .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
+        }
+        .foregroundStyle(Color(hex: 0xF3EEE7))
+        .environment(\.colorScheme, .dark)
+    }
+
+    private func iconButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+#if DEBUG
+#Preview("4 hráči") { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) }
+#Preview("2 hráči") { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) }
+#Preview("6 hráčů") { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) }
+#endif

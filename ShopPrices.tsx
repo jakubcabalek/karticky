@@ -6,7 +6,7 @@ import type { CardPrinting } from './cardData';
 import { SmallButton, s } from './ui';
 
 type ShopOffer = { title: string; price: number; currency: string; inStock: boolean; url: string };
-type ShopResult = { id: string; name: string; searchUrl: string; status: 'ok' | 'empty' | 'error'; offers: ShopOffer[] };
+type ShopResult = { id: string; name: string; searchUrl: string; status: 'ok' | 'empty' | 'error' | 'link'; offers: ShopOffer[] };
 
 const czk = new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 });
 
@@ -54,7 +54,11 @@ export default function ShopPrices({ card, autoLoad = false }: { card: CardPrint
   }
   return (
     <View style={s.section}>
-      {shops.map(shop => (
+      {shops.map(shop => shop.status === 'link' ? (
+        <Pressable key={shop.id} style={s.shop} onPress={() => void Linking.openURL(shop.searchUrl)}>
+          <Text style={s.link}>Hledat v {shop.name} ›</Text>
+        </Pressable>
+      ) : (
         <View key={shop.id} style={s.shop}>
           <View style={s.row}>
             <Text style={[s.rowTitle, s.grow]}>{shop.name}</Text>
@@ -74,7 +78,9 @@ export default function ShopPrices({ card, autoLoad = false }: { card: CardPrint
           ))}
         </View>
       ))}
-      <Text style={s.footnote}>Ceny se v obchodech zjišťují nejvýš jednou za 6 hodin.</Text>
+      <Text style={s.footnote}>
+        {shops.some(shop => shop.offers.length > 0) ? 'Ceny se v obchodech zjišťují nejvýš jednou za 6 hodin.' : 'Ceny si ověř přímo v obchodě.'}
+      </Text>
     </View>
   );
 }

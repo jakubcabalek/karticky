@@ -27,3 +27,12 @@ test('parametrised keywords and landwalk variants find their entry, unrelated wo
 test('Japanese cards are explained from the English Oracle text Scryfall gives every printing', () => {
   assert.deepEqual(terms({ keywords: ['Deathtouch', 'Lifelink'], oracleText: 'Deathtouch, lifelink' }), ['Deathtouch', 'Lifelink']);
 });
+
+test('Commander staples and newer mechanics are explained', () => {
+  assert.deepEqual(terms({ keywords: ['Myriad'], oracleText: 'Myriad' }), ['Myriad']);
+  assert.deepEqual(terms({ keywords: [], oracleText: 'When this creature enters, you become the monarch.' }), ['Monarch']);
+  assert.deepEqual(terms({ keywords: [], oracleText: 'Whenever you attack, goad target creature an opponent controls.' }), ['Goad']);
+  assert.deepEqual(terms({ keywords: ['Buyback'], oracleText: 'Buyback {3}\nDraw a card.' }), ['Buyback']);
+  assert.deepEqual(terms({ keywords: ['Mobilize'], oracleText: 'Mobilize 2' }), ['Mobilize']);
+  assert.deepEqual(terms({ oracleText: 'Echoing Truth returns all permanents with that name.' }), []);
+});

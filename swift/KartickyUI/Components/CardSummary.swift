@@ -44,14 +44,15 @@ public struct CardSummary: Identifiable, Hashable, Sendable {
 }
 
 public extension CardSummary {
-    /// Řádek knihovny → co ukazují komponenty. Cena v EUR podle provedení (foil / obyčejná).
-    init(entry: CardEntry) {
+    /// Řádek knihovny → co ukazují komponenty. Cena v dané měně podle provedení (foil / obyčejná).
+    init(entry: CardEntry, currency: PriceCurrency = .eur) {
         let card = entry.card
         self.init(
             id: entry.key, name: card.printedName ?? card.name, imageURL: card.imageNormal ?? card.imageSmall,
             manaCost: card.manaCost, colors: ManaColor.from(card.colors.isEmpty ? card.colorIdentity : card.colors),
             typeLine: card.typeLine, setCode: card.set.uppercased(), collectorNumber: card.collectorNumber,
-            quantity: entry.quantity, foil: entry.finish == .foil, price: entryPrice(entry, .eur), language: card.lang
+            quantity: entry.quantity, foil: entry.finish == .foil, price: entryPrice(entry, currency), currency: currency,
+            language: card.lang
         )
     }
 }
