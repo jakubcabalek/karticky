@@ -275,11 +275,13 @@ public extension LifeGame {
 
     /// Monarcha je vždy nejvýš jeden; nový monarcha ho bere předchozímu (pravidlo 724).
     mutating func toggleMonarch(_ playerId: String) {
+        guard player(playerId) != nil else { return }
         monarch = monarch == playerId ? nil : playerId
     }
 
     /// Iniciativu má vždy nejvýš jeden hráč (pravidlo 725).
     mutating func toggleInitiative(_ playerId: String) {
+        guard player(playerId) != nil else { return }
         initiative = initiative == playerId ? nil : playerId
     }
 
