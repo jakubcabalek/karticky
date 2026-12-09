@@ -9,6 +9,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-redesign` | Redesign Swift aplikace pro build 102 (Cinzel, staré zlato, lišta Sbírka · Balíčky · Hra · Hledat + Skenovat, Chci ve Sbírce) | PR otevřený, čeká na revizi |
+| Claude Code | `claude/project-thread-girumj` | Fáze 4 (část): překlad karty do češtiny a „Co dělá“ – funkce `functions/api/card-text`, `CardText` v KartickyCore, detail karty | PR otevřený; čeká na klíč Claude API v Cloudflare |
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 

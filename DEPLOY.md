@@ -52,3 +52,14 @@ Funkce `functions/api/shop-prices.js` běží na Cloudflare Pages vedle webu. Ad
 ## iPhone
 
 Stejně jako Fakturo: `npx eas-cli@latest build --platform ios --profile production` a `npx eas-cli@latest submit --platform ios`, pak TestFlight. Skenování karet bude potřebovat kameru (`npx expo install expo-camera`), a tedy nový nativní build; v Expo Go a na webu poběží s omezeními.
+
+## Překlad karet (Claude)
+
+Funkce `functions/api/card-text.js` překládá text karty do češtiny a píše „Co dělá“ přes Claude API (`claude-opus-5-5`). Každá karta se překládá jednou pro všechny: výsledek se drží podle Oracle id, verze promptu a otisku Oracle textu. Bez klíče funkce vrací 503 „Překlad zatím není zapnutý“ a aplikace ukáže jen originální text.
+
+1. Claude Console (platform.claude.com) → API Keys → nový klíč jen pro Kartičky. V Billing nastavit měsíční limit (stačí pár dolarů: jedna karta stojí zhruba 0,01 $ a překládá se jen jednou).
+2. Cloudflare → Workers & Pages → `karticky` → Settings → Variables and Secrets → přidat **Secret** `ANTHROPIC_API_KEY` (Production).
+3. Doporučené (zdarma): Workers & Pages → KV → vytvořit namespace `karticky-card-text` a v nastavení projektu `karticky` → Bindings ho připojit jako `CARD_TEXT`. Bez něj se překlady drží jen v cache Cloudflare (30 dní, podle datacentra), takže se občas zaplatí znovu.
+4. Nový deploy (další PR do `main`), pak vyzkoušet: `https://karticky-9w4.pages.dev/api/card-text?oracleId=4457ed35-7c10-48c8-9776-456485fdf070` (Lightning Bolt).
+
+Když se změní prompt, zvýší se `PROMPT_VERSION` ve funkci i `CardText.promptVersion` ve Swiftu; staré překlady se pak udělají znovu.
