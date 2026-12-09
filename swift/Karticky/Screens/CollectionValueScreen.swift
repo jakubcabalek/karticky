@@ -123,7 +123,7 @@ struct CollectionValueScreen: View {
     }
 
     private var rateText: String {
-        guard let rates = tracker.rates else { return String(localized: "zatím přibližně 24,30 Kč/€") }
+        guard let rates = tracker.rates else { return String(localized: "zatím přibližně 24,50 Kč/€") }
         let euro = String(format: "%.3f", rates.eur).replacingOccurrences(of: ".", with: ",")
         return String(localized: "\(euro) Kč/€ (\(czechDate(rates.date)))")
     }

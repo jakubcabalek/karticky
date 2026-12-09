@@ -21,7 +21,7 @@ public struct ExchangeRates: Hashable, Sendable, Codable {
     }
 
     /// Kurz pro případ, že ČNB ještě nikdy neodpověděla (první spuštění offline).
-    public static let fallback = ExchangeRates(date: "", eur: 24.3, usd: 20.9)
+    public static let fallback = ExchangeRates(date: "", eur: 24.5, usd: 22.6)
 
     public func perUnit(_ currency: PriceCurrency) -> Double {
         switch currency {
