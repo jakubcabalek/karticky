@@ -249,3 +249,49 @@ private func lookup(
     #expect(result.printing?.lang == "it")
     #expect(result.status == .found)
 }
+
+// MARK: - Rychlý sken bez zastavení
+
+@Test func quickScanWritesEachCardAndUndoes() throws {
+    var library = createQuickScanDeck(emptyLibrary(), id: "d", now: "t")
+    let deck = try #require(library.decks.first)
+    #expect(deck.kind == .physical)
+    #expect(deck.name == quickScanDeckName)
+
+    var batch = ScanBatch(target: .quick(.deck("d")), startedAt: "t")
+    #expect(batch.target.isQuick)
+    let commander = card("c", "Omnath", type: "Legendary Creature — Elemental", identity: ["G"])
+    let elf = card("e", "Llanowar Elves", lang: "de", printed: "Llanowarelfen", identity: ["G"])
+    for (index, printing) in [commander, elf, elf].enumerated() {
+        let added = batch.add(ScanIdentification(status: .found, method: .name, printing: printing), id: "\(index)", now: "t")
+        let item = try #require(added)
+        #expect(item.destination == .deck("d"))
+        library = applyScanItem(library, item, now: "t")
+    }
+    #expect(library.decks[0].main.map(\.quantity) == [1, 2])
+
+    // Vrátit jeden kus elfa.
+    library = unapplyScanItem(library, batch.items[2], now: "t")
+    batch.remove("2")
+    #expect(library.decks[0].main.map(\.quantity) == [1, 1])
+
+    library = finishQuickScanDeck(library, deckId: "d", items: batch.items, now: "t")
+    let finished = library.decks[0]
+    #expect(finished.commander.map(\.card.id) == ["c"])
+    #expect(finished.main.map(\.card.id) == ["e"])
+    #expect(finished.deckFormat == .commander)
+    #expect(finished.name == "Omnath")
+}
+
+@Test func quickScanToCollectionAndWishlist() {
+    let bolt = card("b", "Lightning Bolt", lang: "it", printed: "Fulmine")
+    let toCollection = ScanItem(id: "1", card: bolt, finish: .foil, destination: .collection, scannedAt: "t")
+    let toWishlist = ScanItem(id: "2", card: bolt, destination: .wishlist, scannedAt: "t")
+    var library = applyScanItem(emptyLibrary(), toCollection, now: "t")
+    library = applyScanItem(library, toWishlist, now: "t")
+    #expect(library.collection.map(\.key) == ["b:foil"])
+    #expect(library.wishlist.map(\.key) == ["b:nonfoil"])
+    library = unapplyScanItem(library, toCollection, now: "t")
+    #expect(library.collection.isEmpty)
+    #expect(library.wishlist.count == 1)
+}

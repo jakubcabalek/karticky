@@ -15,14 +15,23 @@ public enum ScanDestination: Codable, Hashable, Sendable {
     case wishlist
 }
 
-/// Výchozí cíl dávky: rovnou někam, nebo se zeptat u každé karty.
+/// Výchozí cíl dávky: rovnou někam (s kontrolou na konci), rychle bez zastavení (každá karta
+/// se hned zapíše do knihovny, ScanQuick.swift), nebo se zeptat u každé karty.
 public enum ScanTarget: Codable, Hashable, Sendable {
     case always(ScanDestination)
+    case quick(ScanDestination)
     case ask
 
     public var destination: ScanDestination? {
-        if case .always(let destination) = self { return destination }
-        return nil
+        switch self {
+        case .always(let destination), .quick(let destination): destination
+        case .ask: nil
+        }
+    }
+
+    public var isQuick: Bool {
+        if case .quick = self { return true }
+        return false
     }
 }
 
