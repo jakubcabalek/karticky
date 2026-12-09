@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Přidání karet do balíčku: hledání v celém Scryfallu (jedna karta = jeden výsledek, řazeno
 /// podle oblíbenosti v Commanderu). U Commanderu s velitelem jen karty v jeho barvách (vypínatelné).
-/// „+“ dá kartu do balíčku, podržení nabídne velitele a sideboard.
+/// Přepínač „Moje sbírka“ hledá jen v kartách, které máš. „+“ dá kartu do balíčku, podržení nabídne velitele a sideboard.
 struct DeckCardSearchSheet: View {
     let deckId: String
     @Environment(AppModel.self) private var model
@@ -14,6 +14,12 @@ struct DeckCardSearchSheet: View {
     @State private var state = SearchState.idle
     @State private var onlyIdentity = true
     @State private var added = 0
+    @State private var source = Source.scryfall
+
+    /// Kde hledat: celý Scryfall, nebo jen karty, které už máš ve sbírce (stavba z toho, co máš).
+    enum Source: Hashable {
+        case scryfall, collection
+    }
 
     enum SearchState: Equatable {
         case idle, searching, done, failed(String)
@@ -22,6 +28,12 @@ struct DeckCardSearchSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                Picker("Hledat v", selection: $source) {
+                    Text("Všechny karty").tag(Source.scryfall)
+                    Text("Moje sbírka").tag(Source.collection)
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
                 if let deck = model.deck(deckId), deck.deckFormat == .commander, !deck.commander.isEmpty {
                     Toggle(isOn: $onlyIdentity) {
                         Text("Jen v barvách velitele")
@@ -43,12 +55,58 @@ struct DeckCardSearchSheet: View {
                     Button("Hotovo") { dismiss() }
                 }
             }
-            .task(id: SearchKey(query: query, onlyIdentity: onlyIdentity)) { await search() }
+            .task(id: SearchKey(query: query, onlyIdentity: onlyIdentity, source: source)) { await search() }
             .sensoryFeedback(.success, trigger: added)
         }
     }
 
     @ViewBuilder private var content: some View {
+        if source == .collection {
+            let cards = collectionMatches
+            if cards.isEmpty {
+                ContentUnavailableView(
+                    model.library.collection.isEmpty ? "Sbírka je prázdná" : "Ve sbírce nic takového",
+                    systemImage: "square.grid.2x2",
+                    description: Text("Hledáme podle jména (i v jazyce karty) a typu. Karty mimo barvy velitele schováváme.")
+                )
+                .foregroundStyle(Color.kartickyLore)
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(cards, id: \.id) { card in
+                    row(card).listRowBackground(Color.clear)
+                }
+            }
+        } else {
+            scryfallContent
+        }
+    }
+
+    /// Karty ze sbírky podle dotazu (prázdný = všechny), každá jednou, u velitele jen v jeho barvách,
+    /// nejdřív ty, které v balíčku ještě nejsou.
+    private var collectionMatches: [CardPrinting] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let deck = model.deck(deckId)
+        let identity: Set<String>? = {
+            guard let deck, deck.deckFormat == .commander, onlyIdentity, !deck.commander.isEmpty else { return nil }
+            return Set(deck.commander.flatMap(\.card.colorIdentity))
+        }()
+        let inDeck = Set(deck.map { deckEntries($0).map(\.card.identity) } ?? [])
+        var seen = Set<String>()
+        let cards = model.library.collection.map(\.card).filter { card in
+            guard seen.insert(card.identity).inserted else { return false }
+            if let identity, !Set(card.colorIdentity).isSubset(of: identity) { return false }
+            guard !text.isEmpty else { return true }
+            return card.name.localizedStandardContains(text)
+                || (card.printedName?.localizedStandardContains(text) ?? false)
+                || card.typeLine.localizedStandardContains(text)
+        }
+        return cards.sorted { lhs, rhs in
+            let left = inDeck.contains(lhs.identity), right = inDeck.contains(rhs.identity)
+            return left != right ? !left : (lhs.printedName ?? lhs.name) < (rhs.printedName ?? rhs.name)
+        }
+    }
+
+    @ViewBuilder private var scryfallContent: some View {
         switch state {
         case .idle:
             ContentUnavailableView(
@@ -152,6 +210,7 @@ struct DeckCardSearchSheet: View {
     }
 
     private func search() async {
+        guard source == .scryfall else { return }
         guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             results = []
             state = .idle
@@ -178,4 +237,5 @@ struct DeckCardSearchSheet: View {
 private struct SearchKey: Equatable {
     let query: String
     let onlyIdentity: Bool
+    let source: DeckCardSearchSheet.Source
 }

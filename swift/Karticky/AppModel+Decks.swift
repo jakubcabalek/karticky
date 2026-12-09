@@ -58,6 +58,15 @@ extension AppModel {
         }
     }
 
+    /// Kopie balíčku jako online návrh; vrátí id kopie.
+    @discardableResult
+    func duplicateDeck(_ id: String) -> String {
+        let copy = Self.newDeckId()
+        let now = now
+        change { $0 = KartickyCore.duplicateDeck($0, id, id: copy, now: now) }
+        return copy
+    }
+
     func deleteDeck(_ id: String) {
         change { $0 = KartickyCore.deleteDeck($0, id) }
     }
