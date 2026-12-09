@@ -26,6 +26,14 @@ final class ScreenSnapshots: XCTestCase {
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
     }
+    func testScanConfirmation() {
+        let item = ScanBatch.sample(target: .quick(.collection)).items[0]
+        verify {
+            ScanConfirmation(item: item, destination: "Sbírka")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(hex: 0x1A1712))
+        }
+    }
     func testScanChoose() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sampleAsking)) } }
     func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
     func testDeckScanned() {
