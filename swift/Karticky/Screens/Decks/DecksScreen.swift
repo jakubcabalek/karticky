@@ -1,7 +1,8 @@
+import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Balíček v seznamu. Fáze 4 ho naplní z knihovny.
+/// Balíček v seznamu: jméno, formát, velitel, barvy, počet karet a kolik chybí ve sbírce.
 struct DeckSummary: Identifiable, Hashable {
     let id: String
     let name: String
@@ -13,17 +14,48 @@ struct DeckSummary: Identifiable, Hashable {
     let missing: Int
 }
 
-/// Balíčky: zlacené panely s hlavičkou v barvách velitele. Skutečná data napojí B5,
-/// detail balíčku (docs/redesign/Balicek.dc.html) přijde s ním.
+extension DeckSummary {
+    init(deck: Deck, collection: [CardEntry]) {
+        let format = deck.deckFormat
+        let played = deck.commander + deck.main
+        // Barvy: identita velitele, bez velitele barvy karet balíčku.
+        let letters = deck.commander.isEmpty
+            ? played.flatMap { $0.card.colors.isEmpty ? $0.card.colorIdentity : $0.card.colors }
+            : deck.commander.flatMap(\.card.colorIdentity)
+        self.init(
+            id: deck.id, name: deck.name, format: format.label,
+            commander: deck.commander.first.map(CardSummary.init(entry:)),
+            colors: ManaColor.from(Array(Set(letters))).filter { $0 != .colorless },
+            cardCount: played.reduce(0) { $0 + $1.quantity },
+            targetCount: format.targetCount,
+            missing: missingForDeck(deck, collection).reduce(0) { $0 + $1.missing }
+        )
+    }
+}
+
+extension DeckFormat {
+    /// Kolik karet má mít balíček (Commander přesně 100 s velitelem, jinak aspoň 60).
+    var targetCount: Int { self == .commander ? 100 : 60 }
+}
+
+/// Balíčky: zlacené panely s hlavičkou v barvách velitele (docs/redesign/Balicek.dc.html).
+/// Ťuknutí otevře balíček, podržení nabídne smazání, „+“ založí nový (i vložením seznamu).
 struct DecksScreen: View {
-    var decks: [DeckSummary] = Sample.decks
+    @Environment(AppModel.self) private var model
+    @State private var path: [String]
+    @State private var creating = false
+    @State private var deleting: Deck?
+
+    init(path: [String] = []) {
+        _path = State(initialValue: path)
+    }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
-                        Button {} label: {
+                        Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
                                 .frame(width: 44, height: 44)
@@ -31,16 +63,26 @@ struct DecksScreen: View {
                         .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                         .accessibilityLabel("Nový balíček")
                     }
-                    if decks.isEmpty {
-                        ContentUnavailableView(
-                            "Žádné balíčky", systemImage: "rectangle.stack",
-                            description: Text("Založ balíček nebo vlož seznam karet.")
-                        )
+                    if model.library.decks.isEmpty {
+                        ContentUnavailableView {
+                            Label("Žádné balíčky", systemImage: "rectangle.stack")
+                        } description: {
+                            Text("Založ balíček, vlož seznam karet z Moxfieldu nebo Archidektu, nebo ho naskenuj.")
+                        } actions: {
+                            Button("Nový balíček") { creating = true }
+                                .buttonStyle(.gold)
+                        }
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
                     }
-                    ForEach(decks) { deck in
-                        DeckRow(deck: deck)
+                    ForEach(model.library.decks) { deck in
+                        NavigationLink(value: deck.id) {
+                            DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
+                        }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Smazat balíček", systemImage: "trash", role: .destructive) { deleting = deck }
+                        }
                     }
                 }
                 .padding(.horizontal, 20)
@@ -48,6 +90,20 @@ struct DecksScreen: View {
             }
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: String.self) { id in
+                DeckDetailScreen(deckId: id)
+            }
+            .sheet(isPresented: $creating) {
+                DeckImportSheet(mode: .new) { id in path.append(id) }
+            }
+            .confirmationDialog(
+                Text(verbatim: "Smazat „\(deleting?.name ?? "")“?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                titleVisibility: .visible, presenting: deleting
+            ) { deck in
+                Button("Smazat balíček", role: .destructive) { model.deleteDeck(deck.id) }
+            } message: { _ in
+                Text("Karty ve sbírce zůstanou.")
+            }
         }
     }
 }
@@ -97,6 +153,10 @@ struct DeckRow: View {
                 .monospacedDigit()
             }
             Spacer(minLength: 0)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color.kartickyAccent)
+                .accessibilityHidden(true)
         }
         .padding(14)
         .background(alignment: .top) {
@@ -114,4 +174,7 @@ struct DeckRow: View {
     }
 }
 
-#Preview { DecksScreen() }
+#if DEBUG
+#Preview { DecksScreen().environment(AppModel.preview()) }
+#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())) }
+#endif

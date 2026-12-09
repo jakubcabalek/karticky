@@ -14,7 +14,10 @@ public extension Library {
                 "set": .string(card.setCode.lowercased()), "setName": .string(card.setCode),
                 "collectorNumber": .string(card.collectorNumber), "lang": .string("en"), "rarity": .string("rare"),
                 "typeLine": .string(card.typeLine), "manaCost": .string(card.manaCost),
-                "colors": .array(card.colors.map { .string($0.rawValue) }), "prices": .object(prices)
+                "colors": .array(card.colors.map { .string($0.rawValue) }), "prices": .object(prices),
+                "colorIdentity": .array(card.colors.map { .string($0.rawValue) }),
+                "cmc": .number(Double(manaValue(card.manaCost))),
+                "legalities": .object(["commander": .string("legal"), "modern": .string("legal")])
             ])
             let finish: Finish = card.foil ? .foil : .nonfoil
             return CardEntry(
@@ -26,8 +29,55 @@ public extension Library {
             collection: CardSummary.samples.map { entry($0) },
             // Cílová cena je v mock datech `previousPrice`.
             wishlist: CardSummary.wishlistSamples.map { entry($0, target: $0.previousPrice) },
+            decks: sampleDecks(entry),
             deleted: [:], pricesUpdatedAt: "2026-11-17T08:00:00.000Z"
         )
+    }
+
+    /// Dva ukázkové balíčky: Atraxa (Commander, chybí jí karty z Chci) a Izzet (Modern).
+    private static func sampleDecks(_ entry: (CardSummary, Double?) -> CardEntry) -> [Deck] {
+        let added = "2026-11-10T12:00:00.000Z"
+        let all = CardSummary.samples + CardSummary.wishlistSamples
+        func card(_ id: String, _ quantity: Int = 1) -> CardEntry {
+            var summary = all.first { $0.id == id }!
+            summary.quantity = quantity
+            summary.foil = false
+            return entry(summary, nil)
+        }
+        func land(_ name: String, _ quantity: Int, _ color: ManaColor) -> CardEntry {
+            let summary = CardSummary(
+                id: name.lowercased(), name: name, colors: [], typeLine: "Basic Land — \(name)", setCode: "CMM",
+                collectorNumber: "1", quantity: quantity, price: 0.1
+            )
+            var result = entry(summary, nil)
+            result.card.json["colorIdentity"] = .array([.string(color.rawValue)])
+            return result
+        }
+        return [
+            Deck(
+                id: "atraxa", name: "Atraxa superfriends", format: "commander",
+                commander: [card("atraxa")],
+                main: [
+                    card("sol-ring"), card("counterspell"), card("swords"), card("cultivate"), card("demonic-tutor"),
+                    card("fact-or-fiction"), card("rhystic"), card("smothering"), card("fierce"),
+                    land("Forest", 9, .green), land("Island", 9, .blue), land("Plains", 8, .white), land("Swamp", 8, .black)
+                ],
+                createdAt: added, updatedAt: added
+            ),
+            Deck(
+                id: "izzet", name: "Izzet tempo", format: "modern",
+                main: [card("lightning-bolt", 4), card("counterspell", 4), card("cyclonic", 2), land("Island", 10, .blue), land("Mountain", 10, .red)],
+                createdAt: added, updatedAt: added
+            )
+        ]
+    }
+
+    /// Hodnota many z textu nákladu („{2}{U}{U}“ = 4) pro mock data.
+    private static func manaValue(_ cost: String) -> Int {
+        ManaSymbol.parse(cost).reduce(0) { sum, symbol in
+            if case .generic(let value) = symbol { return sum + (Int(value) ?? (value == "X" ? 0 : 1)) }
+            return sum + 1
+        }
     }
 }
 #endif
