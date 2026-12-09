@@ -96,6 +96,15 @@ final class AppModel {
         scheduleSave()
     }
 
+    /// Knihovna spojená s účtem (synchronizace). Bez `recordDeletions`: co zmizelo, smazalo jiné
+    /// zařízení a jeho záznam o smazání už v knihovně je (jako `setLibrary(merged)` v App.tsx).
+    func applySynced(_ synced: Library) {
+        guard isLoaded, synced != library else { return }
+        library = synced
+        isDirty = true
+        scheduleSave()
+    }
+
     private func scheduleSave() {
         pendingSave?.cancel()
         let delay = saveDelay
