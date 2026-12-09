@@ -19,11 +19,13 @@ struct CardCamera: UIViewRepresentable {
     var torch: Bool
     var onFrame: @MainActor (CameraFrame) -> Void
     var onDenied: @MainActor () -> Void
+    var onTorchUnavailable: @MainActor () -> Void = {}
 
     func makeUIView(context: Context) -> CardCameraView {
         let view = CardCameraView()
         view.onFrame = onFrame
         view.onDenied = onDenied
+        view.onTorchUnavailable = onTorchUnavailable
         return view
     }
 
@@ -89,6 +91,14 @@ final class CardCameraView: UIView {
     func setTorch(_ on: Bool) {
         reader.setTorch(on)
     }
+
+    var onTorchUnavailable: (@MainActor () -> Void)? {
+        didSet {
+            reader.onTorchUnavailable = { [weak self] in
+                Task { @MainActor in self?.onTorchUnavailable?() }
+            }
+        }
+    }
 }
 
 /// Kamera a čtení snímků na vlastní frontě (mimo hlavní vlákno).
@@ -96,7 +106,14 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
     let session = AVCaptureSession()
     var onFrame: (@Sendable (CameraFrame) -> Void)?
 
+    /// Snímky a jejich čtení (OCR trvá stovky ms, fronta je skoro pořád obsazená).
     private let queue = DispatchQueue(label: "karticky.camera")
+    /// Spuštění kamery a svítilna zvlášť, ať ťuknutí na svítilnu nečeká za čtením snímků.
+    private let sessionQueue = DispatchQueue(label: "karticky.camera.session")
+    /// Co chce uživatel: svítilna se zapne, jakmile kamera běží, i když ťukl dřív.
+    private var wantsTorch = false
+    /// Svítilnu nejde zapnout (zařízení ji nemá, je přehřáté, kamera neběží).
+    var onTorchUnavailable: (@Sendable () -> Void)?
     private let ciContext = CIContext()
     private var configured = false
     private var busy = false
@@ -107,27 +124,51 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
     private let interval: TimeInterval = 0.25
 
     func start() {
-        queue.async {
+        sessionQueue.async {
             self.configureIfNeeded()
             if !self.session.isRunning { self.session.startRunning() }
+            // Spuštění kamery svítilnu zhasne; zapne se znovu, pokud ji uživatel chce.
+            self.applyTorch()
         }
     }
 
     func stop() {
-        queue.async {
+        sessionQueue.async {
+            self.setTorchHardware(false)
             if self.session.isRunning { self.session.stopRunning() }
-            self.applyTorch(false)
         }
     }
 
     func setTorch(_ on: Bool) {
-        queue.async { self.applyTorch(on) }
+        sessionQueue.async {
+            guard on != self.wantsTorch else { return }
+            self.wantsTorch = on
+            self.applyTorch()
+        }
     }
 
-    private func applyTorch(_ on: Bool) {
-        guard let device, device.hasTorch, (try? device.lockForConfiguration()) != nil else { return }
-        device.torchMode = on && session.isRunning ? .on : .off
-        device.unlockForConfiguration()
+    private func applyTorch() {
+        guard session.isRunning else { return }
+        if !setTorchHardware(wantsTorch), wantsTorch { onTorchUnavailable?() }
+    }
+
+    /// Zapne nebo zhasne svítilnu; `false`, když to nejde.
+    @discardableResult
+    private func setTorchHardware(_ on: Bool) -> Bool {
+        guard let device, device.hasTorch, device.isTorchModeSupported(on ? .on : .off) else { return !on }
+        do {
+            try device.lockForConfiguration()
+            defer { device.unlockForConfiguration() }
+            if on {
+                guard device.isTorchAvailable else { return false }
+                try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
+            } else {
+                device.torchMode = .off
+            }
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func configureIfNeeded() {

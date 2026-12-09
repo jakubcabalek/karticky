@@ -60,6 +60,9 @@ final class ScanController {
 
     func cameraWasDenied() { cameraDenied = true }
 
+    /// Krátká zpráva přes rámeček (svítilna nejde zapnout apod.).
+    func showHint(_ text: String) { hint = text }
+
     private func updateHint(frame: CameraFrame, recognised: Bool) {
         if recognised || !frame.cardFound {
             unreadableSince = nil
