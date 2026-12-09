@@ -14,7 +14,7 @@ public func parseISODate(_ text: String) -> Date? {
 }
 
 /// Jen tvar s milisekundami („2026-11-17T12:00:00.000Z“), jak ho zapisuje aplikace.
-func parseISODateWithFraction(_ text: String) -> Date? {
+public func parseISODateWithFraction(_ text: String) -> Date? {
     try? isoWithFraction.parse(text)
 }
 
@@ -23,8 +23,8 @@ func parseDate(_ text: String) -> Double? {
     parseISODate(text).map { $0.timeIntervalSince1970 * 1000 }
 }
 
-/// `Date.toISOString()`: UTC s milisekundami.
-func isoString(_ date: Date) -> String {
+/// `Date.toISOString()`: UTC s milisekundami. Tak zapisuje časová razítka celá aplikace.
+public func isoString(_ date: Date) -> String {
     isoWithFraction.format(date)
 }
 

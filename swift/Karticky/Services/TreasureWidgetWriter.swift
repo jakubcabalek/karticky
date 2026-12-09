@@ -19,11 +19,17 @@ func treasureSnapshot(collection: [CardEntry], tracker: PriceTracker, display: P
     let value = listValue(collection, display.currency)
     let change = tracker.weeklyChange(collection, currency: display.currency)
     let points = tracker.points(days: 30, currency: display.currency).map { display.amount($0.total) }
-    let direction = change.map { $0.change >= 0.005 ? 1 : $0.change <= -0.005 ? -1 : 0 } ?? 0
+    let direction = change.map { changeDirection($0.change) } ?? 0
     return TreasureSnapshot(
         value: display.format(value.total), change: change.map { display.formatChange($0.change) }, direction: direction,
         period: change.map { periodText(days: $0.days) }, points: points, cards: totalCards(collection), updatedAt: now
     )
+}
+
+/// Kam se hodnota pohnula: 1 nahoru, -1 dolů, 0 drží se (pohyb pod půl centu se nepočítá).
+/// Podle toho má změna barvu ve Sbírce, v Hodnotě pokladu i ve widgetu.
+func changeDirection(_ change: Double) -> Int {
+    change >= 0.005 ? 1 : change <= -0.005 ? -1 : 0
 }
 
 /// „za týden“, „za den“, „za 3 dny“, „za 5 dní“.
