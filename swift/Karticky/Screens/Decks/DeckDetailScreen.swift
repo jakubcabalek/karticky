@@ -8,6 +8,8 @@ import SwiftUI
 /// legalita a karty po částech. Karty se přidávají hledáním ve Scryfallu nebo vložením seznamu.
 struct DeckDetailScreen: View {
     let deckId: String
+    /// Otevře jiný balíček v tomtéž zásobníku navigace (třeba právě udělanou kopii).
+    var openDeck: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: DeckSheet?
@@ -110,8 +112,9 @@ struct DeckDetailScreen: View {
                     Button("Přesunout do online návrhů", systemImage: "cloud") { model.setDeckKind(deckId, to: .online) }
                 }
                 Button("Udělat kopii", systemImage: "plus.square.on.square") {
-                    model.duplicateDeck(deckId)
+                    let copy = model.duplicateDeck(deckId)
                     copies += 1
+                    openDeck(copy)
                 }
                 Button("Přejmenovat", systemImage: "pencil") {
                     newName = deck.name

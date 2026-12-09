@@ -106,7 +106,7 @@ struct DecksScreen: View {
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
-                DeckDetailScreen(deckId: id)
+                DeckDetailScreen(deckId: id) { path.append($0) }
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
