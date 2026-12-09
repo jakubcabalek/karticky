@@ -1,0 +1,187 @@
+import Foundation
+
+// Dávka skenování: karty přikládané jedna po druhé. Každá karta má svůj cíl (balíček, sbírka,
+// Chci), výchozí je cíl dávky; v režimu „Zeptat se“ si cíl vybere uživatel u každé karty.
+// Dávka se ukládá na disk (přežije zavření aplikace) a do knihovny se zapíše při „Hotovo“.
+
+/// Kam naskenovaná karta půjde.
+public enum ScanDestination: Codable, Hashable, Sendable {
+    /// Nový balíček, který vznikne z dávky.
+    case newDeck
+    /// Existující balíček (id).
+    case deck(String)
+    case collection
+    case wishlist
+}
+
+/// Výchozí cíl dávky: rovnou někam, nebo se zeptat u každé karty.
+public enum ScanTarget: Codable, Hashable, Sendable {
+    case always(ScanDestination)
+    case ask
+
+    public var destination: ScanDestination? {
+        if case .always(let destination) = self { return destination }
+        return nil
+    }
+}
+
+public struct ScanItem: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var card: CardPrinting
+    public var finish: Finish
+    public var quantity: Int
+    /// `nil` = čeká, až uživatel vybere (režim „Zeptat se“).
+    public var destination: ScanDestination?
+    /// Proč je karta nejistá („Zkontroluj N karet“); `nil` = jistá nebo už zkontrolovaná.
+    public var checkReason: String?
+    /// Stejná karta v jiných edicích a jazycích.
+    public var alternatives: [CardPrinting]
+    public var scannedAt: String
+
+    public init(
+        id: String, card: CardPrinting, finish: Finish = .nonfoil, quantity: Int = 1, destination: ScanDestination?,
+        checkReason: String? = nil, alternatives: [CardPrinting] = [], scannedAt: String
+    ) {
+        self.id = id
+        self.card = card
+        self.finish = finish
+        self.quantity = quantity
+        self.destination = destination
+        self.checkReason = checkReason
+        self.alternatives = alternatives
+        self.scannedAt = scannedAt
+    }
+}
+
+public struct ScanBatch: Codable, Hashable, Sendable {
+    public var target: ScanTarget
+    public var items: [ScanItem]
+    public var startedAt: String
+
+    public init(target: ScanTarget = .always(.newDeck), items: [ScanItem] = [], startedAt: String) {
+        self.target = target
+        self.items = items
+        self.startedAt = startedAt
+    }
+
+    /// Přidá rozpoznanou kartu s cílem dávky.
+    public mutating func add(_ result: ScanIdentification, id: String, now: String) -> ScanItem? {
+        guard let card = result.printing else { return nil }
+        let item = ScanItem(
+            id: id, card: card, destination: target.destination,
+            checkReason: result.status == .found ? nil : (result.reason ?? "Nejistý sken"),
+            alternatives: result.alternatives, scannedAt: now
+        )
+        items.append(item)
+        return item
+    }
+
+    public mutating func update(_ id: String, _ change: (inout ScanItem) -> Void) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[index])
+    }
+
+    public mutating func remove(_ id: String) {
+        items.removeAll { $0.id == id }
+    }
+
+    /// Vymění kartu za jinou edici nebo jazyk; tím je zkontrolovaná.
+    public mutating func replace(_ id: String, with card: CardPrinting) {
+        update(id) { item in
+            let old = item.card
+            item.alternatives = [old] + item.alternatives.filter { $0.id != card.id && $0.id != old.id }
+            item.card = card
+            item.checkReason = nil
+        }
+    }
+
+    public func items(for destination: ScanDestination) -> [ScanItem] {
+        items.filter { $0.destination == destination }
+    }
+
+    public var cardCount: Int { items.reduce(0) { $0 + $1.quantity } }
+    public var waiting: [ScanItem] { items.filter { $0.destination == nil } }
+    public var toCheck: [ScanItem] { items.filter { $0.checkReason != nil } }
+
+    /// Hodnota dávky (bez karet, které nemají cenu).
+    public func value(_ currency: PriceCurrency) -> Double {
+        items.reduce(0) { sum, item in
+            sum + (entryPrice(CardEntry(key: item.id, card: item.card, quantity: item.quantity, finish: item.finish, addedAt: nil), currency) ?? 0) * Double(item.quantity)
+        }
+    }
+
+    /// Kolik karet je v kterém jazyce, nejčastější první.
+    public var languages: [(lang: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        for item in items { counts[item.card.lang, default: 0] += item.quantity }
+        return counts.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map { ($0.key, $0.value) }
+    }
+
+    /// Obvyklé jazyky dávky (pro karty, u kterých jazyk nejde poznat), nejčastější první.
+    public var preferredLanguages: [String] { languages.map(\.lang) }
+
+    /// Stejná karta znovu během pár vteřin = tentýž kus přečtený dvakrát (jednou z řádku,
+    /// jednou ze jména), ne druhý kus.
+    public func isRepeat(_ card: CardPrinting, at now: Date, within seconds: TimeInterval = 2.5) -> Bool {
+        guard let last = items.last, last.card.id == card.id,
+              let time = try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(last.scannedAt)
+        else { return false }
+        return now.timeIntervalSince(time) < seconds
+    }
+}
+
+/// Navržený velitel: jediná legendární bytost, jejíž barvy pokryjí barvy celého balíčku.
+public func suggestedCommander(_ items: [ScanItem]) -> ScanItem? {
+    let identity = Set(items.flatMap(\.card.colorIdentity))
+    let candidates = items.filter { item in
+        let type = item.card.typeLine
+        let legendaryCreature = type.contains("Legendary") && type.contains("Creature")
+        return legendaryCreature && identity.isSubset(of: Set(item.card.colorIdentity))
+    }
+    let distinct = Dictionary(grouping: candidates, by: { $0.card.oracleId ?? $0.card.name })
+    return distinct.count == 1 ? candidates.first : nil
+}
+
+/// Zapíše dávku do knihovny: nový balíček (s velitelem), karty do existujících balíčků,
+/// sbírky a Chci. `alsoToCollection`: karty z balíčků přidá i do sbírky. Karty bez cíle
+/// (nevybrané) se nezapíšou.
+public func applyScanBatch(
+    _ library: Library, _ batch: ScanBatch, newDeckId: String, deckName: String, commanderItemId: String?,
+    alsoToCollection: Bool, now: String
+) -> Library {
+    var result = library
+    let newDeckItems = batch.items(for: .newDeck)
+    if !newDeckItems.isEmpty {
+        let format: DeckFormat = commanderItemId == nil ? .casual : .commander
+        result = createDeck(result, deckName, id: newDeckId, now: now, format: format)
+        result = updateDeck(result, newDeckId, now: now) { deck in
+            for item in newDeckItems {
+                if item.id == commanderItemId {
+                    deck.commander = addCard(deck.commander, item.card, quantity: item.quantity, finish: item.finish, now: now)
+                } else {
+                    deck.main = addCard(deck.main, item.card, quantity: item.quantity, finish: item.finish, now: now)
+                }
+            }
+        }
+    }
+    for item in batch.items {
+        switch item.destination {
+        case .deck(let deckId)?:
+            result = updateDeck(result, deckId, now: now) { deck in
+                deck.main = addCard(deck.main, item.card, quantity: item.quantity, finish: item.finish, now: now)
+            }
+        case .collection?:
+            result.collection = addCard(result.collection, item.card, quantity: item.quantity, finish: item.finish, now: now)
+        case .wishlist?:
+            result.wishlist = addCard(result.wishlist, item.card, quantity: item.quantity, finish: item.finish, now: now)
+        case .newDeck?, nil:
+            break
+        }
+        if alsoToCollection, case .newDeck? = item.destination {
+            result.collection = addCard(result.collection, item.card, quantity: item.quantity, finish: item.finish, now: now)
+        } else if alsoToCollection, case .deck? = item.destination {
+            result.collection = addCard(result.collection, item.card, quantity: item.quantity, finish: item.finish, now: now)
+        }
+    }
+    return result
+}

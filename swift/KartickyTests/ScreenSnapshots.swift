@@ -16,7 +16,13 @@ final class ScreenSnapshots: XCTestCase {
     func testGame() { verify { tabbed(.game) { LifeScreen() } } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
-    func testScan() { verify { ScanScreen() } }
+    func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
+    func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
+    func testDeckScanned() {
+        verify {
+            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {} }
+        }
+    }
 
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {
