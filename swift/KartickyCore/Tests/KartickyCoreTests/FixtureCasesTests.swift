@@ -27,7 +27,7 @@ enum Fixtures {
     /// Linka „knihovna“ (LibraryPorts.swift); porty druhé linky (PlayPorts.swift) se přidají sem.
     static let ports: [String: LibraryPorts.Port] = LibraryPorts.all
         .merging(PlayPorts.all) { $1 }
-        .merging(DeckPorts.all) { first, _ in first }
+        .merging(DeckPorts.all) { $1 }
         .merging(KeywordPorts.all) { library, _ in library }
 }
 
