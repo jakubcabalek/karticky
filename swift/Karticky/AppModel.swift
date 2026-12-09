@@ -83,7 +83,7 @@ final class AppModel {
     }
 
     /// „Teď“ jako v JavaScriptu (`toISOString`): „2026-11-17T14:00:00.123Z“.
-    var now: String { Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()) }
+    var now: String { isoString(clock()) }
 
     func change(_ update: (inout Library) -> Void) {
         guard isLoaded else { return }
