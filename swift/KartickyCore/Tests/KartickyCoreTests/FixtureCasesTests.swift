@@ -25,7 +25,9 @@ enum Fixtures {
     /// "modul.funkce" → volání portu s argumenty z fixture, výsledek jako JSON.
     /// Doplňuje se postupně s převodem logiky (docs/swiftui-plan.md, bod 5).
     /// Linka „knihovna“ (LibraryPorts.swift); porty druhé linky (PlayPorts.swift) se přidají sem.
-    static let ports: [String: LibraryPorts.Port] = LibraryPorts.all.merging(PlayPorts.all) { $1 }
+    static let ports: [String: LibraryPorts.Port] = LibraryPorts.all
+        .merging(PlayPorts.all) { $1 }
+        .merging(DeckPorts.all) { first, _ in first }
 }
 
 enum FixtureError: Error {

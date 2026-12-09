@@ -1,0 +1,179 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Přidání karet do balíčku: hledání v celém Scryfallu (jedna karta = jeden výsledek, řazeno
+/// podle oblíbenosti v Commanderu). U Commanderu s velitelem jen karty v jeho barvách (vypínatelné).
+/// „+“ dá kartu do balíčku, podržení nabídne velitele a sideboard.
+struct DeckCardSearchSheet: View {
+    let deckId: String
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var results: [CardPrinting] = []
+    @State private var state = SearchState.idle
+    @State private var onlyIdentity = true
+    @State private var added = 0
+
+    enum SearchState: Equatable {
+        case idle, searching, done, failed(String)
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let deck = model.deck(deckId), deck.deckFormat == .commander, !deck.commander.isEmpty {
+                    Toggle(isOn: $onlyIdentity) {
+                        Text("Jen v barvách velitele")
+                    }
+                    .tint(.kartickyAccent)
+                    .listRowBackground(Color.clear)
+                }
+                content
+            }
+            .listStyle(.plain)
+            .kartickyScreenBackground()
+            .navigationTitle("Přidat kartu")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno, typ nebo text karty"))
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Hotovo") { dismiss() }
+                }
+            }
+            .task(id: SearchKey(query: query, onlyIdentity: onlyIdentity)) { await search() }
+            .sensoryFeedback(.success, trigger: added)
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch state {
+        case .idle:
+            ContentUnavailableView(
+                "Hledej ve všech kartách", systemImage: "sparkle.magnifyingglass",
+                description: Text("Napiš jméno karty anglicky, nebo hledání Scryfallu: „t:dragon“, „o:draw“, „cmc<=2“.")
+            )
+            .foregroundStyle(Color.kartickyLore)
+            .listRowBackground(Color.clear)
+        case .searching where results.isEmpty:
+            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+        case .failed(let message):
+            ContentUnavailableView("Hledání se nepovedlo", systemImage: "wifi.exclamationmark", description: Text(message))
+                .listRowBackground(Color.clear)
+        case .done where results.isEmpty:
+            ContentUnavailableView.search(text: query).listRowBackground(Color.clear)
+        default:
+            ForEach(results, id: \.id) { card in
+                row(card).listRowBackground(Color.clear)
+            }
+            Text("Data o kartách: Scryfall")
+                .font(.footnote)
+                .foregroundStyle(Color.kartickyMuted)
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+        }
+    }
+
+    private func row(_ card: CardPrinting) -> some View {
+        let entry = CardEntry(key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil)
+        let summary = CardSummary(entry: entry)
+        let inDeck = model.deck(deckId).map { deckEntries($0).filter { $0.card.identity == card.identity }.reduce(0) { $0 + $1.quantity } } ?? 0
+        let owned = copiesOf(model.library.collection, card)
+        return HStack(spacing: 12) {
+            CardImage(summary).frame(width: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(summary.name).font(.body.weight(.semibold)).lineLimit(2)
+                Text(verbatim: card.typeLine).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)
+                HStack(spacing: 8) {
+                    PriceText(summary.price, showsChange: false).font(.caption)
+                    if owned > 0 {
+                        Text("máš \(owned)×").font(.caption2.weight(.bold)).foregroundStyle(Color.kartickyPositive)
+                    }
+                    if inDeck > 0 {
+                        Text("v balíčku \(inDeck)×").font(.caption2.weight(.bold)).foregroundStyle(Color.kartickyAccent)
+                    }
+                }
+            }
+            Spacer(minLength: 8)
+            Menu {
+                Button("Do balíčku", systemImage: "plus") { add(card, to: .main) }
+                if isCommanderCandidate(card) {
+                    Button("Jako velitel", systemImage: "crown") { add(card, to: .commander) }
+                }
+                Button("Do sideboardu", systemImage: "arrow.turn.down.right") { add(card, to: .sideboard) }
+                Button("Do Chci", systemImage: "star") { model.add(card, to: .wishlist) }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(width: 40, height: 40)
+            } primaryAction: {
+                add(card, to: needsCommander && isCommanderCandidate(card) ? .commander : .main)
+            }
+            .buttonStyle(GoldButtonStyle(cornerRadius: 20, horizontalPadding: 0))
+            .accessibilityLabel(Text("Přidat \(summary.name)"))
+            .accessibilityHint("Podržením vybereš velitele nebo sideboard")
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var needsCommander: Bool {
+        guard let deck = model.deck(deckId) else { return false }
+        return deck.deckFormat == .commander && deck.commander.isEmpty
+    }
+
+    private func isCommanderCandidate(_ card: CardPrinting) -> Bool {
+        let front = card.typeLine.components(separatedBy: " // ")[0]
+        return (front.contains("Legendary") && front.contains("Creature"))
+            || (card.oracleText ?? "").localizedCaseInsensitiveContains("can be your commander")
+            || front.contains("Background")
+    }
+
+    private func add(_ card: CardPrinting, to board: DeckBoard) {
+        model.addToDeck(card, deckId: deckId, board: board)
+        added += 1
+    }
+
+    /// Dotaz pro Scryfall: u balíčku s velitelem omezení na jeho barvy (`id<=wubg`),
+    /// u prázdného Commanderu nabídne nejdřív možné velitele.
+    private var scryfallQuery: String {
+        var text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let deck = model.deck(deckId) else { return text }
+        let format = deck.deckFormat
+        if format != .casual { text += " legal:\(format.rawValue)" }
+        if format == .commander, onlyIdentity, !deck.commander.isEmpty {
+            let identity = Set(deck.commander.flatMap(\.card.colorIdentity))
+            text += " id<=\(identity.isEmpty ? "c" : identity.sorted().joined().lowercased())"
+        }
+        return text
+    }
+
+    private func search() async {
+        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            results = []
+            state = .idle
+            return
+        }
+        // Počkat, až se dopíše (Scryfall nechce dotaz na každé písmeno).
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        state = .searching
+        do {
+            let found = try await ScryfallClient.shared.search(scryfallQuery, unique: .cards)
+            guard !Task.isCancelled else { return }
+            results = found
+            state = .done
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            state = .failed(error.localizedDescription)
+        }
+    }
+}
+
+private struct SearchKey: Equatable {
+    let query: String
+    let onlyIdentity: Bool
+}
