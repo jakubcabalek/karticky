@@ -6,6 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
+| Claude Code | `claude/project-thread-bvk9h5` | Refaktoring 3. krok (Balíčky, Hra, Sken, účet) beze změny chování a vzhledu: `isoString` v AppModel a ScanController, dávka skenu přes `JSONFileStore`, rozdělení dlouhých souborů čistým přesunem, společné pohledy | rozpracované |
 | Claude Code | `claude/project-thread-w345gh` | Revize před testem s kamarádem: klíč `NSPhotoLibraryAddUsageDescription` (uložení obrázku balíčku do Fotek jinak shodí aplikaci) | PR otevřený |
 | Claude Code | `claude/karta-zvetseni` | Zvětšená karta po skenování (CardZoom) a ťuknutí na klíčové slovo v textu karty → vysvětlení | PR otevřený |
 | Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |

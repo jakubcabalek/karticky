@@ -36,12 +36,12 @@ final class ScanController {
         self.lookup = lookup
         self.store = store
         self.clock = clock
-        let startedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock())
+        let startedAt = isoString(clock())
         self.batch = batch ?? store.load() ?? ScanBatch(target: store.lastTarget ?? .ask, startedAt: startedAt)
         lastItemId = self.batch.items.last?.id
     }
 
-    private var now: String { Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()) }
+    private var now: String { isoString(clock()) }
 
     var lastItem: ScanItem? { batch.items.first { $0.id == lastItemId } }
     /// V režimu „Zeptat se“ čeká karta na výběr cíle; kamera mezitím další kartu nebere.
@@ -262,22 +262,17 @@ protocol ScanBatchStore: Sendable {
 
 /// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json`.
 struct FileScanBatchStore: ScanBatchStore {
-    let url: URL
+    static let fileName = "karticky-scan-batch-v1.json"
+    private let file: JSONFileStore<ScanBatch>
+    var url: URL { file.url }
 
     init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: "karticky-scan-batch-v1.json")
+        // Bez řazení klíčů, jak se dávka zapisovala vždycky.
+        file = JSONFileStore(fileName: Self.fileName, directory: directory, sortedKeys: false)
     }
 
-    func load() -> ScanBatch? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(ScanBatch.self, from: data)
-    }
-
-    func save(_ batch: ScanBatch) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(batch).write(to: url, options: .atomic)
-    }
+    func load() -> ScanBatch? { file.read() }
+    func save(_ batch: ScanBatch) { try? file.write(batch) }
 
     func clear() {
         try? FileManager.default.removeItem(at: url)
