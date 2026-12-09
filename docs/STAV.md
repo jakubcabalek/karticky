@@ -6,11 +6,14 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
+| Claude Code | `claude/project-thread-u7z25p` | Sledování ceny sbírky: Kč podle ČNB, Hodnota pokladu s grafem a změnou za týden, hlídání ceny v Chci (Kč, upozornění, obnova na pozadí), ceny v českých e-shopech | Rozpracované, staví na ScryfallClient z `claude/project-thread-r7rihw` |
 | Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
+| Claude Code | `claude/project-thread-2snbxt` | Výkon a stabilita: knihovna se při nečitelném souboru nepřepíše, zálohy, rychlý JSON, cache obrázků, testy velké sbírky, KartickyCore CI na Linuxu | PR otevřený |
 | Claude Code | `claude/swift-redesign` | Redesign Swift aplikace pro build 102 (Cinzel, staré zlato, lišta Sbírka · Balíčky · Hra · Hledat + Skenovat, Chci ve Sbírce) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/project-thread-r7rihw` | Fáze 5: Balíčky (seznam, detail s velitelem, přidávání karet ze Scryfallu, chybí + do Chci, křivka many, legalita, import/export textu); `ScryfallClient` pro síť Scryfallu | rozpracované |
 | Claude Code | `claude/project-thread-uf8t21` | Statistiky her: hráč a balíček u panelu ve Hře, zápis výsledku na konci hry, Statistiky (podle balíčku, soupeři, rozbor, žebříček party), ruční zápis, Parta přes MultipeerConnectivity (staví na větvích Hry 5uz3ct a Balíčků r7rihw) | rozpracované |
+| Claude Code | `claude/project-thread-girumj` | Fáze 4 (část): detail karty – anglický text u cizojazyčných karet (přepínač na jazyk karty), „Co karta umí“ z offline slovníku (`Keywords.swift`, port keywords.ts) | PR #18 otevřený |
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 

@@ -26,6 +26,46 @@ final class ScreenSnapshots: XCTestCase {
     func testStats() { verify { NavigationStack { StatsScreen() } } }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
+    // MARK: - Ceny
+
+    func testCollectionWithValue() async {
+        let tracker = await loadedTracker()
+        verify(tracker: tracker) { tabbed(.collection) { CollectionScreen() } }
+    }
+
+    func testCollectionValue() async {
+        let tracker = await loadedTracker()
+        verify(tracker: tracker) { NavigationStack { CollectionValueScreen() } }
+    }
+
+    func testCollectionValueCzk() async {
+        let tracker = await loadedTracker()
+        verify(tracker: tracker, display: PriceDisplay(czkRates: tracker.effectiveRates)) {
+            NavigationStack { CollectionValueScreen() }
+        }
+    }
+
+    func testPriceWatchCzk() async throws {
+        let tracker = await loadedTracker()
+        let entry = try XCTUnwrap(Library.sample.wishlist.first { $0.targetPrice != nil })
+        _ = try await tracker.shopPrices(for: entry.card.name)
+        verify(tracker: tracker, display: PriceDisplay(czkRates: tracker.effectiveRates)) {
+            PriceWatchSheet(entry: entry)
+        }
+    }
+
+    func testSettings() async {
+        let tracker = await loadedTracker()
+        verify(tracker: tracker) { SettingsScreen() }
+    }
+
+    /// Tracker bez sítě s pevnými hodinami a měsícem historie.
+    private func loadedTracker() async -> PriceTracker {
+        let tracker = PriceTracker.preview()
+        await tracker.load()
+        return tracker
+    }
+
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {
         screen().safeAreaInset(edge: .bottom, spacing: 0) {
@@ -49,17 +89,19 @@ final class ScreenSnapshots: XCTestCase {
     }
 
     private func verify<Content: View>(
-        model: AppModel = .preview(),
+        model: AppModel = .preview(), tracker: PriceTracker? = nil, display: PriceDisplay? = nil,
         file: StaticString = #filePath, testName: String = #function, line: UInt = #line,
         @ViewBuilder content: () -> Content
     ) {
-        warmUp(styled(content().environment(model).environment(StatsModel.preview()), .lightStandard))
+        let screen = content().environment(model).environment(StatsModel.preview()).environment(tracker)
+            .environment(\.priceDisplay, display)
+        warmUp(styled(screen, .lightStandard))
         for device in [SnapshotDevice.pro, SnapshotDevice.se] {
             for variant in SnapshotVariant.allCases {
                 let traits = variant.traits(scale: device.scale)
                 let config = ViewImageConfig(safeArea: device.safeArea, size: device.size, traits: traits)
                 assertSnapshot(
-                    of: styled(content().environment(model).environment(StatsModel.preview()), variant),
+                    of: styled(screen, variant),
                     // Bez vykreslení v okně je obrazovka na iOS 27 prázdná. Sklo a materiály se ale
                     // v okně skládají pokaždé trochu jinak (barva o pár %), proto tolerance barvy;
                     // podíl pixelů je přísný, takže změna textu nebo rozložení neprojde.

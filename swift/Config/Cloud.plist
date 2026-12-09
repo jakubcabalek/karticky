@@ -16,6 +16,10 @@
         <string>_karticky-hry._tcp</string>
         <string>_karticky-hry._udp</string>
     </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array><string>com.jakubcabalek.karticky.prices</string></array>
+    <key>UIBackgroundModes</key>
+    <array><string>fetch</string></array>
     <key>SupabaseURL</key>
     <string>$(SUPABASE_URL)</string>
     <key>SupabasePublishableKey</key>

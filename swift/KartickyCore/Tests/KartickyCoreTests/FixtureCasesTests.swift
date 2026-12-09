@@ -28,6 +28,7 @@ enum Fixtures {
     static let ports: [String: LibraryPorts.Port] = LibraryPorts.all
         .merging(PlayPorts.all) { $1 }
         .merging(DeckPorts.all) { first, _ in first }
+        .merging(KeywordPorts.all) { library, _ in library }
 }
 
 enum FixtureError: Error {
