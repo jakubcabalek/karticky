@@ -25,7 +25,7 @@ struct GoldfishScreen: View {
     }
 
     private let handColumns = [GridItem(.adaptive(minimum: 96), spacing: 10)]
-    private let fieldColumns = [GridItem(.adaptive(minimum: 84), spacing: 10)]
+    private let fieldColumns = [GridItem(.adaptive(minimum: 68), spacing: 8)]
 
     var body: some View {
         ScrollView {
@@ -37,9 +37,9 @@ struct GoldfishScreen: View {
                         .foregroundStyle(Color.kartickyWarning)
                         .transition(.opacity)
                 }
-                if !game.commandZone.isEmpty { commandZone }
-                battlefield
                 hand
+                battlefield
+                if !game.commandZone.isEmpty { commandZone }
                 graveyard
             }
             .padding(20)
