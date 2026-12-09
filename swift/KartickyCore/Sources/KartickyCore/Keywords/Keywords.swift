@@ -53,3 +53,55 @@ public extension CardPrinting {
     /// „Co karta umí“ pro tuto kartu.
     var explanations: [KeywordExplanation] { explainCard(keywords: keywords, oracleText: oracleText) }
 }
+
+/// Místo v textu, kde je klíčové slovo nebo pojem ze slovníku (pro ťuknutí na „haste“ v textu karty).
+public struct KeywordMatch: Hashable, Sendable {
+    /// Rozsah v UTF-16 jednotkách textu (jako `NSRange`).
+    public var location: Int
+    public var length: Int
+    public var explanation: KeywordExplanation
+}
+
+/// Všechna místa v textu, kde stojí něco, co vysvětluje `explainCard`. Bez překryvů;
+/// při stejném začátku vyhraje delší pojem („first strike“ před „strike“).
+public func keywordMatches(in text: String, keywords: [String] = []) -> [KeywordMatch] {
+    let explained = Dictionary(
+        explainCard(keywords: keywords, oracleText: text).map { ($0.term.lowercased(), $0) },
+        uniquingKeysWith: { first, _ in first }
+    )
+    guard !explained.isEmpty else { return [] }
+    let fullRange = NSRange(location: 0, length: (text as NSString).length)
+    var candidates: [KeywordMatch] = []
+
+    func collect(_ regex: NSRegularExpression, group: Int, explanation: KeywordExplanation) {
+        for match in regex.matches(in: text, range: fullRange) {
+            let range = match.range(at: group)
+            guard range.location != NSNotFound, range.length > 0 else { continue }
+            candidates.append(KeywordMatch(location: range.location, length: range.length, explanation: explanation))
+        }
+    }
+    for (term, _) in termPatterns {
+        guard let explanation = explained[term] else { continue }
+        let pattern = "(?:^|[^a-z])(\(NSRegularExpression.escapedPattern(for: term))(?:s|ed|d)?)(?=[^a-z]|$)"
+        if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
+            collect(regex, group: 1, explanation: explanation)
+        }
+    }
+    // Klíčová slova karty, která se ve slovníku jmenují jinak („Islandwalk“ → Landwalk).
+    for keyword in keywords {
+        guard let key = glossaryKey(keyword), key != keyword.lowercased(), let explanation = explained[key] else { continue }
+        let pattern = "(?:^|[^a-z])(\(NSRegularExpression.escapedPattern(for: keyword)))(?=[^a-z]|$)"
+        if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
+            collect(regex, group: 1, explanation: explanation)
+        }
+    }
+
+    var result: [KeywordMatch] = []
+    var end = 0
+    for match in candidates.sorted(by: { $0.location != $1.location ? $0.location < $1.location : $0.length > $1.length })
+    where match.location >= end {
+        result.append(match)
+        end = match.location + match.length
+    }
+    return result
+}
