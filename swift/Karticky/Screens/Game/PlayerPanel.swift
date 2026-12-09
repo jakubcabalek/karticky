@@ -328,17 +328,20 @@ struct PanelFrame: View {
 /// připomínku, že si na začátku závěrečné fáze lízne kartu (pravidlo 724.1).
 struct EndTurnButton: View {
     let status: PanelStatus
+    /// Čas tahu podle hodin hry (`GameModel.clock`), ne podle TimelineView: náhledy a snapshoty mají pevný čas.
+    @Environment(GameModel.self) private var model
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             // Na úzkých panelech (5–6 hráčů, velké písmo) se popisek zkracuje, aby se nikdy neořízl.
-            TimelineView(.periodic(from: .now, by: 1)) { context in
+            // TimelineView jen překresluje každou sekundu; čas bere z hodin hry.
+            TimelineView(.periodic(from: .now, by: 1)) { _ in
                 ViewThatFits(in: .horizontal) {
                     ForEach(Detail.allCases, id: \.self) { detail in
                         HStack(spacing: 6) {
                             Image(systemName: "hourglass")
-                            Text(verbatim: label(now: context.date, detail: detail)).monospacedDigit()
+                            Text(verbatim: label(now: model.currentDate, detail: detail)).monospacedDigit()
                         }
                         .fixedSize()
                     }
