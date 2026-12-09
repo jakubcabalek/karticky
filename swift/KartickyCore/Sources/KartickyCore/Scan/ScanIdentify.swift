@@ -40,13 +40,19 @@ public struct ScanIdentification: Sendable, Hashable {
     public var alternatives: [CardPrinting]
     /// Proč je karta nejistá, česky („Jméno přečteno jen zčásti“); u jistých `nil`.
     public var reason: String?
+    /// Foil podle karty (hvězdička v řádku edice, jediné provedení); `nil` = nejde poznat.
+    public var foil: Bool?
 
-    public init(status: Status, method: Method, printing: CardPrinting? = nil, alternatives: [CardPrinting] = [], reason: String? = nil) {
+    public init(
+        status: Status, method: Method, printing: CardPrinting? = nil, alternatives: [CardPrinting] = [], reason: String? = nil,
+        foil: Bool? = nil
+    ) {
         self.status = status
         self.method = method
         self.printing = printing
         self.alternatives = alternatives
         self.reason = reason
+        self.foil = foil
     }
 
     public static let notFound = ScanIdentification(status: .notFound, method: .none)
@@ -60,8 +66,29 @@ public let minimumNameMatch = 0.6
 /// Rozpozná kartu z řádků OCR (shora dolů). `preferredLanguages`: obvyklé jazyky uživatele
 /// (nejčastější v dávce), použijí se, když jméno ani typový řádek jazyk nerozhodnou.
 public func identifyScan(lines: [String], preferredLanguages: [String] = [], lookup: ScanLookup) async -> ScanIdentification {
+    let clues = scanClues(lines)
+    return refineEdition(await identifyCard(lines: lines, clues: clues, preferredLanguages: preferredLanguages, lookup: lookup), clues)
+}
+
+/// Edice a foil podle stop na kartě: mezi printingy stejného jazyka vyhraje ten se nejvíc
+/// shodami (číslo, ilustrátor, rok); foil z hvězdičky nebo jediného provedení.
+func refineEdition(_ result: ScanIdentification, _ clues: ScanClues) -> ScanIdentification {
+    guard let printing = result.printing else { return result }
+    var refined = result
+    if result.method == .name {
+        let ranked = rankPrintings([printing] + result.alternatives.filter { $0.lang == printing.lang }, clues)
+        refined.printing = ranked[0]
+        refined.alternatives = Array(ranked.dropFirst()) + result.alternatives.filter { $0.lang != printing.lang }
+    }
+    refined.foil = refined.printing.flatMap { scannedFoil($0, clues) }
+    return refined
+}
+
+private func identifyCard(
+    lines: [String], clues: ScanClues, preferredLanguages: [String], lookup: ScanLookup
+) async -> ScanIdentification {
     let text = lines.joined(separator: "\n")
-    let line = parseCollectorLine(text)
+    let line = clues.collectorLine
     let hinted = unique([line?.lang].compactMap { $0 } + languagesFromScript(text) + languagesFromTypeLine(text))
 
     if let line {

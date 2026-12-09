@@ -295,3 +295,90 @@ private func lookup(
     #expect(library.collection.isEmpty)
     #expect(library.wishlist.count == 1)
 }
+
+// MARK: - Edice a foil
+
+private func printing(
+    _ id: String, set: String, number: String, artist: String, released: String, finishes: [String] = ["nonfoil", "foil"]
+) -> CardPrinting {
+    var result = card(id, "Lightning Bolt", lang: "de", printed: "Blitzschlag", set: set, number: number)
+    result.json["artist"] = .string(artist)
+    result.json["releasedAt"] = .string(released)
+    result.json["finishes"] = .array(finishes.map(JSONValue.string))
+    return result
+}
+
+@Test func scanCardKeepsArtistReleaseAndFinishes() {
+    let raw: JSONValue = .object([
+        "id": .string("x"), "name": .string("Bolt"), "artist": .string("Christopher Rush"),
+        "released_at": .string("1994-04-01"), "finishes": .array([.string("nonfoil")]),
+    ])
+    let card = parseScanCard(raw)
+    #expect(card.artist == "Christopher Rush")
+    #expect(card.releasedAt == "1994-04-01")
+    #expect(card.finishes == ["nonfoil"])
+}
+
+@Test func cluesFromOldAndNewCards() {
+    let old = scanClues(["Blitzschlag", "Spontanzauber", "Illus. Christopher Rush", "™ & © 1994 Wizards of the Coast, Inc."])
+    #expect(old.year == 1994)
+    #expect(old.footer.contains("rush"))
+    #expect(old.number == nil)
+    #expect(old.foil == nil)
+
+    let mid = scanClues(["Blitzschlag", "Spontanzauber", "Illus. Christopher Moeller", "146/249", "© 2009 Wizards"])
+    #expect(mid.number == "146")
+    #expect(mid.year == 2009)
+
+    let foil = scanClues(["Blitzschlag", "0123 R", "MH3 ★ DE"])
+    #expect(foil.collectorLine == CollectorLine(set: "mh3", number: "123", lang: "de"))
+    #expect(foil.foil == true)
+    let plain = scanClues(["Blitzschlag", "0123 R", "MH3 • DE"])
+    #expect(plain.foil == false)
+}
+
+@Test func editionFromNumberArtistAndYear() async {
+    let printings = [
+        printing("new", set: "2x2", number: "117", artist: "Christopher Moeller", released: "2022-07-08"),
+        printing("m10", set: "m10", number: "146", artist: "Christopher Moeller", released: "2009-07-17"),
+        printing("4ed", set: "4ed", number: "208", artist: "Christopher Rush", released: "1995-04-01", finishes: ["nonfoil"]),
+    ]
+    let byName = lookup(names: ["blitzschlag": printings])
+    // Bez stop nejnovější.
+    let newest = await identifyScan(lines: ["Blitzschlag R", "Spontanzauber"], lookup: byName)
+    #expect(newest.printing?.id == "new")
+    // Číslo 146/249 a rok 2009 → Magic 2010.
+    let m10 = await identifyScan(lines: ["Blitzschlag R", "Spontanzauber", "146/249", "© 2009 Wizards"], lookup: byName)
+    #expect(m10.printing?.id == "m10")
+    #expect(m10.foil == nil)
+    // Ilustrátor Rush a rok 1995 → Fourth Edition; ta foil nemá.
+    let old = await identifyScan(lines: ["Blitzschlag R", "Spontanzauber", "Illus. Christopher Rush", "© 1995 Wizards"], lookup: byName)
+    #expect(old.printing?.id == "4ed")
+    #expect(old.foil == false)
+    #expect(old.alternatives.map(\.id).contains("new"))
+}
+
+@Test func foilFromStarAndFromBatchSwitch() async {
+    let foilOnly = printing("f", set: "sld", number: "1", artist: "A", released: "2023-01-01", finishes: ["foil"])
+    #expect(scannedFoil(foilOnly, ScanClues(footer: "")) == true)
+
+    let modern = printing("m", set: "mh3", number: "123", artist: "A", released: "2024-06-14")
+    let byLine = lookup(sets: ["mh3/123/de": modern])
+    let starred = await identifyScan(lines: ["Blitzschlag", "0123 R", "MH3 ★ DE"], lookup: byLine)
+    #expect(starred.printing?.id == "m")
+    #expect(starred.foil == true)
+
+    var batch = ScanBatch(target: .quick(.collection), startedAt: "t")
+    let first = batch.add(starred, id: "1", now: "t")
+    #expect(first?.finish == .foil)
+    let unknown = ScanIdentification(status: .found, method: .name, printing: modern)
+    let second = batch.add(unknown, id: "2", now: "t")
+    #expect(second?.finish == .nonfoil)
+    batch.scanningFoils = true
+    let third = batch.add(unknown, id: "3", now: "t")
+    #expect(third?.finish == .foil)
+    var known = unknown
+    known.foil = false
+    let fourth = batch.add(known, id: "4", now: "t")
+    #expect(fourth?.finish == .nonfoil)
+}
