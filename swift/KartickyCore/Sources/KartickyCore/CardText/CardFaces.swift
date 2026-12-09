@@ -73,3 +73,32 @@ public enum CardLanguage {
         adverbs[lang.lowercased()] ?? lang.uppercased()
     }
 }
+
+/// Upřesnění pravidel ke kartě ze Scryfallu (`/cards/{id}/rulings`), anglicky jako na Gatherer.
+public struct CardRuling: Hashable, Sendable {
+    public var date: String
+    public var text: String
+
+    public init(date: String, text: String) {
+        self.date = date
+        self.text = text
+    }
+
+    /// Ze Scryfall seznamu `{"data": [{"published_at", "comment"}]}`; nejstarší první, prázdné vynechá.
+    public static func parse(_ list: JSONValue) -> [CardRuling] {
+        (list["data"]?.arrayValue ?? []).compactMap { item in
+            guard let text = item["comment"]?.stringValue, !text.isEmpty else { return nil }
+            return CardRuling(date: item["published_at"]?.stringValue ?? "", text: text)
+        }
+        .enumerated()
+        .sorted { $0.element.date != $1.element.date ? $0.element.date < $1.element.date : $0.offset < $1.offset }
+        .map(\.element)
+    }
+
+    /// „2024-11-08“ → „8. 11. 2024“.
+    public var czechDate: String {
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return date }
+        return "\(parts[2]). \(parts[1]). \(parts[0])"
+    }
+}

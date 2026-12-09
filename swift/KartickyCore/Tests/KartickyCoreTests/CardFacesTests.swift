@@ -42,3 +42,16 @@ private func faces(_ json: String) throws -> CardFaces {
     #expect(explainCard(keywords: ["First strike"], oracleText: "First strike").first?.term == "First Strike")
     #expect(explainCard(keywords: [], oracleText: nil).isEmpty)
 }
+
+@Test func rulingsAreOldestFirstWithCzechDates() throws {
+    let json = """
+    {"object":"list","data":[
+      {"source":"wotc","published_at":"2024-11-08","comment":"Later ruling."},
+      {"source":"wotc","published_at":"2019-10-04","comment":"Earlier ruling."},
+      {"source":"scryfall","published_at":"2020-01-01","comment":""}]}
+    """
+    let rulings = CardRuling.parse(try JSONDecoder().decode(JSONValue.self, from: Data(json.utf8)))
+    #expect(rulings.map(\.text) == ["Earlier ruling.", "Later ruling."])
+    #expect(rulings[1].czechDate == "8. 11. 2024")
+    #expect(CardRuling(date: "?", text: "x").czechDate == "?")
+}

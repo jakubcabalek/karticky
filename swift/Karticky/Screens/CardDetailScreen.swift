@@ -5,12 +5,14 @@ import SwiftUI
 /// Detail karty (docs/redesign/Karta.dc.html): velká karta, jméno, typ a jazyk, „Text karty“
 /// s přepínačem Anglicky / jazyk karty (italská nebo německá karta ukáže nejdřív anglický text)
 /// a „Co karta umí“: česká vysvětlení schopností z offline slovníku (keywords.ts → Keywords.swift).
-/// Žádná placená služba; text bere ze Scryfallu. „Kde ji koupit“, rulings a tlačítka přibudou zvlášť.
+/// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
+/// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
 struct CardDetailScreen: View {
     let card: CardPrinting
     @Environment(AppModel.self) private var model
     @State private var faces: CardFaces?
     @State private var showsPrinted = false
+    @State private var rulings: [CardRuling] = []
 
     var body: some View {
         ScrollView {
@@ -22,6 +24,7 @@ struct CardDetailScreen: View {
                 header
                 rulesPanel
                 explanations
+                rulingsSection
                 Text("Data o kartách: Scryfall")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
@@ -34,7 +37,9 @@ struct CardDetailScreen: View {
         .navigationTitle(card.printedName ?? card.name)
         .navigationBarTitleDisplayMode(.inline)
         .task(id: card.id) {
+            async let loadedRulings = CardFacesService.shared.rulings(cardId: card.id)
             faces = await CardFacesService.shared.faces(cardId: card.id)
+            rulings = await loadedRulings
         }
     }
 
@@ -134,6 +139,36 @@ struct CardDetailScreen: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+        }
+    }
+}
+
+extension CardDetailScreen {
+    // MARK: - Upřesnění pravidel
+
+    @ViewBuilder var rulingsSection: some View {
+        if !rulings.isEmpty {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(rulings.enumerated()), id: \.offset) { _, ruling in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: ruling.czechDate)
+                                .font(.caption)
+                                .foregroundStyle(Color.kartickyMuted)
+                            Text(verbatim: ruling.text)
+                                .font(.callout)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+                .textSelection(.enabled)
+            } label: {
+                Text("Upřesnění pravidel (\(rulings.count), anglicky)")
+                    .font(.headline)
+                    .foregroundStyle(Color.kartickyHeading)
+            }
+            .tint(Color.kartickyHeading)
         }
     }
 }
