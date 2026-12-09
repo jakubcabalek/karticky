@@ -26,6 +26,8 @@ enum Fixtures {
     /// Doplňuje se postupně s převodem logiky (docs/swiftui-plan.md, bod 5).
     /// Linka „knihovna“ (LibraryPorts.swift); porty druhé linky (PlayPorts.swift) se přidají sem.
     static let ports: [String: LibraryPorts.Port] = LibraryPorts.all
+        .merging(PlayPorts.all) { $1 }
+        .merging(KeywordPorts.all) { library, _ in library }
 }
 
 enum FixtureError: Error {

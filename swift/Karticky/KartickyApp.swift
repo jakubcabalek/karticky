@@ -6,6 +6,7 @@ import SwiftUI
 struct KartickyApp: App {
     @State private var model = AppModel.live()
     @State private var prices = PriceTracker.live()
+    @State private var game = GameModel.live()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(PriceSettings.currencyKey) private var priceCurrency = PriceCurrency.eur
     @AppStorage(PriceSettings.inCzkKey) private var pricesInCzk = false
@@ -25,9 +26,11 @@ struct KartickyApp: App {
             RootView()
                 .environment(model)
                 .environment(prices)
+                .environment(game)
                 .environment(\.priceDisplay, display)
                 .task { await model.load() }
-                .onChange(of: model.library.collection) { _, collection in prices.collectionChanged(collection) }
+                .task { await game.load() }
+                .onChange(of: model.library) { _, library in prices.libraryChanged(library) }
                 // Widget „Hodnota pokladu“: po změně sbírky, historie cen nebo volby měny.
                 .task(id: WidgetInput(collection: model.library.collection, history: prices.history, display: display)) {
                     TreasureWidgetWriter.update(collection: model.library.collection, tracker: prices, display: display)
@@ -40,6 +43,7 @@ struct KartickyApp: App {
             // Odcházející aplikace uloží hned, ne až po zpoždění.
             default:
                 Task { await model.saveNow() }
+                Task { await game.saveNow() }
                 PriceBackgroundRefresh.schedule()
             }
         }

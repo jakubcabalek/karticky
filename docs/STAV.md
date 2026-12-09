@@ -9,8 +9,10 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/project-thread-u7z25p` | Sledování ceny sbírky: Kč podle ČNB, Hodnota pokladu s grafem a změnou za týden, hlídání ceny v Chci (Kč, upozornění, obnova na pozadí), ceny v českých e-shopech | Rozpracované, staví na ScryfallClient z `claude/project-thread-r7rihw` |
 | Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
+| Claude Code | `claude/project-thread-2snbxt` | Výkon a stabilita: knihovna se při nečitelném souboru nepřepíše, zálohy, rychlý JSON, cache obrázků, testy velké sbírky, KartickyCore CI na Linuxu | PR otevřený |
 | Claude Code | `claude/swift-redesign` | Redesign Swift aplikace pro build 102 (Cinzel, staré zlato, lišta Sbírka · Balíčky · Hra · Hledat + Skenovat, Chci ve Sbírce) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/project-thread-r7rihw` | Fáze 5: Balíčky (seznam, detail s velitelem, přidávání karet ze Scryfallu, chybí + do Chci, křivka many, legalita, import/export textu); `ScryfallClient` pro síť Scryfallu | rozpracované |
+| Claude Code | `claude/project-thread-girumj` | Fáze 4 (část): detail karty – anglický text u cizojazyčných karet (přepínač na jazyk karty), „Co karta umí“ z offline slovníku (`Keywords.swift`, port keywords.ts) | PR #18 otevřený |
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 
@@ -25,6 +27,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 ## Hotovo
 
+- 9. 12. 2026 – fáze 7 Hra (`claude/project-thread-5uz3ct`, PR #21): `LifeCounter.swift` v KartickyCore (port lifeCounter.ts + partneři, daň, Brawl 25/30, monarcha, iniciativa, den/noc, tahy, velitel s ilustrací), panely 1–6 hráčů kolem stolu, žetony v panelu, Kdo začne?, Konec tahu, kostky k4–k100, mince, planární kostka, nastavení a historie. Zbývá: velitel s infectem (commander damage jako jed), zranění od vlastního velitele v rukou soupeře, převzetí rozehrané hry z Expo aplikace (fáze 8).
 - 17. 11. 2026 – plán přepisu, kostra `swift/`, testovací data z TS (PR #8).
 - 17. 11. 2026 – fáze 0 a 1 (`claude/swift-zaklad`): kostra jde přeložit beze změn; navigace s vlastní skleněnou lištou (4 záložky + kulaté Skenovat; systémová záložka s rolí hledání se na iOS 27 neoddělí), komponenty `CardImage` (cache v `Caches/cards/`), `FoilShine`, `ManaDots`, `PriceText`, `ColorIdentityGradient`, `CardSummary` + mock data, `formatPrice` v KartickyCore (6 případů z fixture), snapshoty obrazovek a komponent. Snapshoty obrazovek jdou jen s `drawHierarchyInKeyWindow: true` (jinak prázdné) a s tolerancí barvy kvůli sklu.
 - 17. 11. 2026 – doladění (`claude/swift-dolazeni`): velký titulek Sbírky (hledání se ukáže stažením dolů), vybraná záložka na hustém materiálu, nová ikona bez fialové (`scripts/swift-icon.swift`).

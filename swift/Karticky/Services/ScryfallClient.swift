@@ -23,7 +23,10 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    private let api = URL(string: "https://api.scryfall.com") ?? URL(fileURLWithPath: "/")
+    private let api: URL = {
+        guard let url = URL(string: "https://api.scryfall.com") else { preconditionFailure("Neplatná adresa Scryfallu") }
+        return url
+    }()
     private let pace: Duration = .milliseconds(100)
     private var lastRequest: ContinuousClock.Instant?
 

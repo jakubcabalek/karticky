@@ -7,10 +7,16 @@ create table if not exists public.library_data (
   updated_at timestamptz not null default now()
 );
 
+-- One library is at most 5 MB as stored (compressed), far above a real collection, so a signed-in
+-- account cannot fill the database with junk.
+alter table public.library_data drop constraint if exists library_data_size;
+alter table public.library_data add constraint library_data_size
+  check (pg_column_size(data) <= 5 * 1024 * 1024);
+
 alter table public.library_data enable row level security;
 
+revoke all on public.library_data from anon, authenticated;
 grant select, insert, update on public.library_data to authenticated;
-revoke all on public.library_data from anon;
 
 drop policy if exists "Users read their own library" on public.library_data;
 create policy "Users read their own library"

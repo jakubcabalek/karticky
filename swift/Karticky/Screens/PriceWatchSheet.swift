@@ -9,6 +9,7 @@ struct PriceWatchSheet: View {
     let entry: CardEntry
     @Environment(AppModel.self) private var model
     @Environment(\.priceDisplay) private var priceDisplay
+    @Environment(PriceTracker.self) private var tracker: PriceTracker?
     @Environment(\.dismiss) private var dismiss
     @State private var text: String
     @FocusState private var focused: Bool
@@ -41,6 +42,9 @@ struct PriceWatchSheet: View {
                         }
                     }
                     .accessibilityElement(children: .combine)
+                    if let points = tracker?.wishPoints(entry.key), points.count >= 2 {
+                        priceTrend(points)
+                    }
                 }
                 .listRowBackground(Color.kartickyChip)
 
@@ -91,6 +95,26 @@ struct PriceWatchSheet: View {
 
     /// Kurz pro pole cílové ceny: jen se zapnutým přepočtem na koruny.
     private var rates: ExchangeRates? { priceDisplay?.czkRates }
+
+    private func shown(_ eur: Double) -> String {
+        rates.map { formatCzk(toCzk(eur, .eur, $0)) } ?? formatPrice(eur, .eur)
+    }
+
+    /// Cena za posledních 30 dní (zapisuje se jednou denně při obnově cen) a nejnižší cena za tu dobu.
+    private func priceTrend(_ points: [ValuePoint]) -> some View {
+        let lowest = points.map(\.total).min() ?? 0
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Cena za 30 dní").font(.footnote).foregroundStyle(Color.kartickyMuted)
+                Spacer()
+                Text("nejníž \(shown(lowest))").font(.footnote.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(Color.kartickyPrice)
+            }
+            ValueSparkline(points: points).frame(height: 40)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Cena za 30 dní, nejníž \(shown(lowest))"))
+    }
 
     @ViewBuilder private func footer(_ input: TargetPriceInput) -> some View {
         switch input {
