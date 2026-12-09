@@ -50,6 +50,17 @@ struct SettingsScreen: View {
                     Text(verbatim: footer)
                 }
                 .listRowBackground(Color.kartickyChip)
+
+                if let takeover = ExpoTakeover.summary {
+                    Section {
+                        Text(verbatim: takeoverText(takeover))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    } header: {
+                        Text("Předchozí verze aplikace")
+                    }
+                    .listRowBackground(Color.kartickyChip)
+                }
             }
             .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
@@ -61,6 +72,16 @@ struct SettingsScreen: View {
                 }
             }
         }
+    }
+
+    private func takeoverText(_ summary: ExpoTakeover.Summary) -> String {
+        var parts = [
+            "\(summary.cards) " + czechPlural(summary.cards, "karta", "karty", "karet") + " ve sbírce",
+            "\(summary.wishes) v Chci",
+            "\(summary.decks) " + czechPlural(summary.decks, "balíček", "balíčky", "balíčků")
+        ]
+        if summary.game { parts.append("rozehraná hra") }
+        return "Převzato \(czechDate(summary.date)): " + parts.joined(separator: ", ") + "."
     }
 
     private var footer: String {

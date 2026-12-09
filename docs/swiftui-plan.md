@@ -63,7 +63,7 @@ swift/
 3. **Chybějící pole zůstávají chybějící** (nezapisovat `null`, kde TS pole vynechává).
 4. **Čas jako text ISO 8601** (`addedAt`, `updatedAt`, `pricesUpdatedAt`, hodnoty v `deleted`), ceny jako čísla v eurech/dolarech jako ze Scryfallu.
 5. **Synchronizace jako `App.tsx`:** při přihlášení a návratu do aplikace načíst `library_data` (`data`, `revision`), spojit přes `mergeLibraries`, zapsat s `revision = expected + 1 where revision = expected`; konflikt = načíst, spojit, zkusit znovu (max. 3×). Změny odcházejí 1,5 s po posledním ťuknutí. Mazání přes `recordDeletions`.
-6. **Přechod z Expo aplikace na tomtéž iPhonu:** při prvním spuštění jednou přečíst AsyncStorage (`Application Support/RCTAsyncLocalStorage_V1/manifest.json`, větší hodnoty v souborech pojmenovaných MD5 klíče) – klíče `karticky-library-v1` a `karticky-life-game-v1` – převést přes `normalizeLibrary` / `normalizeGame` a uložit. Ověřit na telefonu s Expo buildem 3 před prvním Swift buildem v TestFlightu.
+6. **Přechod z Expo aplikace na tomtéž iPhonu** (hotovo 9. 12. 2026, `ExpoStorage.swift`, `Services/ExpoTakeover.swift`): při prvním spuštění jednou přečíst AsyncStorage (`Application Support/<bundle id>/RCTAsyncLocalStorage_V1/manifest.json`, hodnoty nad 1024 znaků v souborech pojmenovaných MD5 klíče; starší verze měly složku v `Documents`) – klíče `karticky-library-v1`, `karticky-dev-library-v1` a `karticky-life-game-v1` – převést přes `normalizeLibrary` / `LifeGame(json:)`, knihovnu **spojit** se Swift knihovnou (`mergeLibraries`, nikdy nepřepsat), hru převzít jen, když ve Swift aplikaci žádná není. Expo data se nemažou. Ověřit na telefonu s Expo buildem 3.
 
 ## 5. Převod logiky do `KartickyCore`
 

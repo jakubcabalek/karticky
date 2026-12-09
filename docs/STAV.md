@@ -26,10 +26,14 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 ## Pro Jakuba
 
+- Na telefonu, kde byla Expo aplikace (build 3), nainstalovat Swift build s převzetím dat a podívat se do Nastavení na řádek „Převzato …“: sedí počet karet, Chci a balíčků? Kdyby ne, Expo data na telefonu pořád jsou a převzetí jde zopakovat.
+
 - Self-hosted runner pro Swift testy u PR (`docs/lokalne.md`, bod 3) – volitelné.
 - Ověřit, že aplikace Kartičky v App Store Connect patří týmu `NL96UW5HVB` (podepisování z Xcode).
 
 ## Hotovo
+
+- 9. 12. 2026 – převzetí dat z Expo aplikace (`claude/prevzeti-expo`): při prvním spuštění Swift aplikace se jednou přečte AsyncStorage Expo aplikace (`Application Support/<bundle id>/RCTAsyncLocalStorage_V1`, starší složky v `Documents`; hodnoty v `manifest.json` nebo v souboru pojmenovaném MD5 klíče), knihovna veřejné i testovací verze se **spojí** se Swift knihovnou (`mergeLibraries`, nic se nepřepíše) a rozehraná hra se převezme, když ve Swift aplikaci žádná není. Expo data zůstanou beze změny. Souhrn „Převzato …“ v Nastavení. `ExpoStorage.swift` (KartickyCore, fixture složky AsyncStorage z TypeScriptu), `Services/ExpoTakeover.swift`. Ověřeno v simulátoru se složkou AsyncStorage; na telefonu s Expo buildem 3 ověří Jakub (viz Pro Jakuba).
 
 - 9. 12. 2026 – fáze 5 Balíčky (`claude/project-thread-r7rihw`, PR #24): seznam rozdělený na Mám doma / Online návrhy, detail s velitelem, dlaždice (karty, průměr many, co chybí → Chci), křivka many, legalita formátu, rozbor (země, šance na 2–4 země v první ruce a na zem v každém tahu do 3. a 4. tahu, bilance barev), přidávání ze Scryfallu i z vlastní sbírky s limitem kusů (Commander 1, jinak 4), import a export seznamu (Moxfield, Archidekt, Arena), kopie balíčku, „Postavil jsem ho“, zkušební ruka (London mulligan, v Commanderu první zdarma, tahy podle pravidel – začínající ve hře dvou hráčů v prvním tahu nelíže), `ScryfallClient`, `DeckStats`/`DeckText` s fixture z TypeScriptu. Vše prokliknuto v simulátoru (opravy PR #30). Zbývá: tvar „Balíček má 2 karet“ v deckStats.ts (opravit v TS + fixture + Swift), doporučení z EDHREC.
 - 9. 12. 2026 – sledování ceny sbírky (`claude/project-thread-u7z25p`, PR #19): `PriceTracking.swift` v KartickyCore (kurz ČNB, historie hodnoty v EUR i USD, změna za týden jen z pohybu cen, vývoj ceny karet z Chci, cílová cena bez tichého zahození), `PriceTracker` (denní obnova přes ScryfallClient, i na pozadí, upozornění „Zlevnilo“), Hodnota pokladu s grafem a obrazovka vývoje hodnoty, Nastavení měny (€ Cardmarket / $ TCGplayer, volitelně Kč), Kde koupit: Cardmarket + odkazy do Najády, Černého rytíře a Blacklotusu (`functions/api/shop-prices` obchody nestahuje kvůli robots.txt, jen odkazy). Zbývá: widget Hodnota pokladu (lokální větev `claude/widget-hodnota-pokladu` na Macu, čeká na App Group v Apple účtu), ceny z obchodů až s jejich feedem nebo svolením.

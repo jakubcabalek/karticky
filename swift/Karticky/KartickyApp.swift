@@ -30,8 +30,15 @@ struct KartickyApp: App {
                 .environment(game)
                 .environment(stats)
                 .environment(\.priceDisplay, display)
-                .task { await model.load() }
-                .task { await game.load() }
+                // Převzetí dat z Expo aplikace (jednou) proběhne před prvním načtením knihovny a hry.
+                .task {
+                    await ExpoTakeover.finished()
+                    await model.load()
+                }
+                .task {
+                    await ExpoTakeover.finished()
+                    await game.load()
+                }
                 .task { await stats.load() }
                 .onChange(of: model.library) { _, library in prices.libraryChanged(library) }
                 // Widget „Hodnota pokladu“: po změně sbírky, historie cen nebo volby měny.
