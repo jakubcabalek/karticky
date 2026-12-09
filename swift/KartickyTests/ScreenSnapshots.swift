@@ -22,7 +22,14 @@ final class ScreenSnapshots: XCTestCase {
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
-    func testScan() { verify { ScanScreen() } }
+    func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
+    func testScanChoose() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sampleAsking)) } }
+    func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
+    func testDeckScanned() {
+        verify {
+            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {} }
+        }
+    }
     func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
     func testDraftPick() { verify { DraftScreen(model: .preview()) } }
     func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }

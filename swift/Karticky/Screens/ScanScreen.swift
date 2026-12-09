@@ -1,69 +1,501 @@
+import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Skenování přes celou obrazovku (docs/redesign/Skenovat.dc.html): tmavá záře, zlaté rohy
-/// rámečku a zlacený panel dole. Kamera a rozpoznání přijdou ve fázi 5.
+/// Skenování balíčku (docs/redesign/Skenovat.dc.html): živá kamera přes celou obrazovku,
+/// karty se přikládají jedna po druhé a ukládají samy do zvoleného cíle. Cíl jde vybrat pro celou
+/// dávku (Nový balíček, existující balíček, Sbírka, Chci) nebo „Vybrat u každé karty“.
+/// Poslední karta jde hned upravit (foil, jiná edice nebo jazyk, jiný cíl, vrátit).
 struct ScanScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var scan: ScanController
+    @State private var torch = false
+    @State private var reviewing = false
+    @State private var confirmClose = false
+
+    init(scan: ScanController = ScanController()) {
+        _scan = State(initialValue: scan)
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 72)
-            ScanFrame()
-                .frame(maxWidth: 200, maxHeight: 280)
-                .overlay {
-                    Image(systemName: "camera.viewfinder")
-                        .font(.system(size: 44, weight: .light))
-                        .foregroundStyle(Color(hex: 0xD9A653, opacity: 0.7))
-                        .accessibilityHidden(true)
+        NavigationStack {
+            ZStack {
+                CardCamera(
+                    isActive: !reviewing && !scan.cameraDenied, torch: torch,
+                    onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() }
+                )
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+                LinearGradient(
+                    stops: [.init(color: .black.opacity(0.65), location: 0), .init(color: .clear, location: 0.25),
+                            .init(color: .clear, location: 0.5), .init(color: .black.opacity(0.8), location: 0.75)],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                if typeSize.isAccessibilitySize {
+                    // Velké písmo se na výšku nevejde: hlavička a panel se posouvají, kamera zůstává za nimi.
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            header
+                            panel
+                        }
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.bottom)
+                } else {
+                    VStack(spacing: 12) {
+                        header
+                        frame
+                        Spacer(minLength: 0)
+                        panel
+                    }
                 }
-            Spacer(minLength: 24)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Skenování se připravuje")
-                    .font(.cinzel(18, relativeTo: .title3))
+            }
+            .background(Color(hex: 0x0B0908))
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $reviewing) {
+                DeckScannedScreen(scan: scan) { dismiss() }
+            }
+        }
+        // Kamera je vždy tmavá; sdílené části (řádek karty, tlačítka) berou barvy z prostředí.
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
+        .sensoryFeedback(.success, trigger: scan.batch.items.count) { old, new in new > old }
+        .confirmationDialog("Rozdělané skenování", isPresented: $confirmClose, titleVisibility: .visible) {
+            Button("Nechat na později") { dismiss() }
+            Button("Zahodit naskenované karty", role: .destructive) {
+                scan.discard()
+                dismiss()
+            }
+        } message: {
+            Text("Naskenované karty zůstanou uložené, dokud je neuložíš nebo nezahodíš.")
+        }
+    }
+
+    // MARK: - Hlavička a cíl
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            HStack {
+                roundButton("Zavřít", systemImage: "xmark") {
+                    if scan.batch.items.isEmpty { dismiss() } else { confirmClose = true }
+                }
+                Spacer()
+                Text("Skenování balíčku")
+                    .font(.cinzel(18, relativeTo: .headline))
                     .foregroundStyle(Color(hex: 0xF3E6C8))
                     .accessibilityAddTraits(.isHeader)
-                Text("Kamera s rozpoznáním karet přijde v další verzi. Pak tu stačí přikládat karty jednu po druhé.")
+                Spacer()
+                roundButton(torch ? "Zhasnout" : "Posvítit", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") {
+                    torch.toggle()
+                }
+            }
+            Text(scan.batch.target == .ask ? "Přilož kartu a vyber, co s ní" : "Přikládej karty jednu po druhé, ukládá se samo")
+                .font(.lore(16))
+                .foregroundStyle(Color(hex: 0xD8C49C))
+                .multilineTextAlignment(.center)
+            targetMenu
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+
+    private var targetMenu: some View {
+        Menu {
+            targetButton("Vybrat u každé karty", systemImage: "hand.tap", .ask)
+            Section("Ukládat rovnou do") {
+                targetButton("Nový balíček", systemImage: "plus.rectangle.on.rectangle", .always(.newDeck))
+                ForEach(model.library.decks) { deck in
+                    targetButton(
+                        LocalizedStringKey(deck.name), systemImage: "rectangle.portrait.on.rectangle.portrait", .always(.deck(deck.id))
+                    )
+                }
+                targetButton("Sbírka", systemImage: "square.grid.2x2", .always(.collection))
+                targetButton("Chci", systemImage: "star", .always(.wishlist))
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text("Ukládat do").foregroundStyle(Color(hex: 0xBFA67A))
+                Text(targetTitle).foregroundStyle(Color(hex: 0xEDE2CC))
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color(hex: 0xD9A653))
+            }
+            .font(.subheadline.weight(.semibold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(Capsule().fill(Color(hex: 0x1C1610, opacity: 0.9)))
+            .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
+        }
+    }
+
+    private func targetButton(_ title: LocalizedStringKey, systemImage: String, _ target: ScanTarget) -> some View {
+        Button {
+            scan.setTarget(target)
+        } label: {
+            Label(title, systemImage: scan.batch.target == target ? "checkmark" : systemImage)
+        }
+    }
+
+    private var targetTitle: String {
+        switch scan.batch.target {
+        case .ask: String(localized: "vybrat u každé karty")
+        case .always(let destination): destinationTitle(destination)
+        }
+    }
+
+    private func destinationTitle(_ destination: ScanDestination) -> String {
+        switch destination {
+        case .newDeck: String(localized: "Nový balíček")
+        case .deck(let id): model.library.decks.first { $0.id == id }?.name ?? String(localized: "Balíček")
+        case .collection: String(localized: "Sbírka")
+        case .wishlist: String(localized: "Chci")
+        }
+    }
+
+    // MARK: - Rámeček
+
+    private var frame: some View {
+        ScanFrame()
+            .frame(maxWidth: 230, maxHeight: 320)
+            .overlay(alignment: .bottom) {
+                if scan.isIdentifying {
+                    ProgressView().tint(Color(hex: 0xD9A653)).padding(.bottom, 16)
+                }
+            }
+            .overlay {
+                if scan.cameraDenied {
+                    Text("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Color(hex: 0xF3E6C8))
+                        .padding()
+                }
+            }
+            .padding(.top, 8)
+            .overlay(alignment: .bottom) {
+                if let hint = scan.hint {
+                    Text(hint)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color(hex: 0xF3E6C8))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(.black.opacity(0.7)))
+                        .offset(y: 40)
+                }
+            }
+    }
+
+}
+
+extension ScanScreen {
+    // MARK: - Panel dole
+
+    private var panel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let waiting = scan.waitingForChoice {
+                ChoosePanel(item: waiting, decks: model.library.decks) { destination in
+                    scan.choose(destination, for: waiting.id)
+                } onDiscard: {
+                    scan.remove(waiting.id)
+                }
+            } else if let item = scan.lastItem {
+                LastCardPanel(
+                    item: item, destination: item.destination.map(destinationTitle),
+                    onFoil: { scan.toggleFoil(item.id) }, onReplace: { scan.replace(item.id, with: $0) },
+                    onUndo: { scan.remove(item.id) }
+                )
+            } else {
+                Text("Zatím žádná karta. Přilož první kartu do rámečku, jménem nahoru.")
                     .font(.subheadline)
                     .foregroundStyle(Color(hex: 0xB9AE9F))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Zavřít") { dismiss() }
-                    .buttonStyle(.gold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
             }
-            .padding(16)
-            .background {
-                RoundedRectangle(cornerRadius: 28, style: .continuous)
-                    .fill(Color(hex: 0x16100B, opacity: 0.9))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 28, style: .continuous)
-                            .strokeBorder(Color(hex: 0xD9A653, opacity: 0.4), lineWidth: 1)
-                    )
+            if !scan.batch.items.isEmpty {
+                if !typeSize.isAccessibilitySize, scan.waitingForChoice == nil { recentStrip }
+                footer
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(16)
+        // Panel si vezme svou výšku (náhledy karet se jinak smrsknou); ustoupí rámeček kamery.
+        .fixedSize(horizontal: false, vertical: true)
         .background {
-            RadialGradient(
-                colors: [Color(hex: 0x3A3129), Color(hex: 0x0B0908)], center: UnitPoint(x: 0.5, y: 0.42),
-                startRadius: 0, endRadius: 420
-            )
-            .ignoresSafeArea()
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(Color(hex: 0x16100B, opacity: 0.92))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 28, style: .continuous)
+                        .strokeBorder(Color(hex: 0xD9A653, opacity: 0.4), lineWidth: 1)
+                )
         }
-        .overlay(alignment: .topLeading) {
-            Button("Zavřít", systemImage: "xmark") { dismiss() }
-                .labelStyle(.iconOnly)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(Color(hex: 0xF3EEE7))
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color(hex: 0x1E1A16, opacity: 0.7)))
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    private var recentStrip: some View {
+        let recent = Array(scan.batch.items.suffix(5).reversed())
+        let more = scan.batch.items.count - recent.count
+        return HStack(spacing: 8) {
+            ForEach(recent) { item in
+                CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
+                    .frame(width: 40)
+                    .overlay(alignment: .bottomTrailing) { LanguageBadge(item.card.lang).offset(x: 4, y: 4) }
+            }
+            if more > 0 {
+                Text("+ \(more) dalších")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color(hex: 0xBFA67A))
+            }
+            Spacer(minLength: 0)
         }
-        .preferredColorScheme(.dark)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Posledních \(recent.count) karet")
+    }
+
+    private var footer: some View {
+        // Velké písmo: pod sebou, jinak se text i tlačítko zkrátí na „Hot…“.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+        return layout {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Naskenováno: \(scan.batch.cardCount) karet")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Color(hex: 0xF3E6C8))
+                Text(footerDetail)
+                    .font(.footnote)
+                    .foregroundStyle(Color(hex: 0xBFA67A))
+            }
+            Spacer(minLength: 0)
+            Button(scan.batch.items(for: .newDeck).isEmpty ? "Hotovo" : "Hotovo, uložit balíček") {
+                reviewing = true
+            }
+            .buttonStyle(.gold)
+            .disabled(scan.waitingForChoice != nil)
+        }
+    }
+
+    private var footerDetail: String {
+        let price = formatPrice(scan.batch.value(.eur), .eur)
+        let check = scan.batch.toCheck.count
+        return check > 0 ? String(localized: "\(check) ke kontrole · \(price)") : price
+    }
+
+    private func roundButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: systemImage, action: action)
+            .labelStyle(.iconOnly)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(hex: 0xF3EEE7))
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color(hex: 0x1E1A16, opacity: 0.7)))
     }
 }
 
-#Preview { ScanScreen() }
+// MARK: - Poslední karta
+
+/// Řádek karty: obrázek, jméno v jazyce karty, anglické jméno, edice, jazyk.
+struct ScannedCardRow: View {
+    let item: ScanItem
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
+                .frame(width: 52)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.card.printedName ?? item.card.name)
+                    .font(.headline)
+                    .foregroundStyle(Color.kartickyHeading)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    LanguageBadge(item.card.lang)
+                    Text(meta)
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyMuted)
+                        .lineLimit(1)
+                }
+                if let reason = item.checkReason {
+                    Label(reason, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.kartickyWarning)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var meta: String {
+        var parts: [String] = []
+        if item.card.printedName != nil, item.card.printedName != item.card.name { parts.append(item.card.name) }
+        parts.append("\(item.card.set.uppercased()) \(item.card.collectorNumber)")
+        if item.finish == .foil { parts.append(String(localized: "foil")) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct LastCardPanel: View {
+    let item: ScanItem
+    let destination: String?
+    let onFoil: () -> Void
+    let onReplace: (CardPrinting) -> Void
+    let onUndo: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScannedCardRow(item: item)
+            HStack {
+                if let destination {
+                    Label("Přidáno: \(destination)", systemImage: "checkmark.circle.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.kartickyPositive)
+                }
+                Spacer()
+                if let price = entryPrice(
+                    CardEntry(key: item.id, card: item.card, quantity: 1, finish: item.finish, addedAt: nil), .eur
+                ) {
+                    Text(formatPrice(price, .eur))
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Color(hex: 0xF0CF8A))
+                }
+            }
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                Button(action: onFoil) {
+                    Label("Foil", systemImage: item.finish == .foil ? "sparkles" : "circle.dashed")
+                }
+                .buttonStyle(ScanChipStyle(selected: item.finish == .foil))
+                AlternativesMenu(item: item, onReplace: onReplace)
+                Button("Vrátit", systemImage: "arrow.uturn.backward", action: onUndo)
+                    .buttonStyle(ScanChipStyle())
+            }
+        }
+    }
+}
+
+/// „Jiná edice“: stejná karta v jiných edicích a jazycích.
+struct AlternativesMenu: View {
+    let item: ScanItem
+    let onReplace: (CardPrinting) -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(item.alternatives.prefix(30), id: \.id) { card in
+                Button("\(card.setName) · \(card.collectorNumber) · \(czechLanguageName(card.lang))") { onReplace(card) }
+            }
+        } label: {
+            Label("Jiná edice", systemImage: "rectangle.stack")
+        }
+        .buttonStyle(ScanChipStyle())
+        .disabled(item.alternatives.isEmpty)
+    }
+}
+
+/// Režim „Vybrat u každé karty“: kam s právě naskenovanou kartou.
+private struct ChoosePanel: View {
+    let item: ScanItem
+    let decks: [Deck]
+    let onChoose: (ScanDestination) -> Void
+    let onDiscard: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Velké písmo: volby pod sebou, ať se jejich názvy nezkracují.
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScannedCardRow(item: item)
+            Text("Kam s ní?")
+                .font(.cinzel(15, relativeTo: .headline))
+                .foregroundStyle(Color(hex: 0xF3E6C8))
+            LazyVGrid(columns: columns, spacing: 8) {
+                Button("Do sbírky", systemImage: "square.grid.2x2") { onChoose(.collection) }
+                Button("Chci", systemImage: "star") { onChoose(.wishlist) }
+                Button("Nový balíček", systemImage: "plus.rectangle.on.rectangle") { onChoose(.newDeck) }
+                Menu {
+                    ForEach(decks) { deck in
+                        Button(deck.name) { onChoose(.deck(deck.id)) }
+                    }
+                } label: {
+                    Label("Do balíčku", systemImage: "rectangle.portrait.on.rectangle.portrait")
+                }
+                .disabled(decks.isEmpty)
+            }
+            .buttonStyle(ScanChipStyle(wide: true))
+            Button("Zahodit", systemImage: "xmark", role: .destructive, action: onDiscard)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(hex: 0xB9AE9F))
+        }
+    }
+}
+
+/// Tmavá kapsle se zlatým okrajem (Foil, Jiná edice, Vrátit, volba cíle).
+struct ScanChipStyle: ButtonStyle {
+    var selected = false
+    var wide = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(selected ? Color(hex: 0x241708) : Color.kartickyHeading)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
+            .background {
+                Capsule().fill(selected ? AnyShapeStyle(LinearGradient(
+                    colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                )) : AnyShapeStyle(Color.kartickyChip))
+            }
+            .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+#if DEBUG
+#Preview {
+    ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample))
+        .environment(AppModel.preview())
+}
+
+extension ScanBatch {
+    /// Dávka pro náhled a snapshoty: tři karty, jedna nejistá.
+    static var sample: ScanBatch { sample(target: .always(.newDeck)) }
+
+    /// Režim „Vybrat u každé karty“: poslední karta čeká na výběr.
+    static var sampleAsking: ScanBatch {
+        var batch = sample(target: .always(.newDeck))
+        batch.target = .ask
+        if let last = batch.items.last?.id { batch.update(last) { $0.destination = nil } }
+        return batch
+    }
+
+    static func sample(target: ScanTarget) -> ScanBatch {
+        func card(_ name: String, printed: String?, lang: String, set: String, eur: Double) -> CardPrinting {
+            var json: [String: JSONValue] = [
+                "id": .string("sample-\(set)"), "name": .string(name), "lang": .string(lang), "set": .string(set),
+                "setName": .string(set.uppercased()), "collectorNumber": .string("112"), "prices": .object(["eur": .number(eur)]),
+                "typeLine": .string("Creature — Elf")
+            ]
+            if let printed { json["printedName"] = .string(printed) }
+            return CardPrinting(json: json)
+        }
+        var batch = ScanBatch(target: target, startedAt: "2026-12-09T10:00:00.000Z")
+        let cards = [
+            card("Llanowar Elves", printed: "Llanowarelfen", lang: "de", set: "m19", eur: 0.4),
+            card("Lightning Bolt", printed: "Fulmine", lang: "it", set: "m10", eur: 2.1),
+            card("Sol Ring", printed: nil, lang: "en", set: "cmm", eur: 1.5)
+        ]
+        for (index, printing) in cards.enumerated() {
+            _ = batch.add(
+                ScanIdentification(
+                    status: index == 1 ? .uncertain : .found, method: .name, printing: printing,
+                    reason: index == 1 ? "Jméno přečteno jen zčásti" : nil
+                ),
+                id: "\(index)", now: "2026-12-09T10:00:0\(index).000Z"
+            )
+        }
+        return batch
+    }
+}
+#endif

@@ -1,0 +1,251 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Skenování balíčku a jazyky karet (docs/swiftui-plan.md, fáze 3). Texty OCR jsou tak, jak je
+// Vision čte ze skutečných karet: jméno nahoře, mana vpravo jako čísla nebo písmena.
+
+private func card(
+    _ id: String, _ name: String, lang: String = "en", printed: String? = nil, set: String = "m10",
+    number: String = "1", oracle: String = "o1", type: String = "Instant", identity: [String] = [], eur: Double? = nil
+) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(id), "name": .string(name), "lang": .string(lang), "set": .string(set),
+        "collectorNumber": .string(number), "oracleId": .string(oracle), "typeLine": .string(type),
+        "colorIdentity": .array(identity.map(JSONValue.string)),
+    ]
+    if let printed { json["printedName"] = .string(printed) }
+    if let eur { json["prices"] = .object(["eur": .number(eur)]) }
+    return CardPrinting(json: json)
+}
+
+// MARK: - Text karty
+
+@Test func typeLineTellsLanguage() {
+    #expect(languagesFromTypeLine("Creatura — Elfo Druido").first == "it")
+    #expect(languagesFromTypeLine("Istantaneo").first == "it")
+    #expect(languagesFromTypeLine("Kreatur — Elf, Druide").first == "de")
+    #expect(languagesFromTypeLine("Spontanzauber").first == "de")
+    #expect(languagesFromTypeLine("Legendäre Kreatur — Mensch").first == "de")
+    #expect(languagesFromTypeLine("Hexerei").first == "de")
+    #expect(languagesFromTypeLine("Stregoneria").first == "it")
+    #expect(languagesFromTypeLine("Éphémère").first == "fr")
+    #expect(languagesFromTypeLine("Conjuro").first == "es")
+    #expect(languagesFromTypeLine("Creature — Elf Druid").first == "en")
+    #expect(languagesFromTypeLine("Gegenzauber ist toll").isEmpty)
+    // „Land“ je anglicky i německy: samo nerozhodne, s „Standard“ ano.
+    #expect(Set(languagesFromTypeLine("Land")) == ["en", "de"])
+    #expect(languagesFromTypeLine("Standardland — Wald").first == "de")
+}
+
+@Test func scriptTellsLanguage() {
+    #expect(languagesFromScript("稲妻") == ["zhs", "zht", "ja"])
+    #expect(languagesFromScript("ショック") == ["ja"])
+    #expect(languagesFromScript("Молния") == ["ru"])
+    #expect(languagesFromScript("Fulmine").isEmpty)
+}
+
+@Test func nameFromTopLines() {
+    #expect(cardNameCandidates(["Fulmine R", "Istantaneo", "Fulmine infligge 3 danni"]).first == "Fulmine")
+    #expect(cardNameCandidates(["Llanowarelfen G", "Kreatur — Elf, Druide"]).first == "Llanowarelfen")
+    #expect(cardNameCandidates(["2", "Gegenzauber 1UU"]).first == "Gegenzauber")
+    #expect(cardNameCandidates(["Æther Vial {1}"]).first == "Æther Vial")
+    #expect(cardNameCandidates(["12", "§§"]).isEmpty)
+}
+
+@Test func foldingAndSimilarity() {
+    #expect(foldScanText("Ætherflux Reservoir") == "aetherflux reservoir")
+    #expect(foldScanText("Ausrüstung — Straße") == "ausrustung strasse")
+    #expect(foldScanText("Jace, l'Esprit") == "jace lesprit")
+    #expect(nameSimilarity("Llanowarelfen", "Llanowarelfen") == 1)
+    #expect(nameSimilarity("Llan0warelfen", "Llanowarelfen") > 0.9)
+    #expect(nameSimilarity("Fulmine", "Shock") < 0.5)
+}
+
+// MARK: - Rozpoznání
+
+private func lookup(
+    sets: [String: CardPrinting] = [:], names: [String: [CardPrinting]] = [:], fuzzy: [String: CardPrinting] = [:]
+) -> ScanLookup {
+    ScanLookup(
+        bySetNumber: { set, number, lang in sets["\(set)/\(number)/\(lang ?? "")"] },
+        byName: { name, exact, lang in
+            let key = (exact ? "" : "~") + foldScanText(name) + (lang.map { "@" + $0 } ?? "")
+            return names[key] ?? []
+        },
+        fuzzy: { name in fuzzy[foldScanText(name)] }
+    )
+}
+
+@Test func collectorLineGivesExactPrinting() async {
+    let bolt = card("x", "Lightning Bolt", lang: "it", printed: "Fulmine", set: "mh3", number: "123")
+    let result = await identifyScan(lines: ["Fulmine R", "Istantaneo", "0123 C", "MH3 • IT"], lookup: lookup(sets: ["mh3/123/it": bolt]))
+    #expect(result.status == .found)
+    #expect(result.method == .collectorLine)
+    #expect(result.printing?.id == "x")
+}
+
+@Test func oldItalianCardByPrintedName() async {
+    // Karta bez řádku se sběratelským číslem: jméno je jen italsky.
+    let printings = [
+        card("en", "Lightning Bolt", set: "m10"),
+        card("de", "Lightning Bolt", lang: "de", printed: "Blitzschlag", set: "m10"),
+        card("it-new", "Lightning Bolt", lang: "it", printed: "Fulmine", set: "m10"),
+        card("it-old", "Lightning Bolt", lang: "it", printed: "Fulmine", set: "4ed"),
+    ]
+    let result = await identifyScan(lines: ["Fulmine R", "Istantaneo"], lookup: lookup(names: ["fulmine": printings]))
+    #expect(result.status == .found)
+    #expect(result.printing?.id == "it-new")
+    #expect(result.printing?.lang == "it")
+    #expect(result.alternatives.first?.id == "it-old")
+}
+
+@Test func germanCardWithOcrTypo() async {
+    let printings = [
+        card("en", "Llanowar Elves", type: "Creature — Elf Druid"),
+        card("de", "Llanowar Elves", lang: "de", printed: "Llanowarelfen", type: "Creature — Elf Druid"),
+    ]
+    // OCR spletl jedno písmeno: přesné hledání nic, volné najde.
+    let result = await identifyScan(
+        lines: ["Llanowarelfcn G", "Kreatur — Elf, Druide"], lookup: lookup(names: ["~llanowarelfcn": printings])
+    )
+    #expect(result.printing?.id == "de")
+    #expect(result.status == .found)
+}
+
+@Test func sameNameInManyLanguagesUsesTypeLineThenBatch() {
+    // Jméno planeswalkera je stejné ve všech jazycích.
+    let printings = [
+        card("en", "Liliana Vess", type: "Legendary Planeswalker — Liliana"),
+        card("de", "Liliana Vess", lang: "de", printed: "Liliana Vess"),
+        card("it", "Liliana Vess", lang: "it", printed: "Liliana Vess"),
+    ]
+    let byType = pickByName("Liliana Vess", printings, hinted: ["it"], preferred: [])
+    #expect(byType?.printing?.lang == "it")
+    #expect(byType?.status == .found)
+    let byBatch = pickByName("Liliana Vess", printings, hinted: [], preferred: ["de", "en"])
+    #expect(byBatch?.printing?.lang == "de")
+    #expect(byBatch?.status == .uncertain)
+    #expect(byBatch?.reason?.contains("němčina") == true)
+}
+
+@Test func unknownTextIsNotFound() async {
+    let result = await identifyScan(lines: ["xx", "12"], lookup: lookup())
+    #expect(result.status == .notFound)
+    #expect(pickByName("Shock", [card("a", "Lightning Bolt")], hinted: [], preferred: []) == nil)
+}
+
+@Test func fuzzyEnglishIsUncertainForForeignTypeLine() async {
+    let bolt = card("en", "Lightning Bolt")
+    let result = await identifyScan(lines: ["Lightning Bolt R", "Istantaneo"], lookup: lookup(fuzzy: ["lightning bolt": bolt]))
+    #expect(result.method == .fuzzyName)
+    #expect(result.status == .uncertain)
+}
+
+// MARK: - Živá kamera
+
+@Test func liveScanNeedsRepeatedFrames() {
+    var state = LiveScanState()
+    let name = recogniseFrame(lines: ["Fulmine R", "Istantaneo"])
+    #expect(name.strength == .medium)
+    var accepted = 0
+    for second in [0.0, 0.3, 0.6, 0.9] {
+        let step = liveStep(state, key: name.key, strength: name.strength, now: second)
+        state = step.state
+        if step.accept { accepted += 1 }
+    }
+    #expect(accepted == 1)
+    // Kolísání OCR o písmeno je pořád stejná karta.
+    #expect(!liveStep(state, key: "name:fulmlne", strength: .medium, now: 1.2).accept)
+    // Karta zmizela a vrátila se: druhý kus.
+    state = liveStep(state, key: nil, strength: .low, now: 3).state
+    for second in [3.3, 3.6] { state = liveStep(state, key: name.key, strength: .medium, now: second).state }
+    #expect(liveStep(state, key: name.key, strength: .medium, now: 3.9).accept)
+    // Řádek se sběratelským číslem stačí dvakrát.
+    let line = recogniseFrame(lines: ["0123 R", "MH3 • DE"])
+    #expect(line.key == "line:mh3:123:de")
+    var lineState = LiveScanState()
+    lineState = liveStep(lineState, key: line.key, strength: .high, now: 0).state
+    #expect(liveStep(lineState, key: line.key, strength: .high, now: 0.3).accept)
+}
+
+// MARK: - Dávka
+
+@Test func batchSummaryAndCommander() {
+    var batch = ScanBatch(target: .always(.newDeck), startedAt: "2026-12-09T00:00:00.000Z")
+    let commander = card("c", "Omnath", lang: "de", printed: "Omnath", type: "Legendary Creature — Elemental", identity: ["G", "R"], eur: 2)
+    let other = card("e", "Llanowar Elves", lang: "de", type: "Creature — Elf Druid", identity: ["G"], eur: 0.5)
+    let bolt = card("b", "Lightning Bolt", lang: "it", identity: ["R"], eur: 1)
+    _ = batch.add(ScanIdentification(status: .found, method: .name, printing: commander), id: "1", now: "t")
+    _ = batch.add(ScanIdentification(status: .found, method: .name, printing: other), id: "2", now: "t")
+    _ = batch.add(ScanIdentification(status: .uncertain, method: .name, printing: bolt, reason: "Jméno přečteno jen zčásti"), id: "3", now: "t")
+    batch.update("2") { $0.quantity = 2 }
+    #expect(batch.cardCount == 4)
+    #expect(batch.value(.eur) == 4)
+    #expect(batch.languages.map(\.lang) == ["de", "it"])
+    #expect(batch.toCheck.map(\.id) == ["3"])
+    #expect(suggestedCommander(batch.items)?.id == "1")
+    batch.replace("3", with: card("b2", "Lightning Bolt", lang: "en"))
+    #expect(batch.toCheck.isEmpty)
+    #expect(batch.items[2].alternatives.first?.id == "b")
+}
+
+@Test func applyBatchCreatesDeckAndFillsLists() throws {
+    var batch = ScanBatch(target: .ask, startedAt: "t")
+    let cards = [
+        card("c", "Omnath", type: "Legendary Creature — Elemental", identity: ["G"]),
+        card("e", "Llanowar Elves", identity: ["G"]), card("s", "Sol Ring"), card("w", "Wish"), card("x", "Skipped"),
+    ]
+    for (index, printing) in cards.enumerated() {
+        _ = batch.add(ScanIdentification(status: .found, method: .name, printing: printing), id: "\(index)", now: "t")
+    }
+    #expect(batch.waiting.count == 5)
+    batch.update("0") { $0.destination = .newDeck }
+    batch.update("1") { $0.destination = .newDeck }
+    batch.update("2") { $0.destination = .collection }
+    batch.update("3") { $0.destination = .wishlist }
+
+    let library = applyScanBatch(
+        emptyLibrary(), batch, newDeckId: "d1", deckName: "Les", commanderItemId: "0", alsoToCollection: true, now: "t"
+    )
+    let deck = try #require(library.decks.first)
+    #expect(deck.name == "Les")
+    #expect(deck.deckFormat == .commander)
+    #expect(deck.kind == .physical)
+    #expect(deck.commander.map(\.card.id) == ["c"])
+    #expect(deck.main.map(\.card.id) == ["e"])
+    #expect(Set(library.collection.map(\.card.id)) == ["c", "e", "s"])
+    #expect(library.wishlist.map(\.card.id) == ["w"])
+}
+
+@Test func newBatchAsksForEachCard() {
+    var batch = ScanBatch(startedAt: "t")
+    #expect(batch.target == .ask)
+    let item = batch.add(ScanIdentification(status: .found, method: .name, printing: card("a", "A")), id: "1", now: "t")
+    #expect(item?.destination == nil)
+    #expect(batch.waiting.map(\.id) == ["1"])
+    batch.update("1") { $0.destination = .collection }
+    #expect(batch.waiting.isEmpty)
+}
+
+@Test func batchSurvivesSaving() throws {
+    var batch = ScanBatch(target: .always(.deck("d")), startedAt: "t")
+    _ = batch.add(ScanIdentification(status: .found, method: .name, printing: card("a", "A")), id: "1", now: "t")
+    let again = try JSONDecoder().decode(ScanBatch.self, from: JSONEncoder().encode(batch))
+    #expect(again == batch)
+    #expect(again.items[0].destination == .deck("d"))
+}
+
+@Test func ocrTypoInTranslatedNameFoundByFragment() async {
+    // „Fulmlne“: přesné i volné hledání nic, kus jména „Fulm“ v italštině kartu najde.
+    #expect(nameFragments("Fulmlne") == ["fulm", "mlne"])
+    #expect(nameFragments("Shock").isEmpty)
+    let printings = [
+        card("it", "Lightning Bolt", lang: "it", printed: "Fulmine"),
+        card("it2", "Fulminate", lang: "it", printed: "Fulminazione", oracle: "o2"),
+    ]
+    let result = await identifyScan(lines: ["Fulmlne R", "Istantaneo"], lookup: lookup(names: ["~fulm@it": printings]))
+    #expect(result.printing?.id == "it")
+    #expect(result.printing?.lang == "it")
+    #expect(result.status == .found)
+}
