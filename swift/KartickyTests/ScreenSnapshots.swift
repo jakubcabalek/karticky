@@ -23,6 +23,9 @@ final class ScreenSnapshots: XCTestCase {
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
+    func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
+    func testDraftPick() { verify { DraftScreen(model: .preview()) } }
+    func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
     func testStats() { verify { NavigationStack { StatsScreen() } } }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 

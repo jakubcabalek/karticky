@@ -46,6 +46,7 @@ struct DecksScreen: View {
     @Environment(AppModel.self) private var model
     @State private var path: [String]
     @State private var creating = false
+    @State private var drafting = false
     @State private var deleting: Deck?
     @State private var showingStats = false
 
@@ -65,6 +66,14 @@ struct DecksScreen: View {
                         }
                         .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                         .accessibilityLabel("Statistiky her")
+                        Button { drafting = true } label: {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                        .accessibilityLabel("Draft")
+                        .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
@@ -118,6 +127,9 @@ struct DecksScreen: View {
             }
             .navigationDestination(isPresented: $showingStats) {
                 StatsScreen()
+            }
+            .fullScreenCover(isPresented: $drafting) {
+                DraftScreen { id in path.append(id) }
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
