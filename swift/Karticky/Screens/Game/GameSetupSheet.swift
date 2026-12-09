@@ -217,5 +217,9 @@ struct GameSetupSheet: View {
 }
 
 #if DEBUG
-#Preview { Color.black.sheet(isPresented: .constant(true)) { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()).environment(AppModel.preview()) } }
+#Preview {
+    Color.black.sheet(isPresented: .constant(true)) {
+        GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()).environment(AppModel.preview())
+    }
+}
 #endif

@@ -123,7 +123,8 @@ struct DecksScreen: View {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
             }
             .confirmationDialog(
-                Text(verbatim: "Smazat „\(deleting?.name ?? "")“?"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                Text(verbatim: "Smazat „\(deleting?.name ?? "")“?"),
+                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 titleVisibility: .visible, presenting: deleting
             ) { deck in
                 Button("Smazat balíček", role: .destructive) { model.deleteDeck(deck.id) }

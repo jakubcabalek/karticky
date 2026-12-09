@@ -182,11 +182,13 @@ extension StatsModel {
     static func preview() -> StatsModel {
         let me = PlayerProfile(id: "kuba", name: "Kuba")
         let eva = PlayerProfile(id: "eva", name: "Eva")
-        let atraxa = MatchDeck(id: "atraxa", name: "Atraxa superfriends", colors: ["W", "U", "B", "G"], commander: "Atraxa, Praetors' Voice")
+        let atraxa = MatchDeck(
+            id: "atraxa", name: "Atraxa superfriends", colors: ["W", "U", "B", "G"], commander: "Atraxa, Praetors' Voice"
+        )
         let krenko = MatchDeck(id: "izzet", name: "Izzet tempo", colors: ["U", "R"])
         let edgar = MatchDeck(id: "e1", name: "Edgar Markov", colors: ["W", "B", "R"], commander: "Edgar Markov")
         let results: [(MatchDeck, Int)] = [
-            (atraxa, 0), (atraxa, 0), (krenko, 1), (atraxa, 2), (krenko, 1), (atraxa, 0), (krenko, 3), (atraxa, 1), (krenko, 1),
+            (atraxa, 0), (atraxa, 0), (krenko, 1), (atraxa, 2), (krenko, 1), (atraxa, 0), (krenko, 3), (atraxa, 1), (krenko, 1)
         ]
         let matches = results.enumerated().map { index, item in
             let day = String(format: "%02d", 20 - index * 2)
@@ -195,14 +197,15 @@ extension StatsModel {
                           wentFirst: index.isMultiple(of: 2)),
                 MatchSeat(name: "Eva", profileId: eva.id, deck: edgar, won: item.1 == 1, defeat: item.1 == 1 ? nil : .life),
                 MatchSeat(name: "Tomáš", won: item.1 == 2, defeat: item.1 == 2 ? nil : .life),
-                MatchSeat(name: "Bára", won: item.1 == 3, defeat: item.1 == 3 ? nil : .poison),
+                MatchSeat(name: "Bára", won: item.1 == 3, defeat: item.1 == 3 ? nil : .poison)
             ]
             return MatchRecord(
                 id: "m\(index)", playedAt: "2026-11-\(day)T19:00:00.000Z", endedAt: "2026-11-\(day)T20:20:00.000Z",
                 format: "commander", seats: seats, recordedBy: me.id, updatedAt: "2026-11-\(day)T20:20:00.000Z"
             )
         }
-        let data = StatsData(profile: me, matches: matches, friends: [Friend(profile: eva, decks: [edgar], lastSyncAt: "2026-11-20T21:00:00.000Z")])
+        let friend = Friend(profile: eva, decks: [edgar], lastSyncAt: "2026-11-20T21:00:00.000Z")
+        let data = StatsData(profile: me, matches: matches, friends: [friend])
         return StatsModel(store: MemoryStatsStore(data), data: data, clock: { Date(timeIntervalSince1970: 1_796_850_000) })
     }
     #endif

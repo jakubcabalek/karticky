@@ -51,14 +51,7 @@ struct DeckDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .search: DeckCardSearchSheet(deckId: deckId)
-            case .missing: MissingCardsSheet(deckId: deckId)
-            case .hand: SampleHandSheet(deck: deck)
-            case .paste: DeckImportSheet(mode: .into(deckId))
-            }
-        }
+        .sheet(item: $sheet) { sheetContent($0, deck: deck) }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
             TextField("Název", text: $newName)
             Button("Uložit") { model.renameDeck(deckId, to: newName) }
@@ -78,6 +71,16 @@ struct DeckDetailScreen: View {
             Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: DeckSheet, deck: Deck) -> some View {
+        switch sheet {
+        case .search: DeckCardSearchSheet(deckId: deckId)
+        case .missing: MissingCardsSheet(deckId: deckId)
+        case .hand: SampleHandSheet(deck: deck)
+        case .paste: DeckImportSheet(mode: .into(deckId))
         }
     }
 
@@ -179,7 +182,9 @@ struct DeckDetailScreen: View {
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
         }
     }
+}
 
+extension DeckDetailScreen {
     // MARK: - Křivka many
 
     private func curve(_ deck: Deck, stats: DeckStats) -> some View {
@@ -334,11 +339,14 @@ struct DeckDetailScreen: View {
                 model.setDeckQuantity(entry.key, in: board, of: deckId, to: entry.quantity - 1)
             }
         }
-        if board != .commander, entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander") {
+        if board != .commander,
+           entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander") {
             Button("Udělat velitelem", systemImage: "crown") { model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId) }
         }
         if board == .main {
-            Button("Do sideboardu", systemImage: "arrow.turn.down.right") { model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId) }
+            Button("Do sideboardu", systemImage: "arrow.turn.down.right") {
+                model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId)
+            }
         } else {
             Button("Do balíčku", systemImage: "arrow.turn.up.left") { model.moveDeckEntry(entry.key, from: board, to: .main, of: deckId) }
         }
@@ -398,6 +406,9 @@ struct DeckHeader: View {
         let summary = DeckSummary(deck: deck, collection: model.library.collection)
         let colorNames = summary.colors.isEmpty
             ? ManaColor.colorless.czechName : summary.colors.map(\.czechName).joined(separator: " + ")
+        let gradientColors: [ManaColor] = summary.colors.count == 1
+            ? [summary.colors[0], summary.colors[0]]
+            : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
         layout {
@@ -428,8 +439,7 @@ struct DeckHeader: View {
         .padding(.top, 8)
         .background(alignment: .top) {
             LinearGradient(
-                colors: (summary.colors.count == 1 ? [summary.colors[0], summary.colors[0]] : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors)
-                    .map { $0.color.opacity(0.3) },
+                colors: gradientColors.map { $0.color.opacity(0.3) },
                 startPoint: .leading, endPoint: .trailing
             )
             .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))

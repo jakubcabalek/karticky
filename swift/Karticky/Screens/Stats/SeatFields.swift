@@ -17,7 +17,10 @@ struct SeatFields: View {
         VStack(alignment: .leading, spacing: 8) {
             Menu {
                 Button { choose(stats.profile.id, name: stats.myName) } label: {
-                    Label(String(localized: "Já (\(stats.myName))"), systemImage: profileId == stats.profile.id ? "checkmark" : "person.fill")
+                    Label(
+                        String(localized: "Já (\(stats.myName))"),
+                        systemImage: profileId == stats.profile.id ? "checkmark" : "person.fill"
+                    )
                 }
                 ForEach(stats.friends) { friend in
                     Button { choose(friend.id, name: friend.profile.name) } label: {
@@ -38,14 +41,20 @@ struct SeatFields: View {
                             deck = option
                             deckName = ""
                         } label: {
-                            Label(option.name, systemImage: deck?.key == option.key ? "checkmark" : "rectangle.portrait.on.rectangle.portrait")
+                            Label(
+                                option.name,
+                                systemImage: deck?.key == option.key ? "checkmark" : "rectangle.portrait.on.rectangle.portrait"
+                            )
                         }
                     }
                     Divider()
                 }
                 Button("Bez balíčku") { deck = nil }
             } label: {
-                row(title: "Balíček", value: deck?.name ?? String(localized: "nevybráno"), systemImage: "rectangle.portrait.on.rectangle.portrait")
+                row(
+                    title: "Balíček", value: deck?.name ?? String(localized: "nevybráno"),
+                    systemImage: "rectangle.portrait.on.rectangle.portrait"
+                )
             }
 
             if profileId == nil || decks.isEmpty {

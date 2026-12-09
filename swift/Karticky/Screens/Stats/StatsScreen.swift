@@ -182,7 +182,9 @@ struct StatsScreen: View {
                             Spacer(minLength: 8)
                             VStack(alignment: .trailing, spacing: 2) {
                                 Text(verbatim: percent(row.record.winRate)).font(.cinzel(17, relativeTo: .headline)).monospacedDigit()
-                                Text(verbatim: "\(row.record.wins) / \(gamesCount(row.record.games))").font(.caption).foregroundStyle(Color.kartickyMuted)
+                                Text(verbatim: "\(row.record.wins) / \(gamesCount(row.record.games))")
+                                    .font(.caption)
+                                    .foregroundStyle(Color.kartickyMuted)
                             }
                         }
                         .padding(12)
@@ -346,7 +348,8 @@ struct MatchRow: View {
                 Text(verbatim: winnerLine)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.kartickyHeading)
-                Text(verbatim: match.seats.map { seat in seat.deck.map { "\(seat.name) (\($0.name))" } ?? seat.name }.joined(separator: ", "))
+                Text(verbatim: match.seats.map { seat in seat.deck.map { "\(seat.name) (\($0.name))" } ?? seat.name }
+                    .joined(separator: ", "))
                     .font(.caption)
                     .foregroundStyle(Color.kartickyMuted)
                     .lineLimit(2)

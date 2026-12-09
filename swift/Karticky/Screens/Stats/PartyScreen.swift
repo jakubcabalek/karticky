@@ -59,7 +59,8 @@ struct PartyScreen: View {
                 Text("Uvidíte navzájem svoje balíčky a hry, které jste hráli spolu.")
             }
             .confirmationDialog(
-                Text("Odebrat \(removing?.profile.name ?? "")?"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                Text("Odebrat \(removing?.profile.name ?? "")?"),
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                 titleVisibility: .visible, presenting: removing
             ) { friend in
                 Button("Odebrat z party", role: .destructive) { stats.removeFriend(friend.id) }
@@ -107,10 +108,19 @@ struct PartyScreen: View {
 
     private func status(_ peer: NearbyParty.Peer) -> String {
         switch peer.state {
-        case .nearby: nearby.isFriend(peer.id) ? String(localized: "Kamarád, připraven k synchronizaci") : String(localized: "Ještě nespárovaný")
+        case .nearby:
+            if nearby.isFriend(peer.id) {
+                String(localized: "Kamarád, připraven k synchronizaci")
+            } else {
+                String(localized: "Ještě nespárovaný")
+            }
         case .connecting: String(localized: "Spojuji…")
         case .synced(let changed):
-            changed == 0 ? String(localized: "Hotovo, nic nového") : String(localized: "Hotovo, nové nebo změněné hry: \(changed)")
+            if changed == 0 {
+                String(localized: "Hotovo, nic nového")
+            } else {
+                String(localized: "Hotovo, nové nebo změněné hry: \(changed)")
+            }
         case .failed: String(localized: "Nepovedlo se, zkus to znovu")
         }
     }
