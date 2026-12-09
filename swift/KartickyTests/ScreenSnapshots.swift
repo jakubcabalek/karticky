@@ -11,6 +11,8 @@ final class ScreenSnapshots: XCTestCase {
     func testCollection() { verify { tabbed(.collection) { CollectionScreen() } } }
     func testCollectionEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen() } } }
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
+    func testDecksEmpty() { verify(model: .preview(Library())) { tabbed(.decks) { DecksScreen() } } }
+    func testDeckDetail() { verify { tabbed(.decks) { DecksScreen(path: ["atraxa"]) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testGame() { verify { LifeScreen().environment(GameModel.preview()) } }
