@@ -19,6 +19,9 @@ final class ScreenSnapshots: XCTestCase {
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
+    func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
+    func testDraftPick() { verify { DraftScreen(model: .preview()) } }
+    func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
 
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {

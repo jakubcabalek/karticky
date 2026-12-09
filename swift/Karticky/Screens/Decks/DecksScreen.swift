@@ -46,6 +46,7 @@ struct DecksScreen: View {
     @Environment(AppModel.self) private var model
     @State private var path: [String]
     @State private var creating = false
+    @State private var drafting = false
     @State private var deleting: Deck?
 
     init(path: [String] = []) {
@@ -57,6 +58,13 @@ struct DecksScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
+                        Button { drafting = true } label: {
+                            Label("Draft", systemImage: "square.stack.3d.up.fill")
+                                .font(.subheadline.weight(.bold))
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 14))
+                        .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
@@ -107,6 +115,9 @@ struct DecksScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 DeckDetailScreen(deckId: id)
+            }
+            .fullScreenCover(isPresented: $drafting) {
+                DraftScreen { id in path.append(id) }
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
