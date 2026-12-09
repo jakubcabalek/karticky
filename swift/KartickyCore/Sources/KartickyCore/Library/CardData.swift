@@ -120,11 +120,20 @@ public func missingForDeck(_ deck: Deck, _ collection: [CardEntry]) -> [MissingC
             needed[id] = (entry.card, entry.quantity)
         }
     }
+    // Počty ve sbírce jedním průchodem (sbírka může mít desítky tisíc řádků).
+    let owned = copiesByIdentity(collection)
     return order.compactMap { id in
         guard let item = needed[id] else { return nil }
-        let missing = item.count - copiesOf(collection, item.card)
+        let missing = item.count - owned[id, default: 0]
         return missing > 0 ? MissingCard(card: item.card, missing: missing) : nil
     }
+}
+
+/// Kusy v seznamu podle karty (jakýkoli printing a provedení): `copiesOf` pro všechny karty najednou.
+public func copiesByIdentity(_ list: [CardEntry]) -> [String: Int] {
+    var counts: [String: Int] = [:]
+    for entry in list { counts[entry.card.identity, default: 0] += entry.quantity }
+    return counts
 }
 
 /// Dá do wishlistu, co balíčku chybí, bez zdvojení toho, co už ve wishlistu je.
@@ -251,7 +260,12 @@ public func recordDeletions(_ before: Library, _ after: Library, now: String) ->
     gone("d", before.decks.map(\.id), after.decks.map(\.id))
     if let nowMs = parseDate(now) {
         let oldest = nowMs - tombstoneDays * 86_400_000
+        // Data ve tvaru z `toISOString` jdou porovnat jako text (stejné pořadí jako čas),
+        // bez čtení data: smazaných záznamů můžou být tisíce a tohle běží při každé změně.
+        let oldestText = isoWithFraction.format(Date(timeIntervalSince1970: oldest / 1000))
+        let textComparable = isCanonicalISO(oldestText)
         deleted = deleted.filter { _, at in
+            if textComparable, isCanonicalISO(at) { return at >= oldestText }
             guard let atMs = parseDate(at) else { return true }
             return atMs >= oldest
         }
@@ -312,8 +326,28 @@ public func sameLibrary(_ lhs: Library, _ rhs: Library) -> Bool {
 
 /// `Date.parse` z JavaScriptu pro texty ISO 8601: milisekundy od roku 1970, `nil` místo NaN.
 func parseDate(_ text: String) -> Double? {
-    let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-    if let date = try? withFraction.parse(text) { return date.timeIntervalSince1970 * 1000 }
-    if let date = try? Date.ISO8601FormatStyle().parse(text) { return date.timeIntervalSince1970 * 1000 }
+    if let date = try? isoWithFraction.parse(text) { return date.timeIntervalSince1970 * 1000 }
+    if let date = try? isoPlain.parse(text) { return date.timeIntervalSince1970 * 1000 }
     return nil
 }
+
+/// Přesně tvar `Date.toISOString()`: „2026-11-17T12:00:00.000Z“ (24 znaků, UTC, milisekundy).
+func isCanonicalISO(_ text: String) -> Bool {
+    let utf8 = text.utf8
+    guard utf8.count == 24 else { return false }
+    for (index, byte) in utf8.enumerated() {
+        switch index {
+        case 4, 7: guard byte == UInt8(ascii: "-") else { return false }
+        case 10: guard byte == UInt8(ascii: "T") else { return false }
+        case 13, 16: guard byte == UInt8(ascii: ":") else { return false }
+        case 19: guard byte == UInt8(ascii: ".") else { return false }
+        case 23: guard byte == UInt8(ascii: "Z") else { return false }
+        default: guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else { return false }
+        }
+    }
+    return true
+}
+
+// Formáty se vytvoří jednou: `recordDeletions` čte datum každého smazaného záznamu při každé změně.
+private let isoWithFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+private let isoPlain = Date.ISO8601FormatStyle()

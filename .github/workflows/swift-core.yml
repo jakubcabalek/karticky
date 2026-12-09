@@ -1,0 +1,36 @@
+name: KartickyCore (Linux)
+
+# Logika knihovny (KartickyCore) je čistá Foundation, takže její testy běží i na Linuxu
+# v oficiálním kontejneru Swiftu. Běží u každého PR, i když je Jakubův Mac vypnutý
+# (celá aplikace se dál testuje na Macu ve swift.yml).
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['swift/KartickyCore/**', '.github/workflows/swift-core.yml']
+  push:
+    branches: [main]
+    paths: ['swift/KartickyCore/**', '.github/workflows/swift-core.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: karticky-swift-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    container: swift:6.2-noble
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - name: swift test (release, ať měření velké sbírky odpovídá aplikaci)
+        run: swift test --package-path swift/KartickyCore -c release -Xswiftc -enable-testing
+      - name: swift test (debug)
+        run: swift test --package-path swift/KartickyCore

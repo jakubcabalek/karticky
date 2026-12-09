@@ -71,7 +71,7 @@ struct BinderDetailScreen: View {
         let cards = entries(model.library.collection, inBinder: binder)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TreasureCard(collection: cards)
+                TreasureCard(collection: cards, showsHistory: false)
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(cards) { entry in
                         CardTile(card: CardSummary(entry: entry))

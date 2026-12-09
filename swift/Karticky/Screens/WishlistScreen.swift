@@ -4,11 +4,11 @@ import SwiftUI
 
 /// Seznam „Chci“ (dřívější Wishlist) s hlídáním ceny, otevírá se z kapsle ve Sbírce.
 /// Nahoře karty, které stojí cílovou cenu nebo méně (`priceAlerts`).
-/// Swipe doleva smaže, doprava „Mám ji“ (přesun do sbírky), ťuknutí nastaví cílovou cenu.
+/// Swipe doleva smaže, doprava „Mám ji“ (přesun do sbírky), ťuknutí otevře hlídání ceny
+/// (cílová cena z Cardmarketu, kde koupit).
 struct WishlistScreen: View {
     @Environment(AppModel.self) private var model
     @State private var editing: CardEntry?
-    @State private var targetText = ""
 
     var body: some View {
         let wishlist = model.library.wishlist
@@ -48,22 +48,13 @@ struct WishlistScreen: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
-        .alert("Cílová cena", isPresented: isEditing, presenting: editing) { entry in
-            TextField("např. 12,50", text: $targetText)
-                .keyboardType(.decimalPad)
-            Button("Uložit") { model.setTargetPrice(entry.key, to: parsePrice(targetText)) }
-            if entry.targetPrice != nil {
-                Button("Nehlídat", role: .destructive) { model.setTargetPrice(entry.key, to: nil) }
-            }
-            Button("Zrušit", role: .cancel) {}
-        } message: { entry in
-            Text("Dáme vědět, až \(entry.card.name) bude stát tolik nebo méně (EUR).")
+        .sheet(item: $editing) { entry in
+            PriceWatchSheet(entry: entry)
         }
     }
 
     private func row(_ entry: CardEntry, dropped: Bool) -> some View {
         Button {
-            targetText = entry.targetPrice.map { formatNumber($0) } ?? ""
             editing = entry
         } label: {
             WishlistRow(entry: entry, dropped: dropped)
@@ -78,18 +69,6 @@ struct WishlistScreen: View {
                 .tint(Color.kartickyPositive)
         }
     }
-
-    private var isEditing: Binding<Bool> {
-        Binding { editing != nil } set: { if !$0 { editing = nil } }
-    }
-}
-
-/// „12,5“ i „12.50 €“ → 12.5; prázdné nebo nesmyslné → nil (cena se nehlídá).
-func parsePrice(_ text: String) -> Double? {
-    let cleaned = text.replacingOccurrences(of: ",", with: ".")
-        .filter { $0.isNumber || $0 == "." }
-    guard let value = Double(cleaned), value > 0 else { return nil }
-    return value
 }
 
 /// 12.5 → „12,50“ do pole pro úpravu.
@@ -101,9 +80,15 @@ struct WishlistRow: View {
     let entry: CardEntry
     var dropped = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.priceDisplay) private var priceDisplay
+
+    /// Cílová cena je vždy z Cardmarketu (EUR), v Kč jen se zapnutým přepočtem.
+    private func targetText(_ target: Double) -> String {
+        PriceDisplay(currency: .eur, czkRates: priceDisplay?.czkRates).format(target)
+    }
 
     var body: some View {
-        let card = CardSummary(entry: entry)
+        let card = CardSummary(entry: entry, currency: priceDisplay?.currency ?? .eur)
         // Při velkém písmu pod sebou, ať se název ani cena nelámou po písmenech.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
@@ -127,7 +112,7 @@ struct WishlistRow: View {
                 if let target = entry.targetPrice {
                     HStack(spacing: 3) {
                         Image(systemName: dropped ? "arrow.down" : "bell")
-                        Text("cíl \(formatPrice(target, .eur))")
+                        Text("cíl \(targetText(target))")
                     }
                         .font(.caption2)
                         .foregroundStyle(dropped ? Color.kartickyPositive : Color.kartickyMuted)
