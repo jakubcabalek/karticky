@@ -36,12 +36,7 @@ struct CollectionValueScreen: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(verbatim: display.format(value.total))
-                        .font(.cinzel(34, relativeTo: .largeTitle))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.kartickyHeading)
-                        .minimumScaleFactor(0.6)
-                        .lineLimit(1)
+                    TreasureAmount(display.format(value.total), size: 34)
                     if let change { ChangeLabel(change: change) }
                     Picker("Období", selection: $period) {
                         ForEach(Period.allCases) { Text($0.label).tag($0) }
@@ -113,12 +108,7 @@ struct CollectionValueScreen: View {
         .navigationTitle("Hodnota pokladu")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Hodnota pokladu")
-                    .font(.cinzel(20, relativeTo: .headline))
-                    .foregroundStyle(Color.kartickyHeading)
-                    .accessibilityAddTraits(.isHeader)
-            }
+            ToolbarItem(placement: .principal) { ToolbarTitle("Hodnota pokladu") }
         }
     }
 

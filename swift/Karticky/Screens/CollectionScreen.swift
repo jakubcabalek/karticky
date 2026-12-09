@@ -245,12 +245,7 @@ struct TreasureCard: View {
     }
 
     private func total(_ amount: Double) -> some View {
-        Text(verbatim: display.format(amount))
-            .font(.cinzel(32, relativeTo: .largeTitle))
-            .monospacedDigit()
-            .foregroundStyle(Color.kartickyHeading)
-            .minimumScaleFactor(0.6)
-            .lineLimit(1)
+        TreasureAmount(display.format(amount), size: 32)
     }
 }
 
@@ -265,7 +260,7 @@ struct ChangeLabel: View {
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
                 .foregroundStyle(color)
-            Text(period)
+            Text(verbatim: periodText(days: change.days))
                 .font(.footnote)
                 .foregroundStyle(Color.kartickyMuted)
         }
@@ -273,22 +268,15 @@ struct ChangeLabel: View {
     }
 
     private var color: Color {
-        if change.change >= 0.005 { return .kartickyPositive }
-        if change.change <= -0.005 { return .kartickyWarning }
-        return .kartickyMuted
+        switch changeDirection(change.change) {
+        case 1: .kartickyPositive
+        case -1: .kartickyWarning
+        default: .kartickyMuted
+        }
     }
 
     private var amount: String {
         (display ?? PriceDisplay()).formatChange(change.change)
-    }
-
-    private var period: LocalizedStringKey {
-        switch change.days {
-        case 7: "za týden"
-        case 1: "za den"
-        case 2...4: "za \(change.days) dny"
-        default: "za \(change.days) dní"
-        }
     }
 }
 
