@@ -11,6 +11,7 @@ struct DeckDetailScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: DeckSheet?
     @State private var renaming = false
     @State private var newName = ""
@@ -87,10 +88,12 @@ struct DeckDetailScreen: View {
     /// Jak se s balíčkem hraje (Statistiky): hry, výhry proti průměru u stolu, posledních 10 her.
     @ViewBuilder
     private func results(_ deck: Deck) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
         if let result = matchStats.myStats.deck(MatchDeck(deck: deck).key) {
             VStack(alignment: .leading, spacing: 10) {
                 Ornament("Ve hře")
-                HStack(spacing: 10) {
+                layout {
                     StatTile(value: Text(verbatim: "\(result.record.games)"), label: Text("odehraných her"))
                     StatTile(
                         value: Text(verbatim: percent(result.record.winRate)), label: Text("výher (\(result.record.wins))"),

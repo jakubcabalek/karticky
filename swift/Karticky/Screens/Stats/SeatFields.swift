@@ -11,6 +11,7 @@ struct SeatFields: View {
     @Binding var deck: MatchDeck?
     @Environment(StatsModel.self) private var stats
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var deckName = ""
 
     var body: some View {
@@ -99,11 +100,16 @@ struct SeatFields: View {
     }
 
     private func row(title: LocalizedStringKey, value: String, systemImage: String) -> some View {
-        HStack {
+        // Při velkém písmu hodnota pod popiskem, ať se „Hraje“ nelámalo po písmenech.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        return layout {
             Label(title, systemImage: systemImage).foregroundStyle(Color.kartickyHeading)
-            Spacer(minLength: 8)
-            Text(verbatim: value).foregroundStyle(Color.kartickyAccent).lineLimit(1)
-            Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Color.kartickyMuted)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            HStack {
+                Text(verbatim: value).foregroundStyle(Color.kartickyAccent).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Color.kartickyMuted)
+            }
         }
         .contentShape(Rectangle())
     }

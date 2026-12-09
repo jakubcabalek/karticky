@@ -14,7 +14,12 @@ struct RecordMatchSheet: View {
         var deck: MatchDeck?
     }
 
-    @State private var date = Date()
+    @State private var date: Date
+
+    /// `date` je výchozí čas hry; snímky obrazovek posílají pevný, ať nezávisí na hodinách.
+    init(date: Date = Date()) {
+        _date = State(initialValue: date)
+    }
     @State private var format: GameFormat = .commander
     @State private var seats: [SeatDraft] = []
     @State private var winner: UUID?

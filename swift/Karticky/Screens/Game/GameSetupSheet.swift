@@ -44,6 +44,7 @@ struct GameSetupSheet: View {
 
     // MARK: - Nová hra
 
+    @ViewBuilder
     private var newGameSection: some View {
         Section {
             Picker("Formát", selection: $format) {
@@ -70,6 +71,10 @@ struct GameSetupSheet: View {
                 .onChange(of: commander) { _, on in
                     if let current = format, current.commanderDamage != on { format = nil }
                 }
+        } header: {
+            Text("Nová hra")
+        }
+        Section {
             Button {
                 saveNames()
                 model.newGame(players: players, startingLife: life, commander: commander, format: format)
@@ -80,8 +85,6 @@ struct GameSetupSheet: View {
             .buttonStyle(GoldButtonStyle())
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
-        } header: {
-            Text("Nová hra")
         } footer: {
             Text("Commander 40 životů, Brawl 25 (bez pravidla 21 zranění), ostatní formáty 20. Jména, barvy a balíčky hráčů zůstanou.")
         }

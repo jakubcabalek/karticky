@@ -24,7 +24,7 @@ final class ScreenSnapshots: XCTestCase {
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
     func testStats() { verify { NavigationStack { StatsScreen() } } }
-    func testRecordMatch() { verify { RecordMatchSheet() } }
+    func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {

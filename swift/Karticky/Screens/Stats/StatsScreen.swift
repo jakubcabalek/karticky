@@ -6,6 +6,7 @@ import SwiftUI
 /// poráží), žebříček party a odehrané hry. Hry se zapisují samy na konci Hry, nebo ručně.
 struct StatsScreen: View {
     @Environment(StatsModel.self) private var stats
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: StatsSheet?
     @State private var deleting: MatchRecord?
 
@@ -79,8 +80,11 @@ struct StatsScreen: View {
     // MARK: - Přehled
 
     private func overview(_ mine: PlayerStats) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        // Při velkém písmu pod sebou, ať se popisky nelámou po slabikách.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(alignment: .leading, spacing: 10) {
+            layout {
                 StatTile(value: Text(verbatim: "\(mine.overall.games)"), label: Text("odehraných her"))
                 StatTile(
                     value: Text(verbatim: percent(mine.overall.winRate)),
