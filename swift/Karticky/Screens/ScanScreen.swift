@@ -120,6 +120,7 @@ struct ScanScreen: View {
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
                 targetMenu
                 foilToggle
+                PhotoScanButton(scan: scan)
             }
         }
         .padding(.horizontal, 16)
