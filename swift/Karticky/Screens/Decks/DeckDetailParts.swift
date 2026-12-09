@@ -83,38 +83,6 @@ struct DeckHeader: View {
     }
 }
 
-/// Dlaždice s velkým číslem v Cinzelu a popiskem pod ním.
-struct StatTile<Detail: View>: View {
-    let value: Text
-    var tint: Color = .kartickyHeading
-    @ViewBuilder let detail: Detail
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            value
-                .font(.cinzel(20, relativeTo: .title3))
-                .foregroundStyle(tint)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            detail
-                .font(.caption.weight(.medium))
-                .foregroundStyle(Color.kartickyMuted)
-                .lineLimit(2)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)
-        .gildedPanel(cornerRadius: 14)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-extension StatTile where Detail == Text {
-    init(value: Text, label: Text, tint: Color = .kartickyHeading) {
-        self.init(value: value, tint: tint) { label }
-    }
-}
-
 /// Řádek karty v balíčku: malá karta, počet, jméno, mana a typ; žlutě kolik chybí ve sbírce.
 struct DeckCardRow: View {
     let entry: CardEntry
