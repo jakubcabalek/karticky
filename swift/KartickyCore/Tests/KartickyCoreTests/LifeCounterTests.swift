@@ -1,0 +1,128 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Počítadlo životů: pravidla MTG, která fixture z TypeScriptu nepokrývají (partneři, daň,
+// Brawl, monarcha, iniciativa, den a noc, nová pole v uložené hře) a náhoda s pevným generátorem.
+
+private let t0 = "2026-12-09T12:00:00.000Z"
+
+@Test func formatsStartWithOfficialLife() {
+    #expect(LifeGame(players: 4, format: .commander, now: t0).startingLife == 40)
+    #expect(LifeGame(players: 4, format: .commander, now: t0).commander)
+    let brawl = LifeGame(players: 2, format: .brawl, now: t0)
+    #expect(brawl.startingLife == 25)
+    #expect(!brawl.commander, "Brawl nemá pravidlo 21 zranění od velitele")
+    #expect(brawl.showsCommanderTax)
+    let constructed = LifeGame(players: 2, format: .constructed, now: t0)
+    #expect(constructed.startingLife == 20)
+    #expect(!constructed.showsCommanderTax)
+}
+
+@Test func partnersCountSeparately() throws {
+    var game = LifeGame(players: 2, format: .commander, names: ["Kuba", "Eva"], now: t0)
+    game.setPartner("p2", true)
+    game.changeCommanderDamage("p1", from: commanderSource("p2"), by: 12, at: t0)
+    game.changeCommanderDamage("p1", from: commanderSource("p2", partner: true), by: 12, at: t0)
+    let kuba = try #require(game.player("p1"))
+    #expect(kuba.life == 16)
+    #expect(game.defeat(kuba) == nil, "24 od dvou partnerů dohromady neprohrává")
+    game.changeCommanderDamage("p1", from: commanderSource("p2", partner: true), by: 9, at: t0)
+    #expect(game.defeat(try #require(game.player("p1"))) == "21 commander damage od Eva (partner)")
+}
+
+@Test func brawlIgnoresCommanderDamageButNotLife() throws {
+    var game = LifeGame(players: 2, format: .brawl, now: t0)
+    game.changeCommanderDamage("p1", from: "p2", by: 21, at: t0)
+    let player = try #require(game.player("p1"))
+    #expect(player.life == 4)
+    #expect(game.defeat(player) == nil)
+}
+
+@Test func commanderTaxIsTwoPerCast() throws {
+    var game = LifeGame(players: 2, format: .commander, now: t0)
+    game.changeCounter("p1", .commanderCasts, by: 1, at: t0)
+    game.changeCounter("p1", .commanderCasts, by: 1, at: t0)
+    game.changeCounter("p1", .partnerCasts, by: 1, at: t0)
+    let player = try #require(game.player("p1"))
+    #expect(player.commanderTax() == 4)
+    #expect(player.commanderTax(partner: true) == 2)
+    game.undo()
+    #expect(game.player("p1")?.commanderTax(partner: true) == 0)
+}
+
+@Test func monarchAndInitiativeHaveOneHolder() {
+    var game = LifeGame(players: 3, format: .commander, now: t0)
+    game.toggleMonarch("p1")
+    game.toggleMonarch("p2")
+    #expect(game.monarch == "p2")
+    game.toggleMonarch("p2")
+    #expect(game.monarch == nil)
+    game.toggleInitiative("p3")
+    #expect(game.initiative == "p3")
+    game.toggleDayNight()
+    #expect(game.dayNight == .day)
+    game.toggleDayNight()
+    #expect(game.dayNight == .night)
+    let restarted = game.restarted(now: t0)
+    #expect(restarted.initiative == nil && restarted.dayNight == nil && restarted.monarch == nil)
+}
+
+@Test func concededPlayerIsOutAndLastStandingWins() throws {
+    var game = LifeGame(players: 3, format: .commander, now: t0)
+    game.setConceded("p1", true)
+    game.changeCounter("p2", .poison, by: 10, at: t0)
+    #expect(game.defeat(try #require(game.player("p1"))) == "Vzdal se")
+    #expect(game.defeat(try #require(game.player("p2"))) == "10 jedů")
+    #expect(game.winner?.id == "p3")
+}
+
+@Test func newFieldsSurviveSaveAndLoad() throws {
+    var game = LifeGame(players: 2, format: .brawl, now: t0)
+    game.setPartner("p1", true)
+    game.toggleMonarch("p2")
+    game.toggleDayNight()
+    game.firstPlayer = "p1"
+    game.changeLife("p1", by: -3, at: t0)
+    let data = try JSONEncoder().encode(game)
+    let loaded = try JSONDecoder().decode(LifeGame.self, from: data)
+    #expect(loaded == game)
+}
+
+@Test func expoGameLoads() throws {
+    let saved = """
+    {"version":1,"startingLife":40,"commander":true,"startedAt":"2026-11-13T12:00:00.000Z",
+     "history":[{"playerId":"p1","what":"commander","from":"p2","delta":5,"at":"2026-11-13T12:01:00.000Z"}],
+     "players":[{"id":"p1","name":"Kuba","color":"gold","life":35,"counters":{"poison":1},"commanderDamage":{"p2":5},"conceded":false},
+                {"id":"p2","name":"Eva","color":"green","life":40,"counters":{},"commanderDamage":{},"conceded":false}]}
+    """
+    let game = try JSONDecoder().decode(LifeGame.self, from: Data(saved.utf8))
+    #expect(game.players[0].color == .gold)
+    #expect(game.players[0].counter(.poison) == 1)
+    #expect(game.players[0].damage(from: "p2") == 5)
+    #expect(game.format == nil)
+    #expect(game.describe(game.history[0]) == "Kuba +5 commander damage od Eva")
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(LifeGame.self, from: Data(#"{"version":2}"#.utf8)) }
+}
+
+@Test func historyIsReadable() {
+    var game = LifeGame(players: 2, startingLife: 20, names: ["Kuba", "Eva"], now: t0)
+    game.changeLife("p1", by: -3, at: t0)
+    game.changeLife("p2", by: 1, at: t0)
+    game.changeCounter("p2", .poison, by: 2, at: t0)
+    #expect(game.history.map(game.describe) == ["Eva +2 Jed", "Eva +1 život", "Kuba −3 životy"])
+    #expect(lifeWord(5) == "životů")
+}
+
+@Test func tableToolsUseTheRandomSource() {
+    #expect(rollDie(20, random: { 0.999 }) == 20)
+    #expect(rollDie(100, random: { 0 }) == 1)
+    #expect(flipCoin(random: { 0.7 }) == .tails)
+    #expect(rollPlanarDie(random: { 0 }) == .planeswalk)
+    #expect(rollPlanarDie(random: { 0.99 }) == .chaos)
+    #expect(rollPlanarDie(random: { 0.4 }) == .blank)
+    var game = LifeGame(players: 3, startingLife: 30, names: ["A", "B", "C"], now: t0)
+    #expect(pickStartingPlayer(game, random: { 0.5 })?.name == "B")
+    game.setConceded("p2", true)
+    #expect(pickStartingPlayer(game, random: { 0.5 })?.name == "C")
+}
