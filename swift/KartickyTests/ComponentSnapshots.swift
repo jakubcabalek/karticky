@@ -58,6 +58,31 @@ final class ComponentSnapshots: XCTestCase {
         }
     }
 
+    func testFantasy() {
+        verify(width: 360) {
+            VStack(alignment: .leading, spacing: 14) {
+                ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") { Crest() }
+                GildedPanel(double: true) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Ornament(verbatim: "Hodnota pokladu · 12 karet")
+                        Text(verbatim: "1 234,50 €").font(.cinzel(32))
+                    }
+                }
+                HStack(spacing: 8) {
+                    KartickyChip(Text(verbatim: "Vše 12"), selected: true)
+                    KartickyChip(Text(verbatim: "Chci 3"), badge: { PositiveBadge(Text(verbatim: "1 zlevnila")) })
+                }
+                HStack(spacing: 8) {
+                    LanguageBadge("de")
+                    LanguageBadge("ja")
+                    Button("Uložit balíček") {}.buttonStyle(.gold)
+                }
+                ScanFrame().frame(width: 80)
+            }
+            .background { KartickyBackground() }
+        }
+    }
+
     private func verify<Content: View>(
         width: CGFloat, file: StaticString = #filePath, testName: String = #function, line: UInt = #line,
         @ViewBuilder content: () -> Content

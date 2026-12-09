@@ -2,7 +2,8 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Wishlist s hlídáním ceny: nahoře karty, které stojí cílovou cenu nebo méně (`priceAlerts`).
+/// Seznam „Chci“ (dřívější Wishlist) s hlídáním ceny, otevírá se z kapsle ve Sbírce.
+/// Nahoře karty, které stojí cílovou cenu nebo méně (`priceAlerts`).
 /// Swipe doleva smaže, doprava „Mám ji“ (přesun do sbírky), ťuknutí nastaví cílovou cenu.
 struct WishlistScreen: View {
     @Environment(AppModel.self) private var model
@@ -12,37 +13,51 @@ struct WishlistScreen: View {
     var body: some View {
         let wishlist = model.library.wishlist
         let alerts = Set(priceAlerts(wishlist).map(\.entry.key))
-        NavigationStack {
-            List {
-                if !alerts.isEmpty {
-                    Section("Zlevnilo") {
-                        ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
-                    }
-                }
-                Section(alerts.isEmpty ? "" : "Ostatní") {
-                    ForEach(wishlist.filter { !alerts.contains($0.key) }) { row($0, dropped: false) }
+        List {
+            if !alerts.isEmpty {
+                Section {
+                    ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
+                } header: {
+                    Ornament("Zlevnilo")
                 }
             }
-            .overlay {
-                if wishlist.isEmpty {
-                    ContentUnavailableView(
-                        "Wishlist je prázdný", systemImage: "star",
-                        description: Text("Karty, které chceš, tady hlídají cenu.")
-                    )
-                }
+            Section {
+                ForEach(wishlist.filter { !alerts.contains($0.key) }) { row($0, dropped: false) }
+            } header: {
+                if !alerts.isEmpty { Ornament("Ostatní") }
             }
-            .navigationTitle("Wishlist")
-            .alert("Cílová cena", isPresented: isEditing, presenting: editing) { entry in
-                TextField("např. 12,50", text: $targetText)
-                    .keyboardType(.decimalPad)
-                Button("Uložit") { model.setTargetPrice(entry.key, to: parsePrice(targetText)) }
-                if entry.targetPrice != nil {
-                    Button("Nehlídat", role: .destructive) { model.setTargetPrice(entry.key, to: nil) }
-                }
-                Button("Zrušit", role: .cancel) {}
-            } message: { entry in
-                Text("Dáme vědět, až \(entry.card.name) bude stát tolik nebo méně (EUR).")
+        }
+        .listStyle(.insetGrouped)
+        .kartickyScreenBackground()
+        .overlay {
+            if wishlist.isEmpty {
+                ContentUnavailableView(
+                    "Seznam Chci je prázdný", systemImage: "star",
+                    description: Text("Karty, které chceš, tady hlídají cenu.")
+                )
+                .foregroundStyle(Color.kartickyLore)
             }
+        }
+        .navigationTitle("Chci")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Text("Chci")
+                    .font(.cinzel(20, relativeTo: .headline))
+                    .foregroundStyle(Color.kartickyHeading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .alert("Cílová cena", isPresented: isEditing, presenting: editing) { entry in
+            TextField("např. 12,50", text: $targetText)
+                .keyboardType(.decimalPad)
+            Button("Uložit") { model.setTargetPrice(entry.key, to: parsePrice(targetText)) }
+            if entry.targetPrice != nil {
+                Button("Nehlídat", role: .destructive) { model.setTargetPrice(entry.key, to: nil) }
+            }
+            Button("Zrušit", role: .cancel) {}
+        } message: { entry in
+            Text("Dáme vědět, až \(entry.card.name) bude stát tolik nebo méně (EUR).")
         }
     }
 
@@ -54,6 +69,7 @@ struct WishlistScreen: View {
             WishlistRow(entry: entry, dropped: dropped)
         }
         .buttonStyle(.plain)
+        .listRowBackground(Color.kartickyChip)
         .swipeActions(edge: .trailing) {
             Button("Smazat", systemImage: "trash", role: .destructive) { model.remove(entry.key, from: .wishlist) }
         }
@@ -95,12 +111,12 @@ struct WishlistRow: View {
             HStack(spacing: 12) {
                 CardImage(card).frame(width: 44)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(card.name).font(.body.weight(.medium)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    Text(card.name).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     HStack(spacing: 6) {
                         ManaDots(cost: card.manaCost, size: 13)
-                        Text(card.setCode).font(.caption).foregroundStyle(.secondary)
+                        Text(card.setCode).font(.caption).foregroundStyle(Color.kartickyMuted)
                         if entry.quantity > 1 {
-                            Text("\(entry.quantity)×").font(.caption).foregroundStyle(.secondary)
+                            Text("\(entry.quantity)×").font(.caption).foregroundStyle(Color.kartickyMuted)
                         }
                     }
                 }
@@ -114,7 +130,7 @@ struct WishlistRow: View {
                         Text("cíl \(formatPrice(target, .eur))")
                     }
                         .font(.caption2)
-                        .foregroundStyle(dropped ? Color.kartickyPositive : .secondary)
+                        .foregroundStyle(dropped ? Color.kartickyPositive : Color.kartickyMuted)
                         .monospacedDigit()
                 }
             }
@@ -125,6 +141,6 @@ struct WishlistRow: View {
 }
 
 #if DEBUG
-#Preview("Wishlist") { WishlistScreen().environment(AppModel.preview()) }
-#Preview("Prázdný") { WishlistScreen().environment(AppModel.preview(.init())) }
+#Preview("Chci") { NavigationStack { WishlistScreen() }.environment(AppModel.preview()) }
+#Preview("Prázdný") { NavigationStack { WishlistScreen() }.environment(AppModel.preview(.init())) }
 #endif

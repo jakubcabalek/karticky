@@ -22,7 +22,7 @@ public struct CardShape: InsettableShape {
     }
 }
 
-/// Obrázek karty ze Scryfallu s cache na disku. Obrázek se nikdy neořezává
+/// Obrázek karty ze Scryfallu s cache na disku a tenkým zlatým okrajem. Obrázek se nikdy neořezává
 /// (řádek s autorem a copyrightem zůstává), jen se zaoblí rohy jako u karty.
 /// Bez adresy nebo bez sítě se ukáže placeholder v barvách karty s názvem.
 public struct CardImage: View {
@@ -52,7 +52,8 @@ public struct CardImage: View {
         }
         .aspectRatio(CardShape.aspectRatio, contentMode: .fit)
         .clipShape(CardShape())
-        .overlay(CardShape().strokeBorder(.black.opacity(0.2), lineWidth: 0.5))
+        // Tenký zlatý okraj jako v návrhu (box-shadow 0 0 0 1px rgba(217,166,83,0.45)).
+        .overlay(CardShape().strokeBorder(Color(hex: 0xD9A653, opacity: 0.45), lineWidth: 1))
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isImage)

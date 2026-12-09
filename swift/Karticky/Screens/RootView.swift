@@ -1,28 +1,28 @@
 import KartickyUI
 import SwiftUI
 
-/// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní skleněná:
-/// kapsle se čtyřmi záložkami a vedle ní samostatné kulaté tlačítko Skenovat
-/// (docs/swiftui-design.md, „Navigace“). Systémová záložka s rolí hledání se na iOS 27
-/// od ostatních neoddělí, proto vlastní lišta.
+/// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní zlacená:
+/// kapsle se čtyřmi záložkami a vedle ní kulaté tlačítko Skenovat jako zlatý drahokam
+/// s prstencem (docs/swiftui-design.md, „Navigace“; docs/redesign/Main.dc.html).
+/// Wishlist je seznam „Chci“ ve Sbírce.
 enum AppTab: String, CaseIterable, Hashable {
-    case collection, decks, wishlist, life
+    case collection, decks, game, search
 
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
         case .collection: "Sbírka"
         case .decks: "Balíčky"
-        case .wishlist: "Wishlist"
-        case .life: "Životy"
+        case .game: "Hra"
+        case .search: "Hledat"
         }
     }
 
     var systemImage: String {
         switch self {
-        case .collection: "square.grid.3x3.fill"
-        case .decks: "rectangle.stack.fill"
-        case .wishlist: "star.fill"
-        case .life: "heart.fill"
+        case .collection: "square.grid.2x2"
+        case .decks: "rectangle.portrait.on.rectangle.portrait"
+        case .game: "heart"
+        case .search: "magnifyingglass"
         }
     }
 }
@@ -44,11 +44,11 @@ struct RootView: View {
             Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
                 DecksScreen().toolbar(.hidden, for: .tabBar)
             }
-            Tab(AppTab.wishlist.title, systemImage: AppTab.wishlist.systemImage, value: AppTab.wishlist) {
-                WishlistScreen().toolbar(.hidden, for: .tabBar)
-            }
-            Tab(AppTab.life.title, systemImage: AppTab.life.systemImage, value: AppTab.life) {
+            Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
                 LifeScreen().toolbar(.hidden, for: .tabBar)
+            }
+            Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
+                SearchScreen().toolbar(.hidden, for: .tabBar)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -62,43 +62,53 @@ struct RootView: View {
     }
 }
 
-/// Spodní lišta: kapsle záložek + kulaté tlačítko Skenovat (Liquid Glass na iOS 26+, jinak materiál).
+/// Spodní lišta: zlacená kapsle záložek + drahokam Skenovat. Pod lištou obsah mizí do pozadí.
 struct AppTabBar: View {
     @Binding var selection: AppTab
-    /// Snapshoty kreslí lištu materiálem: Liquid Glass se při prvním vykreslení skládá pokaždé jinak.
-    var usesGlass = true
     let scan: () -> Void
-    @Namespace private var highlight
+    @Environment(\.colorScheme) private var scheme
     /// Pevná velikost jako systémová lišta (ta s písmem také neroste).
-    private let scanSize: CGFloat = 60
+    private let barHeight: CGFloat = 62
 
     var body: some View {
-        GlassGroup(enabled: usesGlass) {
-            HStack(spacing: 10) {
-                HStack(spacing: 0) {
-                    ForEach(AppTab.allCases, id: \.self) { item in
-                        tabButton(item)
-                    }
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(AppTab.allCases, id: \.self) { item in
+                    tabButton(item)
                 }
-                .padding(4)
-                .glassCapsule(usesGlass)
-
-                Button(action: scan) {
-                    Image(systemName: "camera.fill")
-                        .font(.title2.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: scanSize, height: scanSize)
-                }
-                .buttonStyle(.plain)
-                .glassCircle(tint: .kartickyAccent, usesGlass)
-                .accessibilityShowsLargeContentViewer {
-                    Label("Skenovat", systemImage: "camera.fill")
-                }
-                .accessibilityLabel("Skenovat")
             }
+            .padding(.horizontal, 6)
+            .frame(height: barHeight)
+            .background {
+                Capsule()
+                    .fill(.ultraThinMaterial)
+                    .overlay(Capsule().fill(scheme == .dark ? Color(hex: 0x18120D, opacity: 0.82) : Color(hex: 0xFFF8EA, opacity: 0.8)))
+                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.4), lineWidth: 1))
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 12, y: 6)
+            }
+
+            Button(action: scan) {
+                ScanGem(size: barHeight)
+            }
+            .buttonStyle(.plain)
+            .accessibilityShowsLargeContentViewer {
+                Label("Skenovat", systemImage: "viewfinder")
+            }
+            .accessibilityLabel("Skenovat kartu")
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
         .padding(.bottom, 4)
+        .background {
+            // Obsah pod lištou mizí do pozadí (jako v návrhu).
+            LinearGradient(
+                colors: [Color(hex: scheme == .dark ? 0x0D0A08 : 0xF4EBD8, opacity: 0), Color(hex: scheme == .dark ? 0x0D0A08 : 0xF4EBD8)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .padding(.top, -28)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
         // Jako systémová lišta: písmo roste jen do xxLarge, větší ukáže podržení (Large Content Viewer).
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
@@ -108,69 +118,59 @@ struct AppTabBar: View {
         return Button {
             withAnimation(.snappy(duration: 0.25)) { selection = item }
         } label: {
-            VStack(spacing: 2) {
-                Image(systemName: item.systemImage).font(.title3)
-                Text(item.title).font(.caption2.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7)
+            VStack(spacing: 3) {
+                Image(systemName: item.systemImage)
+                    .symbolVariant(selected ? .fill : .none)
+                    .font(.system(size: 19, weight: .medium))
+                    .frame(height: 24)
+                Text(item.title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? Color.kartickyAccent : .primary)
+            .foregroundStyle(selected ? Color.kartickyAccent : Color(light: 0x6E6250, dark: 0x9C8E78))
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background {
-                if selected {
-                    // Hustý materiál pod vybranou záložkou: popisek je čitelný i nad pestrými kartami.
-                    Capsule()
-                        .fill(.thickMaterial)
-                        .overlay(Capsule().fill(Color.kartickyAccent.opacity(0.14)))
-                        .matchedGeometryEffect(id: "tab", in: highlight)
-                }
-            }
-            .contentShape(Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityShowsLargeContentViewer {
             Label(item.title, systemImage: item.systemImage)
         }
-        .accessibilityLabel(item.title)
+        .accessibilityLabel(Text(item.title))
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }
 }
 
-/// `GlassEffectContainer` na iOS 26+, jinak nic.
-private struct GlassGroup<Content: View>: View {
-    let enabled: Bool
-    @ViewBuilder let content: Content
+/// Tlačítko Skenovat: zlatý drahokam (radiální přechod `#F6DDA0 → #C9923F → #7A5320`)
+/// s tmavou mezerou a zlatým prstencem.
+struct ScanGem: View {
+    let size: CGFloat
 
     var body: some View {
-        if #available(iOS 26, *), enabled {
-            GlassEffectContainer(spacing: 10) { content }
-        } else {
-            content
-        }
-    }
-}
-
-private extension View {
-    @ViewBuilder func glassCapsule(_ enabled: Bool) -> some View {
-        if #available(iOS 26, *), enabled {
-            glassEffect(.regular.interactive(), in: Capsule())
-        } else {
-            background(.regularMaterial, in: Capsule())
-                .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-        }
-    }
-
-    @ViewBuilder func glassCircle(tint: Color, _ enabled: Bool) -> some View {
-        if #available(iOS 26, *), enabled {
-            glassEffect(.regular.tint(tint).interactive(), in: Circle())
-        } else {
-            background(tint, in: Circle())
-                .shadow(color: .black.opacity(0.2), radius: 10, y: 4)
-        }
+        Image(systemName: "viewfinder")
+            .font(.system(size: 26, weight: .semibold))
+            .foregroundStyle(Color(hex: 0x241708))
+            .frame(width: size, height: size)
+            .background {
+                Circle()
+                    .fill(RadialGradient(
+                        stops: [
+                            .init(color: Color(hex: 0xF6DDA0), location: 0),
+                            .init(color: Color(hex: 0xC9923F), location: 0.55),
+                            .init(color: Color(hex: 0x7A5320), location: 1)
+                        ],
+                        center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.75
+                    ))
+            }
+            .padding(3)
+            .background(Circle().fill(Color(hex: 0x1A130C)))
+            .overlay(Circle().strokeBorder(Color(hex: 0xD9A653, opacity: 0.7), lineWidth: 1))
+            .shadow(color: Color(hex: 0xD9A653, opacity: 0.45), radius: 14, y: 6)
+            .padding(-3)
+            .contentShape(Circle())
     }
 }
 
 #if DEBUG
 #Preview("Sbírka") { RootView().environment(AppModel.preview()) }
 #Preview("Balíčky") { RootView(tab: .decks).environment(AppModel.preview()) }
-#Preview("Wishlist") { RootView(tab: .wishlist).environment(AppModel.preview()) }
-#Preview("Životy") { RootView(tab: .life).environment(AppModel.preview()) }
+#Preview("Hra") { RootView(tab: .game).environment(AppModel.preview()) }
+#Preview("Hledat") { RootView(tab: .search).environment(AppModel.preview()) }
 #endif
