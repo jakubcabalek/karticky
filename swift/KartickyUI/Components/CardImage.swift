@@ -36,6 +36,8 @@ public struct CardImage: View {
         self.url = url
         self.name = name
         self.colors = colors
+        // Obrázek, který už je v paměti, se ukáže hned při prvním vykreslení (žádné bliknutí).
+        _image = State(initialValue: url.flatMap { CardImageCache.shared.cachedImage(for: $0) })
     }
 
     public init(_ card: CardSummary) {
@@ -58,8 +60,17 @@ public struct CardImage: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isImage)
         .task(id: url) {
-            guard let url else { return }
+            guard let url else {
+                image = nil
+                return
+            }
             failed = false
+            // Obrázek z paměti hned (buňka znovu vytvořená při posouvání neblikne placeholderem).
+            if let cached = CardImageCache.shared.cachedImage(for: url) {
+                image = cached
+                return
+            }
+            image = nil
             image = await CardImageCache.shared.image(for: url)
             failed = image == nil
         }
@@ -109,34 +120,48 @@ extension ManaColor {
 }
 
 /// Paměť a disk (`Caches/cards/`) pro obrázky karet. Stejná adresa se stahuje jednou.
+///
+/// Rychlost při posouvání velkou sbírkou:
+/// - obrázek se dekóduje mimo hlavní vlákno (ImageIO), takže se mřížka při zobrazení nezasekne;
+/// - paměťová cache má limit v bajtech (dekódovaný obrázek karty má ~1,3 MB), ne v počtu kusů;
+/// - disková cache má strop; nejstarší soubory se mažou na pozadí.
 public actor CardImageCache {
     public static let shared = CardImageCache()
+    /// Strop diskové cache. iOS ji umí smazat sám, ale až když dochází místo.
+    public static let diskLimit = 400 * 1024 * 1024
 
-    private let memory = NSCache<NSURL, UIImage>()
+    private let memory = ImageMemory()
     private var running: [URL: Task<UIImage?, Never>] = [:]
     private let directory: URL
     private let session: URLSession
+    private var pruned = false
 
     public init(directory: URL? = nil, session: URLSession = .shared) {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         self.directory = directory ?? caches.appending(path: "cards", directoryHint: .isDirectory)
         self.session = session
-        memory.countLimit = 300
+        memory.cache.totalCostLimit = 120 * 1024 * 1024
+    }
+
+    /// Obrázek už v paměti (bez čekání): buňka mřížky ho ukáže hned, bez zábleskového placeholderu.
+    public nonisolated func cachedImage(for url: URL) -> UIImage? {
+        memory.cache.object(forKey: url as NSURL)
     }
 
     public func image(for url: URL) async -> UIImage? {
-        if let cached = memory.object(forKey: url as NSURL) { return cached }
+        if let cached = memory.cache.object(forKey: url as NSURL) { return cached }
         if let task = running[url] { return await task.value }
+        pruneOnce()
         let file = directory.appending(path: Self.fileName(for: url))
         let session = session
         let directory = directory
         let task = Task<UIImage?, Never>.detached(priority: .userInitiated) {
-            if let data = try? Data(contentsOf: file), let image = UIImage(data: data) { return image }
+            if let data = try? Data(contentsOf: file), let image = Self.decode(data) { return image }
             var request = URLRequest(url: url)
             request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
             guard let (data, response) = try? await session.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200,
-                  let image = UIImage(data: data) else { return nil }
+                  let image = Self.decode(data) else { return nil }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? data.write(to: file, options: .atomic)
             return image
@@ -144,8 +169,60 @@ public actor CardImageCache {
         running[url] = task
         let image = await task.value
         running[url] = nil
-        if let image { memory.setObject(image, forKey: url as NSURL) }
+        if let image { memory.cache.setObject(image, forKey: url as NSURL, cost: Self.cost(of: image)) }
         return image
+    }
+
+    /// Dekódování hned teď (mimo hlavní vlákno). `UIImage(data:)` by dekódoval až při prvním
+    /// vykreslení, tedy na hlavním vlákně uprostřed posouvání.
+    static func decode(_ data: Data) -> UIImage? {
+        guard let image = UIImage(data: data) else { return nil }
+        return image.preparingForDisplay() ?? image
+    }
+
+    static func cost(of image: UIImage) -> Int {
+        guard let cgImage = image.cgImage else { return 1 }
+        return max(1, cgImage.bytesPerRow * cgImage.height)
+    }
+
+    private func pruneOnce() {
+        guard !pruned else { return }
+        pruned = true
+        let directory = directory
+        Task.detached(priority: .background) {
+            Self.prune(directory: directory, limit: Self.diskLimit)
+        }
+    }
+
+    private struct CachedFile {
+        let url: URL
+        let date: Date
+        let size: Int
+    }
+
+    /// Smaže nejstarší soubory, dokud cache nebude pod limitem. Vrátí počet smazaných.
+    @discardableResult
+    static func prune(directory: URL, limit: Int) -> Int {
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .totalFileAllocatedSizeKey, .fileSizeKey]
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: keys, options: .skipsHiddenFiles
+        ) else { return 0 }
+        var entries = files.compactMap { file -> CachedFile? in
+            guard let values = try? file.resourceValues(forKeys: Set(keys)) else { return nil }
+            let size = values.totalFileAllocatedSize ?? values.fileSize ?? 0
+            return CachedFile(url: file, date: values.contentModificationDate ?? .distantPast, size: size)
+        }
+        var total = entries.reduce(0) { $0 + $1.size }
+        guard total > limit else { return 0 }
+        entries.sort { $0.date < $1.date }
+        var removed = 0
+        for entry in entries where total > limit {
+            if (try? FileManager.default.removeItem(at: entry.url)) != nil {
+                total -= entry.size
+                removed += 1
+            }
+        }
+        return removed
     }
 
     static func fileName(for url: URL) -> String {
@@ -159,6 +236,11 @@ public actor CardImageCache {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         return "Karticky/\(version)"
     }
+}
+
+/// NSCache je bezpečná z více vláken (dokumentace Foundation); obal ji tak označí pro Swift 6.
+private final class ImageMemory: @unchecked Sendable {
+    let cache = NSCache<NSURL, UIImage>()
 }
 
 #if DEBUG
