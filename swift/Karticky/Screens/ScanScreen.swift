@@ -92,7 +92,8 @@ struct ScanScreen: View {
 
     private var targetMenu: some View {
         Menu {
-            Section("Ukládat do") {
+            targetButton("Vybrat u každé karty", systemImage: "hand.tap", .ask)
+            Section("Ukládat rovnou do") {
                 targetButton("Nový balíček", systemImage: "plus.rectangle.on.rectangle", .always(.newDeck))
                 ForEach(model.library.decks) { deck in
                     targetButton(
@@ -102,7 +103,6 @@ struct ScanScreen: View {
                 targetButton("Sbírka", systemImage: "square.grid.2x2", .always(.collection))
                 targetButton("Chci", systemImage: "star", .always(.wishlist))
             }
-            targetButton("Vybrat u každé karty", systemImage: "hand.tap", .ask)
         } label: {
             HStack(spacing: 6) {
                 Text("Ukládat do").foregroundStyle(Color(hex: 0xBFA67A))
@@ -430,7 +430,17 @@ struct ScanChipStyle: ButtonStyle {
 
 extension ScanBatch {
     /// Dávka pro náhled a snapshoty: tři karty, jedna nejistá.
-    static var sample: ScanBatch {
+    static var sample: ScanBatch { sample(target: .always(.newDeck)) }
+
+    /// Režim „Vybrat u každé karty“: poslední karta čeká na výběr.
+    static var sampleAsking: ScanBatch {
+        var batch = sample(target: .always(.newDeck))
+        batch.target = .ask
+        if let last = batch.items.last?.id { batch.update(last) { $0.destination = nil } }
+        return batch
+    }
+
+    static func sample(target: ScanTarget) -> ScanBatch {
         func card(_ name: String, printed: String?, lang: String, set: String, eur: Double) -> CardPrinting {
             var json: [String: JSONValue] = [
                 "id": .string("sample-\(set)"), "name": .string(name), "lang": .string(lang), "set": .string(set),
@@ -440,7 +450,7 @@ extension ScanBatch {
             if let printed { json["printedName"] = .string(printed) }
             return CardPrinting(json: json)
         }
-        var batch = ScanBatch(startedAt: "2026-12-09T10:00:00.000Z")
+        var batch = ScanBatch(target: target, startedAt: "2026-12-09T10:00:00.000Z")
         let cards = [
             card("Llanowar Elves", printed: "Llanowarelfen", lang: "de", set: "m19", eur: 0.4),
             card("Lightning Bolt", printed: "Fulmine", lang: "it", set: "m10", eur: 2.1),

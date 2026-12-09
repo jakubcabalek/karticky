@@ -169,7 +169,7 @@ private func lookup(
 // MARK: - Dávka
 
 @Test func batchSummaryAndCommander() {
-    var batch = ScanBatch(startedAt: "2026-12-09T00:00:00.000Z")
+    var batch = ScanBatch(target: .always(.newDeck), startedAt: "2026-12-09T00:00:00.000Z")
     let commander = card("c", "Omnath", lang: "de", printed: "Omnath", type: "Legendary Creature — Elemental", identity: ["G", "R"], eur: 2)
     let other = card("e", "Llanowar Elves", lang: "de", type: "Creature — Elf Druid", identity: ["G"], eur: 0.5)
     let bolt = card("b", "Lightning Bolt", lang: "it", identity: ["R"], eur: 1)
@@ -212,6 +212,16 @@ private func lookup(
     #expect(deck.main.map(\.card.id) == ["e"])
     #expect(Set(library.collection.map(\.card.id)) == ["c", "e", "s"])
     #expect(library.wishlist.map(\.card.id) == ["w"])
+}
+
+@Test func newBatchAsksForEachCard() {
+    var batch = ScanBatch(startedAt: "t")
+    #expect(batch.target == .ask)
+    let item = batch.add(ScanIdentification(status: .found, method: .name, printing: card("a", "A")), id: "1", now: "t")
+    #expect(item?.destination == nil)
+    #expect(batch.waiting.map(\.id) == ["1"])
+    batch.update("1") { $0.destination = .collection }
+    #expect(batch.waiting.isEmpty)
 }
 
 @Test func batchSurvivesSaving() throws {

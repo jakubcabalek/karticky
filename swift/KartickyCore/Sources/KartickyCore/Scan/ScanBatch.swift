@@ -1,7 +1,8 @@
 import Foundation
 
 // Dávka skenování: karty přikládané jedna po druhé. Každá karta má svůj cíl (balíček, sbírka,
-// Chci), výchozí je cíl dávky; v režimu „Zeptat se“ si cíl vybere uživatel u každé karty.
+// Chci), výchozí je cíl dávky; v režimu „Zeptat se“ (výchozí u nové dávky) si cíl vybere
+// uživatel u každé karty hned po naskenování.
 // Dávka se ukládá na disk (přežije zavření aplikace) a do knihovny se zapíše při „Hotovo“.
 
 /// Kam naskenovaná karta půjde.
@@ -58,7 +59,7 @@ public struct ScanBatch: Codable, Hashable, Sendable {
     public var items: [ScanItem]
     public var startedAt: String
 
-    public init(target: ScanTarget = .always(.newDeck), items: [ScanItem] = [], startedAt: String) {
+    public init(target: ScanTarget = .ask, items: [ScanItem] = [], startedAt: String) {
         self.target = target
         self.items = items
         self.startedAt = startedAt
