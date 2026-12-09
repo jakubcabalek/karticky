@@ -31,16 +31,30 @@ actor ScryfallClient {
         self.session = session
     }
 
-    /// Fulltextové hledání; 404 ze Scryfallu znamená „nic“, ne chybu.
-    func search(_ query: String, unique: Unique = .prints) async throws -> [CardPrinting] {
+    /// Fulltextové hledání; 404 ze Scryfallu znamená „nic“, ne chybu. `multilingual` hledá i v přeložených
+    /// jménech (`include_multilingual`), `order`/`direction` mění řazení (výchozí: podle EDHREC u `cards`,
+    /// od nejnovějšího u `prints`).
+    func search(
+        _ query: String, unique: Unique = .prints, multilingual: Bool = false, order: String? = nil, direction: String? = nil
+    ) async throws -> [CardPrinting] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return [] }
-        let url = api.appending(path: "cards/search").appending(queryItems: [
+        var items = [
             URLQueryItem(name: "q", value: text), URLQueryItem(name: "unique", value: unique.rawValue),
-            URLQueryItem(name: "order", value: unique == .cards ? "edhrec" : "released")
-        ])
-        guard let body = try await get(url) else { return [] }
+            URLQueryItem(name: "order", value: order ?? (unique == .cards ? "edhrec" : "released"))
+        ]
+        if let direction { items.append(URLQueryItem(name: "dir", value: direction)) }
+        if multilingual { items.append(URLQueryItem(name: "include_multilingual", value: "true")) }
+        guard let body = try await get(api.appending(path: "cards/search").appending(queryItems: items)) else { return [] }
         return (body["data"]?.arrayValue ?? []).map(parseCard)
+    }
+
+    /// Karta podle přibližného jména (`/cards/named?fuzzy=`); nic = `nil`.
+    func named(fuzzy name: String) async throws -> CardPrinting? {
+        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return try await get(api.appending(path: "cards/named").appending(queryItems: [URLQueryItem(name: "fuzzy", value: text)]))
+            .map(parseCard)
     }
 
     /// Víc karet co nejméně dotazy (75 na dotaz): import seznamu, denní obnova cen.
