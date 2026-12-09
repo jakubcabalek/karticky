@@ -47,6 +47,7 @@ struct DecksScreen: View {
     @State private var path: [String]
     @State private var creating = false
     @State private var deleting: Deck?
+    @State private var showingStats = false
 
     init(path: [String] = []) {
         _path = State(initialValue: path)
@@ -57,6 +58,13 @@ struct DecksScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
+                        Button { showingStats = true } label: {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                        .accessibilityLabel("Statistiky her")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
@@ -107,6 +115,9 @@ struct DecksScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
                 DeckDetailScreen(deckId: id)
+            }
+            .navigationDestination(isPresented: $showingStats) {
+                StatsScreen()
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
@@ -205,6 +216,6 @@ struct DeckRow: View {
 }
 
 #if DEBUG
-#Preview { DecksScreen().environment(AppModel.preview()) }
-#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())) }
+#Preview { DecksScreen().environment(AppModel.preview()).environment(StatsModel.preview()) }
+#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())).environment(StatsModel.preview()) }
 #endif

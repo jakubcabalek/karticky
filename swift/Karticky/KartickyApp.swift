@@ -6,6 +6,7 @@ struct KartickyApp: App {
     @State private var model = AppModel.live()
     @State private var prices = PriceTracker.live()
     @State private var game = GameModel.live()
+    @State private var stats = StatsModel.live()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(PriceSettings.currencyKey) private var priceCurrency = PriceCurrency.eur
     @AppStorage(PriceSettings.inCzkKey) private var pricesInCzk = false
@@ -16,12 +17,14 @@ struct KartickyApp: App {
                 .environment(model)
                 .environment(prices)
                 .environment(game)
+                .environment(stats)
                 .environment(
                     \.priceDisplay,
                     PriceSettings.display(currency: priceCurrency, inCzk: pricesInCzk, rates: prices.effectiveRates)
                 )
                 .task { await model.load() }
                 .task { await game.load() }
+                .task { await stats.load() }
                 .onChange(of: model.library) { _, library in prices.libraryChanged(library) }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -32,6 +35,7 @@ struct KartickyApp: App {
             default:
                 Task { await model.saveNow() }
                 Task { await game.saveNow() }
+                Task { await stats.saveNow() }
                 PriceBackgroundRefresh.schedule()
             }
         }
