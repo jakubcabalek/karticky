@@ -161,3 +161,43 @@ private let t0 = "2026-12-09T12:00:00.000Z"
     let loaded = try JSONDecoder().decode(LifeGame.self, from: JSONEncoder().encode(game))
     #expect(loaded == game)
 }
+
+@Test func infectCommanderGivesPoisonNotLifeLoss() throws {
+    var game = LifeGame(players: 2, format: .commander, now: "2026-12-09T10:00:00.000Z")
+    game.setInfect("p2", true)
+    game.changeCommanderDamage("p1", from: "p2", by: 4, at: "2026-12-09T10:01:00.000Z")
+    var kuba = try #require(game.player("p1"))
+    #expect(kuba.life == 40)
+    #expect(kuba.counter(.poison) == 4)
+    #expect(kuba.damage(from: "p2") == 4)
+    #expect(game.describe(game.history[0]).contains("infect"))
+
+    // 10 jedů = prohra, i když commander damage je jen 10.
+    game.changeCommanderDamage("p1", from: "p2", by: 6, at: "2026-12-09T10:02:00.000Z")
+    kuba = try #require(game.player("p1"))
+    #expect(game.defeat(kuba) == "10 jedů")
+
+    // Zpět vrátí jed i commander damage, i když se infect mezitím vypnul.
+    game.setInfect("p2", false)
+    game.undo()
+    kuba = try #require(game.player("p1"))
+    #expect(kuba.counter(.poison) == 4)
+    #expect(kuba.damage(from: "p2") == 4)
+    #expect(kuba.life == 40)
+
+    // Uložení a načtení zachová infect.
+    let loaded = try #require(LifeGame(json: try JSONValue.parse(game.json.serialized())))
+    #expect(loaded.player("p2")?.infect == false)
+    game.setInfect("p2", true)
+    #expect(LifeGame(json: try JSONValue.parse(game.json.serialized()))?.player("p2")?.infect == true)
+}
+
+@Test func ownCommanderControlledByOpponentCounts() throws {
+    var game = LifeGame(players: 2, format: .commander, now: "2026-12-09T10:00:00.000Z")
+    // Soupeř ukradl Kubova velitele a útočí s ním na Kubu.
+    game.changeCommanderDamage("p1", from: "p1", by: 21, at: "2026-12-09T10:01:00.000Z")
+    let kuba = try #require(game.player("p1"))
+    #expect(kuba.damage(from: "p1") == 21)
+    #expect(kuba.life == 19)
+    #expect(game.defeat(kuba) == "21 commander damage od \(kuba.name)")
+}

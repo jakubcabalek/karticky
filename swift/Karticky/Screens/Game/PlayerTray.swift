@@ -3,7 +3,7 @@ import KartickyUI
 import SwiftUI
 
 /// Žetony hráče přímo v jeho panelu (natočené k němu): commander damage od každého velitele,
-/// jed, daň za velitele, energie, zkušenosti, radiace, storm; monarcha, iniciativa, partner, vzdát se.
+/// jed, daň za velitele, energie, zkušenosti, radiace, storm; monarcha, iniciativa, partner, infect, vzdát se.
 struct PlayerTray: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
@@ -61,11 +61,13 @@ struct PlayerTray: View {
     private var commanderDamage: some View {
         VStack(spacing: 6) {
             Ornament("Commander damage")
-            ForEach(model.game.players.filter { $0.id != player.id }) { source in
+            // Soupeři první, vlastní velitel (když ho ovládá soupeř) na konci.
+            ForEach(model.game.players.filter { $0.id != player.id } + [player]) { source in
                 damageRow(source, partner: false)
                 if source.partner { damageRow(source, partner: true) }
             }
-            Text("Jen bojové zranění od velitele. Ubírá i životy; 21 od jednoho velitele = prohra.")
+            Text("Jen bojové zranění od velitele, i od vlastního, když ho ovládá soupeř. Ubírá životy, "
+                + "velitel s infectem dává místo toho jed; 21 od jednoho velitele = prohra.")
                 .font(.caption2)
                 .foregroundStyle(.white.opacity(0.65))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,8 +77,10 @@ struct PlayerTray: View {
     private func damageRow(_ source: LifePlayer, partner: Bool) -> some View {
         let key = commanderSource(source.id, partner: partner)
         let value = player.commanderDamage[key] ?? 0
+        let name: String = source.id == player.id ? String(localized: "Vlastní velitel") : source.name
+        let title = [Optional(name), partner ? "partner" : nil, source.infect ? "infect" : nil].compactMap { $0 }
         return StepperRow(
-            title: partner ? "\(source.name) (partner)" : source.name,
+            title: title.count > 1 ? "\(title[0]) (\(title.dropFirst().joined(separator: ", ")))" : name,
             detail: "\(value)/\(LifeGame.commanderDamageToLose)",
             value: value,
             alarm: value >= 15,
@@ -107,7 +111,14 @@ struct PlayerTray: View {
                     model.change { $0.toggleInitiative(player.id) }
                 }
             }
-            toggle("Je na tahu", "hourglass", on: game.activePlayer == player.id) { model.makeActive(player.id) }
+            HStack(spacing: 6) {
+                toggle("Je na tahu", "hourglass", on: game.activePlayer == player.id) { model.makeActive(player.id) }
+                if showsTax {
+                    toggle("Infect", "drop.fill", on: player.infect) {
+                        model.change { $0.setInfect(player.id, !player.infect) }
+                    }
+                }
+            }
             HStack(spacing: 6) {
                 if showsTax {
                     toggle("Partner", "person.2.fill", on: player.partner) { model.change { $0.setPartner(player.id, !player.partner) } }
