@@ -2,6 +2,9 @@ import Foundation
 import KartickyCore
 import KartickyUI
 import Observation
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// Seznam v knihovně, do kterého karta patří.
 enum LibraryList: String, Sendable {
@@ -14,10 +17,19 @@ enum LibraryList: String, Sendable {
 final class AppModel {
     private(set) var library: Library
     private(set) var isLoaded = false
+    /// Uložená knihovna teď nejde přečíst (telefon ještě nebyl odemčen, chyba disku). Nic se neukládá
+    /// a načtení se zkusí znovu, až budou data dostupná nebo se aplikace vrátí do popředí.
+    private(set) var loadFailed = false
 
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    /// Poslední rozběhnutý zápis. Zápisy jdou za sebou, starší nikdy nepřepíše novější.
+    @ObservationIgnored private var lastWrite: Task<Void, Never>?
+    /// Knihovna se od posledního zápisu změnila.
+    @ObservationIgnored private var isDirty = false
+    @ObservationIgnored private var loading: Task<Void, Never>?
+    @ObservationIgnored private var retryObservers: [NSObjectProtocol] = []
     /// Zápis po posledním ťuknutí (docs/swiftui-plan.md, „Lokální data“).
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
@@ -28,11 +40,46 @@ final class AppModel {
         isLoaded = library != nil
     }
 
-    /// Načte uloženou knihovnu (jednou, při startu).
+    /// Načte uloženou knihovnu (jednou, při startu). Když to nejde, knihovna zůstane nenačtená
+    /// (nic se neuloží) a načtení se zopakuje samo.
     func load() async {
         guard !isLoaded else { return }
-        library = await store.load()
-        isLoaded = true
+        if let loading { return await loading.value }
+        let task = Task { await loadOnce() }
+        loading = task
+        await task.value
+        loading = nil
+    }
+
+    private func loadOnce() async {
+        do {
+            library = try await store.load()
+            isLoaded = true
+            loadFailed = false
+            stopRetrying()
+        } catch {
+            loadFailed = true
+            retryLater()
+        }
+    }
+
+    /// Další pokus, až iOS zpřístupní chráněná data (první odemčení) nebo se aplikace vrátí do popředí.
+    private func retryLater() {
+        #if canImport(UIKit)
+        guard retryObservers.isEmpty else { return }
+        let center = NotificationCenter.default
+        let names = [UIApplication.protectedDataDidBecomeAvailableNotification, UIApplication.didBecomeActiveNotification]
+        retryObservers = names.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in await self?.load() }
+            }
+        }
+        #endif
+    }
+
+    private func stopRetrying() {
+        for observer in retryObservers { NotificationCenter.default.removeObserver(observer) }
+        retryObservers = []
     }
 
     /// „Teď“ jako v JavaScriptu (`toISOString`): „2026-11-17T14:00:00.123Z“.
@@ -45,6 +92,7 @@ final class AppModel {
         update(&after)
         guard after != before else { return }
         library = recordDeletions(before, after, now: now)
+        isDirty = true
         scheduleSave()
     }
 
@@ -63,8 +111,28 @@ final class AppModel {
     func saveNow() async {
         pendingSave?.cancel()
         pendingSave = nil
-        guard isLoaded else { return }
-        try? await store.save(library)
+        guard isLoaded, isDirty else {
+            // Nic nového; počká se jen na zápis, který už běží.
+            await lastWrite?.value
+            return
+        }
+        isDirty = false
+        let snapshot = library
+        let store = store
+        let previous = lastWrite
+        let write = Task { [weak self] in
+            await previous?.value
+            let background = BackgroundWork(name: "Uložení knihovny")
+            do {
+                try await store.save(snapshot)
+            } catch {
+                // Zápis selhal (plný disk…): knihovna zůstane neuložená a zkusí se při další příležitosti.
+                self?.isDirty = true
+            }
+            background.end()
+        }
+        lastWrite = write
+        await write.value
     }
 
     // MARK: - Akce
@@ -104,6 +172,30 @@ final class AppModel {
     func markAcquired(_ key: String) {
         let now = now
         change { $0 = markWishAcquired($0, key, now: now) }
+    }
+}
+
+/// Zápis dokončí i aplikace, která právě odešla do pozadí: iOS jí dá pár sekund navíc.
+@MainActor
+private final class BackgroundWork {
+    #if canImport(UIKit)
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+    #endif
+
+    init(name: String) {
+        #if canImport(UIKit)
+        identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+            MainActor.assumeIsolated { self?.end() }
+        }
+        #endif
+    }
+
+    func end() {
+        #if canImport(UIKit)
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
+        #endif
     }
 }
 
