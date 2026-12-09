@@ -25,10 +25,7 @@ struct SampleHandSheet: View {
                     turnBar
                     summary
                     if game.stillToBottom > 0 {
-                        Label(
-                            "Mulligan: ťukni na \(game.stillToBottom) karet, které dáš pod balíček.",
-                            systemImage: "arrow.down.to.line"
-                        )
+                        Label(bottomHint(game.stillToBottom), systemImage: "arrow.down.to.line")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.kartickyWarning)
                     }
@@ -67,25 +64,10 @@ struct SampleHandSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
                 }
-                ToolbarItemGroup(placement: .bottomBar) {
-                    Button("Nová ruka", systemImage: "shuffle") {
-                        withAnimation(.snappy) { game.newHand() }
-                        shuffles += 1
-                    }
-                    Spacer()
-                    Button("Mulligan", systemImage: "arrow.uturn.backward") {
-                        withAnimation(.snappy) { game.mulligan() }
-                        shuffles += 1
-                    }
-                    .disabled(game.mulligans >= 6)
-                    Spacer()
-                    Button("Další tah", systemImage: "forward.frame") {
-                        withAnimation(.snappy) { game.nextTurn() }
-                    }
-                    .disabled(game.stillToBottom > 0)
-                }
             }
-            .labelStyle(.titleAndIcon)
+            // Vlastní lišta: ve spodní liště nástrojů iOS 26 ukazuje jen ikony a nebylo by jasné,
+            // co je mulligan a co další tah.
+            .safeAreaInset(edge: .bottom) { actions }
             .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
             .sheet(item: $zoomed) { card in
                 CardImage(CardSummary(entry: card.entry))
@@ -120,6 +102,48 @@ struct SampleHandSheet: View {
                 .pickerStyle(.segmented)
             }
         }
+    }
+
+    /// „ťukni na 1 kartu / 2 karty / 5 karet“ (česká množná čísla).
+    private func bottomHint(_ count: Int) -> LocalizedStringKey {
+        switch count {
+        case 1: "Mulligan: ťukni na kartu, kterou dáš pod balíček."
+        case 2...4: "Mulligan: ťukni na \(count) karty, které dáš pod balíček."
+        default: "Mulligan: ťukni na \(count) karet, které dáš pod balíček."
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 10) {
+            action("Nová ruka", systemImage: "shuffle") {
+                withAnimation(.snappy) { game.newHand() }
+                shuffles += 1
+            }
+            action("Mulligan", systemImage: "arrow.uturn.backward") {
+                withAnimation(.snappy) { game.mulligan() }
+                shuffles += 1
+            }
+            .disabled(game.mulligans >= 6)
+            action("Další tah", systemImage: "forward.frame") {
+                withAnimation(.snappy) { game.nextTurn() }
+            }
+            .disabled(game.stillToBottom > 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    private func action(_ title: LocalizedStringKey, systemImage: String, perform: @escaping () -> Void) -> some View {
+        Button(action: perform) {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage).font(.title3)
+                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
     }
 
     private var summary: some View {

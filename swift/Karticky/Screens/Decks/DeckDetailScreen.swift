@@ -90,8 +90,9 @@ struct DeckDetailScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Button("Přidat kartu", systemImage: "plus") { sheet = .search }
         }
-        ToolbarItem(placement: .secondaryAction) {
-            Menu("Další", systemImage: "ellipsis.circle") {
+        // V primární části: v sekundární ho iOS 26 schová do další nabídky „…“ (dvě ťuknutí).
+        ToolbarItem(placement: .primaryAction) {
+            Menu("Další", systemImage: "ellipsis") {
                 Button("Zkušební ruka", systemImage: "hand.raised") { sheet = .hand }
                     .disabled(deck.main.isEmpty)
                 Button("Vložit seznam karet", systemImage: "doc.on.clipboard") { sheet = .paste }
