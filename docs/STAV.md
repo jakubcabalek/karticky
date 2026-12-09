@@ -6,6 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
+| Claude Code | `claude/karta-zvetseni` | Zvětšená karta po skenování (CardZoom) a ťuknutí na klíčové slovo v textu karty → vysvětlení | PR otevřený |
 | Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |
 | Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
 | Claude Code | `claude/project-thread-ggtia4` | Podle konkurence (ManaBox, Dragon Shield, EchoMTG): import/export CSV + záloha, šanony a stav karty, doplňování edic, výměna | PR otevřený, čeká na build na Macu a revizi |

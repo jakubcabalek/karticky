@@ -55,3 +55,20 @@ private func faces(_ json: String) throws -> CardFaces {
     #expect(rulings[1].czechDate == "8. 11. 2024")
     #expect(CardRuling(date: "?", text: "x").czechDate == "?")
 }
+
+@Test func keywordsInTextAreFoundForTapping() {
+    let text = "Flying, haste\nWhen this creature enters, create a Treasure token. First strike creatures you control have trample."
+    let matches = keywordMatches(in: text, keywords: ["Flying", "Haste"])
+    let words = matches.map { (text as NSString).substring(with: NSRange(location: $0.location, length: $0.length)) }
+    #expect(words == ["Flying", "haste", "Treasure", "token", "First strike", "trample"])
+    #expect(matches[1].explanation.term == "Haste")
+    #expect(matches[1].explanation.text.hasPrefix("Spěch"))
+}
+
+@Test func renamedKeywordsAndNothingFound() {
+    let text = "Islandwalk"
+    let matches = keywordMatches(in: text, keywords: ["Islandwalk"])
+    #expect(matches.count == 1)
+    #expect(matches.first?.explanation.term == "Landwalk")
+    #expect(keywordMatches(in: "Draw two cards.").isEmpty)
+}
