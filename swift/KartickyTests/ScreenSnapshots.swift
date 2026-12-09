@@ -80,6 +80,12 @@ final class ScreenSnapshots: XCTestCase {
         verify(tracker: tracker) { SettingsScreen() }
     }
 
+    /// Nastavení se zapnutými účty: přihlášení přes Apple a odkazem z e-mailu.
+    func testSettingsAccount() async {
+        let tracker = await loadedTracker()
+        verify(tracker: tracker) { SettingsScreen().environment(AccountModel.preview()) }
+    }
+
     /// Tracker bez sítě s pevnými hodinami a měsícem historie.
     private func loadedTracker() async -> PriceTracker {
         let tracker = PriceTracker.preview()

@@ -56,6 +56,9 @@ targets:
         # Sdílený kontejner s widgetem „Hodnota pokladu“ (TreasureSnapshot).
         com.apple.security.application-groups:
           - group.com.jakubcabalek.karticky
+        # Přihlášení přes Apple (účet a synchronizace).
+        com.apple.developer.applesignin:
+          - Default
     preBuildScripts:
       - name: SwiftLint
         basedOnDependencyAnalysis: false
