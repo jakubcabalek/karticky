@@ -22,6 +22,8 @@ final class ScanController {
     @ObservationIgnored private let store: ScanBatchStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var unreadableSince: Date?
+    /// Do kdy zůstane vidět zpráva z `showHint` (snímky ji jinak hned smažou).
+    @ObservationIgnored private var hintUntil: Date?
     /// Knihovna pro rychlý režim (zápis hned po naskenování). Nastaví obrazovka skenu.
     @ObservationIgnored weak var model: AppModel?
     /// Balíček, který založil rychlý sken do nového balíčku (na konci dostane velitele).
@@ -44,11 +46,13 @@ final class ScanController {
     var lastItem: ScanItem? { batch.items.first { $0.id == lastItemId } }
     /// V režimu „Zeptat se“ čeká karta na výběr cíle; kamera mezitím další kartu nebere.
     var waitingForChoice: ScanItem? { batch.waiting.last }
+    /// Kamera nic nebere, dokud je karta zvětšená přes celou obrazovku (CardZoom.swift).
+    @ObservationIgnored var paused = false
 
     // MARK: - Kamera
 
     func handle(_ frame: CameraFrame) {
-        guard !isIdentifying, waitingForChoice == nil else { return }
+        guard !isIdentifying, waitingForChoice == nil, !paused else { return }
         let seen = recogniseFrame(lines: frame.lines)
         let step = liveStep(live, key: seen.key, strength: seen.strength, now: clock().timeIntervalSinceReferenceDate)
         live = step.state
@@ -60,7 +64,14 @@ final class ScanController {
 
     func cameraWasDenied() { cameraDenied = true }
 
+    /// Krátká zpráva přes rámeček (svítilna nejde zapnout apod.).
+    func showHint(_ text: String) {
+        hint = text
+        hintUntil = clock().addingTimeInterval(3)
+    }
+
     private func updateHint(frame: CameraFrame, recognised: Bool) {
+        if let hintUntil, clock() < hintUntil { return }
         if recognised || !frame.cardFound {
             unreadableSince = nil
             hint = nil
