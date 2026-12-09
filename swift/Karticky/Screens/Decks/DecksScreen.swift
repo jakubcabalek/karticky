@@ -175,19 +175,33 @@ struct DeckRow: View {
                     .font(.cinzel(20, relativeTo: .title3))
                     .foregroundStyle(Color.kartickyHeading)
                 // Počty na jednom řádku; když se nevejdou (velitel vedle, větší písmo), „chybí“ jde pod ně.
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { counts; missingLabel }
-                    VStack(alignment: .leading, spacing: 4) { counts; missingLabel }
+                // Při největším písmu vždy pod sebou a s možností zalomit, ať řádek nepřeteče z obrazovky.
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ManaDots(colors: deck.colors, size: 14)
+                            countText
+                            missingLabel
+                        }
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) { counts; missingLabel.fixedSize() }
+                            VStack(alignment: .leading, spacing: 4) { counts; missingLabel }
+                        }
+                    }
                 }
                 .font(.footnote.weight(.medium))
                 .monospacedDigit()
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.kartickyAccent)
-                .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.kartickyAccent)
+                    .accessibilityHidden(true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(alignment: .top) {
             // Hlavička v přechodu barev velitele, mizí do panelu.
@@ -206,10 +220,13 @@ struct DeckRow: View {
     private var counts: some View {
         HStack(spacing: 10) {
             ManaDots(colors: deck.colors, size: 14)
-            Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
-                .foregroundStyle(Color.kartickyMuted)
-                .fixedSize()
+            countText.fixedSize()
         }
+    }
+
+    private var countText: some View {
+        Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
+            .foregroundStyle(Color.kartickyMuted)
     }
 
     @ViewBuilder
@@ -222,7 +239,6 @@ struct DeckRow: View {
             }
             .labelStyle(.titleAndIcon)
             .foregroundStyle(Color.kartickyWarning)
-            .fixedSize()
         }
     }
 }
