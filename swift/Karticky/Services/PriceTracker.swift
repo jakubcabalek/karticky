@@ -81,14 +81,14 @@ final class PriceTracker {
             }
         }
 
-        history = recordSnapshot(history, model.library.collection, day: today)
+        history = recordSnapshot(history, model.library.collection, wishlist: model.library.wishlist, day: today)
         await save()
     }
 
-    /// Po změně sbírky (přidání, smazání) přepíše dnešní bod grafu, ať hodnota sedí.
-    func collectionChanged(_ collection: [CardEntry]) {
+    /// Po změně sbírky nebo Chci (přidání, smazání) přepíše dnešní bod grafu, ať hodnota sedí.
+    func libraryChanged(_ library: Library) {
         guard loaded, !history.snapshots.isEmpty else { return }
-        history = recordSnapshot(history, collection, day: today)
+        history = recordSnapshot(history, library.collection, wishlist: library.wishlist, day: today)
         Task { await save() }
     }
 
@@ -100,6 +100,11 @@ final class PriceTracker {
 
     func weeklyChange(_ collection: [CardEntry], currency: PriceCurrency = .eur) -> ValueChange? {
         valueChange(history, collection, today: today, currency: currency)
+    }
+
+    /// Cena karty z Chci (EUR) za posledních 30 dní.
+    func wishPoints(_ key: String) -> [ValuePoint] {
+        wishPriceHistory(history, key: key, today: today)
     }
 
     func points(days: Int, currency: PriceCurrency = .eur) -> [ValuePoint] {
@@ -233,16 +238,22 @@ extension PriceTracker {
         for (index, day) in days.enumerated() {
             // Mírný růst se zakolísáním: starší ceny o pár procent nižší.
             let factor = 0.9 + 0.1 * Double(index) / 29 + (index % 4 == 0 ? -0.015 : 0)
-            let past = library.collection.map { entry in
-                var changed = entry
-                var prices = entry.card.json["prices"]?.objectValue ?? [:]
-                for (key, value) in prices { prices[key] = value.numberValue.map { .number(roundTo2($0 * factor)) } ?? value }
-                changed.card.json["prices"] = .object(prices)
-                return changed
+            func scaled(_ entries: [CardEntry], _ factor: Double) -> [CardEntry] {
+                entries.map { entry in
+                    var changed = entry
+                    var prices = entry.card.json["prices"]?.objectValue ?? [:]
+                    for (key, value) in prices { prices[key] = value.numberValue.map { .number(roundTo2($0 * factor)) } ?? value }
+                    changed.card.json["prices"] = .object(prices)
+                    return changed
+                }
             }
-            history = recordSnapshot(history, past, day: day)
+            // Karty z Chci postupně zlevňují (o 15 % za měsíc), ať je vidět křivka v hlídání ceny.
+            let wishFactor = 1.15 - 0.15 * Double(index) / 29
+            history = recordSnapshot(
+                history, scaled(library.collection, factor), wishlist: scaled(library.wishlist, wishFactor), day: day
+            )
         }
-        history = recordSnapshot(history, library.collection, day: days.last ?? "")
+        history = recordSnapshot(history, library.collection, wishlist: library.wishlist, day: days.last ?? "")
         return PriceTracker(
             store: MemoryPriceStore(StoredPrices(rates: rates, ratesCheckedAt: nil, history: history)),
             dependencies: Dependencies(

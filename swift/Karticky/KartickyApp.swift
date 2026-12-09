@@ -19,7 +19,7 @@ struct KartickyApp: App {
                     PriceSettings.display(currency: priceCurrency, inCzk: pricesInCzk, rates: prices.effectiveRates)
                 )
                 .task { await model.load() }
-                .onChange(of: model.library.collection) { _, collection in prices.collectionChanged(collection) }
+                .onChange(of: model.library) { _, library in prices.libraryChanged(library) }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

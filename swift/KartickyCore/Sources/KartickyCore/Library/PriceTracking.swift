@@ -102,10 +102,13 @@ public struct ValueSnapshot: Hashable, Sendable, Codable {
     public var unpricedUsd: Int?
     /// Jako `prices`, v USD.
     public var pricesUsd: [String: Double]?
+    /// Klíč řádku seznamu Chci → cena v EUR (Cardmarket, podle ní se hlídá cílová cena). Od 9. 12. 2026.
+    public var wishPrices: [String: Double]?
 
     public init(
         day: String, total: Double, cards: Int, unpriced: Int, prices: [String: Double]? = nil,
-        totalUsd: Double? = nil, unpricedUsd: Int? = nil, pricesUsd: [String: Double]? = nil
+        totalUsd: Double? = nil, unpricedUsd: Int? = nil, pricesUsd: [String: Double]? = nil,
+        wishPrices: [String: Double]? = nil
     ) {
         self.day = day
         self.total = total
@@ -115,6 +118,7 @@ public struct ValueSnapshot: Hashable, Sendable, Codable {
         self.totalUsd = totalUsd
         self.unpricedUsd = unpricedUsd
         self.pricesUsd = pricesUsd
+        self.wishPrices = wishPrices
     }
 
     /// Součet v dané měně, nil když ho den nemá (dolary před 9. 12. 2026).
@@ -152,8 +156,9 @@ public struct PriceHistory: Hashable, Sendable, Codable {
         self.snapshots = snapshots
     }
 
-    /// Ceny jednotlivých karet se drží 40 dní, součty rok a kousek.
+    /// Ceny jednotlivých karet se drží 40 dní, ceny karet z Chci 120 dní, součty rok a kousek.
     static let pricesDays = 40
+    static let wishDays = 120
     static let totalsDays = 400
 }
 
@@ -185,13 +190,16 @@ func dayNumber(_ day: String) -> Int? {
     return era * 146_097 + dayOfEra - 719_468
 }
 
-/// Zapíše dnešní hodnotu sbírky (stejný den se přepíše) a odřízne stará data.
-public func recordSnapshot(_ history: PriceHistory, _ collection: [CardEntry], day: String) -> PriceHistory {
+/// Zapíše dnešní hodnotu sbírky a ceny karet ze seznamu Chci (stejný den se přepíše) a odřízne stará data.
+public func recordSnapshot(
+    _ history: PriceHistory, _ collection: [CardEntry], wishlist: [CardEntry] = [], day: String
+) -> PriceHistory {
     let eur = listValue(collection, .eur)
     let usd = listValue(collection, .usd)
     let today = ValueSnapshot(
         day: day, total: eur.total, cards: totalCards(collection), unpriced: eur.unpriced, prices: entryPrices(collection, .eur),
-        totalUsd: usd.total, unpricedUsd: usd.unpriced, pricesUsd: entryPrices(collection, .usd)
+        totalUsd: usd.total, unpricedUsd: usd.unpriced, pricesUsd: entryPrices(collection, .usd),
+        wishPrices: wishlist.isEmpty ? nil : entryPrices(wishlist, .eur)
     )
     var snapshots = history.snapshots.filter { $0.day != day && (daysBetween($0.day, day) ?? -1) >= 0 }
     snapshots.append(today)
@@ -203,6 +211,7 @@ public func recordSnapshot(_ history: PriceHistory, _ collection: [CardEntry], d
             kept.prices = nil
             kept.pricesUsd = nil
         }
+        if age > PriceHistory.wishDays { kept.wishPrices = nil }
         return kept
     }
     return PriceHistory(snapshots: snapshots)
@@ -272,6 +281,15 @@ public func valuePoints(_ history: PriceHistory, today: String, days: Int = 30, 
 }
 
 // MARK: - Hlídání ceny na seznamu Chci
+
+/// Vývoj ceny karty ze seznamu Chci (EUR, Cardmarket) za posledních `days` dní, nejstarší první.
+public func wishPriceHistory(_ history: PriceHistory, key: String, today: String, days: Int = 30) -> [ValuePoint] {
+    history.snapshots.compactMap { snapshot in
+        guard let age = daysBetween(snapshot.day, today), age >= 0, age < days,
+              let price = snapshot.wishPrices?[key] else { return nil }
+        return ValuePoint(day: snapshot.day, total: price, unpriced: 0)
+    }
+}
 
 /// Karty, které po obnově cen nově stojí cílovou cenu nebo méně (předtím ne): o těch dáme vědět.
 public func newPriceAlerts(before: [CardEntry], after: [CardEntry]) -> [PriceAlert] {

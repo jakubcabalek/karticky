@@ -200,3 +200,16 @@ USA|dolar|1|USD|20,876
     #expect(best.offer.price == 79)
     #expect(cheapestOffer([]) == nil)
 }
+
+@Test func wishlistPricesAreKeptForThePriceWatch() {
+    let wish = [entry("w", eur: 30, target: 20)]
+    var history = recordSnapshot(PriceHistory(), [], wishlist: wish, day: "2026-08-01")
+    history = recordSnapshot(history, [], wishlist: [entry("w", eur: 25, target: 20)], day: "2026-11-20")
+    history = recordSnapshot(history, [], wishlist: [entry("w", eur: 22, target: 20)], day: "2026-12-09")
+    let points = wishPriceHistory(history, key: "w:nonfoil", today: "2026-12-09")
+    #expect(points.map(\.day) == ["2026-11-20", "2026-12-09"])
+    #expect(points.map(\.total) == [25, 22])
+    // Ceny z Chci starší než 120 dní se zahodí.
+    #expect(history.snapshots.first?.wishPrices == nil)
+    #expect(wishPriceHistory(history, key: "jina:nonfoil", today: "2026-12-09").isEmpty)
+}
