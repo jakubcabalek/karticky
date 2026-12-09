@@ -85,6 +85,7 @@ struct DeckDetailScreen: View {
         case .hand: SampleHandSheet(deck: deck)
         case .paste: DeckImportSheet(mode: .into(deckId))
         case .edhrec: EdhrecSheet(deckId: deckId)
+        case .share: DeckShareSheet(deck: deck)
         case .card(let entry): DeckCardDetailSheet(entry: entry)
         }
     }
@@ -154,9 +155,7 @@ struct DeckDetailScreen: View {
                     UIPasteboard.general.string = deckToText(deck)
                     copies += 1
                 }
-                ShareLink(item: deckToText(deck), subject: Text(verbatim: deck.name)) {
-                    Label("Sdílet seznam", systemImage: "square.and.arrow.up")
-                }
+                Button("Sdílet balíček", systemImage: "square.and.arrow.up") { sheet = .share }
                 Divider()
                 if deck.kind == .online {
                     Button("Postavil jsem ho, mám ho doma", systemImage: "house") { confirmingBuilt = true }
@@ -469,7 +468,7 @@ func bestPrice(_ card: CardPrinting) -> Double? {
 }
 
 enum DeckSheet: Identifiable {
-    case search, missing, hand, paste, edhrec
+    case search, missing, hand, paste, edhrec, share
     case card(CardEntry)
 
     var id: String {
@@ -479,6 +478,7 @@ enum DeckSheet: Identifiable {
         case .hand: "hand"
         case .paste: "paste"
         case .edhrec: "edhrec"
+        case .share: "share"
         case .card(let entry): "card-\(entry.key)"
         }
     }
