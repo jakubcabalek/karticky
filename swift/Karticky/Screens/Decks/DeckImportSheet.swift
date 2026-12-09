@@ -16,6 +16,7 @@ struct DeckImportSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var format = DeckFormat.commander
+    @State private var kind = DeckKind.online
     @State private var text = ""
     @State private var working = false
     @State private var failure: String?
@@ -33,6 +34,18 @@ struct DeckImportSheet: View {
                         Picker("Formát", selection: $format) {
                             ForEach(DeckFormat.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
                         }
+                    }
+                    Section {
+                        Picker("Druh", selection: $kind) {
+                            Text("Online návrh").tag(DeckKind.online)
+                            Text("Mám doma").tag(DeckKind.physical)
+                        }
+                        .pickerStyle(.segmented)
+                        .listRowBackground(Color.clear)
+                    } footer: {
+                        Text(kind == .online
+                             ? "Naklikaný balíček: ukážeme, co ti chybí ve sbírce a za kolik, a pošleme to do Chci."
+                             : "Balíček, který máš fyzicky doma. Nejrychleji ho založíš skenováním.")
                     }
                 }
                 Section {
@@ -118,7 +131,7 @@ struct DeckImportSheet: View {
         }
         switch mode {
         case .new:
-            createdId = model.createDeck(named: name, format: format, boards: boards)
+            createdId = model.createDeck(named: name, format: format, kind: kind, boards: boards)
         case .into(let id):
             let now = model.now
             model.updateDeck(id) { deck in

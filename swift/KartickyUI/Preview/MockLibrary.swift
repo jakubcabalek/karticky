@@ -34,7 +34,7 @@ public extension Library {
         )
     }
 
-    /// Dva ukázkové balíčky: Atraxa (Commander, chybí jí karty z Chci) a Izzet (Modern).
+    /// Dva ukázkové balíčky: Atraxa (Commander, online návrh, chybí jí karty z Chci) a Izzet (Modern, fyzický).
     private static func sampleDecks(_ entry: (CardSummary, Double?) -> CardEntry) -> [Deck] {
         let added = "2026-11-10T12:00:00.000Z"
         let all = CardSummary.samples + CardSummary.wishlistSamples
@@ -67,7 +67,7 @@ public extension Library {
             Deck(
                 id: "izzet", name: "Izzet tempo", format: "modern",
                 main: [card("lightning-bolt", 4), card("counterspell", 4), card("cyclonic", 2), land("Island", 10, .blue), land("Mountain", 10, .red)],
-                createdAt: added, updatedAt: added
+                createdAt: added, updatedAt: added, extra: ["kind": .string("physical")]
             )
         ]
     }

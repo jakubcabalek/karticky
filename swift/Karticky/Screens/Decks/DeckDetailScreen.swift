@@ -15,6 +15,7 @@ struct DeckDetailScreen: View {
     @State private var newName = ""
     @State private var confirmingDelete = false
     @State private var copies = 0
+    @State private var confirmingBuilt = false
 
     var body: some View {
         if let deck = model.deck(deckId) {
@@ -70,6 +71,12 @@ struct DeckDetailScreen: View {
             Text("Karty ve sbírce zůstanou.")
         }
         .sensoryFeedback(.success, trigger: copies)
+        .confirmationDialog("Balíček máš doma", isPresented: $confirmingBuilt, titleVisibility: .visible) {
+            Button("Ano, chybějící karty dát do sbírky") { model.setDeckKind(deckId, to: .physical, addMissingToCollection: true) }
+            Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
+        } message: {
+            Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
     }
 
     @ToolbarContentBuilder
@@ -90,6 +97,11 @@ struct DeckDetailScreen: View {
                     Label("Sdílet seznam", systemImage: "square.and.arrow.up")
                 }
                 Divider()
+                if deck.kind == .online {
+                    Button("Postavil jsem ho, mám ho doma", systemImage: "house") { confirmingBuilt = true }
+                } else {
+                    Button("Přesunout do online návrhů", systemImage: "cloud") { model.setDeckKind(deckId, to: .online) }
+                }
                 Button("Přejmenovat", systemImage: "pencil") {
                     newName = deck.name
                     renaming = true
@@ -124,6 +136,11 @@ struct DeckDetailScreen: View {
             value: Text(stats.averageManaValue.map { $0.formatted(.number.precision(.fractionLength(0...2))) } ?? "–"),
             label: Text("průměr many")
         )
+        if deck.kind == .physical {
+            StatTile(value: Text("Mám doma"), tint: .kartickyPositive) {
+                PriceText(deckValue(deck), showsChange: false)
+            }
+        } else {
         Button { sheet = .missing } label: {
             if missingCount > 0 {
                 StatTile(value: Text(verbatim: "\(missingCount) chybí"), tint: .kartickyWarning) {
@@ -138,6 +155,7 @@ struct DeckDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
+        }
     }
 
     // MARK: - Křivka many
@@ -271,7 +289,9 @@ struct DeckDetailScreen: View {
             Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
             ForEach(entries) { entry in
                 DeckCardRow(
-                    entry: entry, owned: copiesOf(model.library.collection, entry.card),
+                    // Fyzický balíček máš celý doma, nic v něm nechybí.
+                    entry: entry,
+                    owned: model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card),
                     isCommander: board == .commander
                 )
                 .contextMenu { menu(entry, board: board) }
@@ -331,6 +351,11 @@ struct DeckDetailScreen: View {
     }
 }
 
+/// Hodnota celého balíčku (velitel, balíček i sideboard) v EUR.
+func deckValue(_ deck: Deck) -> Double {
+    deckEntries(deck).reduce(0) { $0 + (entryPrice($1, .eur) ?? 0) * Double($1.quantity) }
+}
+
 /// Nejlepší známá cena karty v EUR (obyčejná, jinak foil).
 func bestPrice(_ card: CardPrinting) -> Double? {
     card.prices.eur ?? card.prices.eurFoil
@@ -360,7 +385,7 @@ struct DeckHeader: View {
                     .shadow(color: .black.opacity(0.5), radius: 10, y: 6)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: "\(summary.format) · \(colorNames)")
+                Text(verbatim: "\(summary.format) · \(colorNames) · \(deck.kind.label)")
                     .font(.caption.weight(.bold))
                     .tracking(0.6)
                     .textCase(.uppercase)

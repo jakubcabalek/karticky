@@ -9,17 +9,20 @@ extension AppModel {
 
     /// Založí balíček a vrátí jeho id.
     @discardableResult
-    func createDeck(named name: String, format: DeckFormat = .commander) -> String {
+    func createDeck(named name: String, format: DeckFormat = .commander, kind: DeckKind = .online) -> String {
         let id = Self.newDeckId()
         let now = now
-        change { $0 = KartickyCore.createDeck($0, name, id: id, now: now, format: format) }
+        change { library in
+            library = KartickyCore.createDeck(library, name, id: id, now: now, format: format)
+            library = KartickyCore.updateDeck(library, id, now: now) { $0.kind = kind }
+        }
         return id
     }
 
     /// Založí balíček rovnou s kartami (import seznamu, skenování).
     @discardableResult
-    func createDeck(named name: String, format: DeckFormat, boards: [DeckBoard: [CardEntry]]) -> String {
-        let id = createDeck(named: name, format: format)
+    func createDeck(named name: String, format: DeckFormat, kind: DeckKind = .online, boards: [DeckBoard: [CardEntry]]) -> String {
+        let id = createDeck(named: name, format: format, kind: kind)
         updateDeck(id) { deck in
             for (board, entries) in boards { deck[board] = entries }
         }
@@ -39,6 +42,20 @@ extension AppModel {
 
     func setDeckFormat(_ id: String, to format: DeckFormat) {
         updateDeck(id) { $0.format = format.rawValue }
+    }
+
+    /// Přepne fyzický balíček / online návrh. „Postavil jsem ho“ (návrh → fyzický) může zároveň
+    /// dát do sbírky, co v ní chybělo: karty teď máš doma.
+    func setDeckKind(_ id: String, to kind: DeckKind, addMissingToCollection: Bool = false) {
+        let now = now
+        change { library in
+            if addMissingToCollection, kind == .physical, let deck = library.decks.first(where: { $0.id == id }) {
+                for item in missingForDeck(deck, library.collection) {
+                    library.collection = addCard(library.collection, item.card, quantity: item.missing, now: now)
+                }
+            }
+            library = KartickyCore.updateDeck(library, id, now: now) { $0.kind = kind }
+        }
     }
 
     func deleteDeck(_ id: String) {

@@ -63,6 +63,21 @@ struct DeckModelTests {
         #expect(model.library.wishlist.map(\.quantity) == [1])
     }
 
+    @Test func physicalAndOnline() throws {
+        let model = model()
+        let id = model.createDeck(named: "D")
+        #expect(model.deck(id)?.kind == .online)
+        model.addToDeck(card("bolt"), deckId: id, quantity: 2)
+        model.setDeckKind(id, to: .physical, addMissingToCollection: true)
+        #expect(model.deck(id)?.kind == .physical)
+        #expect(model.library.collection.map(\.quantity) == [2])
+        // Pole přežije uložení a načtení.
+        let reloaded = normalizeLibrary(model.library.json)
+        #expect(reloaded.decks.first?.kind == .physical)
+        let scanned = model.createDeck(named: "Sken", format: .commander, kind: .physical, boards: [:])
+        #expect(model.deck(scanned)?.kind == .physical)
+    }
+
     @Test func deleteIsRecorded() {
         let model = model()
         let id = model.createDeck(named: "D")
