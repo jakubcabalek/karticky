@@ -64,7 +64,7 @@ struct PriceWatchSheet: View {
                 }
                 .listRowBackground(Color.kartickyChip)
 
-                ShopOffersSection(cardName: entry.card.name)
+                ShopOffersSection(entry: entry)
             }
             .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
@@ -131,10 +131,11 @@ func targetFromField(_ text: String, _ rates: ExchangeRates?) -> TargetPriceInpu
     }
 }
 
-/// „Kde koupit v Česku“: nejlevnější nabídka skladem v každém obchodě, celkově nejlevnější zlatě,
-/// u obchodu bez nabídky odkaz na jeho hledání. Ceny přes functions/api/shop-prices (cache 6 h).
+/// „Kde koupit“: nahoře Cardmarket s cenou ze Scryfallu, pod ním české obchody. Obchody se
+/// od 9. 12. 2026 nestahují (robots.txt, podmínky), functions/api/shop-prices vrací jen odkazy
+/// na jejich hledání; až obchod dá feed, vrátí se i nabídky a nejlevnější se zvýrazní.
 struct ShopOffersSection: View {
-    let cardName: String
+    let entry: CardEntry
     @Environment(PriceTracker.self) private var tracker: PriceTracker?
     @State private var state = LoadState.loading
 
@@ -144,33 +145,67 @@ struct ShopOffersSection: View {
     }
 
     var body: some View {
-        if let tracker {
+        if tracker != nil || entry.card.cardmarketURL != nil {
             Section {
-                switch state {
-                case .loading:
-                    HStack { ProgressView(); Text("Ptám se obchodů…").foregroundStyle(Color.kartickyMuted) }
-                case .failed:
-                    Text("Obchody teď neodpovídají. Zkus to za chvíli.").foregroundStyle(Color.kartickyMuted)
-                case .loaded(let prices):
-                    let best = cheapestOffer(prices.shops)
-                    ForEach(prices.shops) { shop in
-                        ShopRow(shop: shop, isCheapest: best?.shop.id == shop.id)
+                if let url = entry.card.cardmarketURL {
+                    CardmarketRow(url: url, price: entryPrice(entry, .eur))
+                }
+                if tracker != nil {
+                    switch state {
+                    case .loading:
+                        HStack { ProgressView(); Text("Ptám se obchodů…").foregroundStyle(Color.kartickyMuted) }
+                    case .failed:
+                        Text("Obchody teď neodpovídají. Zkus to za chvíli.").foregroundStyle(Color.kartickyMuted)
+                    case .loaded(let prices):
+                        let best = cheapestOffer(prices.shops)
+                        ForEach(prices.shops) { shop in
+                            ShopRow(shop: shop, isCheapest: best?.shop.id == shop.id)
+                        }
                     }
                 }
             } header: {
-                Text("Kde koupit v Česku")
+                Text("Kde koupit")
             } footer: {
-                Text("Ceny z webů obchodů, můžou být pár hodin staré. Rozhoduje cena v obchodě.")
+                footer
             }
             .listRowBackground(Color.kartickyChip)
-            .task(id: cardName) {
+            .task(id: entry.card.name) {
+                guard let tracker else { return }
                 do {
-                    state = .loaded(try await tracker.shopPrices(for: cardName))
+                    state = .loaded(try await tracker.shopPrices(for: entry.card.name))
                 } catch {
                     state = .failed
                 }
             }
         }
+    }
+
+    private var footer: Text {
+        if case .loaded(let prices) = state, prices.shops.contains(where: { !$0.offers.isEmpty }) {
+            return Text("Ceny z webů obchodů, můžou být pár hodin staré. Rozhoduje cena v obchodě.")
+        }
+        return Text("Ceny si ověř přímo v obchodě.")
+    }
+}
+
+/// Cardmarket: dnešní cena ze Scryfallu (v korunách podle kurzu), odkaz na kartu.
+private struct CardmarketRow: View {
+    let url: URL
+    let price: Double?
+
+    var body: some View {
+        Link(destination: url) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Cardmarket").font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
+                    Text("Prodejci z celé EU, i z Česka").font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                PriceText(price, showsChange: false)
+                Image(systemName: "arrow.up.right").foregroundStyle(Color.kartickyMuted)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -217,6 +252,7 @@ private struct ShopRow: View {
         switch shop.status {
         case .error: return String(localized: "Obchod neodpověděl, otevřít hledání")
         case .ok, .empty: return String(localized: "Nemají skladem, otevřít hledání")
+        case .link: return String(localized: "Hledat v obchodě")
         }
     }
 }

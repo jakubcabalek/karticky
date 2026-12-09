@@ -152,11 +152,14 @@ USA|dolar|1|USD|20,876
       {"id": "cernyrytir", "name": "Černý rytíř", "searchUrl": "https://www.cernyrytir.cz/", "status": "empty", "offers": []},
       {"id": "blacklotus", "name": "Blacklotus", "status": "error", "offers": [
          {"title": "Sol Ring", "price": 2, "currency": "EUR", "inStock": true}]},
-      {"id": "novy", "status": "budouci-stav"}
+      {"id": "novy", "status": "budouci-stav"},
+      {"id": "odkaz", "name": "Odkaz", "searchUrl": "https://cernyrytir.cz/search?q=Sol%20Ring", "status": "link", "offers": []}
     ]}
     """
     let prices = try JSONDecoder().decode(ShopPrices.self, from: Data(json.utf8))
-    #expect(prices.shops.count == 4)
+    #expect(prices.shops.count == 5)
+    #expect(prices.shops[4].status == .link)
+    #expect(prices.shops[4].searchUrl?.absoluteString == "https://cernyrytir.cz/search?q=Sol%20Ring")
     #expect(prices.shops[3].status == .error)
     #expect(prices.shops[3].name == "novy")
     let best = try #require(cheapestOffer(prices.shops))

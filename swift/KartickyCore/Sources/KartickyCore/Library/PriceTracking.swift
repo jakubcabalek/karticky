@@ -265,7 +265,8 @@ public struct ShopPrices: Hashable, Sendable, Decodable {
 
 public struct ShopResult: Hashable, Sendable, Decodable, Identifiable {
     public enum Status: String, Sendable, Decodable {
-        case ok, empty, error
+        /// `link`: obchod se nestahuje, aplikace ukáže jen odkaz na jeho hledání.
+        case ok, empty, error, link
     }
 
     public var id: String
