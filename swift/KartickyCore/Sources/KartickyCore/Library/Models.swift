@@ -134,7 +134,8 @@ public struct CardEntry: Hashable, Sendable, Identifiable {
         let target = object["targetPrice"]?.numberValue
         if target != nil { object["targetPrice"] = nil }
         self.init(
-            key: key, card: CardPrinting(json: card), quantity: Int(quantity), finish: finish,
+            // `Int(_:)` s hodnotou mimo rozsah Int spadne; počet z poškozených dat se omezí a 0,5 je 1 kus.
+            key: key, card: CardPrinting(json: card), quantity: max(1, Int(min(quantity, 1_000_000))), finish: finish,
             addedAt: addedAt, targetPrice: target, extra: object
         )
     }

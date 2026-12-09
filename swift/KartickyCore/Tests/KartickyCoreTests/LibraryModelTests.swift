@@ -74,3 +74,16 @@ private let stored = """
     #expect(parseCollectorLine("0123 R\r\nMH3 • JP") == CollectorLine(set: "mh3", number: "123", lang: "ja"))
     #expect(parseCollectorLine("0007 C\nDMU • XX") == CollectorLine(set: "dmu", number: "7", lang: nil))
 }
+
+@Test func hugeOrFractionalQuantityNeverCrashes() throws {
+    for quantity in ["1e300", "0.5", "2.7"] {
+        let raw = #"{"key": "a:nonfoil", "quantity": "# + quantity + #", "finish": "nonfoil", "card": {"id": "a", "name": "A"}}"#
+        let entry = try #require(CardEntry(json: try JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))))
+        #expect(entry.quantity >= 1 && entry.quantity <= 1_000_000)
+    }
+}
+
+@Test func collectorLineWordBoundaryLikeJavaScript() {
+    // V JavaScriptu je za „R“ před „É“ hranice slova (É není ASCII znak slova).
+    #expect(parseCollectorLine("0123 RÉ\nMH3 • EN") == CollectorLine(set: "mh3", number: "123", lang: "en"))
+}
