@@ -198,7 +198,7 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
             "inputTopLeft": corner(card.topLeft),
             "inputTopRight": corner(card.topRight),
             "inputBottomLeft": corner(card.bottomLeft),
-            "inputBottomRight": corner(card.bottomRight),
+            "inputBottomRight": corner(card.bottomRight)
         ])
         if straightened.extent.width > straightened.extent.height { straightened = straightened.oriented(.right) }
         return ciContext.createCGImage(straightened, from: straightened.extent)

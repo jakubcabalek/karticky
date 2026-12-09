@@ -47,6 +47,8 @@ struct ScanScreen: View {
                 DeckScannedScreen(scan: scan) { dismiss() }
             }
         }
+        // Kamera je vždy tmavá; sdílené části (řádek karty, tlačítka) berou barvy z prostředí.
+        .environment(\.colorScheme, .dark)
         .preferredColorScheme(.dark)
         .sensoryFeedback(.success, trigger: scan.batch.items.count) { old, new in new > old }
         .confirmationDialog("Rozdělané skenování", isPresented: $confirmClose, titleVisibility: .visible) {
@@ -93,7 +95,9 @@ struct ScanScreen: View {
             Section("Ukládat do") {
                 targetButton("Nový balíček", systemImage: "plus.rectangle.on.rectangle", .always(.newDeck))
                 ForEach(model.library.decks) { deck in
-                    targetButton(LocalizedStringKey(deck.name), systemImage: "rectangle.portrait.on.rectangle.portrait", .always(.deck(deck.id)))
+                    targetButton(
+                        LocalizedStringKey(deck.name), systemImage: "rectangle.portrait.on.rectangle.portrait", .always(.deck(deck.id))
+                    )
                 }
                 targetButton("Sbírka", systemImage: "square.grid.2x2", .always(.collection))
                 targetButton("Chci", systemImage: "star", .always(.wishlist))
@@ -277,13 +281,13 @@ struct ScannedCardRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.card.printedName ?? item.card.name)
                     .font(.headline)
-                    .foregroundStyle(Color(hex: 0xF3E6C8))
+                    .foregroundStyle(Color.kartickyHeading)
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     LanguageBadge(item.card.lang)
                     Text(meta)
                         .font(.footnote)
-                        .foregroundStyle(Color(hex: 0xA89E92))
+                        .foregroundStyle(Color.kartickyMuted)
                         .lineLimit(1)
                 }
                 if let reason = item.checkReason {
@@ -405,13 +409,13 @@ struct ScanChipStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
-            .foregroundStyle(selected ? Color(hex: 0x241708) : Color(hex: 0xEDE2CC))
+            .foregroundStyle(selected ? Color(hex: 0x241708) : Color.kartickyHeading)
             .padding(.horizontal, 12)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
             .background {
                 Capsule().fill(selected ? AnyShapeStyle(LinearGradient(
                     colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
-                )) : AnyShapeStyle(Color(hex: 0x1C1610)))
+                )) : AnyShapeStyle(Color.kartickyChip))
             }
             .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
@@ -427,20 +431,20 @@ struct ScanChipStyle: ButtonStyle {
 extension ScanBatch {
     /// Dávka pro náhled a snapshoty: tři karty, jedna nejistá.
     static var sample: ScanBatch {
-        func card(_ id: String, _ name: String, printed: String?, lang: String, set: String, eur: Double) -> CardPrinting {
+        func card(_ name: String, printed: String?, lang: String, set: String, eur: Double) -> CardPrinting {
             var json: [String: JSONValue] = [
-                "id": .string(id), "name": .string(name), "lang": .string(lang), "set": .string(set),
+                "id": .string("sample-\(set)"), "name": .string(name), "lang": .string(lang), "set": .string(set),
                 "setName": .string(set.uppercased()), "collectorNumber": .string("112"), "prices": .object(["eur": .number(eur)]),
-                "typeLine": .string("Creature — Elf"),
+                "typeLine": .string("Creature — Elf")
             ]
             if let printed { json["printedName"] = .string(printed) }
             return CardPrinting(json: json)
         }
         var batch = ScanBatch(startedAt: "2026-12-09T10:00:00.000Z")
         let cards = [
-            card("a", "Llanowar Elves", printed: "Llanowarelfen", lang: "de", set: "m19", eur: 0.4),
-            card("b", "Lightning Bolt", printed: "Fulmine", lang: "it", set: "m10", eur: 2.1),
-            card("c", "Sol Ring", printed: nil, lang: "en", set: "cmm", eur: 1.5),
+            card("Llanowar Elves", printed: "Llanowarelfen", lang: "de", set: "m19", eur: 0.4),
+            card("Lightning Bolt", printed: "Fulmine", lang: "it", set: "m10", eur: 2.1),
+            card("Sol Ring", printed: nil, lang: "en", set: "cmm", eur: 1.5)
         ]
         for (index, printing) in cards.enumerated() {
             _ = batch.add(

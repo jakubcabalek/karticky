@@ -29,7 +29,8 @@ final class ScanController {
         self.lookup = lookup
         self.store = store
         self.clock = clock
-        self.batch = batch ?? store.load() ?? ScanBatch(startedAt: Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()))
+        let startedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock())
+        self.batch = batch ?? store.load() ?? ScanBatch(startedAt: startedAt)
         lastItemId = self.batch.items.last?.id
     }
 

@@ -114,6 +114,7 @@ struct DeckScannedScreen: View {
                 }
                 .foregroundStyle(Color.kartickyAccent)
             }
+            .padding(14)
             .gildedPanel()
         }
     }
@@ -153,6 +154,7 @@ struct DeckScannedScreen: View {
                             .buttonStyle(ScanChipStyle())
                     }
                 }
+                .padding(14)
                 .gildedPanel()
             }
         }
