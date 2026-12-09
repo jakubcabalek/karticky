@@ -7,6 +7,7 @@ struct DeckSummary: Identifiable, Hashable {
     let id: String
     let name: String
     let format: String
+    var kind: DeckKind = .online
     let commander: CardSummary?
     let colors: [ManaColor]
     let cardCount: Int
@@ -23,12 +24,13 @@ extension DeckSummary {
             ? played.flatMap { $0.card.colors.isEmpty ? $0.card.colorIdentity : $0.card.colors }
             : deck.commander.flatMap(\.card.colorIdentity)
         self.init(
-            id: deck.id, name: deck.name, format: format.label,
+            id: deck.id, name: deck.name, format: format.label, kind: deck.kind,
             commander: deck.commander.first.map(CardSummary.init(entry:)),
             colors: ManaColor.from(Array(Set(letters))).filter { $0 != .colorless },
             cardCount: played.reduce(0) { $0 + $1.quantity },
             targetCount: format.targetCount,
-            missing: missingForDeck(deck, collection).reduce(0) { $0 + $1.missing }
+            // Fyzický balíček máš doma celý; „chybí“ dává smysl jen u online návrhu.
+            missing: deck.kind == .online ? missingForDeck(deck, collection).reduce(0) { $0 + $1.missing } : 0
         )
     }
 }
@@ -75,13 +77,26 @@ struct DecksScreen: View {
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
                     }
-                    ForEach(model.library.decks) { deck in
-                        NavigationLink(value: deck.id) {
-                            DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button("Smazat balíček", systemImage: "trash", role: .destructive) { deleting = deck }
+                    ForEach(DeckKind.allCases, id: \.self) { kind in
+                        let decks = model.library.decks.filter { $0.kind == kind }
+                        if !decks.isEmpty {
+                            Ornament(verbatim: "\(kind == .physical ? "Mám doma" : "Online návrhy") · \(decks.count)")
+                                .padding(.top, 4)
+                            ForEach(decks) { deck in
+                                NavigationLink(value: deck.id) {
+                                    DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button(
+                                        kind == .physical ? "Přesunout do online návrhů" : "Mám ho doma",
+                                        systemImage: kind == .physical ? "cloud" : "house"
+                                    ) {
+                                        model.setDeckKind(deck.id, to: kind == .physical ? .online : .physical)
+                                    }
+                                    Button("Smazat balíček", systemImage: "trash", role: .destructive) { deleting = deck }
+                                }
+                            }
                         }
                     }
                 }
