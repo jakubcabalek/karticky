@@ -108,6 +108,12 @@ public extension Font {
         return .custom(bold ? KartickyFont.cinzelBold : KartickyFont.cinzelSemiBold, size: size, relativeTo: style)
     }
 
+    /// Cinzel v pevné velikosti: životy ve Hře, které se řídí velikostí panelu, ne Dynamic Type.
+    static func cinzelFixed(_ size: CGFloat, bold: Bool = true) -> Font {
+        _ = KartickyFont.isRegistered
+        return .custom(bold ? KartickyFont.cinzelBold : KartickyFont.cinzelSemiBold, fixedSize: size)
+    }
+
     /// Cormorant Garamond kurzíva: jeden „lore“ podtitulek pod titulkem obrazovky.
     static func lore(_ size: CGFloat = 17, relativeTo style: Font.TextStyle = .body) -> Font {
         _ = KartickyFont.isRegistered
