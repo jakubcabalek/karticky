@@ -61,15 +61,21 @@ struct DraftBuildView: View {
     private var summary: some View {
         let creatures = model.mainCards.filter { $0.card.typeLine.contains("Creature") }.count
         let lands = model.deck.landCount + model.mainCards.filter { $0.card.typeLine.contains("Land") }.count
-        return HStack(spacing: 10) {
-            StatTile(
-                value: Text(verbatim: "\(model.deckSize)/40"), label: Text("karet"),
-                tint: model.deckSize == 40 ? .kartickyHeading : .kartickyWarning
-            )
-            StatTile(value: Text(verbatim: "\(creatures)"), label: Text("bytostí"))
-            StatTile(value: Text(verbatim: "\(lands)"), label: Text("zemí"))
-            StatTile(value: Text(verbatim: model.deckColors.isEmpty ? "–" : model.deckColors.joined())) {
-                ManaDots(colors: ManaColor.from(model.deckColors), size: 16)
+        let size = StatTile(
+            value: Text(verbatim: "\(model.deckSize)/40"), label: Text("karet"),
+            tint: model.deckSize == 40 ? .kartickyHeading : .kartickyWarning
+        )
+        let creatureTile = StatTile(value: Text(verbatim: "\(creatures)"), label: Text("bytostí"))
+        let landTile = StatTile(value: Text(verbatim: "\(lands)"), label: Text("zemí"))
+        let colorTile = StatTile(value: Text(verbatim: model.deckColors.isEmpty ? "–" : model.deckColors.joined())) {
+            ManaDots(colors: ManaColor.from(model.deckColors), size: 16)
+        }
+        // Při velkém písmu se čtyři dlaždice nevejdou vedle sebe: dvě a dvě.
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { size; creatureTile; landTile; colorTile }
+            Grid(horizontalSpacing: 10, verticalSpacing: 10) {
+                GridRow { size; creatureTile }
+                GridRow { landTile; colorTile }
             }
         }
     }
@@ -121,7 +127,8 @@ struct DraftBuildView: View {
                 .font(.footnote.weight(.bold))
                 .textCase(.uppercase)
                 .foregroundStyle(Color.kartickyLore)
-            HStack(spacing: 12) {
+            // Mřížka místo řádku: sedm botů se při velkém písmu nevejde vedle sebe.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 12, alignment: .leading)], alignment: .leading, spacing: 8) {
                 ForEach(Array(bots.enumerated()), id: \.offset) { _, colors in
                     ManaDots(colors: ManaColor.from(colors), size: 12)
                 }

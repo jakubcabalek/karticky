@@ -51,22 +51,39 @@ struct DraftPickView: View {
                 .font(.cinzel(20, relativeTo: .title3))
                 .foregroundStyle(Color.kartickyHeading)
                 .monospacedDigit()
-            HStack(spacing: 10) {
-                Label(
-                    draft.passesLeft ? "Posíláš doleva" : "Posíláš doprava",
-                    systemImage: draft.passesLeft ? "arrow.left" : "arrow.right"
-                )
-                .labelStyle(.titleAndIcon)
-                if !colors.isEmpty {
-                    Text(verbatim: "·")
-                    Text("Tvoje barvy")
-                    ManaDots(colors: ManaColor.from(colors), size: 14)
+            // Při velkém písmu se směr a barvy nevejdou na řádek: pod sebe.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    passDirection(draft)
+                    if !colors.isEmpty {
+                        Text(verbatim: "·")
+                        yourColors(colors)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    passDirection(draft)
+                    if !colors.isEmpty { yourColors(colors) }
                 }
             }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.kartickyLore)
         }
         .padding(.top, 4)
+    }
+
+    private func passDirection(_ draft: Draft) -> some View {
+        Label(
+            draft.passesLeft ? "Posíláš doleva" : "Posíláš doprava",
+            systemImage: draft.passesLeft ? "arrow.left" : "arrow.right"
+        )
+        .labelStyle(.titleAndIcon)
+    }
+
+    private func yourColors(_ colors: [String]) -> some View {
+        HStack(spacing: 6) {
+            Text("Tvoje barvy")
+            ManaDots(colors: ManaColor.from(colors), size: 14)
+        }
     }
 
     private func cardButton(_ card: DraftCard) -> some View {
@@ -109,6 +126,7 @@ struct DraftPickView: View {
                     Text("karet").font(.caption2.weight(.semibold))
                 }
                 .foregroundStyle(Color.kartickyAccent)
+                .padding(.horizontal, 8)
                 .frame(minWidth: 56, minHeight: 50)
                 .gildedPanel(cornerRadius: 14)
             }

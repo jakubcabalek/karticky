@@ -48,6 +48,7 @@ struct DecksScreen: View {
     @State private var creating = false
     @State private var drafting = false
     @State private var deleting: Deck?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(path: [String] = []) {
         _path = State(initialValue: path)
@@ -59,11 +60,21 @@ struct DecksScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
                         Button { drafting = true } label: {
-                            Label("Draft", systemImage: "square.stack.3d.up.fill")
-                                .font(.subheadline.weight(.bold))
-                                .frame(minHeight: 44)
+                            // Při velkém písmu jen ikona, jako tlačítko +, aby se hlavička nerozpadla.
+                            if typeSize.isAccessibilitySize {
+                                Image(systemName: "square.stack.3d.up.fill")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .frame(width: 44, height: 44)
+                            } else {
+                                Label("Draft", systemImage: "square.stack.3d.up.fill")
+                                    .font(.subheadline.weight(.bold))
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .frame(minHeight: 44)
+                            }
                         }
-                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 14))
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: typeSize.isAccessibilitySize ? 0 : 14))
+                        .accessibilityLabel("Draft")
                         .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
