@@ -1,0 +1,192 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Žetony hráče přímo v jeho panelu (natočené k němu): commander damage od každého velitele,
+/// jed, daň za velitele, energie, zkušenosti, radiace, storm; monarcha, iniciativa, partner, vzdát se.
+struct PlayerTray: View {
+    @Environment(GameModel.self) private var model
+    let player: LifePlayer
+    let showsTax: Bool
+    let close: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(spacing: 6) {
+                    if model.game.commander { commanderDamage }
+                    counterRow(.poison, detail: "\(LifeGame.poisonToLose) = prohra")
+                    if showsTax {
+                        counterRow(.commanderCasts, detail: "daň +\(player.commanderTax())")
+                        if player.partner { counterRow(.partnerCasts, detail: "daň +\(player.commanderTax(partner: true))") }
+                    }
+                    counterRow(.energy)
+                    counterRow(.experience)
+                    counterRow(.rad)
+                    counterRow(.storm, detail: "kouzla v tomto tahu")
+                    toggles
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .foregroundStyle(.white)
+        .background(Color.black.opacity(0.55))
+    }
+
+    private var header: some View {
+        HStack {
+            Text(verbatim: player.name)
+                .font(.cinzelFixed(15))
+                .lineLimit(1)
+            Text(verbatim: "\(player.life)")
+                .font(.cinzelFixed(15))
+                .foregroundStyle(Color(hex: 0xF0CF8A))
+            Spacer(minLength: 8)
+            Button(action: close) {
+                Text("Hotovo")
+                    .font(.subheadline.weight(.bold))
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(GoldButtonStyle(cornerRadius: 18, horizontalPadding: 14))
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    // MARK: - Commander damage
+
+    private var commanderDamage: some View {
+        VStack(spacing: 6) {
+            Ornament("Commander damage")
+            ForEach(model.game.players.filter { $0.id != player.id }) { source in
+                damageRow(source, partner: false)
+                if source.partner { damageRow(source, partner: true) }
+            }
+            Text("Jen bojové zranění od velitele. Ubírá i životy; 21 od jednoho velitele = prohra.")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.65))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func damageRow(_ source: LifePlayer, partner: Bool) -> some View {
+        let key = commanderSource(source.id, partner: partner)
+        let value = player.commanderDamage[key] ?? 0
+        return StepperRow(
+            title: partner ? "\(source.name) (partner)" : source.name,
+            detail: "\(value)/\(LifeGame.commanderDamageToLose)",
+            value: value,
+            alarm: value >= 15,
+            swatch: source.color.swatch,
+            change: { model.changeCommanderDamage(player.id, from: key, by: $0) }
+        )
+    }
+
+    private func counterRow(_ kind: CounterKind, detail: String? = nil) -> some View {
+        let value = player.counter(kind)
+        return StepperRow(
+            title: kind.label, detail: detail, value: value,
+            alarm: kind == .poison && value >= 7, swatch: nil,
+            change: { model.changeCounter(player.id, kind, by: $0) }
+        )
+        .accessibilityHint(Text(verbatim: kind.hint))
+    }
+
+    // MARK: - Přepínače
+
+    private var toggles: some View {
+        let game = model.game
+        return VStack(spacing: 6) {
+            Ornament("Ve hře")
+            HStack(spacing: 6) {
+                toggle("Monarcha", "crown.fill", on: game.monarch == player.id) { model.change { $0.toggleMonarch(player.id) } }
+                toggle("Iniciativa", "door.left.hand.open", on: game.initiative == player.id) {
+                    model.change { $0.toggleInitiative(player.id) }
+                }
+            }
+            toggle("Je na tahu", "hourglass", on: game.activePlayer == player.id) { model.makeActive(player.id) }
+            HStack(spacing: 6) {
+                if showsTax {
+                    toggle("Partner", "person.2.fill", on: player.partner) { model.change { $0.setPartner(player.id, !player.partner) } }
+                }
+                toggle(player.conceded ? "Zpět do hry" : "Vzdát se", "flag.slash", on: player.conceded) {
+                    model.change { $0.setConceded(player.id, !player.conceded) }
+                }
+            }
+        }
+    }
+
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .foregroundStyle(on ? Color(hex: 0x241708) : .white)
+                .background {
+                    Capsule().fill(on ? AnyShapeStyle(LinearGradient(
+                        colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                    )) : AnyShapeStyle(Color.white.opacity(0.12)))
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Řádek s − hodnota +: velká tlačítka pro prsty u stolu.
+struct StepperRow: View {
+    let title: String
+    let detail: String?
+    let value: Int
+    let alarm: Bool
+    let swatch: Color?
+    let change: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let swatch {
+                Circle().fill(swatch).frame(width: 10, height: 10)
+                    .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                if let detail {
+                    Text(verbatim: detail).font(.caption2).foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white.opacity(0.65))
+                }
+            }
+            Spacer(minLength: 4)
+            stepButton("minus", delta: -1).disabled(value == 0).opacity(value == 0 ? 0.35 : 1)
+            Text(verbatim: "\(value)")
+                .font(.cinzelFixed(20))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(value)))
+                .animation(.snappy(duration: 0.2), value: value)
+                .frame(minWidth: 34)
+                .foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white)
+            stepButton("plus", delta: 1)
+        }
+        .padding(.leading, 10)
+        .padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title): \(value)"))
+        .accessibilityValue(Text(verbatim: detail ?? ""))
+        .accessibilityAdjustableAction { direction in change(direction == .increment ? 1 : -1) }
+    }
+
+    private func stepButton(_ symbol: String, delta: Int) -> some View {
+        Button { change(delta) } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 40, height: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}

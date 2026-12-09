@@ -13,7 +13,11 @@ final class ScreenSnapshots: XCTestCase {
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
-    func testGame() { verify { tabbed(.game) { LifeScreen() } } }
+    func testGame() { verify { LifeScreen().environment(GameModel.preview()) } }
+    func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)) } }
+    func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)) } }
+    func testDice() { verify { DiceSheet(random: { 0.42 }) } }
+    func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
