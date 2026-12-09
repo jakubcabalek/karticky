@@ -79,7 +79,9 @@ struct DeckCardSearchSheet: View {
     private func row(_ card: CardPrinting) -> some View {
         let entry = CardEntry(key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil)
         let summary = CardSummary(entry: entry)
-        let inDeck = model.deck(deckId).map { deckEntries($0).filter { $0.card.identity == card.identity }.reduce(0) { $0 + $1.quantity } } ?? 0
+        let inDeck = model.deck(deckId).map { deck in
+            deckEntries(deck).filter { $0.card.identity == card.identity }.reduce(0) { $0 + $1.quantity }
+        } ?? 0
         let owned = copiesOf(model.library.collection, card)
         return HStack(spacing: 12) {
             CardImage(summary).frame(width: 44)
