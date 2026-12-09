@@ -23,8 +23,10 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    // swiftlint:disable:next force_unwrapping
-    private let api = URL(string: "https://api.scryfall.com")! // pevná platná adresa
+    private let api: URL = {
+        guard let url = URL(string: "https://api.scryfall.com") else { preconditionFailure("Neplatná adresa Scryfallu") }
+        return url
+    }()
     private let pace: Duration = .milliseconds(100)
     private var lastRequest: ContinuousClock.Instant?
 
@@ -107,7 +109,9 @@ actor ScryfallClient {
     }
 
     /// Hledání přes víc stránek (175 karet na stránku, nejvýš `maxPages`): karty celé edice pro draft.
-    func searchAll(_ query: String, unique: Unique = .cards, order: String = "edhrec", maxPages: Int = 6) async throws -> [CardPrinting] {
+    func searchAll(
+        _ query: String, unique: Unique = .cards, order: String = "edhrec", maxPages: Int = 6
+    ) async throws -> [CardPrinting] {
         var result: [CardPrinting] = []
         var next: URL? = api.appending(path: "cards/search").appending(queryItems: [
             URLQueryItem(name: "q", value: query), URLQueryItem(name: "unique", value: unique.rawValue),

@@ -15,6 +15,12 @@ public struct SampleHand: Sendable {
     public private(set) var mulligans = 0
     /// Kolik karet už šlo po mulliganu pod balíček.
     public private(set) var returned = 0
+    /// Tah hry: 0 = úvodní ruka (ještě se rozhoduješ o mulliganu), pak 1, 2, …
+    public private(set) var turn = 0
+    /// Začínáš ty (ve hře dvou hráčů pak v prvním tahu nelížeš).
+    public var onThePlay = true
+    /// V Commanderu (hra více hráčů) líže v prvním tahu každý.
+    public let drawsOnFirstTurn: Bool
     private let deck: [Card]
     private let freeMulligan: Bool
 
@@ -26,6 +32,7 @@ public struct SampleHand: Sendable {
         self.deck = cards
         library = cards
         freeMulligan = deck.deckFormat == .commander
+        drawsOnFirstTurn = KartickyCore.drawsOnFirstTurn(deck.deckFormat)
     }
 
     /// Kolik karet z ruky má jít pod balíček (London mulligan).
@@ -42,7 +49,19 @@ public struct SampleHand: Sendable {
         deal(using: &generator)
     }
 
-    /// Lízne další kartu (tah). Prázdný balíček nic.
+    /// Další tah: ponechá ruku a lízne kartu, kromě prvního tahu začínajícího hráče ve hře dvou hráčů.
+    /// Dokud zbývá dát karty pod balíček, tah nezačne. Vrátí, jestli se lízalo.
+    @discardableResult
+    public mutating func nextTurn() -> Bool {
+        guard stillToBottom == 0 else { return false }
+        turn += 1
+        if turn == 1 && onThePlay && !drawsOnFirstTurn { return false }
+        guard !library.isEmpty else { return false }
+        draw()
+        return true
+    }
+
+    /// Lízne kartu navíc (efekt karty). Prázdný balíček nic.
     public mutating func draw() {
         guard !library.isEmpty else { return }
         hand.append(library.removeFirst())
@@ -60,6 +79,7 @@ public struct SampleHand: Sendable {
 
     private mutating func deal<G: RandomNumberGenerator>(using generator: inout G) {
         returned = 0
+        turn = 0
         library = deck.shuffled(using: &generator)
         hand = Array(library.prefix(7))
         library.removeFirst(hand.count)

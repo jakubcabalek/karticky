@@ -107,7 +107,7 @@ private func matches(_ text: String, _ pattern: String) -> Bool {
 }
 
 /// Základní země a karty, které to o sobě říkají, smí být v balíčku v libovolném počtu.
-private func anyNumberAllowed(_ entry: CardEntry) -> Bool {
+func anyNumberAllowed(_ entry: CardEntry) -> Bool {
     let type = frontType(entry)
     return (type.hasPrefix("Basic") && !isWordCharacter(type.dropFirst(5).first))
         || matches(oracle(entry), "A deck can have any number of cards named")

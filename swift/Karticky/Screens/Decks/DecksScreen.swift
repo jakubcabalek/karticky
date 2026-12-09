@@ -173,19 +173,10 @@ struct DeckRow: View {
                 Text(verbatim: deck.name)
                     .font(.cinzel(20, relativeTo: .title3))
                     .foregroundStyle(Color.kartickyHeading)
-                HStack(spacing: 10) {
-                    ManaDots(colors: deck.colors, size: 14)
-                    Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
-                        .foregroundStyle(Color.kartickyMuted)
-                    if deck.missing > 0 {
-                        Label {
-                            Text(verbatim: "chybí \(deck.missing)")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                        }
-                        .labelStyle(.titleAndIcon)
-                        .foregroundStyle(Color.kartickyWarning)
-                    }
+                // Počty na jednom řádku; když se nevejdou (velitel vedle, větší písmo), „chybí“ jde pod ně.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { counts; missingLabel }
+                    VStack(alignment: .leading, spacing: 4) { counts; missingLabel }
                 }
                 .font(.footnote.weight(.medium))
                 .monospacedDigit()
@@ -209,6 +200,29 @@ struct DeckRow: View {
         }
         .gildedPanel()
         .accessibilityElement(children: .combine)
+    }
+
+    private var counts: some View {
+        HStack(spacing: 10) {
+            ManaDots(colors: deck.colors, size: 14)
+            Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
+                .foregroundStyle(Color.kartickyMuted)
+                .fixedSize()
+        }
+    }
+
+    @ViewBuilder
+    private var missingLabel: some View {
+        if deck.missing > 0 {
+            Label {
+                Text(verbatim: "chybí \(deck.missing)")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(Color.kartickyWarning)
+            .fixedSize()
+        }
     }
 }
 
