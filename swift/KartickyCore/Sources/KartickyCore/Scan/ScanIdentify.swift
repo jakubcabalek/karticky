@@ -97,7 +97,7 @@ public func identifyScan(lines: [String], preferredLanguages: [String] = [], loo
             return ScanIdentification(
                 status: score >= confidentNameMatch && hinted.allSatisfy({ $0 == "en" }) ? .found : .uncertain,
                 method: .fuzzyName, printing: card,
-                reason: score >= confidentNameMatch ? hinted.first.map { "Jazyk asi \(languageName($0).lowercased())" } : "Jméno přečteno jen zčásti"
+                reason: score >= confidentNameMatch ? hinted.first.map { "Jazyk asi \(czechLanguageName($0).lowercased())" } : "Jméno přečteno jen zčásti"
             )
         }
     }
@@ -139,7 +139,7 @@ public func pickByName(
     if best < confidentNameMatch {
         reason = "Jméno přečteno jen zčásti"
     } else if !languageSure {
-        reason = "Jméno je stejné v jazycích: " + topLangs.map { languageName($0).lowercased() }.joined(separator: ", ")
+        reason = "Jméno je stejné v jazycích: " + topLangs.map { czechLanguageName($0).lowercased() }.joined(separator: ", ")
     }
     return ScanIdentification(
         status: reason == nil ? .found : .uncertain, method: .name, printing: chosen, alternatives: alternatives, reason: reason

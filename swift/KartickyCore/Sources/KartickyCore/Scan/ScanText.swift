@@ -154,7 +154,7 @@ public func choosePrinting(_ printings: [CardPrinting], _ languages: [String]) -
 }
 
 /// Česká jména jazyků Scryfallu.
-public func languageName(_ code: String) -> String {
+public func czechLanguageName(_ code: String) -> String {
     switch code {
     case "en": "Angličtina"
     case "de": "Němčina"

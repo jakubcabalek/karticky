@@ -128,7 +128,7 @@ struct DeckScannedScreen: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(batch.languages, id: \.lang) { entry in
-                    KartickyChip(Text(verbatim: "\(languageName(entry.lang)) \(entry.count)")) {
+                    KartickyChip(Text(verbatim: "\(czechLanguageName(entry.lang)) \(entry.count)")) {
                         LanguageBadge(entry.lang)
                     } badge: {
                         EmptyView()

@@ -363,7 +363,7 @@ struct AlternativesMenu: View {
     var body: some View {
         Menu {
             ForEach(item.alternatives.prefix(30), id: \.id) { card in
-                Button("\(card.setName) · \(card.collectorNumber) · \(languageName(card.lang))") { onReplace(card) }
+                Button("\(card.setName) · \(card.collectorNumber) · \(czechLanguageName(card.lang))") { onReplace(card) }
             }
         } label: {
             Label("Jiná edice", systemImage: "rectangle.stack")
