@@ -112,7 +112,10 @@ struct ScanScreen: View {
                 .font(.lore(16))
                 .foregroundStyle(Color(hex: 0xD8C49C))
                 .multilineTextAlignment(.center)
-            targetMenu
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                targetMenu
+                foilToggle
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -138,6 +141,18 @@ struct ScanScreen: View {
             .background(Capsule().fill(Color(hex: 0x1C1610, opacity: 0.9)))
             .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
         }
+    }
+
+    /// „Skenuju foily“: zapnuté = karty, u kterých foil z karty poznat nejde, se uloží jako foil.
+    private var foilToggle: some View {
+        let on = scan.batch.scanningFoils == true
+        return Button {
+            scan.setScanningFoils(!on)
+        } label: {
+            Label("Foily", systemImage: on ? "sparkles" : "circle.dashed")
+        }
+        .buttonStyle(ScanChipStyle(selected: on))
+        .accessibilityLabel(on ? "Skenuju foily, zapnuto" : "Skenuju foily, vypnuto")
     }
 
     @ViewBuilder private func destinationButtons(_ make: @escaping (ScanDestination) -> ScanTarget) -> some View {
@@ -373,6 +388,10 @@ struct ScanConfirmation: View {
                     .font(.headline)
                     .lineLimit(1)
             }
+            Text(edition)
+                .font(.footnote)
+                .foregroundStyle(Color(hex: 0xD8C49C))
+                .lineLimit(1)
             if let destination {
                 Text("→ \(destination)")
                     .font(.footnote.weight(.semibold))
@@ -383,7 +402,14 @@ struct ScanConfirmation: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.black.opacity(0.72)))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Naskenováno: \(item.card.printedName ?? item.card.name)")
+        .accessibilityLabel("Naskenováno: \(item.card.printedName ?? item.card.name), \(edition)")
+    }
+
+    /// „Magic 2010 · 146 · foil“: edice a provedení, které se uložily.
+    private var edition: String {
+        var parts = [item.card.setName.isEmpty ? item.card.set.uppercased() : item.card.setName, item.card.collectorNumber]
+        if item.finish == .foil { parts.append(String(localized: "foil")) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 

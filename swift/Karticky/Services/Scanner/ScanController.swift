@@ -99,6 +99,12 @@ final class ScanController {
         save()
     }
 
+    /// „Skenuju foily“: karty, u kterých foil nejde poznat, se uloží jako foil.
+    func setScanningFoils(_ on: Bool) {
+        batch.scanningFoils = on ? true : nil
+        save()
+    }
+
     func choose(_ destination: ScanDestination, for id: String) {
         batch.update(id) { $0.destination = destination }
         save()
@@ -204,17 +210,34 @@ extension AppModel {
 
 extension ScanLookup {
     /// Rozpoznání přes Scryfall: přesné jméno ve všech jazycích, pak volné hledání slov jména.
+    /// Karty jdou přes `parseScanCard`: ilustrátor, rok vydání a provedení určí edici a foil.
     static let scryfall = ScanLookup(
-        bySetNumber: { set, number, lang in try await ScryfallClient.shared.card(set: set, number: number, lang: lang) },
+        bySetNumber: { set, number, lang in
+            var url = scryfallAPI.appending(path: "cards").appending(path: set.lowercased()).appending(path: number)
+            if let lang, !lang.isEmpty { url = url.appending(path: lang.lowercased()) }
+            return try await ScryfallClient.shared.get(url).map(parseScanCard)
+        },
         byName: { name, exact, lang in
             let quoted = name.replacingOccurrences(of: "\"", with: "")
             let language = "lang:" + (lang ?? "any")
             let query = exact ? "!\"\(quoted)\" \(language)" : "\(quoted) \(language)"
-            return try await ScryfallClient.shared.search(query, unique: .prints, multilingual: true, order: "released", direction: "desc")
+            let url = scryfallAPI.appending(path: "cards/search").appending(queryItems: [
+                URLQueryItem(name: "q", value: query), URLQueryItem(name: "unique", value: "prints"),
+                URLQueryItem(name: "include_multilingual", value: "true"),
+                URLQueryItem(name: "order", value: "released"), URLQueryItem(name: "dir", value: "desc")
+            ])
+            let body = try await ScryfallClient.shared.get(url)
+            return (body?["data"]?.arrayValue ?? []).map(parseScanCard)
         },
-        fuzzy: { name in try await ScryfallClient.shared.named(fuzzy: name) }
+        fuzzy: { name in
+            let url = scryfallAPI.appending(path: "cards/named").appending(queryItems: [URLQueryItem(name: "fuzzy", value: name)])
+            return try await ScryfallClient.shared.get(url).map(parseScanCard)
+        }
     )
 }
+
+// swiftlint:disable:next force_unwrapping
+private let scryfallAPI = URL(string: "https://api.scryfall.com")!
 
 // MARK: - Uložení dávky
 

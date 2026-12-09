@@ -67,6 +67,9 @@ public struct ScanBatch: Codable, Hashable, Sendable {
     public var target: ScanTarget
     public var items: [ScanItem]
     public var startedAt: String
+    /// „Skenuju foily“: karta, u které foil nejde poznat, se uloží jako foil. `nil` = vypnuto
+    /// (volitelné, ať jdou načíst dávky uložené starší verzí).
+    public var scanningFoils: Bool?
 
     public init(target: ScanTarget = .ask, items: [ScanItem] = [], startedAt: String) {
         self.target = target
@@ -77,8 +80,9 @@ public struct ScanBatch: Codable, Hashable, Sendable {
     /// Přidá rozpoznanou kartu s cílem dávky.
     public mutating func add(_ result: ScanIdentification, id: String, now: String) -> ScanItem? {
         guard let card = result.printing else { return nil }
+        let foil = result.foil ?? (scanningFoils == true)
         let item = ScanItem(
-            id: id, card: card, destination: target.destination,
+            id: id, card: card, finish: foil ? .foil : .nonfoil, destination: target.destination,
             checkReason: result.status == .found ? nil : (result.reason ?? "Nejistý sken"),
             alternatives: result.alternatives, scannedAt: now
         )
