@@ -25464,6 +25464,132 @@
   },
   {
    "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    0,
+    0,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "0 karet"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    1,
+    1,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "1 karta"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    2,
+    2,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "2 karty"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    4,
+    3,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "4 karty"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    5,
+    4,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "5 karet"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    22,
+    5,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "22 karet"
+  },
+  {
+   "module": "deckStats",
+   "function": "cardsWord",
+   "args": [
+    100,
+    6,
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     22,
+     100
+    ]
+   ],
+   "result": "100 karet"
+  },
+  {
+   "module": "deckStats",
    "function": "deckProblems",
    "args": [
     {
@@ -25499,7 +25625,7 @@
    ],
    "result": [
     "Chybí velitel. Přidej ho do části Commander.",
-    "Balíček má 2 karet i s velitelem, Commander jich potřebuje přesně 100.",
+    "Balíček má 2 karty i s velitelem, Commander jich potřebuje přesně 100.",
     "Sol Ring: 2×, v Commanderu smí být každá karta jen jednou."
    ]
   },
@@ -25666,7 +25792,7 @@
    ],
    "result": [
     "Llanowar Elves nemůže být velitel (musí to být legendární tvor).",
-    "Balíček má 1 karet i s velitelem, Commander jich potřebuje přesně 100."
+    "Balíček má 1 karta i s velitelem, Commander jich potřebuje přesně 100."
    ]
   },
   {
@@ -26388,6 +26514,102 @@
      "text": "Kolik poškození způsobí, tolik životů získáš."
     }
    ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "keywords": [
+      "Myriad"
+     ],
+     "oracleText": "Myriad"
+    }
+   ],
+   "result": [
+    {
+     "term": "Myriad",
+     "text": "Když útočí, vytvoř její kopii útočící na každého dalšího soupeře; na konci boje se kopie vyhostí."
+    }
+   ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "keywords": [],
+     "oracleText": "When this creature enters, you become the monarch."
+    }
+   ],
+   "result": [
+    {
+     "term": "Monarch",
+     "text": "Monarcha si na konci svého tahu lízne kartu navíc. Kdo monarchovi způsobí bojové poškození, stane se monarchou."
+    }
+   ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "keywords": [],
+     "oracleText": "Whenever you attack, goad target creature an opponent controls."
+    }
+   ],
+   "result": [
+    {
+     "term": "Goad",
+     "text": "Vyprovokovaný tvor musí do tvého dalšího tahu v každém boji útočit, a to pokud může na jiného hráče než na tebe."
+    }
+   ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "keywords": [
+      "Buyback"
+     ],
+     "oracleText": "Buyback {3}\nDraw a card."
+    }
+   ],
+   "result": [
+    {
+     "term": "Buyback",
+     "text": "Při zahrání můžeš zaplatit buyback navíc; kouzlo se pak po vyřešení vrátí do ruky místo do hřbitova."
+    }
+   ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "keywords": [
+      "Mobilize"
+     ],
+     "oracleText": "Mobilize 2"
+    }
+   ],
+   "result": [
+    {
+     "term": "Mobilize",
+     "text": "Když útočí, vytvoř N červených 1/1 Warriorů, kteří útočí s ní a na konci kola se obětují."
+    }
+   ]
+  },
+  {
+   "module": "keywords",
+   "function": "explainCard",
+   "args": [
+    {
+     "oracleText": "Echoing Truth returns all permanents with that name."
+    }
+   ],
+   "result": []
   },
   {
    "module": "lifeCounter",

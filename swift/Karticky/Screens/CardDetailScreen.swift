@@ -1,0 +1,219 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Detail karty (docs/redesign/Karta.dc.html): velká karta, jméno, typ a jazyk, „Text karty“
+/// s přepínačem Anglicky / jazyk karty (italská nebo německá karta ukáže nejdřív anglický text)
+/// „Jak karta funguje“ (druh každé schopnosti a kdy funguje, AbilityGuide) a „Co karta umí“:
+/// česká vysvětlení klíčových slov z offline slovníku (keywords.ts → Keywords.swift).
+/// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
+/// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
+struct CardDetailScreen: View {
+    let card: CardPrinting
+    @Environment(AppModel.self) private var model
+    @State private var faces: CardFaces?
+    @State private var showsPrinted = false
+    @State private var rulings: [CardRuling] = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                CardImage(url: card.imageNormal ?? card.imageSmall, name: card.name, colors: ManaColor.from(card.colors))
+                    .frame(maxWidth: 260)
+                    .shadow(color: .black.opacity(0.5), radius: 14, y: 8)
+                    .frame(maxWidth: .infinity)
+                header
+                rulesPanel
+                howItWorks
+                explanations
+                rulingsSection
+                Text("Data o kartách: Scryfall")
+                    .font(.footnote)
+                    .foregroundStyle(Color.kartickyMuted)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 24)
+        }
+        .kartickyScreenBackground()
+        .navigationTitle(card.printedName ?? card.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: card.id) {
+            async let loadedRulings = CardFacesService.shared.rulings(cardId: card.id)
+            faces = await CardFacesService.shared.faces(cardId: card.id)
+            rulings = await loadedRulings
+        }
+    }
+
+    private var isForeign: Bool { card.lang != "en" }
+
+    // MARK: - Titulek
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: card.printedName ?? card.name)
+                .font(.cinzel(26, relativeTo: .title))
+                .foregroundStyle(Color.kartickyHeading)
+                .accessibilityAddTraits(.isHeader)
+            if isForeign, let printed = card.printedName, printed != card.name {
+                Text(verbatim: "anglicky „\(card.name)“")
+                    .font(.lore(18))
+                    .foregroundStyle(Color.kartickyLore)
+            }
+            Text(verbatim: subtitle)
+                .font(.subheadline)
+                .foregroundStyle(Color.kartickyMuted)
+            if owned > 0 {
+                PositiveBadge(Text(verbatim: "Máš \(owned)×"))
+                    .padding(.top, 4)
+            }
+        }
+    }
+
+    private var subtitle: String {
+        let language = isForeign ? CardLanguage.adverb(card.lang).lowercased() : ""
+        return [card.typeLine, card.setName, card.collectorNumber, language]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    private var owned: Int {
+        model.library.collection.filter { $0.card.id == card.id }.reduce(0) { $0 + $1.quantity }
+    }
+
+    // MARK: - Text karty
+
+    private var rulesPanel: some View {
+        GildedPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                Ornament("Text karty")
+                if isForeign {
+                    Picker("Jazyk textu", selection: $showsPrinted) {
+                        Text("Anglicky").tag(false)
+                        Text(verbatim: CardLanguage.adverb(card.lang)).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                }
+                let shown = faces ?? CardFaces.offline(card)
+                faceList(showsPrinted ? shown.printed : shown.english)
+            }
+        }
+    }
+
+    /// U jednostranné karty jen typ a text, u víc stran i jméno každé strany.
+    private func faceList(_ faces: [CardFaceText]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(Array(faces.enumerated()), id: \.offset) { _, face in
+                VStack(alignment: .leading, spacing: 4) {
+                    if faces.count > 1 {
+                        Text(verbatim: face.name).font(.headline)
+                    }
+                    Text(verbatim: face.typeLine)
+                        .font(.subheadline.italic())
+                        .foregroundStyle(Color.kartickyLore)
+                    if face.text.isEmpty {
+                        Text("Bez textu pravidel.").foregroundStyle(Color.kartickyMuted)
+                    } else {
+                        Text(verbatim: face.text).font(.body)
+                    }
+                }
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    // MARK: - Co karta umí
+
+    @ViewBuilder private var explanations: some View {
+        let items = card.explanations
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament("Co karta umí")
+                ForEach(items, id: \.term) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: item.term)
+                            .font(.headline)
+                            .foregroundStyle(Color.kartickyHeading)
+                        Text(verbatim: item.text)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+}
+
+extension CardDetailScreen {
+    // MARK: - Jak karta funguje
+
+    /// Druh každé schopnosti a kdy funguje (AbilityGuide v KartickyCore), bez AI a bez sítě.
+    @ViewBuilder var howItWorks: some View {
+        let guide = card.abilityGuide
+        if !guide.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Ornament("Jak karta funguje")
+                if let note = guide.typeNote {
+                    Text(verbatim: note)
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(Array(guide.lines.enumerated()), id: \.offset) { _, line in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: line.title)
+                            .font(.headline)
+                            .foregroundStyle(Color.kartickyHeading)
+                        Text(verbatim: line.text)
+                            .font(.footnote.italic())
+                            .foregroundStyle(Color.kartickyLore)
+                            .lineLimit(3)
+                        Text(verbatim: line.summary)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    // MARK: - Upřesnění pravidel
+
+    @ViewBuilder var rulingsSection: some View {
+        if !rulings.isEmpty {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(rulings.enumerated()), id: \.offset) { _, ruling in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: ruling.czechDate)
+                                .font(.caption)
+                                .foregroundStyle(Color.kartickyMuted)
+                            Text(verbatim: ruling.text)
+                                .font(.callout)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(.top, 8)
+                .textSelection(.enabled)
+            } label: {
+                Text("Upřesnění pravidel (\(rulings.count), anglicky)")
+                    .font(.headline)
+                    .foregroundStyle(Color.kartickyHeading)
+            }
+            .tint(Color.kartickyHeading)
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Detail karty") {
+    let model = AppModel.preview()
+    let fallback = CardPrinting(json: ["id": .string("x"), "name": .string("Lightning Bolt")])
+    NavigationStack {
+        CardDetailScreen(card: model.library.collection.first?.card ?? fallback)
+    }
+    .environment(model)
+}
+#endif

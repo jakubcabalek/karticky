@@ -4,11 +4,14 @@ import SwiftUI
 
 /// Sbírka (docs/redesign/Main.dc.html): titulek s lore, karta „Hodnota pokladu“, seznamy
 /// jako kapsle (Vše, Chci se slevami) a mřížka karet. Seznam „Chci“ je dřívější Wishlist.
-/// Hledání má vlastní záložku Hledat; detail karty přijde s A4.
+/// Hledání má vlastní záložku Hledat; ťuknutí na kartu otevře její detail.
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.priceDisplay) private var priceDisplay
     @State private var path: [CollectionRoute]
+    @State private var newBinderFor: CardEntry?
+    @State private var showsSettings = false
 
     init(path: [CollectionRoute] = []) {
         _path = State(initialValue: path)
@@ -24,7 +27,7 @@ struct CollectionScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") {
-                        Button {} label: { Crest() }
+                        Button { showsSettings = true } label: { Crest() }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Profil")
                     }
@@ -36,9 +39,14 @@ struct CollectionScreen: View {
                         )
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
+                        tools
                     } else {
-                        TreasureCard(collection: model.library.collection)
+                        NavigationLink(value: CollectionRoute.value) {
+                            TreasureCard(collection: model.library.collection)
+                        }
+                        .buttonStyle(.plain)
                         lists
+                        tools
                         cards
                     }
                     Text("Data o kartách: Scryfall")
@@ -52,11 +60,21 @@ struct CollectionScreen: View {
             }
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showsSettings) { SettingsScreen() }
             .navigationDestination(for: CollectionRoute.self) { route in
                 switch route {
                 case .wishlist: WishlistScreen()
+                case .binders: BindersScreen()
+                case .binder(let name): BinderDetailScreen(binder: name)
+                case .sets: SetsScreen()
+                case .set(let code): SetDetailScreen(code: code)
+                case .trade: TradeScreen()
+                case .importExport: ImportExportScreen()
+                case .value: CollectionValueScreen()
+                case .card(let card): CardDetailScreen(card: card)
                 }
             }
+            .newBinderAlert($newBinderFor)
         }
     }
 
@@ -85,6 +103,28 @@ struct CollectionScreen: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: - Nástroje (šanony, edice, výměna, import a export)
+
+    private var tools: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("Nástroje")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 150), spacing: 10)], spacing: 10) {
+                toolLink(.binders, "Šanony", "books.vertical")
+                toolLink(.sets, "Edice", "square.stack.3d.up")
+                toolLink(.trade, "Výměna", "arrow.left.arrow.right")
+                toolLink(.importExport, "Import/export", "square.and.arrow.up.on.square")
+            }
+        }
+    }
+
+    private func toolLink(_ route: CollectionRoute, _ title: LocalizedStringKey, _ image: String) -> some View {
+        NavigationLink(value: route) {
+            KartickyChip(Text(title), leading: { Image(systemName: image) }, badge: { EmptyView() })
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Karty
 
     private var cards: some View {
@@ -92,8 +132,11 @@ struct CollectionScreen: View {
             SectionTitle("Naposledy přidané")
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(recent) { entry in
-                    CardTile(card: CardSummary(entry: entry))
-                        .contextMenu { menu(for: entry) }
+                    NavigationLink(value: CollectionRoute.card(entry.card)) {
+                        CardTile(card: CardSummary(entry: entry, currency: (priceDisplay ?? PriceDisplay()).currency))
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { menu(for: entry) }
                 }
             }
         }
@@ -113,6 +156,7 @@ struct CollectionScreen: View {
     }
 
     @ViewBuilder private func menu(for entry: CardEntry) -> some View {
+        EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
         Button("Přidat kus", systemImage: "plus") {
             model.setQuantity(entry.key, in: .collection, to: entry.quantity + 1)
         }
@@ -127,7 +171,16 @@ struct CollectionScreen: View {
 }
 
 enum CollectionRoute: Hashable {
-    case wishlist
+    case wishlist, value
+    case binders
+    /// `nil` = karty bez šanonu.
+    case binder(String?)
+    case sets
+    /// Kód edice.
+    case set(String)
+    case trade
+    case importExport
+    case card(CardPrinting)
 }
 
 /// Nadpis sekce (Seznamy, Naposledy přidané).
@@ -146,22 +199,40 @@ struct SectionTitle: View {
     }
 }
 
-/// Karta „Hodnota pokladu“: počet karet a hodnota v EUR podle `listValue`.
-/// Týdenní změna a graf přijdou, až budou data o historii cen.
+/// Karta „Hodnota pokladu“ (docs/redesign/Main.dc.html): počet karet, hodnota ve zvolené měně
+/// (s přepočtem v Kč podle kurzu ČNB), změna za týden (jen pohyb cen, ne nově přidané karty)
+/// a graf za 30 dní. Bez trackeru (náhledy komponent) jen hodnota.
 struct TreasureCard: View {
     let collection: [CardEntry]
+    /// Změna za týden a graf jsou za celou sbírku; v šanonu se neukazují.
+    var showsHistory = true
+    @Environment(PriceTracker.self) private var tracker: PriceTracker?
+    @Environment(\.priceDisplay) private var priceDisplay
+
+    private var display: PriceDisplay { priceDisplay ?? PriceDisplay() }
 
     var body: some View {
-        let value = listValue(collection, .eur)
+        let value = listValue(collection, display.currency)
+        let change = showsHistory ? tracker?.weeklyChange(collection, currency: display.currency) : nil
+        let points = showsHistory ? tracker?.points(days: 30, currency: display.currency) ?? [] : []
         GildedPanel(double: true, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 Ornament(verbatim: "Hodnota pokladu · \(cardCount(totalCards(collection)))")
-                Text(verbatim: formatPrice(value.total, .eur))
-                    .font(.cinzel(32, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.kartickyHeading)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        total(value.total)
+                        if let change { ChangeLabel(change: change) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        total(value.total)
+                        if let change { ChangeLabel(change: change) }
+                    }
+                }
+                if points.count >= 2 {
+                    ValueSparkline(points: points)
+                        .frame(height: 46)
+                        .accessibilityLabel(Text(trendLabel(points)))
+                }
                 if value.unpriced > 0 {
                     Text("\(value.unpriced) bez ceny")
                         .font(.footnote)
@@ -170,7 +241,62 @@ struct TreasureCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHint(tracker == nil ? Text(verbatim: "") : Text("Otevře vývoj hodnoty a pohyby cen"))
     }
+
+    private func total(_ amount: Double) -> some View {
+        Text(verbatim: display.format(amount))
+            .font(.cinzel(32, relativeTo: .largeTitle))
+            .monospacedDigit()
+            .foregroundStyle(Color.kartickyHeading)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+    }
+}
+
+/// „+1 240 Kč za týden“ (zeleně, když hodnota roste).
+struct ChangeLabel: View {
+    let change: ValueChange
+    @Environment(\.priceDisplay) private var display
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: amount)
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(color)
+            Text(period)
+                .font(.footnote)
+                .foregroundStyle(Color.kartickyMuted)
+        }
+        .lineLimit(1)
+    }
+
+    private var color: Color {
+        if change.change >= 0.005 { return .kartickyPositive }
+        if change.change <= -0.005 { return .kartickyWarning }
+        return .kartickyMuted
+    }
+
+    private var amount: String {
+        (display ?? PriceDisplay()).formatChange(change.change)
+    }
+
+    private var period: LocalizedStringKey {
+        switch change.days {
+        case 7: "za týden"
+        case 1: "za den"
+        case 2...4: "za \(change.days) dny"
+        default: "za \(change.days) dní"
+        }
+    }
+}
+
+/// „Vývoj hodnoty za 30 dní, roste“ pro VoiceOver.
+func trendLabel(_ points: [ValuePoint]) -> String {
+    guard let first = points.first?.total, let last = points.last?.total else { return "" }
+    let direction = last > first * 1.01 ? "roste" : last < first * 0.99 ? "klesá" : "drží se"
+    return String(localized: "Vývoj hodnoty za 30 dní, \(direction)")
 }
 
 /// Karta v mřížce: obrázek (fólie se leskne, cizí jazyk má štítek), název, počet a foil, cena.

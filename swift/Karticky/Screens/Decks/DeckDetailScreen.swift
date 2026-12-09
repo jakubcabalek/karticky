@@ -8,8 +8,12 @@ import SwiftUI
 /// legalita a karty po částech. Karty se přidávají hledáním ve Scryfallu nebo vložením seznamu.
 struct DeckDetailScreen: View {
     let deckId: String
+    /// Otevře jiný balíček v tomtéž zásobníku navigace (třeba právě udělanou kopii).
+    var openDeck: (String) -> Void = { _ in }
     @Environment(AppModel.self) private var model
+    @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: DeckSheet?
     @State private var renaming = false
     @State private var newName = ""
@@ -33,13 +37,12 @@ struct DeckDetailScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
+                results(deck)
                 curve(deck, stats: stats)
+                DeckAnalysisPanel(deck: deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
-                Text("Data o kartách: Scryfall")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(maxWidth: .infinity)
+                credit
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
@@ -55,6 +58,7 @@ struct DeckDetailScreen: View {
             case .missing: MissingCardsSheet(deckId: deckId)
             case .hand: SampleHandSheet(deck: deck)
             case .paste: DeckImportSheet(mode: .into(deckId))
+            case .card(let entry): DeckCardDetailSheet(entry: entry)
             }
         }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
@@ -79,13 +83,43 @@ struct DeckDetailScreen: View {
         }
     }
 
+    /// Jak se s balíčkem hraje (Statistiky): hry, výhry proti průměru u stolu, posledních 10 her.
+    @ViewBuilder
+    private func results(_ deck: Deck) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        if let result = matchStats.myStats.deck(MatchDeck(deck: deck).key) {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament("Ve hře")
+                layout {
+                    StatTile(value: Text(verbatim: "\(result.record.games)"), label: Text("odehraných her"))
+                    StatTile(
+                        value: Text(verbatim: percent(result.record.winRate)), label: Text("výher (\(result.record.wins))"),
+                        tint: result.record.performance >= 1 ? .kartickyPositive : .kartickyHeading
+                    )
+                    StatTile(value: Text(verbatim: percent(result.record.expectedRate)), label: Text("průměr u stolu"))
+                }
+                WinBar(record: result.record)
+                FormDots(form: result.form)
+            }
+        }
+    }
+
+    private var credit: some View {
+        Text("Data o kartách: Scryfall")
+            .font(.footnote)
+            .foregroundStyle(Color.kartickyMuted)
+            .frame(maxWidth: .infinity)
+    }
+
     @ToolbarContentBuilder
     private func toolbar(_ deck: Deck) -> some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button("Přidat kartu", systemImage: "plus") { sheet = .search }
         }
-        ToolbarItem(placement: .secondaryAction) {
-            Menu("Další", systemImage: "ellipsis.circle") {
+        // V primární části: v sekundární ho iOS 26 schová do další nabídky „…“ (dvě ťuknutí).
+        ToolbarItem(placement: .primaryAction) {
+            Menu("Další", systemImage: "ellipsis") {
                 Button("Zkušební ruka", systemImage: "hand.raised") { sheet = .hand }
                     .disabled(deck.main.isEmpty)
                 Button("Vložit seznam karet", systemImage: "doc.on.clipboard") { sheet = .paste }
@@ -101,6 +135,11 @@ struct DeckDetailScreen: View {
                     Button("Postavil jsem ho, mám ho doma", systemImage: "house") { confirmingBuilt = true }
                 } else {
                     Button("Přesunout do online návrhů", systemImage: "cloud") { model.setDeckKind(deckId, to: .online) }
+                }
+                Button("Udělat kopii", systemImage: "plus.square.on.square") {
+                    let copy = model.duplicateDeck(deckId)
+                    copies += 1
+                    openDeck(copy)
                 }
                 Button("Přejmenovat", systemImage: "pencil") {
                     newName = deck.name
@@ -125,6 +164,7 @@ struct DeckDetailScreen: View {
         let missingValue = missing.reduce(0.0) { $0 + (bestPrice($1.card) ?? 0) * Double($1.missing) }
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) { tileContent(deck, stats: stats, missingCount: missingCount, missingValue: missingValue) }
+                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 10) { tileContent(deck, stats: stats, missingCount: missingCount, missingValue: missingValue) }
         }
     }
@@ -144,10 +184,13 @@ struct DeckDetailScreen: View {
         Button { sheet = .missing } label: {
             if missingCount > 0 {
                 StatTile(value: Text(verbatim: "\(missingCount) chybí"), tint: .kartickyWarning) {
-                    HStack(spacing: 4) {
+                    // Hvězda = do Chci (jako v nabídce karty); celé to říká nápověda tlačítka.
+                    Label {
                         PriceText(missingValue, showsChange: false)
-                        Text(verbatim: "· do Chci")
+                    } icon: {
+                        Image(systemName: "star")
                     }
+                    .labelStyle(.titleAndIcon)
                 }
             } else {
                 StatTile(value: Text("Vše máš"), label: Text("ve sbírce"), tint: .kartickyPositive)
@@ -157,8 +200,11 @@ struct DeckDetailScreen: View {
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
         }
     }
+}
 
-    // MARK: - Křivka many
+// MARK: - Křivka many a typy
+
+extension DeckDetailScreen {
 
     private func curve(_ deck: Deck, stats: DeckStats) -> some View {
         let problems = deckProblems(deck)
@@ -230,8 +276,6 @@ struct DeckDetailScreen: View {
         }
     }
 
-    // MARK: - Typy
-
     private func types(_ stats: DeckStats) -> some View {
         VStack(spacing: 0) {
             ForEach(stats.types, id: \.type) { item in
@@ -256,8 +300,9 @@ struct DeckDetailScreen: View {
 
 }
 
+// MARK: - Karty
+
 extension DeckDetailScreen {
-    // MARK: - Karty
 
     @ViewBuilder
     private func cards(_ deck: Deck) -> some View {
@@ -297,6 +342,9 @@ extension DeckDetailScreen {
                     owned: model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card),
                     isCommander: board == .commander
                 )
+                .onTapGesture { sheet = .card(entry) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Ukáže kartu a její text")
                 .contextMenu { menu(entry, board: board) }
                 if entry.id != entries.last?.id {
                     Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
@@ -317,7 +365,9 @@ extension DeckDetailScreen {
         }
         let canLead = entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander")
         if board != .commander, canLead {
-            Button("Udělat velitelem", systemImage: "crown") { model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId) }
+            Button("Udělat velitelem", systemImage: "crown") {
+                model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId)
+            }
         }
         if board == .main {
             Button("Do sideboardu", systemImage: "arrow.turn.down.right") {
@@ -367,20 +417,24 @@ func bestPrice(_ card: CardPrinting) -> Double? {
     card.prices.eur ?? card.prices.eurFoil
 }
 
-enum DeckSheet: String, Identifiable {
+enum DeckSheet: Identifiable {
     case search, missing, hand, paste
-    var id: String { rawValue }
+    case card(CardEntry)
+
+    var id: String {
+        switch self {
+        case .search: "search"
+        case .missing: "missing"
+        case .hand: "hand"
+        case .paste: "paste"
+        case .card(let entry): "card-\(entry.key)"
+        }
+    }
 }
 
 /// Hlavička balíčku: přechod barev velitele, jeho karta, formát a barvy, jméno v Cinzelu.
 struct DeckHeader: View {
     let deck: Deck
-
-    /// Přechod potřebuje aspoň dvě barvy: jedna se zdvojí, bezbarvý balíček je šedý.
-    private static func gradientColors(_ colors: [ManaColor]) -> [ManaColor] {
-        if colors.count == 1 { return [colors[0], colors[0]] }
-        return colors.isEmpty ? [.colorless, .colorless] : colors
-    }
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -390,6 +444,9 @@ struct DeckHeader: View {
             ? ManaColor.colorless.czechName : summary.colors.map(\.czechName).joined(separator: " + ")
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        let gradientColors: [ManaColor] = summary.colors.count == 1
+            ? [summary.colors[0], summary.colors[0]]
+            : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors
         layout {
             if let commander = summary.commander {
                 CardImage(commander)
@@ -418,7 +475,7 @@ struct DeckHeader: View {
         .padding(.top, 8)
         .background(alignment: .top) {
             LinearGradient(
-                colors: Self.gradientColors(summary.colors).map { $0.color.opacity(0.3) },
+                colors: gradientColors.map { $0.color.opacity(0.3) },
                 startPoint: .leading, endPoint: .trailing
             )
             .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
@@ -449,7 +506,7 @@ struct StatTile<Detail: View>: View {
                 .lineLimit(2)
         }
         .padding(12)
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)
         .gildedPanel(cornerRadius: 14)
         .accessibilityElement(children: .combine)
     }
@@ -508,9 +565,9 @@ struct DeckCardRow: View {
 
 #if DEBUG
 #Preview("Atraxa") {
-    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #Preview("Modern") {
-    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #endif

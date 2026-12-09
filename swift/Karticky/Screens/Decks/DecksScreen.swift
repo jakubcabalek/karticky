@@ -25,7 +25,7 @@ extension DeckSummary {
             : deck.commander.flatMap(\.card.colorIdentity)
         self.init(
             id: deck.id, name: deck.name, format: format.label, kind: deck.kind,
-            commander: deck.commander.first.map(CardSummary.init(entry:)),
+            commander: deck.commander.first.map { CardSummary(entry: $0) },
             colors: ManaColor.from(Array(Set(letters))).filter { $0 != .colorless },
             cardCount: played.reduce(0) { $0 + $1.quantity },
             targetCount: format.targetCount,
@@ -46,7 +46,9 @@ struct DecksScreen: View {
     @Environment(AppModel.self) private var model
     @State private var path: [String]
     @State private var creating = false
+    @State private var drafting = false
     @State private var deleting: Deck?
+    @State private var showingStats = false
 
     init(path: [String] = []) {
         _path = State(initialValue: path)
@@ -57,6 +59,21 @@ struct DecksScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
+                        Button { showingStats = true } label: {
+                            Image(systemName: "chart.bar.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                        .accessibilityLabel("Statistiky her")
+                        Button { drafting = true } label: {
+                            Image(systemName: "square.stack.3d.up.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                        .accessibilityLabel("Draft")
+                        .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
@@ -106,7 +123,13 @@ struct DecksScreen: View {
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
-                DeckDetailScreen(deckId: id)
+                DeckDetailScreen(deckId: id) { path.append($0) }
+            }
+            .navigationDestination(isPresented: $showingStats) {
+                StatsScreen()
+            }
+            .fullScreenCover(isPresented: $drafting) {
+                DraftScreen { id in path.append(id) }
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }
@@ -151,29 +174,34 @@ struct DeckRow: View {
                 Text(verbatim: deck.name)
                     .font(.cinzel(20, relativeTo: .title3))
                     .foregroundStyle(Color.kartickyHeading)
-                HStack(spacing: 10) {
-                    ManaDots(colors: deck.colors, size: 14)
-                    Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
-                        .foregroundStyle(Color.kartickyMuted)
-                    if deck.missing > 0 {
-                        Label {
-                            Text(verbatim: "chybí \(deck.missing)")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
+                // Počty na jednom řádku; když se nevejdou (velitel vedle, větší písmo), „chybí“ jde pod ně.
+                // Při největším písmu vždy pod sebou a s možností zalomit, ať řádek nepřeteče z obrazovky.
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ManaDots(colors: deck.colors, size: 14)
+                            countText
+                            missingLabel
                         }
-                        .labelStyle(.titleAndIcon)
-                        .foregroundStyle(Color.kartickyWarning)
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) { counts; missingLabel.fixedSize() }
+                            VStack(alignment: .leading, spacing: 4) { counts; missingLabel }
+                        }
                     }
                 }
                 .font(.footnote.weight(.medium))
                 .monospacedDigit()
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.kartickyAccent)
-                .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.kartickyAccent)
+                    .accessibilityHidden(true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .background(alignment: .top) {
             // Hlavička v přechodu barev velitele, mizí do panelu.
@@ -188,9 +216,34 @@ struct DeckRow: View {
         .gildedPanel()
         .accessibilityElement(children: .combine)
     }
+
+    private var counts: some View {
+        HStack(spacing: 10) {
+            ManaDots(colors: deck.colors, size: 14)
+            countText.fixedSize()
+        }
+    }
+
+    private var countText: some View {
+        Text(verbatim: "\(deck.cardCount)/\(deck.targetCount) karet")
+            .foregroundStyle(Color.kartickyMuted)
+    }
+
+    @ViewBuilder
+    private var missingLabel: some View {
+        if deck.missing > 0 {
+            Label {
+                Text(verbatim: "chybí \(deck.missing)")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(Color.kartickyWarning)
+        }
+    }
 }
 
 #if DEBUG
-#Preview { DecksScreen().environment(AppModel.preview()) }
-#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())) }
+#Preview { DecksScreen().environment(AppModel.preview()).environment(StatsModel.preview()) }
+#Preview("Prázdné") { DecksScreen().environment(AppModel.preview(Library())).environment(StatsModel.preview()) }
 #endif

@@ -23,9 +23,10 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    // Pevná platná adresa, nemůže selhat.
-    // swiftlint:disable:next force_unwrapping
-    private let api = URL(string: "https://api.scryfall.com")!
+    private let api: URL = {
+        guard let url = URL(string: "https://api.scryfall.com") else { preconditionFailure("Neplatná adresa Scryfallu") }
+        return url
+    }()
     private let pace: Duration = .milliseconds(100)
     private var lastRequest: ContinuousClock.Instant?
 
@@ -102,10 +103,34 @@ actor ScryfallClient {
         return result
     }
 
+    /// Všechny edice (`/sets`), syrová odpověď pro `draftableSets`.
+    func setsJSON() async throws -> JSONValue {
+        try await get(api.appending(path: "sets")) ?? .object([:])
+    }
+
+    /// Hledání přes víc stránek (175 karet na stránku, nejvýš `maxPages`): karty celé edice pro draft.
+    func searchAll(
+        _ query: String, unique: Unique = .cards, order: String = "edhrec", maxPages: Int = 6
+    ) async throws -> [CardPrinting] {
+        var result: [CardPrinting] = []
+        var next: URL? = api.appending(path: "cards/search").appending(queryItems: [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "unique", value: unique.rawValue),
+            URLQueryItem(name: "order", value: order)
+        ])
+        var page = 0
+        while let url = next, page < maxPages {
+            guard let body = try await get(url) else { break }
+            result += (body["data"]?.arrayValue ?? []).map(parseCard)
+            next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
+            page += 1
+        }
+        return result
+    }
+
     // MARK: - Síť
 
     /// GET; 404 = `nil`.
-    private func get(_ url: URL) async throws -> JSONValue? {
+    func get(_ url: URL) async throws -> JSONValue? {
         try await send(url, body: nil)
     }
 

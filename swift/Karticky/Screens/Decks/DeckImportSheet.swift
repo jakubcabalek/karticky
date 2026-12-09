@@ -35,6 +35,7 @@ struct DeckImportSheet: View {
                             ForEach(DeckFormat.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
                         }
                     }
+                    .disabled(done)
                     Section {
                         Picker("Druh", selection: $kind) {
                             Text("Online návrh").tag(DeckKind.online)
@@ -42,6 +43,7 @@ struct DeckImportSheet: View {
                         }
                         .pickerStyle(.segmented)
                         .listRowBackground(Color.clear)
+                        .disabled(done)
                     } footer: {
                         Text(kind == .online
                              ? "Naklikaný balíček: ukážeme, co ti chybí ve sbírce a za kolik, a pošleme to do Chci."
@@ -55,20 +57,21 @@ struct DeckImportSheet: View {
                         .focused($focused)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                    if UIPasteboard.general.hasStrings {
-                        Button("Vložit ze schránky", systemImage: "doc.on.clipboard") {
-                            text = UIPasteboard.general.string ?? text
-                        }
+                        .disabled(done)
+                    // Systémové tlačítko Vložit: iOS se pak neptá „Povolit vložení?“
+                    // a funguje, i když schránku obsah teprve dostane.
+                    PasteButton(payloadType: String.self) { strings in
+                        if let pasted = strings.first { text = pasted }
                     }
+                    .tint(Color.kartickyAccent)
+                    .disabled(done)
                 } header: {
                     Text(mode == .new ? "Seznam karet (nepovinné)" : "Seznam karet")
                 } footer: {
-                    Text(
-                        """
-                        Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
-                        Export z Moxfieldu, Archidektu i MTG Areny funguje.
-                        """
-                    )
+                    Text("""
+                    Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
+                    Export z Moxfieldu, Archidektu i MTG Areny funguje.
+                    """)
                 }
                 if let failure {
                     Section {
@@ -79,9 +82,11 @@ struct DeckImportSheet: View {
                     Section {
                         ForEach(notFound, id: \.self) { Text(verbatim: $0).font(.footnote) }
                     } header: {
-                        Text("Nenašli jsme \(notFound.count) řádků")
+                        Text(notFoundHeader(notFound.count))
                     } footer: {
-                        Text("Zkontroluj anglické jméno karty. Ostatní karty jsou v balíčku.")
+                        Text(createdId == nil
+                             ? "Zkontroluj anglické jméno karty. Ostatní karty jsou v balíčku."
+                             : "Zkontroluj anglické jméno karty. Balíček je založený, Zavřít ho otevře.")
                     }
                 }
             }
@@ -103,6 +108,17 @@ struct DeckImportSheet: View {
                 }
             }
             .interactiveDismissDisabled(working)
+        }
+    }
+
+    /// Po založení nebo vložení se už needituje: výsledek je hotový, zbývá Zavřít.
+    private var done: Bool { createdId != nil || !notFound.isEmpty }
+
+    private func notFoundHeader(_ count: Int) -> LocalizedStringKey {
+        switch count {
+        case 1: "Nenašli jsme 1 řádek"
+        case 2...4: "Nenašli jsme \(count) řádky"
+        default: "Nenašli jsme \(count) řádků"
         }
     }
 

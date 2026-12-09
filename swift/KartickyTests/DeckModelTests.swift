@@ -113,6 +113,41 @@ struct DeckModelTests {
         hand.draw()
         #expect(hand.hand.count == 7)
     }
+
+    @Test func sampleHandTurnsFollowDrawRules() throws {
+        var generator = SeededGenerator(seed: 3)
+        // Modern (hra dvou hráčů): kdo začíná, v prvním tahu nelíže.
+        let izzet = try #require(Library.sample.decks.first { $0.deckFormat == .modern })
+        var play = SampleHand(izzet)
+        play.newHand(using: &generator)
+        let drew1 = play.nextTurn()
+        #expect(!drew1)
+        #expect(play.turn == 1 && play.hand.count == 7)
+        let drew2 = play.nextTurn()
+        #expect(drew2)
+        #expect(play.turn == 2 && play.hand.count == 8)
+        var draw = SampleHand(izzet)
+        draw.onThePlay = false
+        draw.newHand(using: &generator)
+        let drew3 = draw.nextTurn()
+        #expect(drew3)
+        #expect(draw.hand.count == 8)
+        // Commander: líže i začínající hráč; tah nezačne, dokud nejsou karty pod balíčkem.
+        var atraxa = SampleHand(Library.sample.decks[0])
+        atraxa.newHand(using: &generator)
+        atraxa.mulligan(using: &generator)
+        atraxa.mulligan(using: &generator)
+        let drew4 = atraxa.nextTurn()
+        #expect(!drew4)
+        #expect(atraxa.turn == 0)
+        atraxa.putOnBottom(atraxa.hand[0].id)
+        let drew5 = atraxa.nextTurn()
+        #expect(drew5)
+        #expect(atraxa.turn == 1 && atraxa.hand.count == 7)
+        // Nová ruka začíná znovu od úvodní ruky.
+        atraxa.newHand(using: &generator)
+        #expect(atraxa.turn == 0 && atraxa.mulligans == 0)
+    }
 }
 
 /// Opakovatelné míchání pro testy (SplitMix64).
