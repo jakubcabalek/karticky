@@ -9,6 +9,7 @@ import SwiftUI
 struct DeckDetailScreen: View {
     let deckId: String
     @Environment(AppModel.self) private var model
+    @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: DeckSheet?
     @State private var renaming = false
@@ -33,6 +34,7 @@ struct DeckDetailScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
+                results(deck)
                 curve(deck, stats: stats)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
@@ -76,6 +78,26 @@ struct DeckDetailScreen: View {
             Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
+    }
+
+    /// Jak se s balíčkem hraje (Statistiky): hry, výhry proti průměru u stolu, posledních 10 her.
+    @ViewBuilder
+    private func results(_ deck: Deck) -> some View {
+        if let result = matchStats.myStats.deck(MatchDeck(deck: deck).key) {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament("Ve hře")
+                HStack(spacing: 10) {
+                    StatTile(value: Text(verbatim: "\(result.record.games)"), label: Text("odehraných her"))
+                    StatTile(
+                        value: Text(verbatim: percent(result.record.winRate)), label: Text("výher (\(result.record.wins))"),
+                        tint: result.record.performance >= 1 ? .kartickyPositive : .kartickyHeading
+                    )
+                    StatTile(value: Text(verbatim: percent(result.record.expectedRate)), label: Text("průměr u stolu"))
+                }
+                WinBar(record: result.record)
+                FormDots(form: result.form)
+            }
         }
     }
 
@@ -497,9 +519,9 @@ struct DeckCardRow: View {
 
 #if DEBUG
 #Preview("Atraxa") {
-    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #Preview("Modern") {
-    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview())
+    NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #endif

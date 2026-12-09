@@ -15,14 +15,16 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDetail() { verify { tabbed(.decks) { DecksScreen(path: ["atraxa"]) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
-    func testGame() { verify { LifeScreen().environment(GameModel.preview()) } }
-    func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)) } }
-    func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)) } }
+    func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
+    func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
+    func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
-    func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()) } }
+    func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
+    func testStats() { verify { NavigationStack { StatsScreen() } } }
+    func testRecordMatch() { verify { RecordMatchSheet() } }
 
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {
@@ -51,13 +53,13 @@ final class ScreenSnapshots: XCTestCase {
         file: StaticString = #filePath, testName: String = #function, line: UInt = #line,
         @ViewBuilder content: () -> Content
     ) {
-        warmUp(styled(content().environment(model), .lightStandard))
+        warmUp(styled(content().environment(model).environment(StatsModel.preview()), .lightStandard))
         for device in [SnapshotDevice.pro, SnapshotDevice.se] {
             for variant in SnapshotVariant.allCases {
                 let traits = variant.traits(scale: device.scale)
                 let config = ViewImageConfig(safeArea: device.safeArea, size: device.size, traits: traits)
                 assertSnapshot(
-                    of: styled(content().environment(model), variant),
+                    of: styled(content().environment(model).environment(StatsModel.preview()), variant),
                     // Bez vykreslení v okně je obrazovka na iOS 27 prázdná. Sklo a materiály se ale
                     // v okně skládají pokaždé trochu jinak (barva o pár %), proto tolerance barvy;
                     // podíl pixelů je přísný, takže změna textu nebo rozložení neprojde.

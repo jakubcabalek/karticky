@@ -83,14 +83,14 @@ struct GameSetupSheet: View {
         } header: {
             Text("Nová hra")
         } footer: {
-            Text("Commander 40 životů, Brawl 25 (bez pravidla 21 zranění), ostatní formáty 20. Jména a barvy hráčů zůstanou.")
+            Text("Commander 40 životů, Brawl 25 (bez pravidla 21 zranění), ostatní formáty 20. Jména, barvy a balíčky hráčů zůstanou.")
         }
     }
 
     // MARK: - Hráči
 
     private var playersSection: some View {
-        Section("Hráči") {
+        Section {
             ForEach(model.game.players) { player in
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Jméno", text: nameBinding(player.id))
@@ -98,10 +98,36 @@ struct GameSetupSheet: View {
                         .submitLabel(.done)
                         .onSubmit(saveNames)
                     colorPicker(player)
+                    SeatFields(
+                        profileId: profileBinding(player.id),
+                        name: nameBinding(player.id),
+                        deck: deckBinding(player.id)
+                    )
+                    .font(.subheadline)
                 }
                 .padding(.vertical, 4)
             }
+        } header: {
+            Text("Hráči")
+        } footer: {
+            Text("Vyber, u kterého panelu sedíš ty a s jakým balíčkem hraješ. Na konci hry se výsledek zapíše do Statistik.")
         }
+    }
+
+    /// Kdo sedí u panelu (pro statistiky): mění se hned ve hře.
+    private func profileBinding(_ id: String) -> Binding<String?> {
+        Binding(
+            get: { model.game.player(id)?.profileId },
+            set: { value in model.change { $0.assign(id, profileId: value, deck: $0.player(id)?.deck) } }
+        )
+    }
+
+    /// S jakým balíčkem hráč hraje (pro statistiky).
+    private func deckBinding(_ id: String) -> Binding<MatchDeck?> {
+        Binding(
+            get: { model.game.player(id)?.deck },
+            set: { value in model.change { $0.assign(id, profileId: $0.player(id)?.profileId, deck: value) } }
+        )
     }
 
     private func nameBinding(_ id: String) -> Binding<String> {
@@ -191,5 +217,5 @@ struct GameSetupSheet: View {
 }
 
 #if DEBUG
-#Preview { Color.black.sheet(isPresented: .constant(true)) { GameSetupSheet().environment(GameModel.preview()) } }
+#Preview { Color.black.sheet(isPresented: .constant(true)) { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()).environment(AppModel.preview()) } }
 #endif

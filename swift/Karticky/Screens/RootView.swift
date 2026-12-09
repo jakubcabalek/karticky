@@ -172,8 +172,8 @@ struct ScanGem: View {
 }
 
 #if DEBUG
-#Preview("Sbírka") { RootView().environment(AppModel.preview()).environment(GameModel.preview()) }
-#Preview("Balíčky") { RootView(tab: .decks).environment(AppModel.preview()).environment(GameModel.preview()) }
-#Preview("Hra") { RootView(tab: .game).environment(AppModel.preview()).environment(GameModel.preview()) }
-#Preview("Hledat") { RootView(tab: .search).environment(AppModel.preview()).environment(GameModel.preview()) }
+#Preview("Sbírka") { RootView().environment(AppModel.preview()).environment(GameModel.preview()).environment(StatsModel.preview()) }
+#Preview("Balíčky") { RootView(tab: .decks).environment(AppModel.preview()).environment(GameModel.preview()).environment(StatsModel.preview()) }
+#Preview("Hra") { RootView(tab: .game).environment(AppModel.preview()).environment(GameModel.preview()).environment(StatsModel.preview()) }
+#Preview("Hledat") { RootView(tab: .search).environment(AppModel.preview()).environment(GameModel.preview()).environment(StatsModel.preview()) }
 #endif

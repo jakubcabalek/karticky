@@ -8,12 +8,15 @@ import UIKit
 /// (Zpět, kostky, Kdo začne?, nastavení, zavřít). Obrazovka během hry nezhasíná.
 struct LifeScreen: View {
     @Environment(GameModel.self) private var model
+    @Environment(StatsModel.self) private var stats
     /// Zavře Hru (hra zůstane uložená) a vrátí se na Sbírku.
     var onClose: () -> Void = {}
 
     @State private var trayPlayer: String?
     @State private var sheet: GameSheet?
     @State private var controlsOpen = true
+    /// Krátké potvrzení, že se výsledek zapsal do Statistik.
+    @State private var recorded = false
 
     enum GameSheet: String, Identifiable {
         case dice, setup
@@ -36,6 +39,20 @@ struct LifeScreen: View {
         .padding(6)
         .background(Color(hex: 0x0D0A08).ignoresSafeArea())
         .overlay { centerControls }
+        .overlay(alignment: .center) {
+            if recorded {
+                Label("Zapsáno do Statistik", systemImage: "chart.bar.fill")
+                    .font(.footnote.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color(hex: 0x120D09, opacity: 0.9)))
+                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
+                    .foregroundStyle(Color(hex: 0xF3EEE7))
+                    .offset(y: 56)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .allowsHitTesting(false)
+            }
+        }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         // Hra je vždy „noční stůl“: tmavé panely i ve světlém režimu.
         .environment(\.colorScheme, .dark)
@@ -54,6 +71,17 @@ struct LifeScreen: View {
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: game.players.count) { _, count in controlsOpen = count <= 4 }
+        // Konec hry (zbyl jeden hráč) se zapíše do Statistik; „Zpět“ zápis zase smaže.
+        .onChange(of: game.winner?.id) { _, winner in
+            stats.record(model.game)
+            guard winner != nil else { return }
+            withAnimation(.snappy) { recorded = true }
+        }
+        .task(id: recorded) {
+            guard recorded else { return }
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.snappy) { recorded = false }
+        }
         .task(id: controlsOpen) {
             // U 5–6 hráčů kapsle zakrývá panely po stranách: po chvíli se sbalí zpět do drahokamu.
             guard controlsOpen, model.game.players.count > 4 else { return }
@@ -220,7 +248,7 @@ struct GameControls: View {
 }
 
 #if DEBUG
-#Preview("4 hráči") { LifeScreen().environment(GameModel.preview()) }
-#Preview("2 hráči") { LifeScreen().environment(GameModel.preview(players: 2)) }
-#Preview("6 hráčů") { LifeScreen().environment(GameModel.preview(players: 6)) }
+#Preview("4 hráči") { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) }
+#Preview("2 hráči") { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) }
+#Preview("6 hráčů") { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) }
 #endif
