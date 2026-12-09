@@ -16,6 +16,7 @@ included:
   - Karticky
   - KartickyUI
   - KartickyTests
+  - KartickyWidget
 
 excluded:
   - KartickyTests/__Snapshots__

@@ -49,6 +49,13 @@ targets:
       - target: KartickyUI
       - package: Supabase
         product: Supabase
+      - target: KartickyWidget
+    entitlements:
+      path: Config/Karticky.entitlements
+      properties:
+        # Sdílený kontejner s widgetem „Hodnota pokladu“ (TreasureSnapshot).
+        com.apple.security.application-groups:
+          - group.com.jakubcabalek.karticky
     preBuildScripts:
       - name: SwiftLint
         basedOnDependencyAnalysis: false
@@ -75,6 +82,35 @@ targets:
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
+  KartickyWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - KartickyWidget
+    dependencies:
+      - package: KartickyCore
+      - target: KartickyUI
+        embed: false
+    entitlements:
+      path: Config/KartickyWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.jakubcabalek.karticky
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jakubcabalek.karticky.widget
+        DEVELOPMENT_TEAM: NL96UW5HVB
+        CODE_SIGN_STYLE: Automatic
+        INFOPLIST_FILE: KartickyWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: '1'
+        SWIFT_VERSION: '6.0'
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: '$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks'
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG
   KartickyTests:
     type: bundle.unit-test
     platform: iOS
@@ -82,6 +118,8 @@ targets:
       - path: KartickyTests
         excludes:
           - __Snapshots__
+      # Vzhled widgetu Hodnota pokladu kvůli snímkovým testům.
+      - path: KartickyWidget/TreasureWidgetView.swift
     dependencies:
       - target: Karticky
       - target: KartickyUI

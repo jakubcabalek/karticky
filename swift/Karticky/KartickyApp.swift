@@ -1,4 +1,5 @@
 import KartickyCore
+import KartickyUI
 import SwiftUI
 
 @main
@@ -11,6 +12,16 @@ struct KartickyApp: App {
     @AppStorage(PriceSettings.currencyKey) private var priceCurrency = PriceCurrency.eur
     @AppStorage(PriceSettings.inCzkKey) private var pricesInCzk = false
 
+    private var display: PriceDisplay {
+        PriceSettings.display(currency: priceCurrency, inCzk: pricesInCzk, rates: prices.effectiveRates)
+    }
+
+    private struct WidgetInput: Equatable {
+        var collection: [CardEntry]
+        var history: PriceHistory
+        var display: PriceDisplay
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -18,14 +29,15 @@ struct KartickyApp: App {
                 .environment(prices)
                 .environment(game)
                 .environment(stats)
-                .environment(
-                    \.priceDisplay,
-                    PriceSettings.display(currency: priceCurrency, inCzk: pricesInCzk, rates: prices.effectiveRates)
-                )
+                .environment(\.priceDisplay, display)
                 .task { await model.load() }
                 .task { await game.load() }
                 .task { await stats.load() }
                 .onChange(of: model.library) { _, library in prices.libraryChanged(library) }
+                // Widget „Hodnota pokladu“: po změně sbírky, historie cen nebo volby měny.
+                .task(id: WidgetInput(collection: model.library.collection, history: prices.history, display: display)) {
+                    TreasureWidgetWriter.update(collection: model.library.collection, tracker: prices, display: display)
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
