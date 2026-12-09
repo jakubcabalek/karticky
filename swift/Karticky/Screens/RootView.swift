@@ -45,14 +45,17 @@ struct RootView: View {
                 DecksScreen().toolbar(.hidden, for: .tabBar)
             }
             Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
-                LifeScreen().toolbar(.hidden, for: .tabBar)
+                LifeScreen { withAnimation(.snappy) { tab = .collection } }.toolbar(.hidden, for: .tabBar)
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
                 SearchScreen().toolbar(.hidden, for: .tabBar)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            AppTabBar(selection: $tab) { scanning = true }
+            // Hra má celou obrazovku pro panely hráčů; zpět vede křížek v kapsli uprostřed.
+            if tab != .game {
+                AppTabBar(selection: $tab) { scanning = true }
+            }
         }
         .tint(.kartickyAccent)
         .fullScreenCover(isPresented: $scanning) {
@@ -169,8 +172,8 @@ struct ScanGem: View {
 }
 
 #if DEBUG
-#Preview("Sbírka") { RootView().environment(AppModel.preview()) }
-#Preview("Balíčky") { RootView(tab: .decks).environment(AppModel.preview()) }
-#Preview("Hra") { RootView(tab: .game).environment(AppModel.preview()) }
-#Preview("Hledat") { RootView(tab: .search).environment(AppModel.preview()) }
+#Preview("Sbírka") { RootView().environment(AppModel.preview()).environment(GameModel.preview()) }
+#Preview("Balíčky") { RootView(tab: .decks).environment(AppModel.preview()).environment(GameModel.preview()) }
+#Preview("Hra") { RootView(tab: .game).environment(AppModel.preview()).environment(GameModel.preview()) }
+#Preview("Hledat") { RootView(tab: .search).environment(AppModel.preview()).environment(GameModel.preview()) }
 #endif
