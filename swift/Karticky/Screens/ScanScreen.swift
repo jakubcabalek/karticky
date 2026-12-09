@@ -29,7 +29,11 @@ struct ScanScreen: View {
             ZStack {
                 CardCamera(
                     isActive: !reviewing && !scan.cameraDenied, torch: torch,
-                    onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() }
+                    onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() },
+                    onTorchUnavailable: {
+                        torch = false
+                        scan.showHint("Svítilna teď nejde zapnout")
+                    }
                 )
                 .ignoresSafeArea()
                 .accessibilityHidden(true)

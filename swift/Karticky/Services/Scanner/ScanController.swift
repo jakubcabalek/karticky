@@ -22,6 +22,8 @@ final class ScanController {
     @ObservationIgnored private let store: ScanBatchStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var unreadableSince: Date?
+    /// Do kdy zůstane vidět zpráva z `showHint` (snímky ji jinak hned smažou).
+    @ObservationIgnored private var hintUntil: Date?
     /// Knihovna pro rychlý režim (zápis hned po naskenování). Nastaví obrazovka skenu.
     @ObservationIgnored weak var model: AppModel?
     /// Balíček, který založil rychlý sken do nového balíčku (na konci dostane velitele).
@@ -60,7 +62,14 @@ final class ScanController {
 
     func cameraWasDenied() { cameraDenied = true }
 
+    /// Krátká zpráva přes rámeček (svítilna nejde zapnout apod.).
+    func showHint(_ text: String) {
+        hint = text
+        hintUntil = clock().addingTimeInterval(3)
+    }
+
     private func updateHint(frame: CameraFrame, recognised: Bool) {
+        if let hintUntil, clock() < hintUntil { return }
         if recognised || !frame.cardFound {
             unreadableSince = nil
             hint = nil
