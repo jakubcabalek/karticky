@@ -38,10 +38,10 @@ public struct TreasureSnapshot: Hashable, Sendable, Codable {
     /// Sdílené kontejnery jsou jen na platformách Apple; `swift test` na Linuxu (CI) je nemá.
     public static var fileURL: URL? {
         #if canImport(Darwin)
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
             .appendingPathComponent(fileName)
         #else
-        nil
+        return nil
         #endif
     }
 
