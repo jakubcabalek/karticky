@@ -159,7 +159,11 @@ struct ImportExportScreen: View {
             phase = .backup(normalizeLibrary(value))
             return
         }
-        let text = String(bytes: data, encoding: .utf8) ?? ""
+        // CSV z Excelu bývá ve Windows-1250, starší exporty v Latin-1; Latin-1 přečte jakékoli bajty.
+        let text = String(bytes: data, encoding: .utf8)
+            ?? String(bytes: data, encoding: .windowsCP1250)
+            ?? String(bytes: data, encoding: .isoLatin1)
+            ?? ""
         do {
             let parsed = try parseCollectionCSV(text)
             phase = .loading(String(localized: "Hledám \(parsed.rows.count) karet na Scryfallu…"))
