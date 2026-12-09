@@ -65,13 +65,13 @@ struct AppModelTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = FileLibraryStore(directory: directory)
-        #expect(await store.load() == Library())
+        #expect(try await store.load() == Library())
 
         try await store.save(.sample)
-        #expect(await store.load() == .sample)
+        #expect(try await store.load() == .sample)
 
         try Data("{ nedopsané".utf8).write(to: store.url)
-        #expect(await store.load() == Library())
+        #expect(try await store.load() == Library())
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path())
         #expect(files.contains { $0.contains("broken") })
     }
