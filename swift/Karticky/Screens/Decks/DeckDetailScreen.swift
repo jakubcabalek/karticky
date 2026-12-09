@@ -53,15 +53,7 @@ struct DeckDetailScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .search: DeckCardSearchSheet(deckId: deckId)
-            case .missing: MissingCardsSheet(deckId: deckId)
-            case .hand: SampleHandSheet(deck: deck)
-            case .paste: DeckImportSheet(mode: .into(deckId))
-            case .card(let entry): DeckCardDetailSheet(entry: entry)
-            }
-        }
+        .sheet(item: $sheet) { sheetView($0, deck: deck) }
         .alert("Přejmenovat balíček", isPresented: $renaming) {
             TextField("Název", text: $newName)
             Button("Uložit") { model.renameDeck(deckId, to: newName) }
@@ -81,6 +73,17 @@ struct DeckDetailScreen: View {
             Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
+    }
+
+    @ViewBuilder
+    private func sheetView(_ sheet: DeckSheet, deck: Deck) -> some View {
+        switch sheet {
+        case .search: DeckCardSearchSheet(deckId: deckId)
+        case .missing: MissingCardsSheet(deckId: deckId)
+        case .hand: SampleHandSheet(deck: deck)
+        case .paste: DeckImportSheet(mode: .into(deckId))
+        case .card(let entry): DeckCardDetailSheet(entry: entry)
         }
     }
 
