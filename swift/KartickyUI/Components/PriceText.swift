@@ -1,7 +1,7 @@
 import KartickyCore
 import SwiftUI
 
-/// Cena karty: jantarová, s pevnými číslicemi; když karta zlevnila nebo zdražila,
+/// Cena karty: světlé zlato, s pevnými číslicemi; když karta zlevnila nebo zdražila,
 /// malá šipka s rozdílem. Formát stejný jako `formatPrice` v TypeScriptu.
 public struct PriceText: View {
     private let value: Double?
@@ -19,7 +19,7 @@ public struct PriceText: View {
     public var body: some View {
         HStack(spacing: 4) {
             Text(value.map { formatPrice($0, currency) } ?? "–")
-                .foregroundStyle(value == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.kartickyAccent))
+                .foregroundStyle(value == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.kartickyPrice))
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .fixedSize()

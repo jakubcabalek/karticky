@@ -5,21 +5,23 @@ import SwiftUI
 import XCTest
 @testable import Karticky
 
-/// Obrazovky s mock daty (bez sítě): každá záložka a skenování.
+/// Obrazovky s mock daty (bez sítě): každá záložka, seznam Chci a skenování.
 @MainActor
 final class ScreenSnapshots: XCTestCase {
     func testCollection() { verify { tabbed(.collection) { CollectionScreen() } } }
     func testCollectionEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen() } } }
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
-    func testWishlist() { verify { tabbed(.wishlist) { WishlistScreen() } } }
-    func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.wishlist) { WishlistScreen() } } }
-    func testLife() { verify { tabbed(.life) { LifeScreen() } } }
+    func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
+    func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
+    func testGame() { verify { tabbed(.game) { LifeScreen() } } }
+    func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
+    func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen() } }
 
     /// Obrazovka s naší lištou jako v `RootView`. Samotný `TabView` se bez okna vyfotí prázdný.
     private func tabbed<Screen: View>(_ tab: AppTab, @ViewBuilder screen: () -> Screen) -> some View {
         screen().safeAreaInset(edge: .bottom, spacing: 0) {
-            AppTabBar(selection: .constant(tab), usesGlass: false) {}
+            AppTabBar(selection: .constant(tab)) {}
         }
     }
 

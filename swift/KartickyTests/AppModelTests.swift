@@ -85,5 +85,15 @@ struct AppModelTests {
         #expect(cardCount(1) == "1 karta")
         #expect(cardCount(3) == "3 karty")
         #expect(cardCount(12) == "12 karet")
+        #expect(droppedLabel(1) == "1 zlevnila")
+        #expect(droppedLabel(3) == "3 zlevnily")
+        #expect(droppedLabel(5) == "5 zlevnilo")
+    }
+
+    @Test func searchFilters() {
+        let collection = Library.sample.collection
+        #expect(collection.filter(CollectionFilter.all.matches).count == collection.count)
+        #expect(collection.filter(CollectionFilter.foil.matches).allSatisfy { $0.finish == .foil })
+        #expect(collection.filter(CollectionFilter.color(.red).matches).allSatisfy { $0.card.colors.contains("R") })
     }
 }

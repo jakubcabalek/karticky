@@ -2,13 +2,17 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Sbírka: počet a hodnota, filtry jako kapsle a mřížka karet z knihovny.
-/// Hledání na Scryfallu přijde s A3, detail karty s A4.
+/// Sbírka (docs/redesign/Main.dc.html): titulek s lore, karta „Hodnota pokladu“, seznamy
+/// jako kapsle (Vše, Chci se slevami) a mřížka karet. Seznam „Chci“ je dřívější Wishlist.
+/// Hledání má vlastní záložku Hledat; detail karty přijde s A4.
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var query = ""
-    @State private var filter: CollectionFilter = .all
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var path: [CollectionRoute]
+
+    init(path: [CollectionRoute] = []) {
+        _path = State(initialValue: path)
+    }
 
     /// Tři sloupce, při velkém písmu dva (ať jde přečíst název a cena).
     private var columns: [GridItem] {
@@ -16,52 +20,96 @@ struct CollectionScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if !model.library.collection.isEmpty {
-                        summary
-                        filters
+                VStack(alignment: .leading, spacing: 18) {
+                    ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") {
+                        Button {} label: { Crest() }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Profil")
                     }
                     if model.library.collection.isEmpty {
+                        lists
                         ContentUnavailableView(
                             "Zatím žádné karty", systemImage: "square.grid.3x3",
                             description: Text("Naskenuj nebo vyhledej první kartu.")
                         )
-                        .padding(.top, 40)
-                    } else if shown.isEmpty {
-                        ContentUnavailableView(
-                            "Nic neodpovídá", systemImage: "line.3.horizontal.decrease.circle",
-                            description: Text("Zkus jiný filtr nebo hledaný text.")
-                        )
-                        .padding(.top, 40)
+                        .foregroundStyle(Color.kartickyLore)
+                        .padding(.top, 24)
                     } else {
-                        LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(shown) { entry in
-                                CardTile(card: CardSummary(entry: entry))
-                                    .contextMenu { menu(for: entry) }
-                            }
-                        }
+                        TreasureCard(collection: model.library.collection)
+                        lists
+                        cards
                     }
                     Text("Data o kartách: Scryfall")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.kartickyMuted)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 8)
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("Sbírka")
-            .searchable(
-                text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Hledat ve sbírce i na Scryfallu"
-            )
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Profil", systemImage: "person.crop.circle") {}
+            .kartickyScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: CollectionRoute.self) { route in
+                switch route {
+                case .wishlist: WishlistScreen()
                 }
             }
         }
+    }
+
+    // MARK: - Seznamy
+
+    private var lists: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("Seznamy")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { listChips }
+                VStack(alignment: .leading, spacing: 8) { listChips }
+            }
+        }
+    }
+
+    @ViewBuilder private var listChips: some View {
+        let wishlist = model.library.wishlist
+        let dropped = priceAlerts(wishlist).count
+        KartickyChip(Text(verbatim: "Vše \(totalCards(model.library.collection))"), selected: true)
+            .accessibilityAddTraits(.isSelected)
+        NavigationLink(value: CollectionRoute.wishlist) {
+            KartickyChip(Text(verbatim: "Chci \(totalCards(wishlist))"), badge: {
+                if dropped > 0 { PositiveBadge(Text(verbatim: droppedLabel(dropped))) }
+            })
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Karty
+
+    private var cards: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle("Naposledy přidané")
+            LazyVGrid(columns: columns, spacing: 16) {
+                ForEach(recent) { entry in
+                    CardTile(card: CardSummary(entry: entry))
+                        .contextMenu { menu(for: entry) }
+                }
+            }
+        }
+    }
+
+    /// Nejnovější nahoře; řádky bez data na konci v původním pořadí.
+    private var recent: [CardEntry] {
+        model.library.collection.enumerated().sorted { lhs, rhs in
+            switch (lhs.element.addedAt, rhs.element.addedAt) {
+            case let (left?, right?) where left != right: left > right
+            case (.some, nil): true
+            case (nil, .some): false
+            default: lhs.offset < rhs.offset
+            }
+        }
+        .map(\.element)
     }
 
     @ViewBuilder private func menu(for entry: CardEntry) -> some View {
@@ -76,107 +124,98 @@ struct CollectionScreen: View {
             model.remove(entry.key, from: .collection)
         }
     }
+}
 
-    private var summary: some View {
-        let collection = model.library.collection
-        let count = totalCards(collection)
+enum CollectionRoute: Hashable {
+    case wishlist
+}
+
+/// Nadpis sekce (Seznamy, Naposledy přidané).
+struct SectionTitle: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) {
+        self.title = title
+    }
+
+    var body: some View {
+        Text(title)
+            .font(.cinzel(18, relativeTo: .title3))
+            .foregroundStyle(Color.kartickyHeading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Karta „Hodnota pokladu“: počet karet a hodnota v EUR podle `listValue`.
+/// Týdenní změna a graf přijdou, až budou data o historii cen.
+struct TreasureCard: View {
+    let collection: [CardEntry]
+
+    var body: some View {
         let value = listValue(collection, .eur)
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
-        return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(cardCount(count))
-                    .foregroundStyle(.secondary)
+        GildedPanel(double: true, padding: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament(verbatim: "Hodnota pokladu · \(cardCount(totalCards(collection)))")
+                Text(verbatim: formatPrice(value.total, .eur))
+                    .font(.cinzel(32, relativeTo: .largeTitle))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.kartickyHeading)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
                 if value.unpriced > 0 {
                     Text("\(value.unpriced) bez ceny")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            if !typeSize.isAccessibilitySize { Spacer() }
-            PriceText(value.total)
-                .font(.title3)
-        }
-    }
-
-    private var filters: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(CollectionFilter.allCases, id: \.self) { item in
-                    Button {
-                        filter = item
-                    } label: {
-                        HStack(spacing: 6) {
-                            if case .color(let color) = item {
-                                ManaDots(colors: [color], size: 12)
-                            }
-                            Text(item.title)
-                        }
-                        .font(.subheadline.weight(.medium))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(
-                            Capsule().fill(filter == item ? AnyShapeStyle(Color.kartickyAccent.opacity(0.25))
-                                : AnyShapeStyle(.fill.tertiary))
-                        )
-                        .foregroundStyle(filter == item ? Color.kartickyAccent : .primary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(filter == item ? .isSelected : [])
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyMuted)
                 }
             }
         }
-        .scrollClipDisabled()
-    }
-
-    private var shown: [CardEntry] {
-        model.library.collection.filter { entry in
-            let card = entry.card
-            let matchesQuery = query.isEmpty || card.name.localizedStandardContains(query)
-                || (card.printedName?.localizedStandardContains(query) ?? false)
-            switch filter {
-            case .all: return matchesQuery
-            case .foil: return matchesQuery && entry.finish == .foil
-            case .color(let color): return matchesQuery && card.colors.contains(color.rawValue)
-            }
-        }
+        .accessibilityElement(children: .combine)
     }
 }
 
-enum CollectionFilter: Hashable, CaseIterable {
-    case all, foil, color(ManaColor)
-
-    static let allCases: [CollectionFilter] = [.all, .foil] + [ManaColor.white, .blue, .black, .red, .green].map { .color($0) }
-
-    var title: String {
-        switch self {
-        case .all: "Vše"
-        case .foil: "Foil"
-        case .color(let color): color.czechName.capitalized
-        }
-    }
-}
-
-/// Karta v mřížce: obrázek (fólie se leskne), název, počet × edice, cena.
+/// Karta v mřížce: obrázek (fólie se leskne, cizí jazyk má štítek), název, počet a foil, cena.
 struct CardTile: View {
     let card: CardSummary
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 5) {
             CardImage(card)
                 .foilShine(card.foil)
-                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                .shadow(color: .black.opacity(0.45), radius: 8, y: 5)
+                .overlay(alignment: .bottom) {
+                    if card.language != "en" {
+                        LanguageBadge(card.language).offset(y: 6)
+                    }
+                }
             Text(card.name)
                 .font(.caption.weight(.semibold))
                 .lineLimit(1)
-            Text("\(card.quantity)× · \(card.setCode)\(card.foil ? " · foil" : "")")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            PriceText(card.price, currency: card.currency, showsChange: false)
-                .font(.caption)
+                .padding(.top, card.language != "en" ? 4 : 0)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    meta
+                    Spacer(minLength: 0)
+                    price
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    meta
+                    price
+                }
+            }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var meta: some View {
+        Text(verbatim: "\(card.quantity)×\(card.foil ? " · foil" : "")")
+            .font(.caption2)
+            .foregroundStyle(Color.kartickyMuted)
+            .lineLimit(1)
+    }
+
+    private var price: some View {
+        PriceText(card.price, currency: card.currency, showsChange: false)
+            .font(.caption2)
     }
 }
 
@@ -186,6 +225,15 @@ func cardCount(_ count: Int) -> String {
     case 1: "1 karta"
     case 2...4: "\(count) karty"
     default: "\(count) karet"
+    }
+}
+
+/// „1 zlevnila“, „3 zlevnily“, „5 zlevnilo“.
+func droppedLabel(_ count: Int) -> String {
+    switch count {
+    case 1: "1 zlevnila"
+    case 2...4: "\(count) zlevnily"
+    default: "\(count) zlevnilo"
     }
 }
 

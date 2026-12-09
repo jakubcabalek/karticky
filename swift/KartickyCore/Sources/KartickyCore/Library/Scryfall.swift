@@ -92,8 +92,12 @@ private let printedLanguages: [String: String] = [
 ]
 
 // Regulární výrazy stejné jako v scryfall.ts (\d jen ASCII číslice jako v JavaScriptu).
+// `\b` v JavaScriptu je hranice ASCII slova; Swift má výchozí hranici podle Unicode
+// („RÉ“ by tam hranici za R neměla), proto jednoduchá hranice a jen ASCII znaky slova.
 nonisolated(unsafe) private let numberPattern = /^([0-9]{1,4}[A-Z]?)(?:\/[0-9]{1,4})?\s+[CURMSLTP]\b/
+    .wordBoundaryKind(.simple).asciiOnlyWordCharacters()
 nonisolated(unsafe) private let setPattern = /^([A-Z0-9]{3,5})\s*[•·*.\-]\s*([A-Z]{2,3})\b/
+    .wordBoundaryKind(.simple).asciiOnlyWordCharacters()
 
 /// Edice, sběratelské číslo a jazyk z textu OCR, nebo `nil`.
 public func parseCollectorLine(_ ocrText: String) -> CollectorLine? {
