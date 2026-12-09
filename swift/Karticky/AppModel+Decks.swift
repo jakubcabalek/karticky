@@ -29,9 +29,22 @@ extension AppModel {
         return id
     }
 
+    /// Úprava balíčku. Fyzický balíček („Mám doma“) máš doma, takže co do něj přibude a ve sbírce
+    /// chybí, se do sbírky rovnou zapíše (ve stejné změně). Odebrání ze sbírky nic nemaže.
     func updateDeck(_ id: String, _ update: (inout Deck) -> Void) {
         let now = now
-        change { $0 = KartickyCore.updateDeck($0, id, now: now, update) }
+        change { library in
+            library = KartickyCore.updateDeck(library, id, now: now, update)
+            if library.decks.first(where: { $0.id == id })?.kind == .physical {
+                library = KartickyCore.addDeckToCollection(library, id, now: now)
+            }
+        }
+    }
+
+    /// Zapíše do sbírky, co z fyzického balíčku ve sbírce chybí (starší balíčky, naskenované bez sbírky).
+    func addDeckToCollection(_ id: String) {
+        let now = now
+        change { $0 = KartickyCore.addDeckToCollection($0, id, now: now) }
     }
 
     func renameDeck(_ id: String, to name: String) {
@@ -49,10 +62,8 @@ extension AppModel {
     func setDeckKind(_ id: String, to kind: DeckKind, addMissingToCollection: Bool = false) {
         let now = now
         change { library in
-            if addMissingToCollection, kind == .physical, let deck = library.decks.first(where: { $0.id == id }) {
-                for item in missingForDeck(deck, library.collection) {
-                    library.collection = addCard(library.collection, item.card, quantity: item.missing, now: now)
-                }
+            if addMissingToCollection, kind == .physical {
+                library = KartickyCore.addDeckToCollection(library, id, now: now)
             }
             library = KartickyCore.updateDeck(library, id, now: now) { $0.kind = kind }
         }
