@@ -23,7 +23,7 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    private let api = URL(string: "https://api.scryfall.com")!
+    private let api = URL(string: "https://api.scryfall.com") ?? URL(filePath: "/")
     private let pace: Duration = .milliseconds(100)
     private var lastRequest: ContinuousClock.Instant?
 

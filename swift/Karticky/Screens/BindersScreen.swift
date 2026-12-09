@@ -18,7 +18,10 @@ struct BindersScreen: View {
                     .listRowBackground(Color.kartickyChip)
                 }
             } footer: {
-                Text("Kartu dáš do šanonu podržením prstu na kartě ve Sbírce nebo v šanonu. Šanon „\(tradeBinder)“ nabízí Výměna jako tvoji stranu.")
+                Text(
+                    "Kartu dáš do šanonu podržením prstu na kartě ve Sbírce nebo v šanonu. "
+                        + "Šanon „\(tradeBinder)“ nabízí Výměna jako tvoji stranu."
+                )
             }
         }
         .listStyle(.insetGrouped)

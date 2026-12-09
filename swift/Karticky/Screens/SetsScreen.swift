@@ -90,7 +90,9 @@ struct SetDetailScreen: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Ornament(verbatim: "Chybí \(cardCount(missing.count))")
                             Text(verbatim: formatPrice(
-                                listValue(missing.map { CardEntry(key: $0.id, card: $0, quantity: 1, finish: .nonfoil, addedAt: nil) }, .eur).total,
+                                listValue(
+                                    missing.map { CardEntry(key: $0.id, card: $0, quantity: 1, finish: .nonfoil, addedAt: nil) }, .eur
+                                ).total,
                                 .eur
                             ))
                             .font(.cinzel(26, relativeTo: .title))

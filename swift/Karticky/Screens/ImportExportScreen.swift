@@ -82,7 +82,8 @@ struct ImportExportScreen: View {
         case .backup(let backup):
             VStack(alignment: .leading, spacing: 6) {
                 Text("Záloha Kartiček").font(.headline)
-                Text(verbatim: "\(cardCount(totalCards(backup.collection))) ve sbírce · \(totalCards(backup.wishlist)) v Chci · \(backup.decks.count) balíčků")
+                Text(verbatim: "\(cardCount(totalCards(backup.collection))) ve sbírce · "
+                    + "\(totalCards(backup.wishlist)) v Chci · \(backup.decks.count) balíčků")
                     .font(.subheadline).foregroundStyle(Color.kartickyMuted)
             }
             Button("Obnovit ze zálohy") {
@@ -158,7 +159,7 @@ struct ImportExportScreen: View {
             phase = .backup(normalizeLibrary(value))
             return
         }
-        let text = String(decoding: data, as: UTF8.self)
+        let text = String(bytes: data, encoding: .utf8) ?? ""
         do {
             let parsed = try parseCollectionCSV(text)
             phase = .loading(String(localized: "Hledám \(parsed.rows.count) karet na Scryfallu…"))
