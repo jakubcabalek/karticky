@@ -103,7 +103,7 @@ actor ScryfallClient {
     // MARK: - Síť
 
     /// GET; 404 = `nil`.
-    private func get(_ url: URL) async throws -> JSONValue? {
+    func get(_ url: URL) async throws -> JSONValue? {
         try await send(url, body: nil)
     }
 

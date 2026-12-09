@@ -9,6 +9,7 @@ struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var path: [CollectionRoute]
+    @State private var newBinderFor: CardEntry?
 
     init(path: [CollectionRoute] = []) {
         _path = State(initialValue: path)
@@ -36,9 +37,11 @@ struct CollectionScreen: View {
                         )
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
+                        tools
                     } else {
                         TreasureCard(collection: model.library.collection)
                         lists
+                        tools
                         cards
                     }
                     Text("Data o kartách: Scryfall")
@@ -55,8 +58,15 @@ struct CollectionScreen: View {
             .navigationDestination(for: CollectionRoute.self) { route in
                 switch route {
                 case .wishlist: WishlistScreen()
+                case .binders: BindersScreen()
+                case .binder(let name): BinderDetailScreen(binder: name)
+                case .sets: SetsScreen()
+                case .set(let code): SetDetailScreen(code: code)
+                case .trade: TradeScreen()
+                case .importExport: ImportExportScreen()
                 }
             }
+            .newBinderAlert($newBinderFor)
         }
     }
 
@@ -81,6 +91,28 @@ struct CollectionScreen: View {
             KartickyChip(Text(verbatim: "Chci \(totalCards(wishlist))"), badge: {
                 if dropped > 0 { PositiveBadge(Text(verbatim: droppedLabel(dropped))) }
             })
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Nástroje (šanony, edice, výměna, import a export)
+
+    private var tools: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionTitle("Nástroje")
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 150), spacing: 10)], spacing: 10) {
+                toolLink(.binders, "Šanony", "books.vertical")
+                toolLink(.sets, "Edice", "square.stack.3d.up")
+                toolLink(.trade, "Výměna", "arrow.left.arrow.right")
+                toolLink(.importExport, "Import a export", "square.and.arrow.up.on.square")
+            }
+        }
+    }
+
+    private func toolLink(_ route: CollectionRoute, _ title: LocalizedStringKey, _ image: String) -> some View {
+        NavigationLink(value: route) {
+            KartickyChip(Text(title), leading: { Image(systemName: image) }, badge: { EmptyView() })
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
     }
@@ -113,6 +145,7 @@ struct CollectionScreen: View {
     }
 
     @ViewBuilder private func menu(for entry: CardEntry) -> some View {
+        EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
         Button("Přidat kus", systemImage: "plus") {
             model.setQuantity(entry.key, in: .collection, to: entry.quantity + 1)
         }
@@ -128,6 +161,14 @@ struct CollectionScreen: View {
 
 enum CollectionRoute: Hashable {
     case wishlist
+    case binders
+    /// `nil` = karty bez šanonu.
+    case binder(String?)
+    case sets
+    /// Kód edice.
+    case set(String)
+    case trade
+    case importExport
 }
 
 /// Nadpis sekce (Seznamy, Naposledy přidané).

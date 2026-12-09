@@ -3,11 +3,13 @@ import Foundation
 // Výměna (jako trade tool v ManaBoxu): dvě strany, hodnota každé podle cen ze Scryfallu,
 // rozdíl a kolik doplatit. Po potvrzení moje karty odejdou ze sbírky a ty druhé přibudou.
 
-public enum TradeSide: String, Sendable, CaseIterable {
+public enum TradeSide: String, Sendable, CaseIterable, Identifiable {
     /// Co dávám (karty ze sbírky).
     case mine
     /// Co dostávám.
     case theirs
+
+    public var id: String { rawValue }
 }
 
 /// Jedna karta ve výměně.
