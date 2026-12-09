@@ -40,7 +40,7 @@ private func testPool() -> DraftPool {
         }
     }
     cards.append(card("Wastes Gate", rarity: "common", type: "Land"))
-    for (color, name) in basicLandNames { cards.append(card(name, colors: [], type: "Basic Land — \(name)")) }
+    for (_, name) in basicLandNames { cards.append(card(name, colors: [], type: "Basic Land — \(name)")) }
     return DraftPool(code: "tst", name: "Test", cards: cards)
 }
 

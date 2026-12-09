@@ -253,9 +253,11 @@ struct DeckDetailScreen: View {
         .padding(.vertical, 4)
         .gildedPanel()
     }
+}
 
-    // MARK: - Karty
+// MARK: - Karty
 
+extension DeckDetailScreen {
     @ViewBuilder
     private func cards(_ deck: Deck) -> some View {
         if deck.commander.isEmpty && deck.main.isEmpty && deck.sideboard.isEmpty {
@@ -312,13 +314,20 @@ struct DeckDetailScreen: View {
                 model.setDeckQuantity(entry.key, in: board, of: deckId, to: entry.quantity - 1)
             }
         }
-        if board != .commander, entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander") {
-            Button("Udělat velitelem", systemImage: "crown") { model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId) }
+        let canLead = entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander")
+        if board != .commander, canLead {
+            Button("Udělat velitelem", systemImage: "crown") {
+                model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId)
+            }
         }
         if board == .main {
-            Button("Do sideboardu", systemImage: "arrow.turn.down.right") { model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId) }
+            Button("Do sideboardu", systemImage: "arrow.turn.down.right") {
+                model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId)
+            }
         } else {
-            Button("Do balíčku", systemImage: "arrow.turn.up.left") { model.moveDeckEntry(entry.key, from: board, to: .main, of: deckId) }
+            Button("Do balíčku", systemImage: "arrow.turn.up.left") {
+                model.moveDeckEntry(entry.key, from: board, to: .main, of: deckId)
+            }
         }
         if copiesOf(model.library.collection, entry.card) < entry.quantity {
             Button("Do Chci", systemImage: "star") { model.add(entry.card, to: .wishlist, quantity: entry.quantity) }
@@ -406,7 +415,8 @@ struct DeckHeader: View {
         .padding(.top, 8)
         .background(alignment: .top) {
             LinearGradient(
-                colors: (summary.colors.count == 1 ? [summary.colors[0], summary.colors[0]] : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors)
+                colors: (summary.colors.count == 1 ? [summary.colors[0], summary.colors[0]]
+                    : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors)
                     .map { $0.color.opacity(0.3) },
                 startPoint: .leading, endPoint: .trailing
             )

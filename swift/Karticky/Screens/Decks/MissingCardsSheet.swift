@@ -72,7 +72,8 @@ struct MissingCardsSheet: View {
     }
 
     private func row(_ item: MissingCard) -> some View {
-        let summary = CardSummary(entry: CardEntry(key: item.card.id, card: item.card, quantity: item.missing, finish: .nonfoil, addedAt: nil))
+        let entry = CardEntry(key: item.card.id, card: item.card, quantity: item.missing, finish: .nonfoil, addedAt: nil)
+        let summary = CardSummary(entry: entry)
         let inWishlist = copiesOf(model.library.wishlist, item.card)
         return HStack(spacing: 12) {
             CardImage(summary).frame(width: 40)

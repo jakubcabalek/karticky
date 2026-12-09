@@ -23,7 +23,8 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    private let api = URL(string: "https://api.scryfall.com")!
+    // swiftlint:disable:next force_unwrapping
+    private let api = URL(string: "https://api.scryfall.com")! // pevná platná adresa
     private let pace: Duration = .milliseconds(100)
     private var lastRequest: ContinuousClock.Instant?
 
