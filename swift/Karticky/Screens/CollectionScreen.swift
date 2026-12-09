@@ -112,7 +112,7 @@ struct CollectionScreen: View {
                 toolLink(.binders, "Šanony", "books.vertical")
                 toolLink(.sets, "Edice", "square.stack.3d.up")
                 toolLink(.trade, "Výměna", "arrow.left.arrow.right")
-                toolLink(.importExport, "Import a export", "square.and.arrow.up.on.square")
+                toolLink(.importExport, "Import/export", "square.and.arrow.up.on.square")
             }
         }
     }
