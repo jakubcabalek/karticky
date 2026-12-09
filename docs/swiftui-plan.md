@@ -96,6 +96,8 @@ Každá fáze je jeden nebo víc PR do `main` (větve `codex/swift-<téma>` nebo
 8. **Účet a převod** – přihlášení, synchronizace, převzetí dat z Expo aplikace, Profil, první Swift build se skutečnými daty do TestFlightu.
 9. **Po prvním buildu** – doporučení z EDHREC k veliteli, nástroj na výměnu, vývoj hodnoty sbírky + widget, stav karty (NM/LP…) u kusu, sdílení balíčku odkazem.
 
+**Nová pole řádku sbírky (9. 12. 2026, `Binders.swift`):** `binder` (text, jméno šanonu; „Na výměnu“ je šanon pro Výměnu) a `condition` („NM“, „LP“, „MP“, „HP“, „DMG“). Obě chybí, když nejsou nastavená.
+
 Nová pole v datech (šanon, stav karty …) jsou volitelná a TypeScript je nezná. Proto: zapisuje je jen Swift, Expo aplikace a web po prvním Swift buildu do synchronizace nezapisují (web je zmrazený, Expo aplikaci nahradí Swift), a pole se popíšou v tomto souboru u fáze, která je přidává.
 
 Build do TestFlightu jde udělat po kterékoli fázi (`scripts/testflight.sh`), ale nahradí Expo aplikaci u testerů. Proto první Swift build se skutečnými daty až po fázi 3 (skenování balíčku) a s převzetím dat (část fáze 8 se udělá dřív).
