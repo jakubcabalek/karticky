@@ -9,7 +9,8 @@ import Foundation
 // - 903.10a: 21 a více bojového zranění od jednoho a téhož velitele = prohra. Partneři se počítají
 //   každý zvlášť. Commander damage je zranění, takže zároveň ubírá životy.
 // - 903.8: daň za velitele, {2} navíc za každé předchozí seslání z command zóny (každý partner zvlášť).
-// - Brawl má daň za velitele, ale ne pravidlo 21 zranění od velitele.
+// - 903.12: Brawl má daň za velitele, ale ne pravidlo 21 zranění od velitele; začíná se na 25 životech
+//   ve dvou hráčích a na 30 ve více hráčích.
 // - 104.3a: hráč se může kdykoli vzdát.
 
 /// Barva panelu hráče.
@@ -64,11 +65,12 @@ public enum GameFormat: String, CaseIterable, Sendable {
         }
     }
 
-    /// Počáteční životy podle oficiálních pravidel (903.7, Brawl 25, ostatní 103.4: 20).
-    public var startingLife: Int {
+    /// Počáteční životy podle oficiálních pravidel: Commander 40 (903.7), Brawl 25 ve dvou
+    /// a 30 ve více hráčích (903.12), ostatní 20 (103.4).
+    public func startingLife(players: Int) -> Int {
         switch self {
         case .commander: 40
-        case .brawl: 25
+        case .brawl: players > 2 ? 30 : 25
         case .constructed: 20
         }
     }
@@ -202,9 +204,9 @@ public extension LifeGame {
         )
     }
 
-    /// Nová hra ve formátu (Commander 40, Brawl 25, ostatní 20).
+    /// Nová hra ve formátu (Commander 40, Brawl 25 nebo 30, ostatní 20).
     init(players count: Int, format: GameFormat, names: [String] = [], colors: [PlayerColor] = [], now: String) {
-        self.init(players: count, startingLife: format.startingLife, format: format, names: names, colors: colors, now: now)
+        self.init(players: count, startingLife: format.startingLife(players: count), format: format, names: names, colors: colors, now: now)
     }
 
     /// Stejní hráči, jména, barvy a partneři, všechno ostatní od začátku.

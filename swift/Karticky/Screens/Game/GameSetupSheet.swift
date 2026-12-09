@@ -55,17 +55,21 @@ struct GameSetupSheet: View {
             }
             .onChange(of: format) { _, format in
                 guard let format else { return }
-                life = format.startingLife
+                life = format.startingLife(players: players)
                 commander = format.commanderDamage
             }
             Stepper(value: $players, in: 1...LifeGame.maxPlayers) {
                 LabeledContent("Hráči", value: "\(players)")
             }
+            // Brawl začíná na 25 ve dvou, na 30 ve více hráčích.
+            .onChange(of: players) { _, players in
+                if let format { life = format.startingLife(players: players) }
+            }
             Stepper(value: $life, in: 1...999) {
                 LabeledContent("Počáteční životy", value: "\(life)")
             }
             .onChange(of: life) { _, life in
-                if let current = format, current.startingLife != life { format = nil }
+                if let current = format, current.startingLife(players: players) != life { format = nil }
             }
             Toggle("21 zranění od velitele = prohra", isOn: $commander)
                 .onChange(of: commander) { _, on in
@@ -84,7 +88,7 @@ struct GameSetupSheet: View {
         } header: {
             Text("Nová hra")
         } footer: {
-            Text("Commander 40 životů, Brawl 25 (bez pravidla 21 zranění), ostatní formáty 20. Jména a barvy hráčů zůstanou.")
+            Text("Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. Jména a barvy hráčů zůstanou.")
         }
     }
 

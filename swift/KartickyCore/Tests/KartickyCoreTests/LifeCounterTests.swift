@@ -12,6 +12,7 @@ private let t0 = "2026-12-09T12:00:00.000Z"
     #expect(LifeGame(players: 4, format: .commander, now: t0).commander)
     let brawl = LifeGame(players: 2, format: .brawl, now: t0)
     #expect(brawl.startingLife == 25)
+    #expect(LifeGame(players: 4, format: .brawl, now: t0).startingLife == 30, "Brawl ve více hráčích: 30 (903.12)")
     #expect(!brawl.commander, "Brawl nemá pravidlo 21 zranění od velitele")
     #expect(brawl.showsCommanderTax)
     let constructed = LifeGame(players: 2, format: .constructed, now: t0)
