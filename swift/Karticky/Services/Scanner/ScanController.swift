@@ -4,7 +4,8 @@ import Observation
 
 /// Stav skenování: živá kamera → rozpoznání (KartickyCore `identifyScan` + ScryfallClient) → dávka.
 /// Dávka se po každé změně uloží na disk (`karticky-scan-batch-v1.json`), takže přežije zavření
-/// aplikace; do knihovny se zapíše až tlačítkem Hotovo.
+/// aplikace; do knihovny se zapíše až tlačítkem Hotovo. V rychlém režimu (`ScanTarget.quick`) se každá
+/// karta zapíše do knihovny hned a sken se nikdy nezastaví; uživatel vidí jen potvrzení.
 @MainActor @Observable
 final class ScanController {
     private(set) var batch: ScanBatch
@@ -21,6 +22,10 @@ final class ScanController {
     @ObservationIgnored private let store: ScanBatchStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var unreadableSince: Date?
+    /// Knihovna pro rychlý režim (zápis hned po naskenování). Nastaví obrazovka skenu.
+    @ObservationIgnored weak var model: AppModel?
+    /// Balíček, který založil rychlý sken do nového balíčku (na konci dostane velitele).
+    @ObservationIgnored private(set) var quickDeckId: String?
 
     init(
         lookup: ScanLookup = .scryfall, store: ScanBatchStore = FileScanBatchStore(), batch: ScanBatch? = nil,
@@ -30,7 +35,7 @@ final class ScanController {
         self.store = store
         self.clock = clock
         let startedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock())
-        self.batch = batch ?? store.load() ?? ScanBatch(startedAt: startedAt)
+        self.batch = batch ?? store.load() ?? ScanBatch(target: store.lastTarget ?? .ask, startedAt: startedAt)
         lastItemId = self.batch.items.last?.id
     }
 
@@ -80,6 +85,7 @@ final class ScanController {
         hint = nil
         if let item = batch.add(result, id: UUID().uuidString, now: now) {
             lastItemId = item.id
+            if batch.target.isQuick { writeQuick(item.id) }
         }
         save()
     }
@@ -88,6 +94,8 @@ final class ScanController {
 
     func setTarget(_ target: ScanTarget) {
         batch.target = target
+        // Příští sken začne ve stejném režimu (rychlý do Sbírky, nebo ptát se u každé karty).
+        store.lastTarget = target
         save()
     }
 
@@ -97,12 +105,19 @@ final class ScanController {
     }
 
     func toggleFoil(_ id: String) {
-        batch.update(id) { $0.finish = $0.finish == .foil ? .nonfoil : .foil }
-        save()
+        rewriting(id) { $0.update(id) { $0.finish = $0.finish == .foil ? .nonfoil : .foil } }
     }
 
     func replace(_ id: String, with card: CardPrinting) {
-        batch.replace(id, with: card)
+        rewriting(id) { $0.replace(id, with: card) }
+    }
+
+    /// Změna karty; v rychlém režimu se zápis v knihovně vezme zpět a zapíše znovu.
+    private func rewriting(_ id: String, _ change: (inout ScanBatch) -> Void) {
+        let quick = batch.target.isQuick
+        if quick { unwriteQuick(id) }
+        change(&batch)
+        if quick { writeQuick(id) }
         save()
     }
 
@@ -113,6 +128,7 @@ final class ScanController {
 
     /// „Vrátit“: karta z dávky pryč (špatně přečtená nebo omylem).
     func remove(_ id: String) {
+        if batch.target.isQuick { unwriteQuick(id) }
         batch.remove(id)
         if lastItemId == id { lastItemId = batch.items.last?.id }
         live = LiveScanState()
@@ -127,8 +143,21 @@ final class ScanController {
         return deckId
     }
 
+    /// Konec rychlého skenu: karty už v knihovně jsou; nový balíček dostane velitele a dávka se vyprázdní.
+    func finishQuick() {
+        if let deckId = quickDeckId, let model {
+            let items = batch.items
+            let now = now
+            model.change { $0 = finishQuickScanDeck($0, deckId: deckId, items: items, now: now) }
+        }
+        discard()
+    }
+
     func discard() {
-        batch = ScanBatch(target: batch.target, startedAt: now)
+        // Další rychlý sken do nového balíčku založí zase nový balíček.
+        let target: ScanTarget = quickDeckId.map { batch.target == .quick(.deck($0)) } == true ? .quick(.newDeck) : batch.target
+        quickDeckId = nil
+        batch = ScanBatch(target: target, startedAt: now)
         lastItemId = nil
         live = LiveScanState()
         store.clear()
@@ -136,6 +165,28 @@ final class ScanController {
 
     private func save() {
         store.save(batch)
+    }
+
+    // MARK: - Rychlý režim
+
+    private func writeQuick(_ id: String) {
+        guard let model, var item = batch.items.first(where: { $0.id == id }) else { return }
+        let now = now
+        if item.destination == .newDeck {
+            let deckId = UUID().uuidString
+            model.change { $0 = createQuickScanDeck($0, id: deckId, now: now) }
+            quickDeckId = deckId
+            batch.target = .quick(.deck(deckId))
+            batch.update(id) { $0.destination = .deck(deckId) }
+            item.destination = .deck(deckId)
+        }
+        model.change { $0 = applyScanItem($0, item, now: now) }
+    }
+
+    private func unwriteQuick(_ id: String) {
+        guard let model, let item = batch.items.first(where: { $0.id == id }) else { return }
+        let now = now
+        model.change { $0 = unapplyScanItem($0, item, now: now) }
     }
 }
 
@@ -171,6 +222,8 @@ protocol ScanBatchStore: Sendable {
     func load() -> ScanBatch?
     func save(_ batch: ScanBatch)
     func clear()
+    /// Naposledy zvolený režim skenu (přežije dokončení dávky).
+    var lastTarget: ScanTarget? { get nonmutating set }
 }
 
 /// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json`.
@@ -195,16 +248,30 @@ struct FileScanBatchStore: ScanBatchStore {
     func clear() {
         try? FileManager.default.removeItem(at: url)
     }
+
+    var lastTarget: ScanTarget? {
+        get {
+            UserDefaults.standard.data(forKey: "karticky-scan-target").flatMap { try? JSONDecoder().decode(ScanTarget.self, from: $0) }
+        }
+        nonmutating set {
+            UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "karticky-scan-target")
+        }
+    }
 }
 
 /// Dávka jen v paměti: náhledy a testy.
 final class MemoryScanBatchStore: ScanBatchStore, @unchecked Sendable {
     private let lock = NSLock()
     private var stored: ScanBatch?
+    private var target: ScanTarget?
 
     init(_ batch: ScanBatch? = nil) { stored = batch }
 
     func load() -> ScanBatch? { lock.withLock { stored } }
     func save(_ batch: ScanBatch) { lock.withLock { stored = batch } }
     func clear() { lock.withLock { stored = nil } }
+    var lastTarget: ScanTarget? {
+        get { lock.withLock { target } }
+        set { lock.withLock { target = newValue } }
+    }
 }

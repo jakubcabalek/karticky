@@ -23,6 +23,9 @@ final class ScreenSnapshots: XCTestCase {
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
+    func testScanQuick() {
+        verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
+    }
     func testScanChoose() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sampleAsking)) } }
     func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
     func testDeckScanned() {
