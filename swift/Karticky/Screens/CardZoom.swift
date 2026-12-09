@@ -179,5 +179,5 @@ extension View {
 
 extension EnvironmentValues {
     /// Dá vědět, když se karta zvětší nebo zavře (skenování mezitím nebere další karty).
-    @Entry var cardZoomChanged: @MainActor (Bool) -> Void = { _ in }
+    @Entry var cardZoomChanged: @MainActor @Sendable (Bool) -> Void = { _ in }
 }
