@@ -31,6 +31,9 @@ struct SearchScreen: View {
             .scrollDismissesKeyboard(.interactively)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: CardPrinting.self) { card in
+                CardDetailScreen(card: card)
+            }
         }
     }
 
@@ -130,7 +133,11 @@ struct SearchScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             title.padding(.vertical, 6)
             ForEach(entries) { entry in
-                SearchRow(card: CardSummary(entry: entry, currency: priceDisplay?.currency ?? .eur), badge: badge(entry))
+                NavigationLink(value: entry.card) {
+                    SearchRow(card: CardSummary(entry: entry, currency: priceDisplay?.currency ?? .eur), badge: badge(entry))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
                 if entry.id != entries.last?.id {
                     Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
                 }

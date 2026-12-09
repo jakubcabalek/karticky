@@ -84,7 +84,7 @@ public struct CardPrinting: Hashable, Sendable, Codable {
     }
 
     /// Stejná karta v jakékoli edici: Oracle id, u starších záznamů bez něj anglické jméno.
-    var identity: String { oracleId ?? name.lowercased() }
+    public var identity: String { oracleId ?? name.lowercased() }
 }
 
 public enum Finish: String, Codable, CaseIterable, Sendable {

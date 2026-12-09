@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Sbírka (docs/redesign/Main.dc.html): titulek s lore, karta „Hodnota pokladu“, seznamy
 /// jako kapsle (Vše, Chci se slevami) a mřížka karet. Seznam „Chci“ je dřívější Wishlist.
-/// Hledání má vlastní záložku Hledat; detail karty přijde s A4.
+/// Hledání má vlastní záložku Hledat; ťuknutí na kartu otevře její detail.
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -71,6 +71,7 @@ struct CollectionScreen: View {
                 case .trade: TradeScreen()
                 case .importExport: ImportExportScreen()
                 case .value: CollectionValueScreen()
+                case .card(let card): CardDetailScreen(card: card)
                 }
             }
             .newBinderAlert($newBinderFor)
@@ -131,8 +132,11 @@ struct CollectionScreen: View {
             SectionTitle("Naposledy přidané")
             LazyVGrid(columns: columns, spacing: 16) {
                 ForEach(recent) { entry in
-                    CardTile(card: CardSummary(entry: entry, currency: (priceDisplay ?? PriceDisplay()).currency))
-                        .contextMenu { menu(for: entry) }
+                    NavigationLink(value: CollectionRoute.card(entry.card)) {
+                        CardTile(card: CardSummary(entry: entry, currency: (priceDisplay ?? PriceDisplay()).currency))
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu { menu(for: entry) }
                 }
             }
         }
@@ -176,6 +180,7 @@ enum CollectionRoute: Hashable {
     case set(String)
     case trade
     case importExport
+    case card(CardPrinting)
 }
 
 /// Nadpis sekce (Seznamy, Naposledy přidané).
