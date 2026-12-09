@@ -2,20 +2,15 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Detail karty (docs/redesign/Karta.dc.html): velká karta, jméno v originále a česky,
-/// „Text karty“ s přepínačem Česky / jazyk karty a „Co dělá“. Překlad dělá server
-/// (`functions/api/card-text`), vždy s upozorněním, že je strojový.
-/// „Kde ji koupit“, rulings a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
+/// Detail karty (docs/redesign/Karta.dc.html): velká karta, jméno, typ a jazyk, „Text karty“
+/// s přepínačem Anglicky / jazyk karty (italská nebo německá karta ukáže nejdřív anglický text)
+/// a „Co karta umí“: česká vysvětlení schopností z offline slovníku (keywords.ts → Keywords.swift).
+/// Žádná placená služba; text bere ze Scryfallu. „Kde ji koupit“, rulings a tlačítka přibudou zvlášť.
 struct CardDetailScreen: View {
     let card: CardPrinting
     @Environment(AppModel.self) private var model
-    @State private var translation: TranslationState = .loading
-    @State private var printed: PrintedText?
-    @State private var showsOriginal = false
-
-    enum TranslationState: Equatable {
-        case loading, loaded(CardText), failed(String)
-    }
+    @State private var faces: CardFaces?
+    @State private var showsPrinted = false
 
     var body: some View {
         ScrollView {
@@ -26,11 +21,10 @@ struct CardDetailScreen: View {
                     .frame(maxWidth: .infinity)
                 header
                 rulesPanel
-                explanation
-                Text("Data o kartách: Scryfall · překlad strojový, může být nepřesný")
+                explanations
+                Text("Data o kartách: Scryfall")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
-                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 20)
@@ -39,8 +33,12 @@ struct CardDetailScreen: View {
         .kartickyScreenBackground()
         .navigationTitle(card.printedName ?? card.name)
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: card.id) { await load() }
+        .task(id: card.id) {
+            faces = await CardFacesService.shared.faces(cardId: card.id)
+        }
     }
+
+    private var isForeign: Bool { card.lang != "en" }
 
     // MARK: - Titulek
 
@@ -50,16 +48,12 @@ struct CardDetailScreen: View {
                 .font(.cinzel(26, relativeTo: .title))
                 .foregroundStyle(Color.kartickyHeading)
                 .accessibilityAddTraits(.isHeader)
-            if case .loaded(let text) = translation, let czech = text.czechNameIfDifferent {
-                Text(verbatim: "česky „\(czech)“")
+            if isForeign, let printed = card.printedName, printed != card.name {
+                Text(verbatim: "anglicky „\(card.name)“")
                     .font(.lore(18))
                     .foregroundStyle(Color.kartickyLore)
             }
-            Text(verbatim: [
-                card.typeLine, card.setName, card.collectorNumber,
-                card.lang == "en" ? "" : CardLanguage.adverb(card.lang).lowercased()
-            ]
-                .filter { !$0.isEmpty }.joined(separator: " · "))
+            Text(verbatim: subtitle)
                 .font(.subheadline)
                 .foregroundStyle(Color.kartickyMuted)
             if owned > 0 {
@@ -67,6 +61,13 @@ struct CardDetailScreen: View {
                     .padding(.top, 4)
             }
         }
+    }
+
+    private var subtitle: String {
+        let language = isForeign ? CardLanguage.adverb(card.lang).lowercased() : ""
+        return [card.typeLine, card.setName, card.collectorNumber, language]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
     }
 
     private var owned: Int {
@@ -78,67 +79,29 @@ struct CardDetailScreen: View {
     private var rulesPanel: some View {
         GildedPanel {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    Ornament("Text karty")
-                    Spacer(minLength: 8)
+                Ornament("Text karty")
+                if isForeign {
+                    Picker("Jazyk textu", selection: $showsPrinted) {
+                        Text("Anglicky").tag(false)
+                        Text(verbatim: CardLanguage.adverb(card.lang)).tag(true)
+                    }
+                    .pickerStyle(.segmented)
                 }
-                Picker("Jazyk textu", selection: $showsOriginal) {
-                    Text("Česky").tag(false)
-                    Text(verbatim: CardLanguage.adverb(card.lang)).tag(true)
-                }
-                .pickerStyle(.segmented)
-                if showsOriginal {
-                    originalText
-                } else {
-                    czechText
-                }
+                let shown = faces ?? CardFaces.offline(card)
+                faceList(showsPrinted ? shown.printed : shown.english)
             }
         }
     }
 
-    @ViewBuilder private var czechText: some View {
-        switch translation {
-        case .loading:
-            HStack(spacing: 10) {
-                ProgressView()
-                Text("Překládám kartu…").foregroundStyle(Color.kartickyMuted)
-            }
-        case .failed(let message):
-            VStack(alignment: .leading, spacing: 8) {
-                Text(verbatim: message).foregroundStyle(Color.kartickyMuted)
-                Button("Zkusit znovu") { Task { await loadTranslation() } }
-                    .buttonStyle(GoldButtonStyle())
-            }
-        case .loaded(let text):
-            faces(text.faces.map { FaceText(name: $0.nameCs, type: $0.typeLineCs, text: $0.textCs) })
-        }
-    }
-
-    @ViewBuilder private var originalText: some View {
-        if let printed {
-            faces(printed.faces.map { FaceText(name: $0.name, type: $0.typeLine, text: $0.text) })
-        } else if let oracle = card.oracleText {
-            Text(verbatim: oracle).font(.body)
-        } else {
-            Text("Karta nemá žádný text pravidel.").foregroundStyle(Color.kartickyMuted)
-        }
-    }
-
-    /// U jednostranné karty jen text, u víc stran i jméno a typ každé strany.
-    private struct FaceText {
-        let name: String
-        let type: String
-        let text: String
-    }
-
-    private func faces(_ faces: [FaceText]) -> some View {
+    /// U jednostranné karty jen typ a text, u víc stran i jméno každé strany.
+    private func faceList(_ faces: [CardFaceText]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(Array(faces.enumerated()), id: \.offset) { _, face in
                 VStack(alignment: .leading, spacing: 4) {
                     if faces.count > 1 {
                         Text(verbatim: face.name).font(.headline)
                     }
-                    Text(verbatim: face.type)
+                    Text(verbatim: face.typeLine)
                         .font(.subheadline.italic())
                         .foregroundStyle(Color.kartickyLore)
                     if face.text.isEmpty {
@@ -152,59 +115,36 @@ struct CardDetailScreen: View {
         .textSelection(.enabled)
     }
 
-    // MARK: - Co dělá
+    // MARK: - Co karta umí
 
-    @ViewBuilder private var explanation: some View {
-        if case .loaded(let text) = translation {
-            VStack(alignment: .leading, spacing: 8) {
-                Ornament("Co dělá")
-                Text(verbatim: text.explanation)
-                    .font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private var explanations: some View {
+        let items = card.explanations
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Ornament("Co karta umí")
+                ForEach(items, id: \.term) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: item.term)
+                            .font(.headline)
+                            .foregroundStyle(Color.kartickyHeading)
+                        Text(verbatim: item.text)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
-    }
-
-    // MARK: - Načtení
-
-    private func load() async {
-        async let original: Void = loadPrinted()
-        await loadTranslation()
-        await original
-    }
-
-    private func loadTranslation() async {
-        guard let oracleId = card.oracleId else {
-            translation = .failed(String(localized: "Tahle karta nemá Oracle id, překlad nejde najít."))
-            return
-        }
-        if let cached = await CardTextService.shared.cached(oracleId: oracleId) {
-            translation = .loaded(cached)
-            return
-        }
-        translation = .loading
-        do {
-            translation = .loaded(try await CardTextService.shared.text(oracleId: oracleId))
-        } catch is CancellationError {
-            return
-        } catch {
-            translation = .failed(error.localizedDescription)
-        }
-    }
-
-    private func loadPrinted() async {
-        printed = try? await CardTextService.shared.printedText(cardId: card.id)
     }
 }
 
 #if DEBUG
 #Preview("Detail karty") {
+    let model = AppModel.preview()
+    let fallback = CardPrinting(json: ["id": .string("x"), "name": .string("Lightning Bolt")])
     NavigationStack {
-        CardDetailScreen(
-            card: AppModel.preview().library.collection.first?.card
-                ?? CardPrinting(json: ["id": .string("x"), "name": .string("Lightning Bolt")])
-        )
+        CardDetailScreen(card: model.library.collection.first?.card ?? fallback)
     }
-    .environment(AppModel.preview())
+    .environment(model)
 }
 #endif
