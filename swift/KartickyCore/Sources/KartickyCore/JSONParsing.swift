@@ -95,7 +95,9 @@ extension JSONValue {
 private struct JSONByteParser {
     let bytes: UnsafeBufferPointer<UInt8>
     var index = 0
-    static let maxDepth = 512
+    /// Parser je rekurzivní a vedlejší vlákna mají jen 512 KB zásobníku; v ladicím sestavení
+    /// 512 úrovní zásobník vyčerpalo (SIGBUS). Sbírka má vnoření do 10 úrovní, 128 stačí s rezervou.
+    static let maxDepth = 128
 
     init(bytes: UnsafeBufferPointer<UInt8>) {
         self.bytes = bytes

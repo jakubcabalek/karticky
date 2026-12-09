@@ -194,6 +194,12 @@ public actor CardImageCache {
         }
     }
 
+    private struct CachedFile {
+        let url: URL
+        let date: Date
+        let size: Int
+    }
+
     /// Smaže nejstarší soubory, dokud cache nebude pod limitem. Vrátí počet smazaných.
     @discardableResult
     static func prune(directory: URL, limit: Int) -> Int {
@@ -201,10 +207,10 @@ public actor CardImageCache {
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: directory, includingPropertiesForKeys: keys, options: .skipsHiddenFiles
         ) else { return 0 }
-        var entries = files.compactMap { file -> (url: URL, date: Date, size: Int)? in
+        var entries = files.compactMap { file -> CachedFile? in
             guard let values = try? file.resourceValues(forKeys: Set(keys)) else { return nil }
             let size = values.totalFileAllocatedSize ?? values.fileSize ?? 0
-            return (file, values.contentModificationDate ?? .distantPast, size)
+            return CachedFile(url: file, date: values.contentModificationDate ?? .distantPast, size: size)
         }
         var total = entries.reduce(0) { $0 + $1.size }
         guard total > limit else { return 0 }

@@ -44,6 +44,8 @@ func rejectsInvalidJSON(_ text: String) {
 @Test func deepNestingIsRefusedInsteadOfCrashing() {
     let text = String(repeating: "[", count: 10_000) + String(repeating: "]", count: 10_000)
     #expect(throws: JSONParseError.self) { try JSONValue.parse(text) }
+    let allowed = String(repeating: "[", count: 100) + String(repeating: "]", count: 100)
+    #expect(throws: Never.self) { try JSONValue.parse(allowed) }
 }
 
 @Test func invalidUTF8IsRefused() {
