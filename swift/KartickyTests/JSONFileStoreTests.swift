@@ -48,6 +48,20 @@ struct JSONFileStoreTests {
         #expect(await store.load().ratesCheckedAt == prices.ratesCheckedAt)
     }
 
+    @Test func scanBatchFileRoundTripsAndClears() throws {
+        let store = FileScanBatchStore(directory: temporaryDirectory())
+        let batch = ScanBatch(startedAt: "2026-12-10T08:00:00.000Z")
+        store.save(batch)
+
+        #expect(store.url.lastPathComponent == "karticky-scan-batch-v1.json")
+        let written = try JSONSerialization.jsonObject(with: Data(contentsOf: store.url)) as? NSDictionary
+        let expected = try JSONSerialization.jsonObject(with: JSONEncoder().encode(batch)) as? NSDictionary
+        #expect(written != nil && written == expected)
+        #expect(store.load() == batch)
+        store.clear()
+        #expect(store.load() == nil)
+    }
+
     @Test func missingOrBrokenFileReadsAsNothing() async throws {
         let directory = temporaryDirectory()
         let store = FileGameStore(directory: directory)

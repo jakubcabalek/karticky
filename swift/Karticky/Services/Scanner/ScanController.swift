@@ -36,12 +36,12 @@ final class ScanController {
         self.lookup = lookup
         self.store = store
         self.clock = clock
-        let startedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock())
+        let startedAt = isoString(clock())
         self.batch = batch ?? store.load() ?? ScanBatch(target: store.lastTarget ?? .ask, startedAt: startedAt)
         lastItemId = self.batch.items.last?.id
     }
 
-    private var now: String { Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()) }
+    private var now: String { isoString(clock()) }
 
     var lastItem: ScanItem? { batch.items.first { $0.id == lastItemId } }
     /// V režimu „Zeptat se“ čeká karta na výběr cíle; kamera mezitím další kartu nebere.
@@ -249,63 +249,3 @@ extension ScanLookup {
 
 // swiftlint:disable:next force_unwrapping
 private let scryfallAPI = URL(string: "https://api.scryfall.com")!
-
-// MARK: - Uložení dávky
-
-protocol ScanBatchStore: Sendable {
-    func load() -> ScanBatch?
-    func save(_ batch: ScanBatch)
-    func clear()
-    /// Naposledy zvolený režim skenu (přežije dokončení dávky).
-    var lastTarget: ScanTarget? { get nonmutating set }
-}
-
-/// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json`.
-struct FileScanBatchStore: ScanBatchStore {
-    let url: URL
-
-    init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: "karticky-scan-batch-v1.json")
-    }
-
-    func load() -> ScanBatch? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(ScanBatch.self, from: data)
-    }
-
-    func save(_ batch: ScanBatch) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(batch).write(to: url, options: .atomic)
-    }
-
-    func clear() {
-        try? FileManager.default.removeItem(at: url)
-    }
-
-    var lastTarget: ScanTarget? {
-        get {
-            UserDefaults.standard.data(forKey: "karticky-scan-target").flatMap { try? JSONDecoder().decode(ScanTarget.self, from: $0) }
-        }
-        nonmutating set {
-            UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "karticky-scan-target")
-        }
-    }
-}
-
-/// Dávka jen v paměti: náhledy a testy.
-final class MemoryScanBatchStore: ScanBatchStore, @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: ScanBatch?
-    private var target: ScanTarget?
-
-    init(_ batch: ScanBatch? = nil) { stored = batch }
-
-    func load() -> ScanBatch? { lock.withLock { stored } }
-    func save(_ batch: ScanBatch) { lock.withLock { stored = batch } }
-    func clear() { lock.withLock { stored = nil } }
-    var lastTarget: ScanTarget? {
-        get { lock.withLock { target } }
-        set { lock.withLock { target = newValue } }
-    }
-}
