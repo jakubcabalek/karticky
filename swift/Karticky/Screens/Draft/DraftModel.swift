@@ -147,7 +147,7 @@ extension DraftModel.Source {
     static let scryfall = DraftModel.Source(
         sets: {
             let today = Date.ISO8601FormatStyle().year().month().day().dateSeparator(.dash).format(Date())
-            return draftableSets(try await ScryfallClient.shared.sets(), today: today)
+            return draftableSets(try await ScryfallClient.shared.setsJSON(), today: today)
         },
         pool: { set in
             let client = ScryfallClient.shared

@@ -104,7 +104,7 @@ actor ScryfallClient {
     }
 
     /// Všechny edice (`/sets`), syrová odpověď pro `draftableSets`.
-    func sets() async throws -> JSONValue {
+    func setsJSON() async throws -> JSONValue {
         try await get(api.appending(path: "sets")) ?? .object([:])
     }
 
