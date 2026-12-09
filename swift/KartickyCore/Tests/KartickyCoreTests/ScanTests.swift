@@ -263,7 +263,8 @@ private func lookup(
     let commander = card("c", "Omnath", type: "Legendary Creature — Elemental", identity: ["G"])
     let elf = card("e", "Llanowar Elves", lang: "de", printed: "Llanowarelfen", identity: ["G"])
     for (index, printing) in [commander, elf, elf].enumerated() {
-        let item = try #require(batch.add(ScanIdentification(status: .found, method: .name, printing: printing), id: "\(index)", now: "t"))
+        let added = batch.add(ScanIdentification(status: .found, method: .name, printing: printing), id: "\(index)", now: "t")
+        let item = try #require(added)
         #expect(item.destination == .deck("d"))
         library = applyScanItem(library, item, now: "t")
     }
