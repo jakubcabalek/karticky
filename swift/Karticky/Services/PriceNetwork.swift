@@ -1,0 +1,112 @@
+import Foundation
+import KartickyCore
+
+// MARK: - Síť
+
+enum PriceNetwork {
+    /// Denní kurz ČNB (text, aktualizuje se ve všední dny po 14:30).
+    static let cnbURL = URL(
+        string: "https://www.cnb.cz/cs/financni-trhy/devizovy-trh/kurzy-devizoveho-trhu/kurzy-devizoveho-trhu/denni_kurz.txt"
+    ) ?? URL(fileURLWithPath: "/")
+    static let shopPricesURL = URL(string: "https://karticky-9w4.pages.dev/api/shop-prices") ?? URL(fileURLWithPath: "/")
+
+    enum Failure: Error {
+        case badResponse
+    }
+
+    static func fetchRates() async throws -> ExchangeRates {
+        let (data, response) = try await URLSession.shared.data(from: cnbURL)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let text = String(bytes: data, encoding: .utf8),
+              let rates = parseCnbRates(text)
+        else { throw Failure.badResponse }
+        return rates
+    }
+
+    static func fetchShopPrices(_ name: String) async throws -> ShopPrices {
+        let url = shopPricesURL.appending(queryItems: [URLQueryItem(name: "name", value: name)])
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.badResponse }
+        return try JSONDecoder().decode(ShopPrices.self, from: data)
+    }
+
+    static func fetchCards(_ ids: [String]) async throws -> [CardPrinting] {
+        try await ScryfallClient.shared.collection(ids.map(CardIdentifier.id)).found
+    }
+}
+
+extension PriceTracker {
+    static func live() -> PriceTracker {
+        PriceTracker(
+            store: FilePriceStore(),
+            dependencies: Dependencies(
+                fetchRates: PriceNetwork.fetchRates,
+                fetchCards: PriceNetwork.fetchCards,
+                fetchShopPrices: PriceNetwork.fetchShopPrices,
+                notify: { alerts, rates in await PriceNotifications.post(alerts, rates: rates) }
+            )
+        )
+    }
+
+    #if DEBUG
+    /// Tracker bez sítě s týdnem historie pro náhledy a snapshoty.
+    static func preview(_ library: Library = .sample) -> PriceTracker {
+        let rates = ExchangeRates(date: "2026-12-09", eur: 24.305, usd: 20.876)
+        var history = PriceHistory()
+        let days = (0..<30).map { pragueDay(Date(timeIntervalSince1970: 1_794_916_800 - Double(29 - $0) * 86_400)) }
+        for (index, day) in days.enumerated() {
+            // Mírný růst se zakolísáním: starší ceny o pár procent nižší.
+            let factor = 0.9 + 0.1 * Double(index) / 29 + (index % 4 == 0 ? -0.015 : 0)
+            func scaled(_ entries: [CardEntry], _ factor: Double) -> [CardEntry] {
+                entries.map { entry in
+                    var changed = entry
+                    var prices = entry.card.json["prices"]?.objectValue ?? [:]
+                    for (key, value) in prices { prices[key] = value.numberValue.map { .number(roundTo2($0 * factor)) } ?? value }
+                    changed.card.json["prices"] = .object(prices)
+                    return changed
+                }
+            }
+            // Karty z Chci postupně zlevňují (o 15 % za měsíc), ať je vidět křivka v hlídání ceny.
+            let wishFactor = 1.15 - 0.15 * Double(index) / 29
+            history = recordSnapshot(
+                history, scaled(library.collection, factor), wishlist: scaled(library.wishlist, wishFactor), day: day
+            )
+        }
+        history = recordSnapshot(history, library.collection, wishlist: library.wishlist, day: days.last ?? "")
+        return PriceTracker(
+            store: MemoryPriceStore(StoredPrices(rates: rates, ratesCheckedAt: nil, history: history)),
+            dependencies: Dependencies(
+                fetchRates: { rates }, fetchCards: { _ in [] },
+                fetchShopPrices: { name in .sample(name) }, notify: { _, _ in }
+            ),
+            clock: { Date(timeIntervalSince1970: 1_794_916_800) }
+        )
+    }
+    #endif
+}
+
+private func roundTo2(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+
+#if DEBUG
+extension ShopPrices {
+    /// Jako functions/api/shop-prices od 9. 12. 2026: jen odkazy na hledání v obchodech.
+    static func sample(_ name: String) -> ShopPrices {
+        let query = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? name
+        return ShopPrices(name: name, shops: [
+            ShopResult(
+                id: "cernyrytir", name: "Černý rytíř", searchUrl: URL(string: "https://cernyrytir.cz/search?q=\(query)"),
+                status: .link, offers: []
+            ),
+            ShopResult(
+                id: "najada", name: "Najada",
+                searchUrl: URL(string: "https://www.najada.games/kusove-karty/magic-the-gathering/prodej-kusovek/vyhledavani?q=\(query)"),
+                status: .link, offers: []
+            ),
+            ShopResult(
+                id: "blacklotus", name: "Blacklotus", searchUrl: URL(string: "https://www.blacklotus.cz/vyhledavani/?string=\(query)"),
+                status: .link, offers: []
+            )
+        ])
+    }
+}
+#endif
