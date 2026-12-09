@@ -247,6 +247,9 @@ private struct ValueChart: View {
                 AxisValueLabel(format: .dateTime.day().month(.defaultDigits))
             }
         }
+        // Popisky os nerostou donekonečna, jinak se při největším písmu data překrývají;
+        // hodnotu a vývoj čte VoiceOver z popisu grafu.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
     private func czk(_ amount: Double) -> Double { display.amount(amount) }

@@ -141,7 +141,8 @@ func targetFromField(_ text: String, _ rates: ExchangeRates?) -> TargetPriceInpu
 struct ShopOffersSection: View {
     let entry: CardEntry
     @Environment(PriceTracker.self) private var tracker: PriceTracker?
-    @State private var state = LoadState.loading
+    /// `nil`: ještě se nenačítalo, ukáže se cache z trackeru (nebo načítání).
+    @State private var loadedState: LoadState?
 
     enum LoadState {
         case loading, failed
@@ -154,8 +155,8 @@ struct ShopOffersSection: View {
                 if let url = entry.card.cardmarketURL {
                     CardmarketRow(url: url, price: entryPrice(entry, .eur))
                 }
-                if tracker != nil {
-                    switch state {
+                if let tracker {
+                    switch loadedState ?? tracker.cachedShopPrices(for: entry.card.name).map(LoadState.loaded) ?? .loading {
                     case .loading:
                         HStack { ProgressView(); Text("Ptám se obchodů…").foregroundStyle(Color.kartickyMuted) }
                     case .failed:
@@ -176,16 +177,16 @@ struct ShopOffersSection: View {
             .task(id: entry.card.name) {
                 guard let tracker else { return }
                 do {
-                    state = .loaded(try await tracker.shopPrices(for: entry.card.name))
+                    loadedState = .loaded(try await tracker.shopPrices(for: entry.card.name))
                 } catch {
-                    state = .failed
+                    loadedState = .failed
                 }
             }
         }
     }
 
     private var footer: Text {
-        if case .loaded(let prices) = state, prices.shops.contains(where: { !$0.offers.isEmpty }) {
+        if case .loaded(let prices) = loadedState, prices.shops.contains(where: { !$0.offers.isEmpty }) {
             return Text("Ceny z webů obchodů, můžou být pár hodin staré. Rozhoduje cena v obchodě.")
         }
         return Text("Ceny si ověř přímo v obchodě.")

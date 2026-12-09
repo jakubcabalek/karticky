@@ -31,14 +31,21 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section {
+                    // Řádky místo nabídky: při velkém písmu se nabídka zkracovala („Euro (…market)“).
                     Picker("Měna", selection: $currency) {
                         Text("Euro (Cardmarket)").tag(PriceCurrency.eur)
                         Text("Dolar (TCGplayer)").tag(PriceCurrency.usd)
                     }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } header: {
+                    Text("Měna cen")
+                }
+                .listRowBackground(Color.kartickyChip)
+
+                Section {
                     Toggle("Přepočítat na koruny podle ČNB", isOn: $inCzk)
                         .tint(Color.kartickyAccent)
-                } header: {
-                    Text("Ceny")
                 } footer: {
                     Text(verbatim: footer)
                 }

@@ -109,10 +109,16 @@ final class PriceTracker {
     /// Ceny z českých e-shopů pro kartu (podle anglického jména). Drží se 6 hodin v paměti,
     /// server (functions/api/shop-prices) má vlastní cache.
     func shopPrices(for name: String) async throws -> ShopPrices {
-        if let cached = shopCache[name], clock().timeIntervalSince(cached.at) < 6 * 3600 { return cached.prices }
+        if let cached = cachedShopPrices(for: name) { return cached }
         let prices = try await dependencies.fetchShopPrices(name)
         shopCache[name] = (prices, clock())
         return prices
+    }
+
+    /// Ceny z obchodů, když je máme v paměti (ať se sekce při znovuotevření nenačítá).
+    func cachedShopPrices(for name: String) -> ShopPrices? {
+        guard let cached = shopCache[name], clock().timeIntervalSince(cached.at) < 6 * 3600 else { return nil }
+        return cached.prices
     }
 }
 
@@ -253,17 +259,22 @@ private func roundTo2(_ value: Double) -> Double { (value * 100).rounded() / 100
 
 #if DEBUG
 extension ShopPrices {
+    /// Jako functions/api/shop-prices od 9. 12. 2026: jen odkazy na hledání v obchodech.
     static func sample(_ name: String) -> ShopPrices {
-        ShopPrices(name: name, shops: [
-            ShopResult(id: "najada", name: "Najada", searchUrl: URL(string: "https://www.najada.games"), status: .ok, offers: [
-                ShopOffer(title: name, price: 89, inStock: true, url: URL(string: "https://www.najada.games"))
-            ]),
-            ShopResult(id: "cernyrytir", name: "Černý rytíř", searchUrl: URL(string: "https://www.cernyrytir.cz"), status: .ok, offers: [
-                ShopOffer(title: name, price: 79, inStock: true, url: URL(string: "https://www.cernyrytir.cz")),
-                ShopOffer(title: "\(name) (foil)", price: 149, inStock: false, url: nil)
-            ]),
+        let query = name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? name
+        return ShopPrices(name: name, shops: [
             ShopResult(
-                id: "blacklotus", name: "Blacklotus", searchUrl: URL(string: "https://www.blacklotus.cz"), status: .empty, offers: []
+                id: "cernyrytir", name: "Černý rytíř", searchUrl: URL(string: "https://cernyrytir.cz/search?q=\(query)"),
+                status: .link, offers: []
+            ),
+            ShopResult(
+                id: "najada", name: "Najada",
+                searchUrl: URL(string: "https://www.najada.games/kusove-karty/magic-the-gathering/prodej-kusovek/vyhledavani?q=\(query)"),
+                status: .link, offers: []
+            ),
+            ShopResult(
+                id: "blacklotus", name: "Blacklotus", searchUrl: URL(string: "https://www.blacklotus.cz/vyhledavani/?string=\(query)"),
+                status: .link, offers: []
             )
         ])
     }
