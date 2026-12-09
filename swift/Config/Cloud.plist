@@ -9,6 +9,10 @@
             <array><string>$(KARTICKY_URL_SCHEME)</string></array>
         </dict>
     </array>
+    <key>BGTaskSchedulerPermittedIdentifiers</key>
+    <array><string>com.jakubcabalek.karticky.prices</string></array>
+    <key>UIBackgroundModes</key>
+    <array><string>fetch</string></array>
     <key>SupabaseURL</key>
     <string>$(SUPABASE_URL)</string>
     <key>SupabasePublishableKey</key>

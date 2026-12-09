@@ -65,22 +65,26 @@ struct AppModelTests {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = FileLibraryStore(directory: directory)
-        #expect(await store.load() == Library())
+        #expect(try await store.load() == Library())
 
         try await store.save(.sample)
-        #expect(await store.load() == .sample)
+        #expect(try await store.load() == .sample)
 
         try Data("{ nedopsané".utf8).write(to: store.url)
-        #expect(await store.load() == Library())
+        #expect(try await store.load() == Library())
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path())
         #expect(files.contains { $0.contains("broken") })
     }
 
     @Test func pricesFromTyping() {
-        #expect(parsePrice("12,5") == 12.5)
-        #expect(parsePrice("12.50 €") == 12.5)
-        #expect(parsePrice("") == nil)
-        #expect(parsePrice("0") == nil)
+        let rates = ExchangeRates(date: "2026-12-09", eur: 25, usd: 20)
+        #expect(targetFromField("12,5", nil) == .value(12.5))
+        #expect(targetFromField("250 Kč", rates) == .value(10))
+        #expect(targetFromField("", rates) == .empty)
+        #expect(targetFromField("abc", rates) == .invalid)
+        #expect(targetFromField("0,1", rates) == .invalid)
+        #expect(targetFieldText(10, rates) == "250")
+        #expect(targetFieldText(12.5, nil) == "12,50")
         #expect(formatNumber(12.5) == "12,50")
         #expect(cardCount(1) == "1 karta")
         #expect(cardCount(3) == "3 karty")
