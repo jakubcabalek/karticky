@@ -1,0 +1,235 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Hlídání ceny karty ze seznamu Chci: cílová cena v korunách (uloží se v eurech jako v Expo
+/// aplikaci), kontrola překlepů (nesmysl se neuloží potichu, ukáže se chyba) a ceny v českých e-shopech.
+struct PriceWatchSheet: View {
+    let entry: CardEntry
+    @Environment(AppModel.self) private var model
+    @Environment(\.exchangeRates) private var rates
+    @Environment(\.dismiss) private var dismiss
+    @State private var text: String
+    @FocusState private var focused: Bool
+
+    init(entry: CardEntry, rates: ExchangeRates? = nil) {
+        self.entry = entry
+        _text = State(initialValue: entry.targetPrice.map { targetFieldText($0, rates) } ?? "")
+    }
+
+    var body: some View {
+        let input = targetFromField(text, rates)
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 14) {
+                        CardImage(CardSummary(entry: entry)).frame(width: 64)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(entry.card.printedName ?? entry.card.name)
+                                .font(.cinzel(18, relativeTo: .headline))
+                                .foregroundStyle(Color.kartickyHeading)
+                            Text(verbatim: "\(entry.card.setName) · \(entry.finish == .foil ? "foil" : "obyčejná")")
+                                .font(.footnote)
+                                .foregroundStyle(Color.kartickyMuted)
+                            HStack(spacing: 6) {
+                                Text("Teď")
+                                    .foregroundStyle(Color.kartickyMuted)
+                                PriceText(entryPrice(entry, .eur), showsChange: false)
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                .listRowBackground(Color.kartickyChip)
+
+                Section {
+                    HStack {
+                        TextField(rates == nil ? "např. 12,50" : "např. 250", text: $text)
+                            .keyboardType(.decimalPad)
+                            .focused($focused)
+                            .monospacedDigit()
+                        Text(verbatim: rates == nil ? "€" : "Kč").foregroundStyle(Color.kartickyMuted)
+                    }
+                    if entry.targetPrice != nil {
+                        Button("Nehlídat cenu", role: .destructive) {
+                            model.setTargetPrice(entry.key, to: nil)
+                            dismiss()
+                        }
+                    }
+                } header: {
+                    Text("Cílová cena")
+                } footer: {
+                    footer(input)
+                }
+                .listRowBackground(Color.kartickyChip)
+
+                ShopOffersSection(cardName: entry.card.name)
+            }
+            .scrollContentBackground(.hidden)
+            .kartickyScreenBackground()
+            .navigationTitle("Hlídat cenu")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Zrušit") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Uložit") { save(input) }
+                        .disabled(input == .invalid)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            // Pole se předvyplní v korunách až s kurzem z prostředí (init ho ještě nezná).
+            if let target = entry.targetPrice { text = targetFieldText(target, rates) }
+            if entry.targetPrice == nil { focused = true }
+        }
+    }
+
+    @ViewBuilder private func footer(_ input: TargetPriceInput) -> some View {
+        switch input {
+        case .invalid:
+            Label("Tohle nejde přečíst jako cenu. Napiš jen číslo, třeba 250.", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(Color.kartickyWarning)
+        case .empty:
+            Text("Bez cílové ceny se cena nehlídá.")
+        case .value(let eur):
+            let shown = rates.map { formatCzk(toCzk(eur, .eur, $0)) } ?? formatPrice(eur, .eur)
+            Text("Dám vědět, až \(entry.card.name) bude stát \(shown) nebo méně. Ceny se kontrolují jednou denně podle Cardmarketu.")
+        }
+    }
+
+    private func save(_ input: TargetPriceInput) {
+        switch input {
+        case .invalid: return
+        case .empty: model.setTargetPrice(entry.key, to: nil)
+        case .value(let eur):
+            model.setTargetPrice(entry.key, to: eur)
+            Task { await PriceNotifications.requestPermission() }
+        }
+        dismiss()
+    }
+}
+
+/// Cílová cena (EUR) → text do pole: v celých korunách, bez kurzu v eurech („12,50“).
+func targetFieldText(_ eur: Double, _ rates: ExchangeRates?) -> String {
+    guard let rates else { return formatNumber(eur) }
+    return String(Int(toCzk(eur, .eur, rates).rounded()))
+}
+
+/// Text z pole → cílová cena v EUR (pole je v korunách, když je kurz).
+func targetFromField(_ text: String, _ rates: ExchangeRates?) -> TargetPriceInput {
+    switch parseTargetPrice(text) {
+    case .value(let amount):
+        guard let rates else { return .value(amount) }
+        let eur = amount / rates.eur
+        // Pod setinu eura (0,24 Kč) by se uložila nula: to je překlep, ne cena.
+        return eur >= 0.01 ? .value(eur) : .invalid
+    case let other: return other
+    }
+}
+
+/// „Kde koupit v Česku“: nejlevnější nabídka skladem v každém obchodě, celkově nejlevnější zlatě,
+/// u obchodu bez nabídky odkaz na jeho hledání. Ceny přes functions/api/shop-prices (cache 6 h).
+struct ShopOffersSection: View {
+    let cardName: String
+    @Environment(PriceTracker.self) private var tracker: PriceTracker?
+    @State private var state = LoadState.loading
+
+    enum LoadState {
+        case loading, failed
+        case loaded(ShopPrices)
+    }
+
+    var body: some View {
+        if let tracker {
+            Section {
+                switch state {
+                case .loading:
+                    HStack { ProgressView(); Text("Ptám se obchodů…").foregroundStyle(Color.kartickyMuted) }
+                case .failed:
+                    Text("Obchody teď neodpovídají. Zkus to za chvíli.").foregroundStyle(Color.kartickyMuted)
+                case .loaded(let prices):
+                    let best = cheapestOffer(prices.shops)
+                    ForEach(prices.shops) { shop in
+                        ShopRow(shop: shop, isCheapest: best?.shop.id == shop.id)
+                    }
+                }
+            } header: {
+                Text("Kde koupit v Česku")
+            } footer: {
+                Text("Ceny z webů obchodů, můžou být pár hodin staré. Rozhoduje cena v obchodě.")
+            }
+            .listRowBackground(Color.kartickyChip)
+            .task(id: cardName) {
+                do {
+                    state = .loaded(try await tracker.shopPrices(for: cardName))
+                } catch {
+                    state = .failed
+                }
+            }
+        }
+    }
+}
+
+private struct ShopRow: View {
+    let shop: ShopResult
+    let isCheapest: Bool
+
+    var body: some View {
+        let offer = shop.offers.filter { $0.inStock }.min { $0.price < $1.price }
+        let link = offer?.url ?? shop.searchUrl
+        Group {
+            if let link {
+                Link(destination: link) { content(offer) }
+            } else {
+                content(offer)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func content(_ offer: ShopOffer?) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: shop.name).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
+                Text(verbatim: detail(offer)).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if let offer {
+                Text(verbatim: offer.currency.uppercased() == "CZK" ? formatCzk(offer.price) : "\(offer.price) \(offer.currency)")
+                    .font(.body.weight(isCheapest ? .bold : .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(isCheapest ? Color.kartickyAccent : Color.kartickyPrice)
+                if isCheapest {
+                    Image(systemName: "crown.fill").foregroundStyle(Color.kartickyAccent).accessibilityLabel("nejlevnější")
+                }
+            } else {
+                Image(systemName: "arrow.up.right").foregroundStyle(Color.kartickyMuted)
+            }
+        }
+    }
+
+    private func detail(_ offer: ShopOffer?) -> String {
+        if let offer { return offer.title }
+        switch shop.status {
+        case .error: return String(localized: "Obchod neodpověděl, otevřít hledání")
+        case .ok, .empty: return String(localized: "Nemají skladem, otevřít hledání")
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Hlídat cenu") {
+    let tracker = PriceTracker.preview()
+    return Text(verbatim: "")
+        .sheet(isPresented: .constant(true)) {
+            PriceWatchSheet(entry: Library.sample.wishlist.first ?? Library.sample.collection[0])
+        }
+        .environment(AppModel.preview())
+        .environment(tracker)
+        .environment(\.exchangeRates, tracker.effectiveRates)
+}
+#endif

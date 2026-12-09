@@ -37,7 +37,10 @@ struct CollectionScreen: View {
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
                     } else {
-                        TreasureCard(collection: model.library.collection)
+                        NavigationLink(value: CollectionRoute.value) {
+                            TreasureCard(collection: model.library.collection)
+                        }
+                        .buttonStyle(.plain)
                         lists
                         cards
                     }
@@ -55,6 +58,7 @@ struct CollectionScreen: View {
             .navigationDestination(for: CollectionRoute.self) { route in
                 switch route {
                 case .wishlist: WishlistScreen()
+                case .value: CollectionValueScreen()
                 }
             }
         }
@@ -127,7 +131,7 @@ struct CollectionScreen: View {
 }
 
 enum CollectionRoute: Hashable {
-    case wishlist
+    case wishlist, value
 }
 
 /// Nadpis sekce (Seznamy, Naposledy přidané).
@@ -146,22 +150,36 @@ struct SectionTitle: View {
     }
 }
 
-/// Karta „Hodnota pokladu“: počet karet a hodnota v EUR podle `listValue`.
-/// Týdenní změna a graf přijdou, až budou data o historii cen.
+/// Karta „Hodnota pokladu“ (docs/redesign/Main.dc.html): počet karet, hodnota v Kč podle kurzu ČNB,
+/// změna za týden (jen pohyb cen, ne nově přidané karty) a graf za 30 dní. Bez trackeru
+/// (náhledy komponent) jen hodnota v EUR.
 struct TreasureCard: View {
     let collection: [CardEntry]
+    @Environment(PriceTracker.self) private var tracker: PriceTracker?
+    @Environment(\.exchangeRates) private var rates
 
     var body: some View {
         let value = listValue(collection, .eur)
+        let change = tracker?.weeklyChange(collection)
+        let points = tracker?.points(days: 30) ?? []
         GildedPanel(double: true, padding: 18) {
             VStack(alignment: .leading, spacing: 10) {
                 Ornament(verbatim: "Hodnota pokladu · \(cardCount(totalCards(collection)))")
-                Text(verbatim: formatPrice(value.total, .eur))
-                    .font(.cinzel(32, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.kartickyHeading)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        total(value.total)
+                        if let change { ChangeLabel(change: change) }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        total(value.total)
+                        if let change { ChangeLabel(change: change) }
+                    }
+                }
+                if points.count >= 2 {
+                    ValueSparkline(points: points)
+                        .frame(height: 46)
+                        .accessibilityLabel(Text(trendLabel(points)))
+                }
                 if value.unpriced > 0 {
                     Text("\(value.unpriced) bez ceny")
                         .font(.footnote)
@@ -170,7 +188,57 @@ struct TreasureCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+        .accessibilityHint(tracker == nil ? Text(verbatim: "") : Text("Otevře vývoj hodnoty a pohyby cen"))
     }
+
+    private func total(_ eur: Double) -> some View {
+        Text(verbatim: rates.map { formatCzk(toCzk(eur, .eur, $0)) } ?? formatPrice(eur, .eur))
+            .font(.cinzel(32, relativeTo: .largeTitle))
+            .monospacedDigit()
+            .foregroundStyle(Color.kartickyHeading)
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+    }
+}
+
+/// „+1 240 Kč za týden“ (zeleně, když hodnota roste).
+struct ChangeLabel: View {
+    let change: ValueChange
+    @Environment(\.exchangeRates) private var rates
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(verbatim: amount)
+                .font(.subheadline.weight(.bold))
+                .monospacedDigit()
+                .foregroundStyle(change.change >= 0.005 ? Color.kartickyPositive : change.change <= -0.005 ? Color.kartickyWarning : Color.kartickyMuted)
+            Text(period)
+                .font(.footnote)
+                .foregroundStyle(Color.kartickyMuted)
+        }
+        .lineLimit(1)
+    }
+
+    private var amount: String {
+        guard let rates else { return (change.change < 0 ? "\u{2212}" : "+") + formatPrice(abs(change.change), .eur) }
+        return formatCzkChange(toCzk(change.change, .eur, rates))
+    }
+
+    private var period: LocalizedStringKey {
+        switch change.days {
+        case 7: "za týden"
+        case 1: "za den"
+        case 2...4: "za \(change.days) dny"
+        default: "za \(change.days) dní"
+        }
+    }
+}
+
+/// „Vývoj hodnoty za 30 dní, roste“ pro VoiceOver.
+func trendLabel(_ points: [ValueSnapshot]) -> String {
+    guard let first = points.first?.total, let last = points.last?.total else { return "" }
+    let direction = last > first * 1.01 ? "roste" : last < first * 0.99 ? "klesá" : "drží se"
+    return String(localized: "Vývoj hodnoty za 30 dní, \(direction)")
 }
 
 /// Karta v mřížce: obrázek (fólie se leskne, cizí jazyk má štítek), název, počet a foil, cena.

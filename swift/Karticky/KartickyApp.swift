@@ -4,17 +4,32 @@ import SwiftUI
 @main
 struct KartickyApp: App {
     @State private var model = AppModel.live()
+    @State private var prices = PriceTracker.live()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(model)
+                .environment(prices)
+                .environment(\.exchangeRates, prices.effectiveRates)
                 .task { await model.load() }
+                .onChange(of: model.library.collection) { _, collection in prices.collectionChanged(collection) }
         }
         .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            // Při každém návratu do aplikace: ceny jsou nejvýš den staré (víckrát denně se nic nestahuje).
+            case .active: Task { await prices.refresh(model) }
             // Odcházející aplikace uloží hned, ne až po zpoždění.
-            if phase != .active { Task { await model.saveNow() } }
+            default:
+                Task { await model.saveNow() }
+                PriceBackgroundRefresh.schedule()
+            }
+        }
+        .backgroundTask(.appRefresh(PriceBackgroundRefresh.identifier)) { [model, prices] in
+            PriceBackgroundRefresh.schedule()
+            await prices.refresh(model)
+            await model.saveNow()
         }
     }
 }
