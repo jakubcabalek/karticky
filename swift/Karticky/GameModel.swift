@@ -136,6 +136,24 @@ final class GameModel {
 
     func undo() { change { $0.undo() } }
 
+    func endTurn() {
+        let now = now
+        change { $0.endTurn(at: now) }
+    }
+
+    /// Hráč je na tahu (bez losování); první volba začne počítat tahy.
+    func makeActive(_ playerId: String) {
+        let now = now
+        change { game in
+            if game.activePlayer == nil {
+                game.startTurns(with: playerId, at: now)
+            } else {
+                game.activePlayer = playerId
+                game.turnStartedAt = now
+            }
+        }
+    }
+
     func newGame(players: Int, startingLife: Int, commander: Bool, format: GameFormat?) {
         let names = game.players.map(\.name)
         let colors = game.players.map(\.color)
@@ -166,7 +184,8 @@ final class GameModel {
             let progress = Double(step) / Double(max(1, steps))
             try? await Task.sleep(for: .milliseconds(Int(60 + 260 * progress * progress)))
         }
-        change { $0.firstPlayer = picked.id }
+        let now = now
+        change { $0.startTurns(with: picked.id, at: now) }
         isPicking = false
         try? await Task.sleep(for: .seconds(2.5))
         if !isPicking { spotlight = nil }
@@ -188,7 +207,7 @@ extension GameModel {
         game.changeCommanderDamage("p3", from: "p1", by: 7, at: now)
         game.changeCounter("p1", .commanderCasts, by: 1, at: now)
         game.toggleMonarch("p4")
-        game.firstPlayer = "p1"
+        game.startTurns(with: "p1", at: "2026-12-09T20:58:00.000Z")
         return GameModel(
             store: MemoryGameStore(game), game: game,
             clock: { Date(timeIntervalSince1970: 1_796_850_000) }, random: { 0.42 }

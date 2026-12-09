@@ -6,6 +6,7 @@ import SwiftUI
 /// hráčů, den a noc, znovu od začátku a historie změn.
 struct GameSetupSheet: View {
     @Environment(GameModel.self) private var model
+    @Environment(AppModel.self) private var library
     @Environment(\.dismiss) private var dismiss
 
     @State private var format: GameFormat? = .commander
@@ -90,17 +91,23 @@ struct GameSetupSheet: View {
     // MARK: - Hráči
 
     private var playersSection: some View {
-        Section("Hráči") {
+        Section {
             ForEach(model.game.players) { player in
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Jméno", text: nameBinding(player.id))
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit(saveNames)
+                    commanderPicker(player)
                     colorPicker(player)
                 }
                 .padding(.vertical, 4)
             }
+        } header: {
+            Text("Hráči")
+        } footer: {
+            Text("Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
+                + Text(" Jeho ilustrace je pozadím panelu a barva panelu se řídí jeho barvami.")
         }
     }
 
@@ -112,6 +119,40 @@ struct GameSetupSheet: View {
         model.change { game in
             for (id, name) in names { game.rename(id, to: name) }
         }
+    }
+
+    /// Velitelé z balíčků a legendární bytosti ze sbírky, každý jednou.
+    private var commanders: [CardPrinting] {
+        let fromDecks = library.library.decks.flatMap { $0.commander.map(\.card) }
+        let legends = library.library.collection.map(\.card).filter {
+            $0.typeLine.contains("Legendary") && $0.typeLine.contains("Creature")
+        }
+        var seen = Set<String>()
+        return (fromDecks + legends.sorted { $0.name < $1.name }).filter { seen.insert($0.name).inserted }
+    }
+
+    private func commanderPicker(_ player: LifePlayer) -> some View {
+        Menu {
+            Button("Bez velitele") {
+                model.change { $0.setCommander(player.id, name: nil, image: nil, color: nil) }
+            }
+            ForEach(commanders, id: \.name) { card in
+                Button(card.name) {
+                    model.change {
+                        $0.setCommander(
+                            player.id, name: card.name, image: card.imageNormal?.absoluteString,
+                            color: playerColor(forIdentity: card.colorIdentity)
+                        )
+                    }
+                }
+            }
+        } label: {
+            LabeledContent("Velitel") {
+                Text(verbatim: player.commanderName ?? "Vybrat")
+                    .foregroundStyle(player.commanderName == nil ? Color.kartickyMuted : Color.kartickyAccent)
+            }
+        }
+        .disabled(commanders.isEmpty && player.commanderName == nil)
     }
 
     private func colorPicker(_ player: LifePlayer) -> some View {

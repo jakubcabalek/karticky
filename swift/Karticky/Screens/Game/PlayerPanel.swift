@@ -11,6 +11,10 @@ struct PanelStatus: Equatable {
     var isMonarch = false
     var hasInitiative = false
     var showsTax = false
+    /// Hráč je na tahu: od kdy a kolikátý tah hry.
+    var turnStartedAt: Date?
+    var turn: Int?
+    var isActive: Bool { turn != nil }
 }
 
 /// Panel hráče: přechod barvy many, zlatý vnitřní rámeček, viněta, jméno a životy v Cinzelu.
@@ -22,12 +26,13 @@ struct PlayerPanel: View {
     let trayOpen: Bool
     let changeLife: (Int) -> Void
     let toggleTray: () -> Void
+    var endTurn: () -> Void = {}
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             ZStack {
-                PanelBackground(color: player.color, dimmed: status.defeat != nil)
+                PanelBackground(color: player.color, art: player.commanderArtURL, dimmed: status.defeat != nil)
                 if trayOpen {
                     PlayerTray(player: player, showsTax: status.showsTax, close: toggleTray)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -89,6 +94,9 @@ struct PlayerPanel: View {
             } else {
                 CounterChips(player: player, showsTax: status.showsTax)
                     .allowsHitTesting(false)
+            }
+            if status.isActive && status.defeat == nil {
+                EndTurnButton(status: status, action: endTurn)
             }
         }
         .foregroundStyle(.white)
@@ -259,10 +267,23 @@ struct CounterChips: View {
 /// Přechod barvy many s vinětou; vyřazený hráč zešedne.
 struct PanelBackground: View {
     let color: PlayerColor
+    var art: URL?
     let dimmed: Bool
 
     var body: some View {
         LinearGradient(colors: color.lifeGradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay {
+                // Ilustrace velitele prosvítá přechodem barvy, ať jsou životy pořád čitelné.
+                if let art {
+                    AsyncImage(url: art, transaction: Transaction(animation: .easeIn(duration: 0.4))) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill().opacity(0.55).blendMode(.overlay)
+                        }
+                    }
+                    .allowsHitTesting(false)
+                    .clipped()
+                }
+            }
             .overlay {
                 GeometryReader { proxy in
                     RadialGradient(
@@ -285,14 +306,58 @@ struct PanelFrame: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         let glowing = status.isSpotlit || status.isWinner
+        let active = status.isActive && status.defeat == nil
         ZStack {
-            shape.strokeBorder(Color(hex: 0xF0CF8A, opacity: glowing ? 1 : 0.45), lineWidth: glowing ? 4 : 1)
-                .shadow(color: Color(hex: 0xF0CF8A, opacity: glowing ? 0.9 : 0), radius: 12)
+            shape.strokeBorder(
+                Color(hex: 0xF0CF8A, opacity: glowing ? 1 : active ? 0.85 : 0.45),
+                lineWidth: glowing ? 4 : active ? 2.5 : 1
+            )
+                .shadow(color: Color(hex: 0xF0CF8A, opacity: glowing ? 0.9 : active ? 0.5 : 0), radius: 12)
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(Color.black.opacity(0.18), lineWidth: 5)
                 .padding(1)
         }
         .animation(.easeOut(duration: 0.15), value: glowing)
         .allowsHitTesting(false)
+    }
+}
+
+/// „Konec tahu“ v panelu hráče na tahu: číslo tahu a jak dlouho tah běží. Monarcha dostane
+/// připomínku, že si na začátku závěrečné fáze lízne kartu (pravidlo 724.1).
+struct EndTurnButton: View {
+    let status: PanelStatus
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: "hourglass")
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Text(verbatim: label(now: context.date))
+                        .monospacedDigit()
+                }
+            }
+            .font(.caption.weight(.bold))
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .foregroundStyle(Color(hex: 0x241708))
+            .background(Capsule().fill(LinearGradient(
+                colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+            )))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: status.isMonarch ? "Konec tahu, monarcha si lízne kartu" : "Konec tahu"))
+    }
+
+    private func label(now: Date) -> String {
+        var parts = ["Tah \(status.turn ?? 1)"]
+        if let start = status.turnStartedAt {
+            let seconds = max(0, Int(now.timeIntervalSince(start)))
+            parts.append(String(format: "%d:%02d", seconds / 60, seconds % 60))
+        }
+        parts.append(status.isMonarch ? "Konec · lízni kartu" : "Konec tahu")
+        return parts.joined(separator: " · ")
     }
 }
