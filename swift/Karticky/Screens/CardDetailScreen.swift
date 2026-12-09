@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Detail karty (docs/redesign/Karta.dc.html): velká karta, jméno, typ a jazyk, „Text karty“
 /// s přepínačem Anglicky / jazyk karty (italská nebo německá karta ukáže nejdřív anglický text)
-/// a „Co karta umí“: česká vysvětlení schopností z offline slovníku (keywords.ts → Keywords.swift).
+/// „Jak karta funguje“ (druh každé schopnosti a kdy funguje, AbilityGuide) a „Co karta umí“:
+/// česká vysvětlení klíčových slov z offline slovníku (keywords.ts → Keywords.swift).
 /// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
 /// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
 struct CardDetailScreen: View {
@@ -23,6 +24,7 @@ struct CardDetailScreen: View {
                     .frame(maxWidth: .infinity)
                 header
                 rulesPanel
+                howItWorks
                 explanations
                 rulingsSection
                 Text("Data o kartách: Scryfall")
@@ -144,6 +146,38 @@ struct CardDetailScreen: View {
 }
 
 extension CardDetailScreen {
+    // MARK: - Jak karta funguje
+
+    /// Druh každé schopnosti a kdy funguje (AbilityGuide v KartickyCore), bez AI a bez sítě.
+    @ViewBuilder var howItWorks: some View {
+        let guide = card.abilityGuide
+        if !guide.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                Ornament("Jak karta funguje")
+                if let note = guide.typeNote {
+                    Text(verbatim: note)
+                        .font(.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(Array(guide.lines.enumerated()), id: \.offset) { _, line in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: line.title)
+                            .font(.headline)
+                            .foregroundStyle(Color.kartickyHeading)
+                        Text(verbatim: line.text)
+                            .font(.footnote.italic())
+                            .foregroundStyle(Color.kartickyLore)
+                            .lineLimit(3)
+                        Text(verbatim: line.summary)
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
     // MARK: - Upřesnění pravidel
 
     @ViewBuilder var rulingsSection: some View {
