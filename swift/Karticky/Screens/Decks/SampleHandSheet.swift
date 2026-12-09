@@ -9,8 +9,11 @@ struct SampleHandSheet: View {
     @State private var game: SampleHand
     @State private var shuffles = 0
     @State private var zoomed: SampleHand.Card?
+    @State private var playing = false
+    private let commander: [CardEntry]
 
     init(deck: Deck) {
+        commander = deck.commander
         var hand = SampleHand(deck)
         hand.newHand()
         _game = State(initialValue: hand)
@@ -69,6 +72,13 @@ struct SampleHandSheet: View {
             // co je mulligan a co další tah.
             .safeAreaInset(edge: .bottom) { actions }
             .sensoryFeedback(.impact(weight: .medium), trigger: shuffles)
+            .navigationDestination(isPresented: $playing) {
+                GoldfishScreen(start: game, commander: commander) {
+                    playing = false
+                    game.newHand()
+                    shuffles += 1
+                }
+            }
             .sheet(item: $zoomed) { card in
                 CardImage(CardSummary(entry: card.entry))
                     .padding(24)
@@ -124,9 +134,8 @@ struct SampleHandSheet: View {
                 shuffles += 1
             }
             .disabled(game.mulligans >= 6)
-            action("Další tah", systemImage: "forward.frame") {
-                withAnimation(.snappy) { game.nextTurn() }
-            }
+            // Zkušební hra (Screens/Goldfish): s touhle rukou tah po tahu, země, mana a sesílání.
+            action("Hrát", systemImage: "play.fill") { playing = true }
             .disabled(game.stillToBottom > 0)
         }
         .padding(.horizontal, 20)
