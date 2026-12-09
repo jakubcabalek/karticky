@@ -25,7 +25,7 @@ extension DeckSummary {
             : deck.commander.flatMap(\.card.colorIdentity)
         self.init(
             id: deck.id, name: deck.name, format: format.label, kind: deck.kind,
-            commander: deck.commander.first.map(CardSummary.init(entry:)),
+            commander: deck.commander.first.map { CardSummary(entry: $0) },
             colors: ManaColor.from(Array(Set(letters))).filter { $0 != .colorless },
             cardCount: played.reduce(0) { $0 + $1.quantity },
             targetCount: format.targetCount,
