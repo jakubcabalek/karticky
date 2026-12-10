@@ -193,6 +193,9 @@ struct SearchScreen: View {
         }
     }
 
+}
+
+extension SearchScreen {
     // MARK: - Všechny karty (Scryfall)
 
     @ViewBuilder private func onlineSection(_ cards: [CardPrinting]) -> some View {
