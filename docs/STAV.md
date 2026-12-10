@@ -13,6 +13,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/co-poskladam` | Co poskládám ze sbírky: velitelé ze sbírky podle EDHREC, témata na 60 karet | PR otevřený, swift-check zelený |
 | Claude Code | `claude/project-thread-qtnegz` | Herní engine (`KartickyCore/Engine/`): v main Bracket, Tune, souboje na 60 karet, vlastní balíčky jako soupeři, přehrávání her (build 109). Rozpracované: AI plánuje dopředu zkušebním dohráním tahů (`EngineLookahead.swift`), simulace na všech jádrech, ruce a stůl v přehrávání, souboj dvou vlastních balíčků (`Library/HeadToHead.swift`, `DeckHeadToHeadPanel.swift`) | PR otevřený; dál: lepší čtení karet (Promise of Loyalty, Power Word Kill, Hardened Scales…) |
 | Claude Code | `claude/project-thread-szcndy` | Import balíčku z odkazu na Archidekt / Moxfield (`KartickyCore/Library/DeckLink.swift`, `Services/DeckLinkClient.swift`, `DeckImportSheet.swift`) | rozpracované |
+| Claude Code | `claude/card-layout-*`, `claude/tab-bar-clearance-*` | Zobrazení karet v balíčku (Seznam / Ilustrace / Velké obrázky / Jen text, `DeckDetailParts.swift`), výběr edice s velkými obrázky (`PrintingPickerScreen`), změna edice karty v balíčku; spodní lišta už nezakrývá konec seznamů (`RootView.swift`) | PR otevřené, čeká na swift-check na Macu |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 

@@ -28,6 +28,31 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDetailAnalysis() {
         verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .analysis) } } }
     }
+    /// Zobrazení karet v balíčku: Ilustrace, Velké obrázky a Jen text (Seznam je v testDeckDetail).
+    func testDeckCardArtRows() {
+        verify { cardSample { entries in ForEach(entries) { DeckCardArtRow(entry: $0, owned: 0) } } }
+    }
+    func testDeckCardTiles() {
+        verify {
+            cardSample { entries in
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                    ForEach(entries) { DeckCardTile(entry: $0, owned: $0.quantity) }
+                }
+            }
+        }
+    }
+    func testDeckCardTextRows() {
+        verify { cardSample { entries in ForEach(entries) { DeckCardTextRow(entry: $0, owned: 1) } } }
+    }
+    func testPrintingPickerGrid() {
+        UserDefaults.standard.removeObject(forKey: "printingPickerLayout")
+        let cards = Library.sample.collection.map(\.card)
+        verify {
+            NavigationStack {
+                PrintingPickerScreen(card: cards[0], current: Library.sample.collection[0], preloaded: Array(cards.prefix(6))) { _, _ in }
+            }
+        }
+    }
     func testDeckDetailPlay() {
         verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .play) } } }
     }
@@ -139,6 +164,16 @@ final class ScreenSnapshots: XCTestCase {
     func testSettingsAccount() async {
         let tracker = await loadedTracker()
         verify(tracker: tracker) { SettingsScreen().environment(AccountModel.preview()) }
+    }
+
+    /// Karty prvního ukázkového balíčku pod sebou na pozadí aplikace.
+    private func cardSample<Content: View>(@ViewBuilder _ content: @escaping ([CardEntry]) -> Content) -> some View {
+        let deck = Library.sample.decks[0]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content(Array((deck.commander + deck.main).prefix(8))) }
+                .padding(20)
+        }
+        .kartickyScreenBackground()
     }
 
     /// Tracker bez sítě s pevnými hodinami a měsícem historie.

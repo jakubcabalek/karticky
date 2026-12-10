@@ -133,11 +133,15 @@ struct DeckAnalysisPanel: View {
 }
 
 /// Karta z balíčku zblízka: obrázek, typ, mana, text, cena a kolik jich máš.
+/// S `deckId` jde změnit edici (tisk) karty v balíčku.
 struct DeckCardDetailSheet: View {
     let entry: CardEntry
+    var deckId: String?
+    var board: DeckBoard = .main
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var wished = 0
+    @State private var showsPrintings = false
 
     var body: some View {
         let card = entry.card
@@ -185,6 +189,15 @@ struct DeckCardDetailSheet: View {
                         .buttonStyle(.gold)
                         .disabled(wished > 0)
                     }
+                    if deckId != nil {
+                        Button { showsPrintings = true } label: {
+                            Label("Změnit edici", systemImage: "rectangle.stack")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(Color.kartickyAccent)
+                        .accessibilityHint("Vybereš tisk karty, který v balíčku opravdu máš")
+                    }
                     Text("Data o kartách: Scryfall")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyMuted)
@@ -200,6 +213,12 @@ struct DeckCardDetailSheet: View {
                 }
             }
             .sensoryFeedback(.success, trigger: wished)
+            .navigationDestination(isPresented: $showsPrintings) {
+                PrintingPickerScreen(card: card, current: entry) { printing, finish in
+                    if let deckId { model.changeDeckPrinting(entry.key, in: board, of: deckId, to: printing, finish: finish) }
+                    dismiss()
+                }
+            }
         }
     }
 }
