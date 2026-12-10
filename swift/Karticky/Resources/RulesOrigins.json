@@ -1,0 +1,1778 @@
+{
+ "∞ (Infinity)": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Abandon": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Ability Word": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Absorb": {
+  "card": "Lymph Sliver",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Activate": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Adapt": {
+  "card": "Benthic Biomancer",
+  "set": "Ravnica Allegiance",
+  "code": "rna",
+  "date": "2019-01-25"
+ },
+ "Affinity": {
+  "card": "Assert Authority",
+  "set": "Mirrodin",
+  "code": "mrd",
+  "date": "2003-10-02"
+ },
+ "Afflict": {
+  "card": "Eternal of Harsh Truths",
+  "set": "Hour of Devastation",
+  "code": "hou",
+  "date": "2017-07-14"
+ },
+ "Afterlife": {
+  "card": "Knight of Sorrows",
+  "set": "Ravnica Allegiance",
+  "code": "rna",
+  "date": "2019-01-25"
+ },
+ "Aftermath": {
+  "card": "Dusk // Dawn",
+  "set": "Amonkhet",
+  "code": "akh",
+  "date": "2017-04-28"
+ },
+ "Airbend": {
+  "card": "Aang, the Last Airbender",
+  "set": "Avatar: The Last Airbender",
+  "code": "tla",
+  "date": "2025-11-21"
+ },
+ "Amass": {
+  "card": "Aven Eternal",
+  "set": "War of the Spark",
+  "code": "war",
+  "date": "2019-05-03"
+ },
+ "Amplify": {
+  "card": "Feral Throwback",
+  "set": "Legions Promos",
+  "code": "plgn",
+  "date": "2003-01-25"
+ },
+ "Annihilator": {
+  "card": "Artisan of Kozilek",
+  "set": "Rise of the Eldrazi",
+  "code": "roe",
+  "date": "2010-04-23"
+ },
+ "Ascend": {
+  "card": "Pride of Conquerors",
+  "set": "Rivals of Ixalan",
+  "code": "rix",
+  "date": "2018-01-19"
+ },
+ "Assemble": {
+  "card": "Steamflogger Boss",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Assimilate": {
+  "card": "Borg Queen, Perfection Manifest",
+  "set": "URL/Convention Promos",
+  "code": "purl",
+  "date": "2026-10-08"
+ },
+ "Assist": {
+  "card": "Bring Down",
+  "set": "Battlebond",
+  "code": "bbd",
+  "date": "2018-06-08"
+ },
+ "Attach": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Aura Swap": {
+  "card": "Arcanum Wings",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Awaken": {
+  "card": "Sheer Drop",
+  "set": "Duel Decks: Zendikar vs. Eldrazi",
+  "code": "ddp",
+  "date": "2015-08-28"
+ },
+ "Backup": {
+  "card": "Bright-Palm, Soul Awakener",
+  "set": "March of the Machine Commander",
+  "code": "moc",
+  "date": "2023-04-21"
+ },
+ "Banding": {
+  "card": "Benalish Hero",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Bargain": {
+  "card": "Ice Out",
+  "set": "Wizards Play Network 2023",
+  "code": "pw23",
+  "date": "2023-09-08"
+ },
+ "Battle Cry": {
+  "card": "Hero of Bladehold",
+  "set": "Mirrodin Besieged Promos",
+  "code": "pmbs",
+  "date": "2011-02-03"
+ },
+ "Beam me up": {
+  "card": "Federation Resupply",
+  "set": "Star Trek",
+  "code": "trk",
+  "date": "2026-11-13"
+ },
+ "Behold": {
+  "card": "Osseous Exhale",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Bestow": {
+  "card": "Celestial Archon",
+  "set": "Theros Promos",
+  "code": "pths",
+  "date": "2013-09-21"
+ },
+ "Blight": {
+  "card": "Auntie Ool, Cursewretch",
+  "set": "Lorwyn Eclipsed Commander",
+  "code": "ecc",
+  "date": "2026-01-23"
+ },
+ "Blitz": {
+  "card": "Workshop Warchief",
+  "set": "Game Day Promos",
+  "code": "gdy",
+  "date": "2022-04-08"
+ },
+ "Blood": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Bloodthirst": {
+  "card": "Ghor-Clan Savage",
+  "set": "Salvat 2005",
+  "code": "psal",
+  "date": "2005-08-22"
+ },
+ "Boast": {
+  "card": "Axgard Braggart",
+  "set": "Kaldheim",
+  "code": "khm",
+  "date": "2021-02-05"
+ },
+ "Bolster": {
+  "card": "Abzan Advantage",
+  "set": "Fate Reforged",
+  "code": "frf",
+  "date": "2015-01-23"
+ },
+ "Bushido": {
+  "card": "Bushi Tenderfoot // Kenzo the Hardhearted",
+  "set": "Champions of Kamigawa",
+  "code": "chk",
+  "date": "2004-10-01"
+ },
+ "Buyback": {
+  "card": "Anoint",
+  "set": "Tempest",
+  "code": "tmp",
+  "date": "1997-10-14"
+ },
+ "Cascade": {
+  "card": "Ardent Plea",
+  "set": "Alara Reborn",
+  "code": "arb",
+  "date": "2009-04-30"
+ },
+ "Cast": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Casualty": {
+  "card": "Cut Your Losses",
+  "set": "Streets of New Capenna Promos",
+  "code": "psnc",
+  "date": "2022-04-29"
+ },
+ "Champion": {
+  "card": "Wren's Run Packmaster",
+  "set": "Lorwyn Promos",
+  "code": "plrw",
+  "date": "2007-09-27"
+ },
+ "Changeling": {
+  "card": "Avian Changeling",
+  "set": "Lorwyn",
+  "code": "lrw",
+  "date": "2007-10-12"
+ },
+ "Cipher": {
+  "card": "Hands of Binding",
+  "set": "Gatecrash",
+  "code": "gtc",
+  "date": "2013-02-01"
+ },
+ "Clash": {
+  "card": "Oaken Brawler",
+  "set": "Lorwyn",
+  "code": "lrw",
+  "date": "2007-10-12"
+ },
+ "Cleave": {
+  "card": "Fierce Retribution",
+  "set": "Innistrad: Crimson Vow",
+  "code": "vow",
+  "date": "2021-11-19"
+ },
+ "Cloak": {
+  "card": "Unexplained Absence",
+  "set": "Murders at Karlov Manor Commander",
+  "code": "mkc",
+  "date": "2024-02-09"
+ },
+ "Clue": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Collect Evidence": {
+  "card": "Tenth District Hero",
+  "set": "Murders at Karlov Manor",
+  "code": "mkm",
+  "date": "2024-02-09"
+ },
+ "Companion": {
+  "card": "Gyruda, Doom of Depths",
+  "set": "Ikoria: Lair of Behemoths",
+  "code": "iko",
+  "date": "2020-04-24"
+ },
+ "Compleated": {
+  "card": "Tamiyo, Compleated Sage",
+  "set": "Kamigawa: Neon Dynasty",
+  "code": "neo",
+  "date": "2022-02-18"
+ },
+ "Connive": {
+  "card": "Ledger Shredder",
+  "set": "Streets of New Capenna Promos",
+  "code": "psnc",
+  "date": "2022-04-29"
+ },
+ "Conspire": {
+  "card": "Mine Excavation",
+  "set": "Shadowmoor",
+  "code": "shm",
+  "date": "2008-05-02"
+ },
+ "Constellation": {
+  "card": "Doomwake Giant",
+  "set": "Journey into Nyx Promos",
+  "code": "pjou",
+  "date": "2014-04-26"
+ },
+ "Convert": {
+  "card": "Prowl, Stoic Strategist // Prowl, Pursuit Vehicle",
+  "set": "Transformers",
+  "code": "bot",
+  "date": "2022-11-18"
+ },
+ "Convoke": {
+  "card": "Scatter the Seeds",
+  "set": "Salvat 2005",
+  "code": "psal",
+  "date": "2005-08-22"
+ },
+ "Counter": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Counter Target Spell": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Craft": {
+  "card": "Altar of the Wretched // Wretched Bonemass",
+  "set": "The Lost Caverns of Ixalan Commander",
+  "code": "lcc",
+  "date": "2023-11-17"
+ },
+ "Create": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Crew": {
+  "card": "Aradara Express",
+  "set": "Kaladesh",
+  "code": "kld",
+  "date": "2016-09-30"
+ },
+ "Cumulative Upkeep": {
+  "card": "Cold Snap",
+  "set": "Ice Age",
+  "code": "ice",
+  "date": "1995-06-03"
+ },
+ "Cycling": {
+  "card": "Clear",
+  "set": "Urza's Saga",
+  "code": "usg",
+  "date": "1998-10-12"
+ },
+ "Dash": {
+  "card": "Alesha's Vanguard",
+  "set": "Fate Reforged",
+  "code": "frf",
+  "date": "2015-01-23"
+ },
+ "Daybound": {
+  "card": "Brutal Cathar // Moonrage Brute",
+  "set": "Innistrad: Midnight Hunt",
+  "code": "mid",
+  "date": "2021-09-24"
+ },
+ "Daybound and Nightbound": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Deathtouch": {
+  "card": "Thornweald Archer",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Decayed": {
+  "card": "Rot-Curse Rakshasa",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Defender": {
+  "card": "Wall of Swords",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Delve": {
+  "card": "Logic Knot",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Demonstrate": {
+  "card": "Excavation Technique",
+  "set": "Commander 2021",
+  "code": "c21",
+  "date": "2021-04-23"
+ },
+ "Destroy": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Detain": {
+  "card": "Archon of the Triumvirate",
+  "set": "Return to Ravnica Promos",
+  "code": "prtr",
+  "date": "2012-10-05"
+ },
+ "Dethrone": {
+  "card": "Marchesa's Emissary",
+  "set": "Conspiracy",
+  "code": "cns",
+  "date": "2014-06-06"
+ },
+ "Devoid": {
+  "card": "Dominator Drone",
+  "set": "Duel Decks: Zendikar vs. Eldrazi",
+  "code": "ddp",
+  "date": "2015-08-28"
+ },
+ "Devour": {
+  "card": "Tar Fiend",
+  "set": "Shards of Alara",
+  "code": "ala",
+  "date": "2008-10-03"
+ },
+ "Discard": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Discover": {
+  "card": "Pantlaza, Sun-Favored",
+  "set": "The Lost Caverns of Ixalan Commander",
+  "code": "lcc",
+  "date": "2023-11-17"
+ },
+ "Disguise": {
+  "card": "True Identity",
+  "set": "Murders at Karlov Manor Commander",
+  "code": "mkc",
+  "date": "2024-02-09"
+ },
+ "Disturb": {
+  "card": "Beloved Beggar // Generous Soul",
+  "set": "Innistrad: Midnight Hunt",
+  "code": "mid",
+  "date": "2021-09-24"
+ },
+ "Double": {
+  "card": "Game of Chaos",
+  "set": "Ice Age",
+  "code": "ice",
+  "date": "1995-06-03"
+ },
+ "Double Strike": {
+  "card": "Ridgetop Raptor",
+  "set": "Legions",
+  "code": "lgn",
+  "date": "2003-02-03"
+ },
+ "Dredge": {
+  "card": "Darkblast",
+  "set": "Ravnica: City of Guilds",
+  "code": "rav",
+  "date": "2005-10-07"
+ },
+ "Earthbend": {
+  "card": "Sandbenders' Storm",
+  "set": "Avatar: The Last Airbender",
+  "code": "tla",
+  "date": "2025-11-21"
+ },
+ "Echo": {
+  "card": "Lightning Dragon",
+  "set": "Urza's Saga Promos",
+  "code": "pusg",
+  "date": "1998-09-26"
+ },
+ "Eerie": {
+  "card": "Fear of Sleep Paralysis",
+  "set": "Duskmourn: House of Horror Commander",
+  "code": "dsc",
+  "date": "2024-09-27"
+ },
+ "Embalm": {
+  "card": "Angel of Sanctions",
+  "set": "Amonkhet",
+  "code": "akh",
+  "date": "2017-04-28"
+ },
+ "Emerge": {
+  "card": "Abundant Maw",
+  "set": "Eldritch Moon",
+  "code": "emn",
+  "date": "2016-07-22"
+ },
+ "Eminence": {
+  "card": "Arahbo, Roar of the World",
+  "set": "Commander 2017",
+  "code": "c17",
+  "date": "2017-08-25"
+ },
+ "Empower Jace": {
+  "card": "Academic Ascent",
+  "set": "Reality Fracture",
+  "code": "fra",
+  "date": "2026-10-02"
+ },
+ "Enchant": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Encore": {
+  "card": "Kangee's Lieutenant",
+  "set": "Commander Legends",
+  "code": "cmr",
+  "date": "2020-11-20"
+ },
+ "Endure": {
+  "card": "Anafenza, Unyielding Lineage",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Enlist": {
+  "card": "Argivian Cavalier",
+  "set": "Dominaria United",
+  "code": "dmu",
+  "date": "2022-09-09"
+ },
+ "Entwine": {
+  "card": "Blinding Beam",
+  "set": "Mirrodin",
+  "code": "mrd",
+  "date": "2003-10-02"
+ },
+ "Epic": {
+  "card": "Enduring Ideal",
+  "set": "Saviors of Kamigawa",
+  "code": "sok",
+  "date": "2005-06-03"
+ },
+ "Equip": {
+  "card": "Bonesplitter",
+  "set": "Arena League 2003",
+  "code": "pal03",
+  "date": "2003-01-01"
+ },
+ "Escalate": {
+  "card": "Blessed Alliance",
+  "set": "Eldritch Moon",
+  "code": "emn",
+  "date": "2016-07-22"
+ },
+ "Escape": {
+  "card": "Elspeth, Sun's Nemesis",
+  "set": "Theros Beyond Death",
+  "code": "thb",
+  "date": "2020-01-24"
+ },
+ "Eternalize": {
+  "card": "Adorned Pouncer",
+  "set": "Hour of Devastation",
+  "code": "hou",
+  "date": "2017-07-14"
+ },
+ "Evoke": {
+  "card": "Dawnfluke",
+  "set": "Lorwyn",
+  "code": "lrw",
+  "date": "2007-10-12"
+ },
+ "Evolve": {
+  "card": "Experiment One",
+  "set": "Friday Night Magic 2013",
+  "code": "f13",
+  "date": "2013-01-01"
+ },
+ "Exalted": {
+  "card": "Akrasan Squire",
+  "set": "Shards of Alara",
+  "code": "ala",
+  "date": "2008-10-03"
+ },
+ "Exchange": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Exert": {
+  "card": "Devoted Crop-Mate",
+  "set": "Amonkhet",
+  "code": "akh",
+  "date": "2017-04-28"
+ },
+ "Exhaust": {
+  "card": "Keen Buccaneer",
+  "set": "Aetherdrift",
+  "code": "dft",
+  "date": "2025-02-14"
+ },
+ "Exile": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Exploit": {
+  "card": "Gurmag Drowner",
+  "set": "Dragons of Tarkir",
+  "code": "dtk",
+  "date": "2015-03-27"
+ },
+ "Explore": {
+  "card": "Emissary of Sunrise",
+  "set": "Ixalan",
+  "code": "xln",
+  "date": "2017-09-29"
+ },
+ "Extort": {
+  "card": "Treasury Thrull",
+  "set": "Gatecrash Promos",
+  "code": "pgtc",
+  "date": "2013-01-26"
+ },
+ "Fabricate": {
+  "card": "Angel of Invention",
+  "set": "Kaladesh",
+  "code": "kld",
+  "date": "2016-09-30"
+ },
+ "Face a Villainous Choice": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Fading": {
+  "card": "Defender en-Vec",
+  "set": "Nemesis",
+  "code": "nem",
+  "date": "2000-02-14"
+ },
+ "Fateseal": {
+  "card": "Mesmeric Sliver",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Fear": {
+  "card": "Suq'Ata Assassin",
+  "set": "Visions",
+  "code": "vis",
+  "date": "1997-02-03"
+ },
+ "Federation": {
+  "card": "Jean-Luc, Mon Capitaine",
+  "set": "Star Trek Commander",
+  "code": "trc",
+  "date": "2026-11-13"
+ },
+ "Fight": {
+  "card": "Arena",
+  "set": "HarperPrism Book Promos",
+  "code": "phpr",
+  "date": "1994-11-01"
+ },
+ "Firebending": {
+  "card": "Iroh, Grand Lotus",
+  "set": "Media and Collaboration Promos",
+  "code": "pmei",
+  "date": "2025-11-21"
+ },
+ "First Strike": {
+  "card": "White Knight",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Flanking": {
+  "card": "Femeref Knight",
+  "set": "Mirage",
+  "code": "mir",
+  "date": "1996-10-08"
+ },
+ "Flash": {
+  "card": "King Cheetah",
+  "set": "Multiverse Gift Box",
+  "code": "mgb",
+  "date": "1996-11-01"
+ },
+ "Flashback": {
+  "card": "Ancestral Tribute",
+  "set": "Odyssey",
+  "code": "ody",
+  "date": "2001-10-01"
+ },
+ "Flying": {
+  "card": "Mesa Pegasus",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Food": {
+  "card": "Bartered Cow",
+  "set": "Throne of Eldraine",
+  "code": "eld",
+  "date": "2019-10-04"
+ },
+ "For Mirrodin!": {
+  "card": "Glimmer Lens",
+  "set": "Phyrexia: All Will Be One Commander",
+  "code": "onc",
+  "date": "2023-02-10"
+ },
+ "Forage": {
+  "card": "Feed the Cycle",
+  "set": "Bloomburrow",
+  "code": "blb",
+  "date": "2024-08-02"
+ },
+ "Forecast": {
+  "card": "Plumes of Peace",
+  "set": "Salvat 2005",
+  "code": "psal",
+  "date": "2005-08-22"
+ },
+ "Foretell": {
+  "card": "Cosmic Intervention",
+  "set": "Kaldheim Commander",
+  "code": "khc",
+  "date": "2021-02-05"
+ },
+ "Fortify": {
+  "card": "Darksteel Garrison",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Freerunning": {
+  "card": "Distract the Guards",
+  "set": "Assassin's Creed",
+  "code": "acr",
+  "date": "2024-07-05"
+ },
+ "Frenzy": {
+  "card": "Garbage Elemental",
+  "set": "Unstable",
+  "code": "ust",
+  "date": "2017-12-08"
+ },
+ "Fuse": {
+  "card": "Breaking // Entering",
+  "set": "Dragon's Maze Promos",
+  "code": "pdgm",
+  "date": "2013-04-27"
+ },
+ "Gift": {
+  "card": "Crumb and Get It",
+  "set": "Bloomburrow",
+  "code": "blb",
+  "date": "2024-08-02"
+ },
+ "Goad": {
+  "card": "Coveted Peacock",
+  "set": "Conspiracy: Take the Crown",
+  "code": "cn2",
+  "date": "2016-08-26"
+ },
+ "Graft": {
+  "card": "Cytoplast Manipulator",
+  "set": "Dissension",
+  "code": "dis",
+  "date": "2006-05-05"
+ },
+ "Gravestorm": {
+  "card": "Bitter Ordeal",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Harmonize": {
+  "card": "Unending Whisper",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Harness": {
+  "card": "Harnessed Lightning",
+  "set": "Kaladesh",
+  "code": "kld",
+  "date": "2016-09-30"
+ },
+ "Haste": {
+  "card": "Nether Shadow",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Haunt": {
+  "card": "Absolver Thrull",
+  "set": "Guildpact",
+  "code": "gpt",
+  "date": "2006-02-03"
+ },
+ "Heal": {
+  "card": "Drudge Skeletons",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Heroic": {
+  "card": "Anax and Cymede",
+  "set": "Duel Decks: Heroes vs. Monsters",
+  "code": "ddl",
+  "date": "2013-09-06"
+ },
+ "Hexproof": {
+  "card": "Taoist Hermit",
+  "set": "Portal Three Kingdoms",
+  "code": "ptk",
+  "date": "1999-05-01"
+ },
+ "Hidden Agenda": {
+  "card": "Brago's Favor",
+  "set": "Conspiracy",
+  "code": "cns",
+  "date": "2014-06-06"
+ },
+ "Hideaway": {
+  "card": "Howltooth Hollow",
+  "set": "Lorwyn",
+  "code": "lrw",
+  "date": "2007-10-12"
+ },
+ "Horsemanship": {
+  "card": "Lu Bu, Master-at-Arms",
+  "set": "Portal Three Kingdoms Promos",
+  "code": "pptk",
+  "date": "1999-04-29"
+ },
+ "Impending": {
+  "card": "Overlord of the Mistmoors",
+  "set": "Duskmourn: House of Horror",
+  "code": "dsk",
+  "date": "2024-09-27"
+ },
+ "Improvise": {
+  "card": "Reverse Engineer",
+  "set": "Friday Night Magic 2017",
+  "code": "f17",
+  "date": "2017-01-01"
+ },
+ "Increment": {
+  "card": "Pensive Professor",
+  "set": "Secrets of Strixhaven",
+  "code": "sos",
+  "date": "2026-04-24"
+ },
+ "Incubate": {
+  "card": "Brimaz, Blight of Oreskos",
+  "set": "March of the Machine Commander",
+  "code": "moc",
+  "date": "2023-04-21"
+ },
+ "Indestructible": {
+  "card": "Darksteel Ingot",
+  "set": "Arena League 2004",
+  "code": "pal04",
+  "date": "2004-01-01"
+ },
+ "Infect": {
+  "card": "Blackcleave Goblin",
+  "set": "Scars of Mirrodin",
+  "code": "som",
+  "date": "2010-10-01"
+ },
+ "Ingest": {
+  "card": "Dominator Drone",
+  "set": "Duel Decks: Zendikar vs. Eldrazi",
+  "code": "ddp",
+  "date": "2015-08-28"
+ },
+ "Initiative": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Intimidate": {
+  "card": "Halo Hunter",
+  "set": "Zendikar",
+  "code": "zen",
+  "date": "2009-10-02"
+ },
+ "Investigate": {
+  "card": "Bygone Bishop",
+  "set": "Shadows over Innistrad",
+  "code": "soi",
+  "date": "2016-04-08"
+ },
+ "Job Select": {
+  "card": "Dragoon's Lance",
+  "set": "Final Fantasy",
+  "code": "fin",
+  "date": "2025-06-13"
+ },
+ "Jump-Start": {
+  "card": "Chemister's Insight",
+  "set": "Guilds of Ravnica",
+  "code": "grn",
+  "date": "2018-10-05"
+ },
+ "Kicker": {
+  "card": "Ardent Soldier",
+  "set": "Invasion",
+  "code": "inv",
+  "date": "2000-10-02"
+ },
+ "Landfall": {
+  "card": "Stone-Seeder Hierophant",
+  "set": "Ravnica: City of Guilds",
+  "code": "rav",
+  "date": "2005-10-07"
+ },
+ "Landwalk": {
+  "card": "Bog Wraith",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Learn": {
+  "card": "Guiding Voice",
+  "set": "Strixhaven: School of Mages",
+  "code": "stx",
+  "date": "2021-04-23"
+ },
+ "Legendary": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Level Up": {
+  "card": "Caravan Escort",
+  "set": "Rise of the Eldrazi",
+  "code": "roe",
+  "date": "2010-04-23"
+ },
+ "Lieutenant": {
+  "card": "Angelic Field Marshal",
+  "set": "Commander 2014",
+  "code": "c14",
+  "date": "2014-11-07"
+ },
+ "Lifelink": {
+  "card": "Mistmeadow Skulk",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Living Metal": {
+  "card": "Prowl, Stoic Strategist // Prowl, Pursuit Vehicle",
+  "set": "Transformers",
+  "code": "bot",
+  "date": "2022-11-18"
+ },
+ "Living Weapon": {
+  "card": "Bonehoard",
+  "set": "Mirrodin Besieged",
+  "code": "mbs",
+  "date": "2011-02-04"
+ },
+ "Madness": {
+  "card": "Frantic Purification",
+  "set": "Torment",
+  "code": "tor",
+  "date": "2002-02-04"
+ },
+ "Magecraft": {
+  "card": "Veyran, Voice of Duality",
+  "set": "Commander 2021",
+  "code": "c21",
+  "date": "2021-04-23"
+ },
+ "Mana Value": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Manifest": {
+  "card": "Mastery of the Unseen",
+  "set": "Ugin's Fate",
+  "code": "ugin",
+  "date": "2015-01-17"
+ },
+ "Manifest Dread": {
+  "card": "Zimone, Mystery Unraveler",
+  "set": "Duskmourn: House of Horror Commander",
+  "code": "dsc",
+  "date": "2024-09-27"
+ },
+ "Max Speed": {
+  "card": "Leonin Surveyor",
+  "set": "Aetherdrift",
+  "code": "dft",
+  "date": "2025-02-14"
+ },
+ "Mayhem": {
+  "card": "Ultimate Green Goblin",
+  "set": "Wizards Play Network 2025",
+  "code": "pw25",
+  "date": "2025-09-26"
+ },
+ "Meld": {
+  "card": "Gisela, the Broken Blade",
+  "set": "Eldritch Moon",
+  "code": "emn",
+  "date": "2016-07-22"
+ },
+ "Melee": {
+  "card": "Custodi Soulcaller",
+  "set": "Conspiracy: Take the Crown",
+  "code": "cn2",
+  "date": "2016-08-26"
+ },
+ "Menace": {
+  "card": "Wind Spirit",
+  "set": "Ice Age",
+  "code": "ice",
+  "date": "1995-06-03"
+ },
+ "Mentor": {
+  "card": "Blade Instructor",
+  "set": "Guilds of Ravnica",
+  "code": "grn",
+  "date": "2018-10-05"
+ },
+ "Metalcraft": {
+  "card": "Auriok Edgewright",
+  "set": "Scars of Mirrodin",
+  "code": "som",
+  "date": "2010-10-01"
+ },
+ "Mill": {
+  "card": "Millstone",
+  "set": "Antiquities",
+  "code": "atq",
+  "date": "1994-03-04"
+ },
+ "Miracle": {
+  "card": "Banishing Stroke",
+  "set": "Avacyn Restored",
+  "code": "avr",
+  "date": "2012-05-04"
+ },
+ "Mobilize": {
+  "card": "Dalkovan Packbeasts",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Modular": {
+  "card": "Arcbound Bruiser",
+  "set": "Darksteel",
+  "code": "dst",
+  "date": "2004-02-06"
+ },
+ "Monarch": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Monstrosity": {
+  "card": "Polukranos, World Eater",
+  "set": "Duel Decks: Heroes vs. Monsters",
+  "code": "ddl",
+  "date": "2013-09-06"
+ },
+ "Morbid": {
+  "card": "Morkrut Banshee",
+  "set": "Innistrad",
+  "code": "isd",
+  "date": "2011-09-30"
+ },
+ "More Than Meets the Eye": {
+  "card": "Prowl, Stoic Strategist // Prowl, Pursuit Vehicle",
+  "set": "Transformers",
+  "code": "bot",
+  "date": "2022-11-18"
+ },
+ "Morph": {
+  "card": "Silent Specter",
+  "set": "Onslaught Promos",
+  "code": "pons",
+  "date": "2002-09-28"
+ },
+ "Multikicker": {
+  "card": "Comet Storm",
+  "set": "Magic Player Rewards 2010",
+  "code": "p10",
+  "date": "2010-02-05"
+ },
+ "Mutate": {
+  "card": "Otrimi, the Ever-Playful",
+  "set": "Commander 2020",
+  "code": "c20",
+  "date": "2020-04-17"
+ },
+ "Myriad": {
+  "card": "Herald of the Host",
+  "set": "Commander 2015",
+  "code": "c15",
+  "date": "2015-11-13"
+ },
+ "Nightbound": {
+  "card": "Brutal Cathar // Moonrage Brute",
+  "set": "Innistrad: Midnight Hunt",
+  "code": "mid",
+  "date": "2021-09-24"
+ },
+ "Ninjutsu": {
+  "card": "Ink-Eyes, Servant of Oni",
+  "set": "Betrayers of Kamigawa Promos",
+  "code": "pbok",
+  "date": "2005-01-22"
+ },
+ "Offering": {
+  "card": "Patron of the Kitsune",
+  "set": "Betrayers of Kamigawa",
+  "code": "bok",
+  "date": "2005-02-04"
+ },
+ "Offspring": {
+  "card": "Flowerfoot Swordmaster",
+  "set": "Bloomburrow",
+  "code": "blb",
+  "date": "2024-08-02"
+ },
+ "Open an Attraction": {
+  "card": "Complaints Clerk",
+  "set": "Unfinity",
+  "code": "unf",
+  "date": "2022-10-07"
+ },
+ "Outlast": {
+  "card": "Abzan Battle Priest",
+  "set": "Khans of Tarkir",
+  "code": "ktk",
+  "date": "2014-09-26"
+ },
+ "Overload": {
+  "card": "Street Spasm",
+  "set": "Duel Decks: Izzet vs. Golgari",
+  "code": "ddj",
+  "date": "2012-09-07"
+ },
+ "Paradigm": {
+  "card": "Restoration Seminar",
+  "set": "Secrets of Strixhaven",
+  "code": "sos",
+  "date": "2026-04-24"
+ },
+ "Partner": {
+  "card": "Akiri, Line-Slinger",
+  "set": "Commander 2016",
+  "code": "c16",
+  "date": "2016-11-11"
+ },
+ "Persist": {
+  "card": "Twilight Shepherd",
+  "set": "Shadowmoor",
+  "code": "shm",
+  "date": "2008-05-02"
+ },
+ "Phasing": {
+  "card": "Merfolk Raiders",
+  "set": "Mirage",
+  "code": "mir",
+  "date": "1996-10-08"
+ },
+ "Planeswalk": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Play": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Plot": {
+  "card": "Lock and Load",
+  "set": "Outlaws of Thunder Junction Commander",
+  "code": "otc",
+  "date": "2024-04-19"
+ },
+ "Poisonous": {
+  "card": "Snake Cult Initiation",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Populate": {
+  "card": "Eyes in the Skies",
+  "set": "Return to Ravnica",
+  "code": "rtr",
+  "date": "2012-10-05"
+ },
+ "Power-up": {
+  "card": "Gamma Grotesque",
+  "set": "Marvel Super Heroes Commander",
+  "code": "msc",
+  "date": "2026-06-26"
+ },
+ "Proliferate": {
+  "card": "Contagion Clasp",
+  "set": "Duel Decks: Elspeth vs. Tezzeret",
+  "code": "ddf",
+  "date": "2010-09-03"
+ },
+ "Protection": {
+  "card": "White Knight",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Protection From": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Prototype": {
+  "card": "Autonomous Assembler",
+  "set": "The Brothers' War",
+  "code": "bro",
+  "date": "2022-11-18"
+ },
+ "Provoke": {
+  "card": "Feral Throwback",
+  "set": "Legions Promos",
+  "code": "plgn",
+  "date": "2003-01-25"
+ },
+ "Prowess": {
+  "card": "Jeskai Elder",
+  "set": "Duel Decks: Speed vs. Cunning",
+  "code": "ddn",
+  "date": "2014-09-05"
+ },
+ "Prowl": {
+  "card": "Knowledge Exploitation",
+  "set": "Morningtide",
+  "code": "mor",
+  "date": "2008-02-01"
+ },
+ "Raid": {
+  "card": "Mardu Heart-Piercer",
+  "set": "Duel Decks: Speed vs. Cunning",
+  "code": "ddn",
+  "date": "2014-09-05"
+ },
+ "Rampage": {
+  "card": "Aerathi Berserker",
+  "set": "Legends",
+  "code": "leg",
+  "date": "1994-06-01"
+ },
+ "Ravenous": {
+  "card": "Exocrine",
+  "set": "Warhammer 40,000 Commander",
+  "code": "40k",
+  "date": "2022-10-07"
+ },
+ "Reach": {
+  "card": "Giant Spider",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Read Ahead": {
+  "card": "Love Song of Night and Day",
+  "set": "Dominaria United",
+  "code": "dmu",
+  "date": "2022-09-09"
+ },
+ "Rebound": {
+  "card": "Emerge Unscathed",
+  "set": "Rise of the Eldrazi",
+  "code": "roe",
+  "date": "2010-04-23"
+ },
+ "Reconfigure": {
+  "card": "Komainu Battle Armor",
+  "set": "Neon Dynasty Commander",
+  "code": "nec",
+  "date": "2022-02-18"
+ },
+ "Recover": {
+  "card": "Sun's Bounty",
+  "set": "Coldsnap",
+  "code": "csp",
+  "date": "2006-07-21"
+ },
+ "Recruit": {
+  "card": "Celebrate the Mountain-king",
+  "set": "The Hobbit",
+  "code": "hob",
+  "date": "2026-08-14"
+ },
+ "Regenerate": {
+  "card": "Death Ward",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Reinforce": {
+  "card": "Burrenton Bombardier",
+  "set": "Morningtide",
+  "code": "mor",
+  "date": "2008-02-01"
+ },
+ "Renew": {
+  "card": "Agent of Kotis",
+  "set": "Tarkir: Dragonstorm",
+  "code": "tdm",
+  "date": "2025-04-11"
+ },
+ "Renown": {
+  "card": "Consul's Lieutenant",
+  "set": "Magic Origins",
+  "code": "ori",
+  "date": "2015-07-17"
+ },
+ "Replicate": {
+  "card": "Vacuumelt",
+  "set": "Salvat 2005",
+  "code": "psal",
+  "date": "2005-08-22"
+ },
+ "Retrace": {
+  "card": "Cenn's Enlistment",
+  "set": "Eventide",
+  "code": "eve",
+  "date": "2008-07-25"
+ },
+ "Reveal": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Revolt": {
+  "card": "Fatal Push",
+  "set": "Friday Night Magic 2017",
+  "code": "f17",
+  "date": "2017-01-01"
+ },
+ "Riot": {
+  "card": "Burning-Tree Vandal",
+  "set": "Ravnica Allegiance",
+  "code": "rna",
+  "date": "2019-01-25"
+ },
+ "Ripple": {
+  "card": "Surging Flame",
+  "set": "Arena League 2006",
+  "code": "pal06",
+  "date": "2006-01-01"
+ },
+ "Roll to Visit Your Attractions": {
+  "card": "Command Performance",
+  "set": "Unfinity",
+  "code": "unf",
+  "date": "2022-10-07"
+ },
+ "Sacrifice": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Saddle": {
+  "card": "Bounding Felidar",
+  "set": "Outlaws of Thunder Junction",
+  "code": "otj",
+  "date": "2024-04-19"
+ },
+ "Scavenge": {
+  "card": "Dreg Mangler",
+  "set": "Duel Decks: Izzet vs. Golgari",
+  "code": "ddj",
+  "date": "2012-09-07"
+ },
+ "Scry": {
+  "card": "Soldevi Excavations",
+  "set": "Alliances",
+  "code": "all",
+  "date": "1996-06-10"
+ },
+ "Search": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Set in Motion": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Shadow": {
+  "card": "Soltari Crusader",
+  "set": "Tempest",
+  "code": "tmp",
+  "date": "1997-10-14"
+ },
+ "Shroud": {
+  "card": "Autumn Willow",
+  "set": "Homelands",
+  "code": "hml",
+  "date": "1995-10-01"
+ },
+ "Shuffle": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Skulk": {
+  "card": "Forgotten Creation",
+  "set": "Shadows over Innistrad",
+  "code": "soi",
+  "date": "2016-04-08"
+ },
+ "Sneak": {
+  "card": "The Last Ronin's Technique",
+  "set": "Teenage Mutant Ninja Turtles",
+  "code": "tmt",
+  "date": "2026-03-06"
+ },
+ "Solved": {
+  "card": "Case of the Shifting Visage",
+  "set": "Murders at Karlov Manor Commander",
+  "code": "mkc",
+  "date": "2024-02-09"
+ },
+ "Soulbond": {
+  "card": "Silverblade Paladin",
+  "set": "Avacyn Restored Promos",
+  "code": "pavr",
+  "date": "2012-04-28"
+ },
+ "Soulshift": {
+  "card": "Hundred-Talon Kami",
+  "set": "Champions of Kamigawa",
+  "code": "chk",
+  "date": "2004-10-01"
+ },
+ "Space Sculptor": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Spectacle": {
+  "card": "Blade Juggler",
+  "set": "Ravnica Allegiance",
+  "code": "rna",
+  "date": "2019-01-25"
+ },
+ "Splice": {
+  "card": "Glacial Ray",
+  "set": "Arena League 2004",
+  "code": "pal04",
+  "date": "2004-01-01"
+ },
+ "Split Second": {
+  "card": "Angel's Grace",
+  "set": "Time Spiral",
+  "code": "tsp",
+  "date": "2006-10-06"
+ },
+ "Spree": {
+  "card": "Final Showdown",
+  "set": "Outlaws of Thunder Junction",
+  "code": "otj",
+  "date": "2024-04-19"
+ },
+ "Squad": {
+  "card": "Space Marine Devastator",
+  "set": "Warhammer 40,000 Commander",
+  "code": "40k",
+  "date": "2022-10-07"
+ },
+ "Start Your Engines": {
+  "card": "Leonin Surveyor",
+  "set": "Aetherdrift",
+  "code": "dft",
+  "date": "2025-02-14"
+ },
+ "Start Your Engines!": {
+  "card": "Leonin Surveyor",
+  "set": "Aetherdrift",
+  "code": "dft",
+  "date": "2025-02-14"
+ },
+ "Station": {
+  "card": "Hearthhull, the Worldseed",
+  "set": "Edge of Eternities Commander",
+  "code": "eoc",
+  "date": "2025-08-01"
+ },
+ "Storied": {
+  "card": "Dáin, Lord of the Iron Hills",
+  "set": "The Hobbit",
+  "code": "hob",
+  "date": "2026-08-14"
+ },
+ "Storm": {
+  "card": "Astral Steel",
+  "set": "Scourge",
+  "code": "scg",
+  "date": "2003-05-26"
+ },
+ "Sunburst": {
+  "card": "Arcbound Wanderer",
+  "set": "Fifth Dawn",
+  "code": "5dn",
+  "date": "2004-06-04"
+ },
+ "Support": {
+  "card": "Expedition Raptor",
+  "set": "Oath of the Gatewatch",
+  "code": "ogw",
+  "date": "2016-01-22"
+ },
+ "Surge": {
+  "card": "Comparative Analysis",
+  "set": "Oath of the Gatewatch",
+  "code": "ogw",
+  "date": "2016-01-22"
+ },
+ "Surveil": {
+  "card": "Think Tank",
+  "set": "Odyssey",
+  "code": "ody",
+  "date": "2001-10-01"
+ },
+ "Suspect": {
+  "card": "Nelly Borca, Impulsive Accuser",
+  "set": "Murders at Karlov Manor Commander",
+  "code": "mkc",
+  "date": "2024-02-09"
+ },
+ "Suspend": {
+  "card": "Lotus Bloom",
+  "set": "Time Spiral Promos",
+  "code": "ptsp",
+  "date": "2006-09-23"
+ },
+ "Tap and Untap": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Teamwork": {
+  "card": "Heroic Teamwork",
+  "set": "Marvel Super Heroes Commander",
+  "code": "msc",
+  "date": "2026-06-26"
+ },
+ "The Ring Tempts You": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Threshold": {
+  "card": "Stone-Tongue Basilisk",
+  "set": "Odyssey Promos",
+  "code": "pody",
+  "date": "2001-09-22"
+ },
+ "Tiered": {
+  "card": "Restoration Magic",
+  "set": "Final Fantasy",
+  "code": "fin",
+  "date": "2025-06-13"
+ },
+ "Time Travel": {
+  "card": "The Tenth Doctor",
+  "set": "Doctor Who",
+  "code": "who",
+  "date": "2023-10-13"
+ },
+ "Token": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Toxic": {
+  "card": "Ixhel, Scion of Atraxa",
+  "set": "Phyrexia: All Will Be One Commander",
+  "code": "onc",
+  "date": "2023-02-10"
+ },
+ "Training": {
+  "card": "Gryff Rider",
+  "set": "Innistrad: Crimson Vow",
+  "code": "vow",
+  "date": "2021-11-19"
+ },
+ "Trample": {
+  "card": "Lord of the Pit",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Transfigure": {
+  "card": "Fleshwrither",
+  "set": "Future Sight",
+  "code": "fut",
+  "date": "2007-05-04"
+ },
+ "Transform": {
+  "card": "Ludevic's Test Subject // Ludevic's Abomination",
+  "set": "Innistrad Promos",
+  "code": "pisd",
+  "date": "2011-09-24"
+ },
+ "Transmute": {
+  "card": "Dimir Infiltrator",
+  "set": "Salvat 2005",
+  "code": "psal",
+  "date": "2005-08-22"
+ },
+ "Treasure": {
+  "card": "Depths of Desire",
+  "set": "Ixalan",
+  "code": "xln",
+  "date": "2017-09-29"
+ },
+ "Tribute": {
+  "card": "Fanatic of Xenagos",
+  "set": "Friday Night Magic 2014",
+  "code": "f14",
+  "date": "2014-01-01"
+ },
+ "Triple": {
+  "card": "Fiery Emancipation",
+  "set": "Core Set 2021",
+  "code": "m21",
+  "date": "2020-07-03"
+ },
+ "Umbra Armor": {
+  "card": "Eland Umbra",
+  "set": "Rise of the Eldrazi",
+  "code": "roe",
+  "date": "2010-04-23"
+ },
+ "Undaunted": {
+  "card": "Sublime Exhalation",
+  "set": "Commander 2016",
+  "code": "c16",
+  "date": "2016-11-11"
+ },
+ "Undying": {
+  "card": "Nearheath Stalker",
+  "set": "Wizards Play Network 2012",
+  "code": "pw12",
+  "date": "2012-01-01"
+ },
+ "Unearth": {
+  "card": "Fatestitcher",
+  "set": "Shards of Alara",
+  "code": "ala",
+  "date": "2008-10-03"
+ },
+ "Unleash": {
+  "card": "Carnival Hellsteed",
+  "set": "Return to Ravnica Promos",
+  "code": "prtr",
+  "date": "2012-10-05"
+ },
+ "Vanishing": {
+  "card": "Aven Riftwatcher",
+  "set": "Planar Chaos",
+  "code": "plc",
+  "date": "2007-02-02"
+ },
+ "Venture into the Dungeon": {
+  "card": "Cloister Gargoyle",
+  "set": "Adventures in the Forgotten Realms",
+  "code": "afr",
+  "date": "2021-07-23"
+ },
+ "Vigilance": {
+  "card": "Serra Angel",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Visit": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Vote": {
+  "card": "Animate Wall",
+  "set": "Limited Edition Alpha",
+  "code": "lea",
+  "date": "1993-08-05"
+ },
+ "Ward": {
+  "card": "Adrix and Nev, Twincasters",
+  "set": "Commander 2021",
+  "code": "c21",
+  "date": "2021-04-23"
+ },
+ "Warp": {
+  "card": "Anticausal Vestige",
+  "set": "Edge of Eternities",
+  "code": "eoe",
+  "date": "2025-08-01"
+ },
+ "Waterbend": {
+  "card": "Aang's Iceberg",
+  "set": "Avatar: The Last Airbender",
+  "code": "tla",
+  "date": "2025-11-21"
+ },
+ "Web-slinging": {
+  "card": "Arachne, Psionic Weaver",
+  "set": "Marvel's Spider-Man",
+  "code": "spm",
+  "date": "2025-09-26"
+ },
+ "Wither": {
+  "card": "Cinderbones",
+  "set": "Shadowmoor",
+  "code": "shm",
+  "date": "2008-05-02"
+ }
+}

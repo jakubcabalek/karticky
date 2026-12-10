@@ -22,8 +22,15 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function first(query) {
   const url = new URL('https://api.scryfall.com/cards/search');
   url.search = new URLSearchParams({ q: `${query} game:paper`, unique: 'prints', order: 'released', dir: 'asc' }).toString();
-  await sleep(120);
-  const response = await fetch(url, { headers: { 'User-Agent': 'Karticky/1.0', Accept: 'application/json' } });
+  // Vyhledávání má na Scryfallu přísnější limit (2 dotazy za sekundu), při 429 počkat a zkusit znovu.
+  let response;
+  let wait = 550;
+  for (let attempt = 0; ; attempt += 1) {
+    await sleep(wait);
+    response = await fetch(url, { headers: { 'User-Agent': 'Karticky/1.0', Accept: 'application/json' } });
+    if (response.status !== 429 || attempt >= 8) break;
+    wait = (Number(response.headers.get('retry-after')) || 10) * 1000 + 500;
+  }
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`${query}: Scryfall ${response.status}`);
   const card = (await response.json()).data?.[0];

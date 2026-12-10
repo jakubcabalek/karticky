@@ -68,7 +68,9 @@ final class ScreenSnapshots: XCTestCase {
     func testCardInteraction() {
         verify {
             NavigationStack {
-                CardInteractionScreen(mine: .interactionSample("Murder"), theirs: .interactionSample("Darksteel Colossus"), loadsRulings: false)
+                CardInteractionScreen(
+                    mine: .interactionSample("Murder"), theirs: .interactionSample("Darksteel Colossus"), loadsRulings: false
+                )
             }
         }
     }
