@@ -520,6 +520,10 @@ extension EngineGame {
             case .extraTurn: value = 75
             case .amass(let count, _): value = 40 + 3 * Double(amount(count))
             case .ringTempts: value = 50
+            case .goad(let count):
+                let theirs = battlefield.filter { $0.controller != seat && $0.isCreature }.map(\.power).sorted(by: >).prefix(count)
+                guard !theirs.isEmpty, aliveCount > 2 else { break }
+                value = 30 + Double(theirs.reduce(0, +))
             case .copyToken(let count, let own, _):
                 let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
                 guard let best = pool.map(threat).max(), best >= 3 else { break }
@@ -768,6 +772,16 @@ extension EngineGame {
     func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)]) {
         var assignment = chosen
         let others = opponents(of: seat)
+        // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
+        for creature in battlefield where creature.controller == seat && creature.isCreature {
+            guard let goader = creature.goadedBy, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified else { continue }
+            let allowed = others.filter { $0 != goader }
+            let current = assignment.first { $0.id == creature.id }?.defender
+            if let current, allowed.isEmpty || current != goader { continue }
+            let target = allowed.min { players[$0].life < players[$1].life } ?? goader
+            assignment.removeAll { $0.id == creature.id }
+            assignment.append((creature.id, target))
+        }
         // Propaganda a spol.: za každého útočníka na chráněného hráče se platí; na koho nezbyde mana, neútočí.
         for other in others {
             let tax = battlefield.filter { $0.controller == other }.reduce(0) { $0 + cards[$1.card].attackTax }

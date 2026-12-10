@@ -724,3 +724,20 @@ private let sauron = card(
     // Cascader a medvěd z knihovny (lesy se přeskočí).
     #expect(game.battlefield.filter { $0.controller == 0 && $0.isCreature }.count == creatures + 2)
 }
+
+@Test func goadedCreaturesAttackSomeoneElse() {
+    let decorum = model("Sorcery", "{2}{R}{R}", "Goad all creatures you don't control.")
+    #expect(decorum.modes == [[.goad(20)]])
+    let trigger = EngineCard(card("Goader", "Creature — Human", "{1}{R}", text: "Whenever you attack a player, tap target creature that player controls and goad it.", power: "2", toughness: "2"))
+    #expect(trigger.unread.isEmpty || trigger.support != .none)
+
+    let game = table()
+    let giant = put(game, card("Giant", "Creature — Giant", "{4}{R}", power: "5", toughness: "5"), seat: 1)
+    game.apply([.goad(1)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == giant }?.goadedBy == 0)
+    // Soupeř 1 by sám neútočil (nic mu nechceme), ale vyprovokovaný obr musí, a ne na hráče 0.
+    let lives = game.players.map(\.life)
+    game.attack(1, [])
+    #expect(game.players[0].life == lives[0])
+    #expect(game.players[2].life + game.players[3].life == lives[2] + lives[3] - 5)
+}

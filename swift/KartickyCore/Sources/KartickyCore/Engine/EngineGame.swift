@@ -137,6 +137,8 @@ struct Permanent {
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
+    /// Goad: hráč, který bytost vyprovokoval (do svého dalšího tahu); musí útočit a ne na něj.
+    var goadedBy: Int?
     var sick = true
     var damage = 0
     var deathtouched = false
@@ -399,6 +401,9 @@ final class EngineGame {
         players[seat].landsPlayed = 0
         if let count = log?.count {
             log?.append(GameLogTurn(id: count, number: players[seat].turns, seat: seat, lives: players.map(\.life), events: []))
+        }
+        for index in battlefield.indices where battlefield[index].goadedBy == seat {
+            battlefield[index].goadedBy = nil
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
             if battlefield[index].stunned {
@@ -1170,6 +1175,13 @@ final class EngineGame {
             temptRing(controller)
         case .tapDown(let count, let stun):
             tapDown(controller, count: count, stun: stun)
+        case .goad(let count):
+            let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
+                .sorted { $0.power > $1.power }.prefix(count)
+            for target in targets {
+                if let index = index(of: target.id) { battlefield[index].goadedBy = controller }
+            }
+            if !targets.isEmpty { note(controller, "provokuje (goad) " + targets.map { cards[$0.card].name }.joined(separator: ", ")) }
         case .newHand(let amount, let optional):
             let count = value(amount)
             guard !optional || wantsNewHand(controller, draw: count) else { break }

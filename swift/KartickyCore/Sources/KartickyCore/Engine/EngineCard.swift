@@ -166,6 +166,8 @@ enum Effect: Hashable, Sendable {
     case newHand(Amount, optional: Bool)
     /// Žeton, který je kopií nejlepší bytosti (`own`: jen tvého permanentu, `nonland`: i nebytostní permanent).
     case copyToken(Int, own: Bool, nonland: Bool)
+    /// Goad: N soupeřových bytostí musí do tvého dalšího tahu útočit, a to ne na tebe.
+    case goad(Int)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
 

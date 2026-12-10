@@ -100,6 +100,7 @@ private enum Patterns {
     static let copyToken = Rx(
         #"create (a|two|three|x) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (?:another )?target (creature|nonland permanent|permanent|artifact or creature|creature or artifact)( you control)?"#
     )
+    static let goad = Rx(#"goad (?:up to (one|two|three) )?(?:target|that|it\b|those)"#)
     static let wardMana = Rx(#"^ward \{(\d+)\}"#)
     static let amass = Rx("amass (?:([a-z]+) )?(\(numberPattern))")
     static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
@@ -442,6 +443,13 @@ func parseEffects(_ text: String) -> [Effect] {
         effects.append(.tapDown(count, stun: stun))
     } else if text.contains("tap all creatures your opponents control") || text.contains("tap all creatures target player controls") {
         effects.append(.tapDown(20, stun: text.contains("stun counter") || text.contains("don't untap")))
+    }
+    if text.contains("goad") {
+        if text.contains("goad all creatures") || text.contains("goad each creature") || text.contains("creatures target player controls") && text.contains("goad") {
+            effects.append(.goad(20))
+        } else if let match = Patterns.goad.first(text) {
+            effects.append(.goad(match[1].isEmpty ? 1 : number(match[1])))
+        }
     }
     if text.contains("cop"), let match = Patterns.copyToken.first(text) {
         let count = match[1] == "x" ? 2 : number(match[1] == "a" ? "1" : match[1])
