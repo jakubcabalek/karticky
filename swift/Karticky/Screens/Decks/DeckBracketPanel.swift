@@ -64,7 +64,8 @@ struct DeckBracketPanel: View {
             .fixedSize(horizontal: false, vertical: true)
         if let simulated, simulated.playsLike > assessment.minimum {
             note(
-                "Podle karet by stačil Bracket \(assessment.minimum), ale v simulaci hraje jako Bracket \(simulated.playsLike). Hlas u stolu raději \(verdict).",
+                "Podle karet by stačil Bracket \(assessment.minimum), ale v simulaci hraje jako Bracket \(simulated.playsLike). "
+                    + "Hlas u stolu raději \(verdict).",
                 warning: true
             )
         } else if let simulated, simulated.playsLike < assessment.minimum {
@@ -74,7 +75,10 @@ struct DeckBracketPanel: View {
             )
         }
         if verdict == 2 {
-            note("Bracket 1 z karet poznat nejde: je pro balíčky postavené hlavně kolem tématu. Když je to tvůj případ, hlas 1.", warning: false)
+            note(
+                "Bracket 1 z karet poznat nejde: je pro balíčky postavené hlavně kolem tématu. Když je to tvůj případ, hlas 1.",
+                warning: false
+            )
         } else if verdict == 4 {
             note("Jestli je balíček stavěný na soutěžní cEDH metu, patří do Bracketu 5.", warning: false)
         }
@@ -165,7 +169,8 @@ struct DeckBracketPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             Ornament("Simulace her")
             if let simulated {
-                Text(verbatim: "\(simulated.totalGames) her u stolu čtyř hráčů proti balíčkům Bracketu 1, 2 a 3. Vyrovnaný stůl je kolem 25 % výher.")
+                Text(verbatim: "\(simulated.totalGames) her u stolu čtyř hráčů proti balíčkům Bracketu 1, 2 a 3. "
+                    + "Vyrovnaný stůl je kolem 25 % výher.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -190,15 +195,7 @@ struct DeckBracketPanel: View {
                     Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
                         .font(.footnote)
                 }
-                DisclosureGroup("Jak simulace počítá", isExpanded: $showsDetails) {
-                    Text("Odhad, ne celá pravidla. Tvůj balíček se odehraje sám: mulligan, jedna země za tah, mana ze zemí a zdrojů, kouzla od zdrojů many a pak od nejdražšího, útok všemi bytostmi (velitel i do 21 commander damage), lízání a ztráta životů z kouzel, kombinace dvou karet. Vyhrává v tahu, kdy srazí tři soupeře na nulu. Soupeři dohrají v délce hry, kterou jejich bracket slibuje (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6), a interakce u stolu každému hru o 0–2 tahy protáhne. Tokeny, posilování a efekty bytostí se nepočítají, takže balíčky na tokeny vyjdou slabší, než jsou.")
-                        .font(.caption)
-                        .foregroundStyle(Color.kartickyMuted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 4)
-                }
-                .font(.footnote.weight(.semibold))
-                .tint(Color.kartickyAccent)
+                howItWorks
             } else {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -208,6 +205,25 @@ struct DeckBracketPanel: View {
                 }
             }
         }
+    }
+
+    private var howItWorks: some View {
+        DisclosureGroup("Jak simulace počítá", isExpanded: $showsDetails) {
+            Text("""
+                Odhad, ne celá pravidla. Tvůj balíček se odehraje sám: mulligan, jedna země za tah, mana ze zemí a zdrojů, \
+                kouzla od zdrojů many a pak od nejdražšího, útok všemi bytostmi (velitel i do 21 commander damage), lízání a \
+                ztráta životů z kouzel, kombinace dvou karet. Vyhrává v tahu, kdy srazí tři soupeře na nulu. Soupeři dohrají v \
+                délce hry, kterou jejich bracket slibuje (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6), a interakce u stolu každému \
+                hru o 0–2 tahy protáhne. Tokeny, posilování a efekty bytostí se nepočítají, takže balíčky na tokeny vyjdou \
+                slabší, než jsou.
+                """)
+                .font(.caption)
+                .foregroundStyle(Color.kartickyMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 4)
+        }
+        .font(.footnote.weight(.semibold))
+        .tint(Color.kartickyAccent)
     }
 
     private func matchupRow(_ matchup: BracketMatchup) -> some View {
@@ -250,9 +266,9 @@ extension BracketSimulation {
     /// Pevný výsledek pro náhledy a snímky (simulace sama běží na pozadí).
     static let preview = BracketSimulation(
         matchups: [
-            BracketMatchup(bracket: 1, games: 200, wins: 104),
-            BracketMatchup(bracket: 2, games: 200, wins: 71),
-            BracketMatchup(bracket: 3, games: 200, wins: 38),
+            BracketMatchup(bracket: 1, games: 200, wins: 88),
+            BracketMatchup(bracket: 2, games: 200, wins: 52),
+            BracketMatchup(bracket: 3, games: 200, wins: 30)
         ],
         typicalFinishTurn: 9, unfinished: 12, comboWins: 0, playsLike: 2
     )

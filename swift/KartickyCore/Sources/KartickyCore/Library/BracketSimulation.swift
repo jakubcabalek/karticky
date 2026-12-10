@@ -216,6 +216,9 @@ struct SimulatedDeck: Sendable {
     var cards: [SimulatedCard]
     /// Kombinace dvou karet jako indexy karet v `cards`.
     var combos: [[Int]]
+    /// Instanty a sorcery, které jsou kusem kombinace: samy se nesesílají (Demonic Consultation bez
+    /// Thassa's Oracle by se jen promrhala), čekají na druhou půlku.
+    var heldForCombo: Set<Int>
     /// Země z rampu dá některou z barev, které dávají země balíčku (základní země jeho barev).
     var identityUnit: ManaUnit
 
@@ -242,6 +245,7 @@ struct SimulatedDeck: Sendable {
             let pieces = combo.cards.compactMap { frontIndex[$0] }
             return pieces.count == combo.cards.count ? pieces : nil
         }
+        heldForCombo = Set(combos.flatMap { $0 }.filter { !cards[$0].isPermanent })
     }
 
     private struct Source {
@@ -305,7 +309,7 @@ struct SimulatedDeck: Sendable {
             while cast {
                 cast = false
                 var candidates: [(card: Int, fromHand: Int?, cost: ManaCost)] = []
-                for (position, card) in hand.enumerated() where !cards[card].isLand {
+                for (position, card) in hand.enumerated() where !cards[card].isLand && !heldForCombo.contains(card) {
                     candidates.append((card, position, cards[card].cost))
                 }
                 for card in commandZone {
