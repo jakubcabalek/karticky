@@ -23,6 +23,8 @@ struct PriceWatchSheet: View {
         let input = targetFromField(text, rates)
         NavigationStack {
             Form {
+                ScreenHeader("Hlídat cenu", lore: "Dám vědět, až zlevní", compact: true)
+                    .kartickyHeaderRow()
                 Section {
                     HStack(spacing: 14) {
                         CardImage(CardSummary(entry: entry)).frame(width: 64)
@@ -46,7 +48,7 @@ struct PriceWatchSheet: View {
                         priceTrend(points)
                     }
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 Section {
                     HStack {
@@ -63,18 +65,16 @@ struct PriceWatchSheet: View {
                         }
                     }
                 } header: {
-                    Text("Cílová cena")
+                    Ornament("Cílová cena")
                 } footer: {
                     footer(input)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 ShopOffersSection(entry: entry)
             }
-            .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
-            .navigationTitle("Hlídat cenu")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Hlídat cenu")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Zrušit") { dismiss() }
