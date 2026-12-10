@@ -8,6 +8,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | --- | --- | --- | --- |
 | Codex | `codex/pravidla` | Pravidla a encyklopedie Magicu (#51) | Opravy z revize zapracovány |
 | Claude Code | `claude/vzhled-*` | Sjednocení vzhledu podle redesignu: #70 společné prvky, #72 Nastavení, #73 podobrazovky Sbírky, #74 Balíčky, #75 Hra, #76 Draft, #77 Statistiky, #78 Pravidla a EDHREC | PR otevřené, swift-check zelený; čekají na sloučení (#70 první). #76/#77 až po #69/#66. Zbývá: Sbírka, detail karty, Hledat, Sken, detail balíčku (běží na nich jiná vlákna) |
+| Claude Code | `claude/project-thread-8nsbuo` | Hodnocení balíčku podle bracketů: pravidla (Game Changery, ničení zemí, extra tahy, kombinace dvou karet) a simulace 600 her proti Bracketu 1–3 (`KartickyCore/Library/CommanderBracket.swift`, `BracketSimulation.swift`, `DeckBracketPanel.swift`), síla 1–10 (`DeckPower.swift`) | swift-check zelený (Mac, 10. 12.): opravy SwiftLintu, kombinace v simulaci, snímek testDeckBracket; simulace 100 karet ~0,02 s release, ~0,2 s debug |
 | Claude Code | `claude/statistiky-2-1796871308` | Statistiky 2: velitelé, barvy, velikost stolu, souboje balíčků, meta party, grafy vývoje a po měsících (#66) | rozpracované |
 | Claude Code | `claude/co-poskladam` | Co poskládám ze sbírky: velitelé ze sbírky podle EDHREC, témata na 60 karet | PR otevřený, swift-check zelený |
 
