@@ -44,8 +44,7 @@ struct StatsScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle("Statistiky")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Statistiky")
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
