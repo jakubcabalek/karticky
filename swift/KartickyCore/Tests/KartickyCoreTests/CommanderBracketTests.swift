@@ -11,7 +11,10 @@ private func card(
         "colorIdentity": .array(identity.map(JSONValue.string)), "keywords": .array(keywords.map(JSONValue.string))
     ]
     if let text { json["oracleText"] = .string(text) }
-    if let power { json["power"] = .string(power) }
+    if let power {
+        json["power"] = .string(power)
+        json["toughness"] = .string(power)
+    }
     return CardPrinting(json: json)
 }
 
@@ -99,19 +102,19 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
 }
 
 @Test func simulationIsStableAndSane() {
+    // Medvědi a lesy proti skutečným preconům: stejný výsledek pokaždé, rozumné tvary.
     let slow = deck([])
-    let first = simulateBrackets(slow, gamesPerBracket: 100)
-    let again = simulateBrackets(slow, gamesPerBracket: 100)
+    let first = simulateBrackets(slow, games: 60)
+    let again = simulateBrackets(slow, games: 60)
     #expect(first == again)
-    #expect(first.totalGames == 300)
-    #expect(first.matchups.map(\.bracket) == [1, 2, 3])
-    // Proti silnějším soupeřům vyhrává míň.
-    #expect(first.matchups[0].winRate >= first.matchups[2].winRate)
-    // Obyčejný balíček s medvědy proti Bracketu 3 nevyhrává.
-    #expect(first.matchups[2].winRate < 0.4)
-    #expect(first.playsLike <= 2)
+    #expect(first.totalGames == 60)
+    #expect(first.matchups.map(\.bracket) == [2])
+    #expect(first.opponentDecks >= 12)
+    #expect((1.0...4.0).contains(first.averagePlace))
+    #expect(first.manaPerTurn > 0 && first.opponentManaPerTurn > 0)
+    #expect(first.unreadCards.isEmpty)
 
-    // Rychlá kombinace vyhrává proti Bracketu 3 výrazně víc než medvědi.
+    // Rychlá kombinace vyhrává proti preconům výrazně víc než medvědi.
     let oracle = card("Thassa's Oracle", type: "Creature — Merfolk Wizard", cost: "{U}{U}", power: "1")
     let consult = card("Demonic Consultation", type: "Instant", cost: "{B}")
     let island = card("Island", type: "Basic Land — Island", text: "({T}: Add {U}.)", identity: ["U"])
@@ -121,30 +124,24 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
         main: [entry(oracle, 15), entry(consult, 15), entry(island, 20), entry(swamp, 20), entry(bear, 29)],
         createdAt: "", updatedAt: ""
     )
-    let fast = simulateBrackets(combo, gamesPerBracket: 100)
+    let fast = simulateBrackets(combo, games: 60)
     #expect(fast.comboWins > 0)
-    #expect(fast.matchups[2].winRate > first.matchups[2].winRate)
+    #expect(fast.matchups[0].winRate > first.matchups[0].winRate)
     #expect(fast.playsLike == 4)
+    #expect((fast.typicalFinishTurn ?? 99) <= 8)
 }
 
-@Test func simulatedCardReadsText() {
-    let draw = SimulatedCard(card("Divination", type: "Sorcery", cost: "{2}{U}", text: "Draw two cards."), commanderIdentity: [])
-    #expect(draw.draws == 2)
-    let drain = SimulatedCard(card("Drain", type: "Sorcery", text: "Each opponent loses 3 life. You gain life equal to the life lost this way."), commanderIdentity: [])
-    #expect(drain.drain == 3)
-    let ramp = SimulatedCard(card("Rampant Growth", type: "Sorcery", cost: "{1}{G}", text: "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle."), commanderIdentity: [])
-    #expect(ramp.rampLands == 1)
-    #expect(SimulatedCard(bear, commanderIdentity: []).power == 2)
+@Test func simulationListsCardsTheEngineDoesNotPlay() {
+    let strange = card("Strange", type: "Enchantment", cost: "{2}{G}", text: "Whenever a player rolls a die, flip a coin.")
+    let result = simulateBrackets(deck([strange]), games: 4)
+    #expect(result.unreadCards == [SimulationCardNote(name: "Strange", support: .none)])
 }
 
-@Test func playsLikePicksTheFairestBracket() {
-    func matchups(_ rates: [Int]) -> [BracketMatchup] {
-        rates.enumerated().map { BracketMatchup(bracket: $0.offset + 1, games: 100, wins: $0.element) }
-    }
-    #expect(playsLike(matchups([20, 10, 5])) == 1)
-    #expect(playsLike(matchups([45, 27, 12])) == 2)
-    #expect(playsLike(matchups([70, 50, 26])) == 3)
-    #expect(playsLike(matchups([90, 80, 60])) == 4)
+@Test func playsLikeFollowsTheWinRateAgainstPrecons() {
+    #expect(playsLike(winRate: 0.04) == 1)
+    #expect(playsLike(winRate: 0.25) == 2)
+    #expect(playsLike(winRate: 0.5) == 3)
+    #expect(playsLike(winRate: 0.8) == 4)
 }
 
 @Test func fourTutorsMeanBracketThree() {

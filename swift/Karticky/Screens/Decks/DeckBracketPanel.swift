@@ -3,7 +3,7 @@ import KartickyUI
 import SwiftUI
 
 /// Hodnocení Commander balíčku podle bracketů: co říkají pravidla (Game Changery, ničení zemí,
-/// extra tahy, kombinace dvou karet) a simulace 600 her proti balíčkům Bracketu 1, 2 a 3.
+/// extra tahy, kombinace dvou karet) a simulace 400 her herním enginem proti skutečným preconům.
 struct DeckBracketPanel: View {
     let deck: Deck
     /// Simulace pro testy a náhledy; jinak se spočítá na pozadí.
@@ -233,7 +233,8 @@ extension DeckBracketPanel {
         VStack(alignment: .leading, spacing: 10) {
             Ornament("Simulace her")
             if let simulated {
-                Text(verbatim: "\(simulated.totalGames) her u stolu čtyř hráčů proti balíčkům Bracketu 1, 2 a 3. "
+                Text(verbatim: "\(simulated.totalGames) her u stolu čtyř hráčů proti \(simulated.opponentDecks) oficiálním "
+                    + "preconům (ty jsou stavěné na Bracket 2). Všechny hráče hraje stejná AI podle pravidel. "
                     + "Vyrovnaný stůl je kolem 25 % výher.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
@@ -248,22 +249,32 @@ extension DeckBracketPanel {
                         .foregroundStyle(Color.kartickyPrice)
                 }
                 .font(.subheadline.weight(.semibold))
+                Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze 4.")
+                    .font(.footnote)
                 if let turn = simulated.typicalFinishTurn {
-                    Text(verbatim: "Bez soupeřů balíček obvykle dohraje v \(turn). tahu.")
+                    Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
                         .font(.footnote)
                 } else {
-                    Text("Bez soupeřů balíček většinou nedohraje do 20. tahu.")
+                    Text("V simulaci nevyhrál ani jednou.")
                         .font(.footnote)
+                }
+                if simulated.manaPerTurn > 0 {
+                    Text(verbatim: "Za tah utratí \(decimal(simulated.manaPerTurn)) many (soupeři "
+                        + "\(decimal(simulated.opponentManaPerTurn))) a lízne \(decimal(simulated.cardsPerTurn)) karty "
+                        + "(soupeři \(decimal(simulated.opponentCardsPerTurn))).")
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if simulated.comboWins > 0 {
                     Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
                         .font(.footnote)
                 }
+                unreadCards(simulated.unreadCards)
                 howItWorks
             } else {
                 HStack(spacing: 10) {
                     ProgressView()
-                    Text("Simuluji 600 her…")
+                    Text("Simuluji 400 her…")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyMuted)
                 }
@@ -274,12 +285,13 @@ extension DeckBracketPanel {
     private var howItWorks: some View {
         DisclosureGroup("Jak simulace počítá", isExpanded: $showsDetails) {
             Text("""
-                Odhad, ne celá pravidla. Tvůj balíček se odehraje sám: mulligan, jedna země za tah, mana ze zemí a zdrojů, \
-                kouzla od zdrojů many a pak od nejdražšího, útok všemi bytostmi (velitel i do 21 commander damage), lízání a \
-                ztráta životů z kouzel, kombinace dvou karet. Vyhrává v tahu, kdy srazí tři soupeře na nulu. Soupeři dohrají v \
-                délce hry, kterou jejich bracket slibuje (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6), a interakce u stolu každému \
-                hru o 0–2 tahy protáhne. Číslo ± je 95% interval: se 200 hrami na bracket se výsledek může o tolik lišit. \
-                Tokeny, posilování a efekty bytostí se nepočítají, takže balíčky na tokeny vyjdou slabší, než jsou.
+                Herní engine odehraje celé hry čtyř hráčů: tahy, země a mana v barvách, velitel s daní, zásobník s protikouzly, \
+                spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
+                od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
+                hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, ruší důležitá kouzla, útočí, když je to \
+                bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. \
+                Soupeři jsou skutečné precony (decklisty z MTGJSON). Číslo ± je 95% interval. Kartám ze seznamu níž engine \
+                nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
                 """)
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
@@ -290,12 +302,38 @@ extension DeckBracketPanel {
         .tint(Color.kartickyAccent)
     }
 
+    private func decimal(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(1)))
+    }
+
+    /// Karty, které engine nehraje celé: bez nich by výsledek vypadal jistější, než je.
+    @ViewBuilder
+    private func unreadCards(_ cards: [SimulationCardNote]) -> some View {
+        let missing = cards.filter { $0.support == .none }.map(\.name)
+        let partial = cards.filter { $0.support == .partial }.map(\.name)
+        if !missing.isEmpty {
+            note(
+                "Těmhle kartám simulace nerozumí a nehraje je: \(missing.prefix(12).joined(separator: ", "))"
+                    + (missing.count > 12 ? " a dalších \(missing.count - 12)." : "."),
+                warning: true
+            )
+        }
+        if !partial.isEmpty {
+            note(
+                "Zjednodušeně hraje \(cardsWord(partial.count)): \(partial.prefix(8).joined(separator: ", "))"
+                    + (partial.count > 8 ? " a další." : "."),
+                warning: false
+            )
+        }
+    }
+
     private func matchupRow(_ matchup: BracketMatchup) -> some View {
         let rate = matchup.winRate
+        let title = matchup.bracket == 2 ? "Proti preconům (Bracket 2)" : "Proti Bracketu \(matchup.bracket)"
         let tint: Color = rate > 0.4 ? .kartickyWarning : rate < 0.12 ? .kartickyMuted : .kartickyPositive
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: "Proti Bracketu \(matchup.bracket)")
+                Text(verbatim: title)
                 Spacer()
                 Text(rate, format: .percent.precision(.fractionLength(0)))
                     .monospacedDigit()
@@ -321,7 +359,7 @@ extension DeckBracketPanel {
             .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: "Proti Bracketu \(matchup.bracket): \(Int((rate * 100).rounded())) % výher"))
+        .accessibilityLabel(Text(verbatim: "\(title): \(Int((rate * 100).rounded())) % výher"))
     }
 }
 
@@ -329,12 +367,14 @@ extension DeckBracketPanel {
 extension BracketSimulation {
     /// Pevný výsledek pro náhledy a snímky (simulace sama běží na pozadí).
     static let preview = BracketSimulation(
-        matchups: [
-            BracketMatchup(bracket: 1, games: 200, wins: 88),
-            BracketMatchup(bracket: 2, games: 200, wins: 52),
-            BracketMatchup(bracket: 3, games: 200, wins: 30)
+        matchups: [BracketMatchup(bracket: 2, games: 400, wins: 112)],
+        typicalFinishTurn: 12, unfinished: 2, comboWins: 0, playsLike: 2, averagePlace: 2.4, opponentDecks: 24,
+        unreadCards: [
+            SimulationCardNote(name: "Mirage Mirror", support: .none),
+            SimulationCardNote(name: "Rogue's Passage", support: .partial),
+            SimulationCardNote(name: "Etali, Primal Storm", support: .partial)
         ],
-        typicalFinishTurn: 9, unfinished: 12, comboWins: 0, playsLike: 2
+        manaPerTurn: 5.2, opponentManaPerTurn: 4.9, cardsPerTurn: 1.8, opponentCardsPerTurn: 1.7
     )
 }
 

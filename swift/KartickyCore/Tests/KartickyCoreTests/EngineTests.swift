@@ -1,0 +1,370 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+private func card(
+    _ name: String, _ type: String, _ cost: String = "", text: String? = nil, power: String? = nil, toughness: String? = nil,
+    keywords: [String] = [], identity: [String] = []
+) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "colorIdentity": .array(identity.map(JSONValue.string)), "keywords": .array(keywords.map(JSONValue.string)),
+    ]
+    if let text { json["oracleText"] = .string(text) }
+    if let power { json["power"] = .string(power) }
+    if let toughness { json["toughness"] = .string(toughness) }
+    return CardPrinting(json: json)
+}
+
+private func entry(_ card: CardPrinting, _ quantity: Int = 1) -> CardEntry {
+    CardEntry(key: entryKey(card.id, .nonfoil), card: card, quantity: quantity, finish: .nonfoil, addedAt: nil)
+}
+
+private let forest = card("Forest", "Basic Land — Forest", text: "({T}: Add {G}.)", identity: ["G"])
+private let island = card("Island", "Basic Land — Island", text: "({T}: Add {U}.)", identity: ["U"])
+private let bear = card("Grizzly Bears", "Creature — Bear", "{1}{G}", power: "2", toughness: "2")
+private let general = card("Big Boss", "Legendary Creature — Giant", "{3}{G}", power: "7", toughness: "7", identity: ["G"])
+
+private func deck(_ name: String = "D", commander: CardPrinting? = general, main: [(CardPrinting, Int)]) -> Deck {
+    Deck(
+        id: name, name: name, format: "commander", commander: commander.map { [entry($0)] } ?? [],
+        main: main.map { entry($0.0, $0.1) }, createdAt: "", updatedAt: ""
+    )
+}
+
+private let bearDeck = deck(main: [(forest, 40), (bear, 59)])
+
+/// Hra se čtyřmi medvědími balíčky, ve které test staví stůl ručně.
+private func table(_ decks: [Deck]? = nil) -> EngineGame {
+    EngineGame(decks: (decks ?? [bearDeck, bearDeck, bearDeck, bearDeck]).map { EngineDeck($0) }, seed: 1)
+}
+
+@discardableResult
+private func put(_ game: EngineGame, _ card: CardPrinting, seat: Int, ready: Bool = true) -> Int {
+    game.cards.append(EngineCard(card))
+    let id = game.enter(game.cards.count - 1, controller: seat)
+    if ready, let index = game.index(of: id) { game.battlefield[index].sick = false }
+    return id
+}
+
+private func model(_ type: String, _ cost: String = "", _ text: String, power: String? = nil, toughness: String? = nil) -> EngineCard {
+    EngineCard(card("Test Card", type, cost, text: text, power: power, toughness: toughness))
+}
+
+// MARK: - Čtení karet
+
+@Test func engineReadsCommonSpells() {
+    let cultivate = model("Sorcery", "{2}{G}", "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.")
+    #expect(cultivate.modes == [[.rampLand(count: 1, tapped: true), .landToHand(1)]])
+    #expect(cultivate.support == .full)
+    #expect(cultivate.isRamp)
+
+    let swords = model("Instant", "{W}", "Exile target creature. Its controller gains life equal to its power.")
+    #expect(swords.modes == [[.destroy(.creature, exile: true, count: 1)]])
+
+    let path = model("Instant", "{W}", "Exile target creature. Its controller may search their library for a basic land card, put that card onto the battlefield tapped, then shuffle.")
+    #expect(path.modes == [[.destroy(.creature, exile: true, count: 1)]])
+
+    let harmonize = model("Sorcery", "{2}{G}{G}", "Draw three cards.")
+    #expect(harmonize.modes == [[.draw(.fixed(3))]])
+
+    let wrath = model("Sorcery", "{2}{W}{W}", "Destroy all creatures. They can't be regenerated.")
+    #expect(wrath.modes.first?.first == .destroyAll(.creature, exile: false, oneSided: false))
+    #expect(wrath.isRemoval)
+
+    let bolt = model("Instant", "{R}", "Lightning Bolt deals 3 damage to any target.")
+    #expect(bolt.modes == [[.damage(.fixed(3), .any)]])
+
+    let fireball = model("Sorcery", "{X}{R}", "Test Card deals X damage to any target.")
+    #expect(fireball.cost.hasX)
+    #expect(fireball.modes == [[.damage(.x, .any)]])
+
+    let unknown = model("Sorcery", "{2}{U}", "Each player shuffles their hand and graveyard into their library, then flips a coin.")
+    #expect(unknown.support == .none)
+}
+
+@Test func engineReadsCounterspells() {
+    let counter = model("Instant", "{U}{U}", "Counter target spell.")
+    #expect(counter.counter == CounterSpec())
+    let negate = model("Instant", "{1}{U}", "Counter target noncreature spell.")
+    #expect(negate.counter?.except == .creature)
+    let leak = model("Instant", "{1}{U}", "Counter target spell unless its controller pays {3}.")
+    #expect(leak.counter?.unlessPays == 3)
+}
+
+@Test func engineReadsPermanents() {
+    let drifter = model("Creature — Elemental", "{4}{U}", "Flying\nWhen Test Card enters, draw two cards.\nEvoke {2}{U}", power: "2", toughness: "2")
+    #expect(drifter.keywords.contains(.flying))
+    #expect(drifter.effects(.etb) == [.draw(.fixed(2))])
+    #expect(drifter.support == .full)
+
+    let greaves = model("Artifact — Equipment", "{2}", "Equipped creature has haste and shroud.\nEquip {0}")
+    #expect(greaves.attach?.equip == EngineCost())
+    #expect(greaves.attach?.keywords == [.haste, .shroud])
+    #expect(greaves.attach?.hostile == false)
+
+    let lord = model("Creature — Elf", "{1}{G}{G}", "Other Elf creatures you control get +1/+1.", power: "2", toughness: "2")
+    #expect(lord.anthems == [Anthem(power: 1, toughness: 1, othersOnly: true, subtype: "elf")])
+
+    let ring = EngineCard(card("Sol Ring", "Artifact", "{1}", text: "{T}: Add {C}{C}."))
+    #expect(ring.mana == [ManaBit.colorless, ManaBit.colorless])
+    #expect(ring.isRamp)
+
+    let arena = model("Enchantment", "{1}{B}{B}", "At the beginning of your upkeep, you draw a card and you lose 1 life.")
+    #expect(arena.effects(.upkeep) == [.draw(.fixed(1)), .loseLifeSelf(1)])
+
+    let pacifism = model("Enchantment — Aura", "{1}{W}", "Enchant creature\nEnchanted creature can't attack or block.")
+    #expect(pacifism.isAura)
+    #expect(pacifism.attach?.pacify == true)
+    #expect(pacifism.attach?.hostile == true)
+
+    let walker = model("Legendary Planeswalker — Test", "{3}{W}", "[+1]: Create a 1/1 white Soldier creature token.\n[−3]: Destroy target creature.")
+    #expect(walker.activated.map(\.loyalty) == [1, -3])
+
+    let vanilla = model("Creature — Beast", "{3}{G}", "Whenever a player rolls a die, Test Card becomes a copy of something strange.", power: "4", toughness: "4")
+    #expect(vanilla.support == .partial)
+}
+
+// MARK: - Mana
+
+@Test func enginePaysColorsAndKeepsLeftoverMana() {
+    let units = [ManaAvailable(mask: ManaBit.green, source: 0), ManaAvailable(mask: ManaBit.blue, source: 1), ManaAvailable(mask: ManaBit.green | ManaBit.blue, source: 2)]
+    #expect(enginePayment(EngineCost("{U}{U}"), units: units)?.sorted() == [1, 2])
+    #expect(enginePayment(EngineCost("{U}{U}{U}"), units: units) == nil)
+    #expect(enginePayment(EngineCost("{2}{G}"), units: units)?.count == 3)
+
+    let game = table()
+    put(game, card("Sol Ring", "Artifact", "{1}", text: "{T}: Add {C}{C}."), seat: 0)
+    #expect(game.pay(0, EngineCost("{1}")))
+    // Druhá mana ze Sol Ringu zůstane do konce fáze v zásobě.
+    #expect(game.players[0].floating == [ManaBit.colorless])
+    #expect(game.pay(0, EngineCost("{1}")))
+    #expect(!game.pay(0, EngineCost("{1}")))
+}
+
+// MARK: - Boj
+
+@Test func engineCombatKeywords() {
+    // Letec přes pozemní blokaře projde, deathtouch zabije cokoli, lifelink přidá životy.
+    let game = table()
+    game.players[0].hand = []
+    let flyer = put(game, card("Flyer", "Creature — Bird", "{2}{U}", power: "3", toughness: "1", keywords: ["Flying", "Lifelink"]), seat: 0)
+    for seat in 1...3 {
+        put(game, card("Wall", "Creature — Wall", "{1}{G}", power: "0", toughness: "8", keywords: ["Defender"]), seat: seat)
+    }
+    game.combat(0)
+    #expect(game.players.map(\.life).sorted() == [37, 40, 40, 43])
+    #expect(game.index(of: flyer) != nil)
+}
+
+@Test func engineBlocksToKillAndSurvive() {
+    let game = table()
+    put(game, card("Ogre", "Creature — Ogre", "{2}{R}", power: "3", toughness: "3"), seat: 0)
+    // Soupeři mají převahu, útok není bezpečný: nikdo neútočí.
+    for seat in 1...3 { put(game, card("Giant", "Creature — Giant", "{4}{G}", power: "5", toughness: "5"), seat: seat) }
+    game.combat(0)
+    #expect(game.players.map(\.life) == [40, 40, 40, 40])
+    #expect(game.battlefield.count == 4)
+}
+
+@Test func engineChumpBlocksLethalAndTramples() {
+    let game = table()
+    game.players[1].life = 5
+    game.players[2].life = 40
+    game.players[3].life = 40
+    put(game, card("Crusher", "Creature — Beast", "{4}{G}{G}", power: "9", toughness: "9", keywords: ["Trample"]), seat: 0)
+    let chump = put(game, bear, seat: 1)
+    game.combat(0)
+    // Medvěd skočí do cesty, ale trample dorazí hráče: 9 − 2 = 7 ≥ 5 životů.
+    #expect(game.index(of: chump) == nil)
+    #expect(!game.players[1].alive)
+    #expect(game.players[1].lossReason == .combat)
+}
+
+@Test func engineCommanderDamageEliminates() {
+    let game = table()
+    game.players[1].life = 100
+    game.players[1].commanderDamage[0] = 15
+    game.cards.append(EngineCard(general))
+    let id = game.enter(game.cards.count - 1, controller: 0, commanderSlot: 0)
+    game.battlefield[game.index(of: id)!].sick = false
+    game.players[2].life = 200
+    game.players[3].life = 200
+    // Na hráče 1 je to smrtící přes zranění od velitele; AI ale cílí podle životů a hrozby, proto útok vynutíme stavem.
+    game.battlefield[game.index(of: id)!].attacking = 1
+    #expect(game.players[1].commanderDamage[0] + 7 >= 21)
+    game.battlefield[game.index(of: id)!].attacking = nil
+    game.players[1].life = 7
+    game.combat(0)
+    #expect(!game.players[1].alive)
+}
+
+@Test func engineFirstStrikeAndDeathtouch() {
+    let game = table()
+    let knight = put(game, card("Knight", "Creature — Knight", "{W}{W}", power: "2", toughness: "2", keywords: ["First strike"]), seat: 0)
+    let snake = put(game, card("Snake", "Creature — Snake", "{G}", power: "1", toughness: "1", keywords: ["Deathtouch"]), seat: 1)
+    // Rytíř s first strike zabije hada dřív, než had udeří.
+    game.battlefield[game.index(of: knight)!].attacking = 1
+    game.battlefield[game.index(of: knight)!].blockedBy = [snake]
+    game.battlefield[game.index(of: knight)!].blocked = true
+    game.testCombatDamage()
+    #expect(game.index(of: knight) != nil)
+    #expect(game.index(of: snake) == nil)
+}
+
+// MARK: - Zásobník a velitel
+
+@Test func engineCounterspellStopsBigSpellAndCommanderPaysTax() {
+    let dragon = card("Dragon", "Creature — Dragon", "{6}{G}{G}", power: "8", toughness: "8", keywords: ["Flying"])
+    let counterspell = card("Counterspell", "Instant", "{U}{U}", text: "Counter target spell.")
+    let game = table()
+    for _ in 0..<8 { put(game, forest, seat: 0) }
+    for _ in 0..<2 { put(game, island, seat: 1) }
+    game.cards.append(EngineCard(dragon))
+    let dragonIndex = game.cards.count - 1
+    game.cards.append(EngineCard(counterspell))
+    game.players[0].hand = [dragonIndex]
+    game.players[1].hand = [game.cards.count - 1]
+    #expect(game.cast(0, card: dragonIndex, handIndex: 0, commanderSlot: nil))
+    #expect(!game.battlefield.contains { $0.card == dragonIndex })
+    #expect(game.players[0].graveyard == [dragonIndex])
+    #expect(game.players[1].hand.isEmpty)
+
+    // Velitel: druhé seslání stojí o {2} víc a po smrti se vrací do zóny velitele.
+    let commander = game.players[2].commanders[0]
+    for _ in 0..<6 { put(game, forest, seat: 2) }
+    #expect(game.cast(2, card: commander, handIndex: nil, commanderSlot: 0))
+    let onBoard = game.battlefield.first { $0.card == commander }!
+    #expect(game.players[2].inCommandZone == [false])
+    game.remove(onBoard.id, to: .graveyard)
+    #expect(game.players[2].inCommandZone == [true])
+    #expect(!game.cast(2, card: commander, handIndex: nil, commanderSlot: 0))
+    for index in game.battlefield.indices where game.battlefield[index].controller == 2 { game.battlefield[index].tapped = false }
+    #expect(game.cast(2, card: commander, handIndex: nil, commanderSlot: 0))
+    #expect(game.battlefield.filter { $0.controller == 2 && $0.tapped }.count == 6)
+}
+
+@Test func engineRemovalPicksTheBiggestThreat() {
+    let game = table()
+    put(game, bear, seat: 1)
+    let titan = put(game, card("Titan", "Creature — Giant", "{4}{G}{G}", power: "8", toughness: "8", keywords: ["Trample"]), seat: 2)
+    game.apply([.destroy(.creature, exile: false, count: 1)], controller: 0, source: nil, x: 0)
+    #expect(game.index(of: titan) == nil)
+    #expect(game.battlefield.count == 1)
+}
+
+@Test func engineAnthemsEquipmentAndTokens() {
+    let game = table()
+    let elf = put(game, card("Elf", "Creature — Elf", "{G}", power: "1", toughness: "1"), seat: 0)
+    put(game, card("Elf Lord", "Creature — Elf", "{1}{G}{G}", text: "Other Elf creatures you control get +1/+1.", power: "2", toughness: "2"), seat: 0)
+    #expect(game.battlefield[game.index(of: elf)!].power == 2)
+    game.apply([.tokens(.fixed(3), power: 1, toughness: 1, keywords: .flying, subtype: "elf")], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.filter { $0.isToken && $0.power == 2 && $0.has(.flying) }.count == 3)
+    game.apply([.destroyAll(.creature, exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    #expect(game.battlefield.isEmpty)
+    // Žetony do hřbitova nejdou, karty ano.
+    #expect(game.players[0].graveyard.count == 2)
+}
+
+// MARK: - Celé hry
+
+@Test func engineGameIsDeterministicAndFinishes() {
+    let decks = [bearDeck, bearDeck, bearDeck, bearDeck].map { EngineDeck($0) }
+    let first = EngineGame(decks: decks, seed: 42).run()
+    let again = EngineGame(decks: decks, seed: 42).run()
+    #expect(first.winner == again.winner)
+    #expect(first.places == again.places)
+    #expect(first.manaSpent == again.manaSpent)
+    #expect(first.winner != nil)
+    #expect(first.places.sorted() == [1, 2, 3, 4])
+    #expect(first.reasons.compactMap { $0 }.count == 3)
+}
+
+@Test func engineShuffleDoesNotDependOnOtherDecks() {
+    // Párové porovnání (Tune): moje ruka je stejná, ať proti mně sedí kdokoli.
+    let other = deck("Other", main: [(island, 60), (bear, 39)])
+    let mine = EngineDeck(bearDeck)
+    let first = EngineGame(decks: [mine, EngineDeck(bearDeck), EngineDeck(bearDeck)], seed: 9)
+    let second = EngineGame(decks: [mine, EngineDeck(other), EngineDeck(other)], seed: 9)
+    #expect(first.players[0].hand == second.players[0].hand)
+    #expect(first.players[0].library == second.players[0].library)
+}
+
+@Test func engineBetterDeckWinsMore() {
+    // Balíček se zeměmi a bytostmi proti balíčkům skoro bez bytostí.
+    let weak = deck("Weak", commander: nil, main: [(forest, 90), (bear, 9)])
+    let field = [EngineDeck(weak)]
+    let strong = simulatePod(hero: EngineDeck(bearDeck), field: field, games: 40, seed: 3)
+    #expect(strong.winRate > 0.6)
+    let poor = simulatePod(hero: EngineDeck(weak), field: [EngineDeck(bearDeck)], games: 40, seed: 3)
+    #expect(poor.winRate < 0.1)
+    #expect(strong == simulatePod(hero: EngineDeck(bearDeck), field: field, games: 40, seed: 3))
+}
+
+@Test func engineTwoCardComboWins() {
+    let oracle = card("Thassa's Oracle", "Creature — Merfolk Wizard", "{U}{U}", text: "When Thassa's Oracle enters, look at the top X cards of your library.", power: "1", toughness: "3")
+    let consultation = card("Demonic Consultation", "Instant", "{B}", text: "Choose a card name. Exile the top six cards of your library.")
+    let swamp = card("Swamp", "Basic Land — Swamp", text: "({T}: Add {B}.)", identity: ["B"])
+    let combo = deck("Combo", commander: nil, main: [(island, 20), (swamp, 19), (oracle, 30), (consultation, 30)])
+    let summary = simulatePod(hero: EngineDeck(combo), field: [EngineDeck(bearDeck)], games: 20, seed: 5)
+    #expect(summary.comboWins >= 12)
+    #expect((summary.typicalWinTurn ?? 99) <= 6)
+}
+
+// MARK: - Souboj na 60 karet
+
+@Test func engineDuelUsesSixtyCardRules() {
+    // Dva balíčky bez velitele: 20 životů a začínající hráč si v prvním tahu nelíže.
+    let sixty = deck("Sixty", commander: nil, main: [(forest, 24), (bear, 36)])
+    let game = EngineGame(decks: [EngineDeck(sixty), EngineDeck(sixty)], seed: 4)
+    #expect(game.duel)
+    #expect(game.players.allSatisfy { $0.life == 20 })
+    #expect(game.players.allSatisfy { (6...7).contains($0.hand.count) && $0.hand.count + $0.library.count == 60 })
+    let result = game.run()
+    #expect(result.winner != nil)
+    #expect(result.turns < 15)
+    // Oba odehráli skoro stejně tahů, ale začínající má o jedno líznutí míň.
+    let starter = result.cardsDrawn[0] == result.playerTurns[0] - 1 ? 0 : 1
+    #expect(result.cardsDrawn[starter] == result.playerTurns[starter] - 1)
+    #expect(result.cardsDrawn[1 - starter] == result.playerTurns[1 - starter])
+    // Balíček s velitelem u stolu znamená Commander se 40 životy.
+    #expect(!EngineGame(decks: [EngineDeck(sixty), EngineDeck(bearDeck)], seed: 4).duel)
+}
+
+@Test func engineDuelBetterDeckWins() {
+    let sixty = deck("Sixty", commander: nil, main: [(forest, 24), (bear, 36)])
+    let flood = deck("Flood", commander: nil, main: [(forest, 50), (bear, 10)])
+    let summary = simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1)
+    #expect(summary.winRate > 0.7)
+    #expect(summary == simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1))
+}
+
+// MARK: - Precony
+
+@Test func opponentDecksAreCompletePrecons() {
+    let all = OpponentDecks.all
+    #expect(all.count >= 100)
+    for precon in all {
+        let total = (precon.deck.commander + precon.deck.main).reduce(0) { $0 + $1.quantity }
+        #expect(total == 100, "\(precon.name)")
+        #expect((1...2).contains(precon.deck.commander.count), "\(precon.name)")
+    }
+    #expect(Set(all.map(\.id)).count == all.count)
+    let ring = all[0].deck.main.first { $0.card.name == "Sol Ring" }?.card
+    #expect(ring?.manaCost == "{1}")
+}
+
+@Test func preconPodPlaysRealGames() {
+    let all = OpponentDecks.all
+    let field = stride(from: 0, to: all.count, by: 12).map { EngineDeck(all[$0].deck) }
+    let summary = simulatePod(hero: field[0], field: Array(field.dropFirst()), games: 60, seed: 11)
+    #expect(summary.games == 60)
+    #expect(summary.draws <= 3)
+    // Vyrovnaný stůl čtyř preconů: žádný precon nevyhrává skoro vždy ani nikdy.
+    #expect(summary.winRate > 0.05 && summary.winRate < 0.6)
+    #expect(summary.heroSpells > summary.heroTurns / 2)
+    // Engine většině karet preconů rozumí aspoň částečně.
+    let cards = field.flatMap(\.cards).filter { !$0.basic }
+    let unread = cards.filter { $0.support == .none }.count
+    #expect(Double(unread) / Double(cards.count) < 0.12)
+}

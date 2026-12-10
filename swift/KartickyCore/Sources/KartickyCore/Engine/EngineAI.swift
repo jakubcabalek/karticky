@@ -1,0 +1,864 @@
+import Foundation
+
+// AI hráčů: stejná pro všechny u stolu, takže se balíčky porovnávají férově. Je to solidní,
+// ale ne profesionální hráč: hraje země a kouzla po křivce (ramp a lízání napřed), odstraňuje
+// největší hrozby, ruší důležitá kouzla, útočí, když je útok bezpečný nebo smrtící, a blokuje
+// výhodně nebo aby přežil. Neblafuje a neplánuje víc tahů dopředu.
+
+extension EngineGame {
+    /// Od jaké hodnoty hrozby stojí permanent za odstranění.
+    static let removalThreshold = 3.5
+
+    // MARK: - Odhady
+
+    /// Jak nebezpečný je permanent (pro odstraňování, výměny v boji a oběti).
+    func threat(_ permanent: Permanent) -> Double {
+        let model = cards[permanent.card]
+        var value = model.value
+        if permanent.isCreature {
+            let keywords = permanent.keywords
+            value += Double(max(0, permanent.power)) + 0.3 * Double(max(0, permanent.toughness))
+            if keywords.contains(.flying) { value += 0.5 }
+            if keywords.contains(.deathtouch) { value += 0.5 }
+            if keywords.contains(.lifelink) { value += 0.5 }
+            if keywords.contains(.trample) { value += 0.3 }
+            if keywords.contains(.doubleStrike) { value += Double(max(0, permanent.power)) }
+            if keywords.contains(.infect) { value += 2 }
+            if keywords.contains(.unblockable) { value += 1 }
+        } else if permanent.types.contains(.land) {
+            value = 0.5 + 0.2 * Double(permanent.mana.count)
+        } else {
+            value += 0.4 * Double(model.manaValue) + 0.5 * Double(permanent.mana.count)
+        }
+        if permanent.commanderSlot != nil { value += 2 }
+        if players[permanent.controller].combos.contains(where: { $0.contains(permanent.card) }) { value += 6 }
+        if permanent.pacified { value *= 0.2 }
+        return value
+    }
+
+    /// Jak nebezpečný je hráč: síla na stole, karty v ruce a mana.
+    func playerThreat(_ seat: Int) -> Double {
+        var value = 0.5 * Double(players[seat].hand.count)
+        for permanent in battlefield where permanent.controller == seat {
+            if permanent.isCreature { value += Double(max(0, permanent.power)) }
+            value += cards[permanent.card].value + 0.3 * Double(permanent.mana.count)
+        }
+        return value
+    }
+
+    /// Na koho mířit: kdo je na dostřel (10 životů a míň), jinak nejsilnější hráč.
+    func preferredOpponent(_ seat: Int) -> Int? {
+        let others = opponents(of: seat)
+        if let weak = others.filter({ players[$0].life <= 10 }).min(by: { players[$0].life < players[$1].life }) { return weak }
+        return others.max { lhs, rhs in
+            let left = playerThreat(lhs), right = playerThreat(rhs)
+            return left != right ? left < right : lhs > rhs
+        }
+    }
+
+    private func targetable(_ permanent: Permanent) -> Bool {
+        !permanent.has(.hexproof) && !permanent.has(.shroud)
+    }
+
+    /// Nejnebezpečnější cizí permanent, na který efekt může mířit.
+    func bestTarget(_ seat: Int, filter: PermFilter, destroy: Bool) -> Int? {
+        var best: (id: Int, value: Double)?
+        for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent) {
+            if destroy && permanent.has(.indestructible) { continue }
+            let value = threat(permanent) + 0.02 * playerThreat(permanent.controller)
+            if best == nil || value > best!.value { best = (permanent.id, value) }
+        }
+        return best?.id
+    }
+
+    func bestTargetThreat(_ seat: Int, filter: PermFilter, destroy: Bool) -> Double {
+        bestTarget(seat, filter: filter, destroy: destroy).flatMap { id in battlefield.first { $0.id == id } }.map(threat) ?? 0
+    }
+
+    /// Nejnebezpečnější cizí bytost, kterou dané zranění (nebo −X/−X) zabije.
+    func bestKill(
+        _ seat: Int, filter: PermFilter, damage: Int, minimumThreat: Double = 0, toughnessOnly: Bool = false,
+        deathtouch: Bool = false
+    ) -> Int? {
+        var best: (id: Int, value: Double)?
+        for permanent in battlefield
+        where permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent) {
+            if !toughnessOnly && permanent.has(.indestructible) { continue }
+            let left = permanent.toughness - (toughnessOnly ? 0 : permanent.damage)
+            guard damage >= left || (deathtouch && damage > 0) else { continue }
+            let value = threat(permanent)
+            if value >= minimumThreat, best == nil || value > best!.value { best = (permanent.id, value) }
+        }
+        return best?.id
+    }
+
+    /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
+    private func boardValue(_ seat: Int, filter: PermFilter) -> Double {
+        battlefield.filter { $0.controller == seat && matches(filter, $0) && !$0.types.contains(.land) }
+            .reduce(0) { $0 + threat($1) }
+    }
+
+    /// Kterou kartu z knihovny najít: chybějící kus kombinace, jinak nejsilnější kartu, na kterou brzy bude mana.
+    func tutorChoice(_ seat: Int, types: CardTypes, permanentOnly: Bool) -> Int? {
+        let lands = battlefield.filter { $0.controller == seat && !$0.mana.isEmpty }.count
+        var best: (index: Int, value: Double)?
+        for (index, card) in players[seat].library.enumerated() {
+            let model = cards[card]
+            if !types.isEmpty && types.isDisjoint(with: model.types) { continue }
+            if types.isEmpty && model.isLand { continue }
+            if permanentOnly && !model.isPermanent { continue }
+            var value = model.value + Double(min(model.manaValue, lands + 2))
+            if model.manaValue > lands + 2 { value -= Double(model.manaValue - lands - 2) }
+            if players[seat].combos.contains(where: { $0.contains(card) }) { value += 100 }
+            if model.support == .none { value -= 5 }
+            if best == nil || value > best!.value { best = (index, value) }
+        }
+        return best?.index
+    }
+
+    func graveyardChoice(_ seats: [Int], types: CardTypes, permanentOnly: Bool) -> (seat: Int, index: Int)? {
+        var best: (seat: Int, index: Int, value: Double)?
+        for seat in seats {
+            for (index, card) in players[seat].graveyard.enumerated() {
+                let model = cards[card]
+                if !types.isEmpty && types.isDisjoint(with: model.types) { continue }
+                if permanentOnly && !model.isPermanent { continue }
+                if model.isLand && !types.contains(.land) { continue }
+                let value = model.value + Double(model.manaValue) + Double(model.power)
+                if best == nil || value > best!.value { best = (seat, index, value) }
+            }
+        }
+        return best.map { ($0.seat, $0.index) }
+    }
+
+    /// Ke komu připojit auru: nepřátelskou na největší hrozbu, vlastní na nejlepší bytost.
+    func auraHost(for model: EngineCard, controller: Int) -> Int? {
+        guard let attach = model.attach else { return nil }
+        if attach.hostile { return bestTarget(controller, filter: .creature, destroy: false) }
+        return battlefield.filter { $0.controller == controller && $0.isCreature }.max { threat($0) < threat($1) }?.id
+    }
+
+    // MARK: - Protikouzla
+
+    /// Kdo a čím odpoví na kouzlo navrchu zásobníku (`nil` = nikdo).
+    func counterResponse(to item: StackItem) -> (seat: Int, handIndex: Int)? {
+        guard let card = item.card else { return nil }
+        let spell = cards[card]
+        var seat = item.controller
+        for _ in 1..<players.count {
+            seat = (seat + 1) % players.count
+            guard players[seat].alive, seat != item.controller else { continue }
+            guard let handIndex = counterInHand(seat, against: spell, controller: item.controller) else { continue }
+            if worthCountering(item, spell: spell, by: seat) { return (seat, handIndex) }
+        }
+        return nil
+    }
+
+    private func counterInHand(_ seat: Int, against spell: EngineCard, controller: Int) -> Int? {
+        for (index, card) in players[seat].hand.enumerated() {
+            guard let spec = cards[card].counter else { continue }
+            if !spec.only.isEmpty && spec.only.isDisjoint(with: spell.types) { continue }
+            if !spec.except.isDisjoint(with: spell.types) { continue }
+            guard canPay(seat, cards[card].cost) else { continue }
+            if let price = spec.unlessPays, availableMana(controller).count >= price { continue }
+            return index
+        }
+        return nil
+    }
+
+    private func worthCountering(_ item: StackItem, spell: EngineCard, by seat: Int) -> Bool {
+        // Protikouzlo na moje kouzlo: bránit ho.
+        if let target = item.counterTarget, let mine = stack.first(where: { $0.uid == target }) {
+            return mine.controller == seat
+        }
+        if item.counterTarget != nil { return false }
+        var value = spell.value + 0.8 * Double(spell.manaValue + item.x)
+        if spell.isCreature { value += 0.2 * Double(spell.power) }
+        if players[item.controller].combos.contains(where: { $0.contains(item.card ?? -1) }) { value += 10 }
+        if item.commanderSlot != nil { value += 1.5 }
+        for effect in item.effects {
+            switch effect {
+            case .destroyAll(let filter, _, _), .bounceAll(let filter, _):
+                // Plošné ničení vadí tomu, kdo má nejvíc na stole.
+                let mine = boardValue(seat, filter: filter)
+                if mine >= 8 && opponents(of: seat).allSatisfy({ boardValue($0, filter: filter) <= mine }) { value += 8 }
+            case .damageAllCreatures, .weakenAll:
+                if boardValue(seat, filter: .creature) >= 10 { value += 5 }
+            case .extraTurn, .massReanimate: value += 6
+            case .tutor: value += 2
+            default: break
+            }
+        }
+        return value >= 6.5
+    }
+
+    // MARK: - Hlavní fáze
+
+    func mainPhase(_ seat: Int, precombat: Bool) {
+        playLand(seat)
+        var plays = 0
+        while !finished && players[seat].alive && plays < 40 {
+            plays += 1
+            if !castBest(seat, precombat: precombat) { break }
+        }
+        guard !finished, players[seat].alive else { return }
+        useAbilities(seat)
+    }
+
+    private func playLand(_ seat: Int) {
+        let allowed = 1 + battlefield.filter { $0.controller == seat }.reduce(0) { $0 + cards[$1.card].extraLands }
+        while players[seat].landsPlayed < allowed, players[seat].alive {
+            let hand = players[seat].hand
+            let lands = hand.indices.filter { cards[hand[$0]].isLand }
+            guard !lands.isEmpty else { return }
+            // Odklepnutá země, když je za ni hned co seslat; jinak napřed ta, co přijde klepnutá.
+            let untapped = lands.filter { !cards[hand[$0]].entersTapped }
+            let tapped = lands.filter { cards[hand[$0]].entersTapped }
+            let mana = availableMana(seat).count
+            let useful = hand.contains { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }
+            let pick = (useful ? untapped.first : tapped.first) ?? untapped.first ?? lands[0]
+            let card = players[seat].hand.remove(at: pick)
+            players[seat].landsPlayed += 1
+            enter(card, controller: seat)
+            resolveStack()
+        }
+    }
+
+    private struct Play {
+        var card: Int
+        var handIndex: Int?
+        var commanderSlot: Int?
+        var x = 0
+        var mode = 0
+        var score: Double
+    }
+
+    /// Sešle nejlepší kouzlo, na které je mana. `false` = není co hrát.
+    private func castBest(_ seat: Int, precombat: Bool) -> Bool {
+        let available = availableMana(seat).count
+        guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && cards[$0].cost.total == 0 }) else { return false }
+        let reserve = reserve(seat, available: available)
+        var best: Play?
+        var seen = Set<Int>()
+        func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?) {
+            let model = cards[card]
+            let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
+            let base = model.cost.total + tax
+            guard base <= available else { return }
+            var x = 0
+            if model.cost.hasX {
+                x = available - reserve - base
+                guard x >= 1 else { return }
+            }
+            guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            play.handIndex = handIndex
+            play.commanderSlot = commanderSlot
+            if commanderSlot != nil { play.score += 25 }
+            // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
+            if play.score < 500 && base + x > available - reserve { return }
+            guard canPay(seat, model.cost, extra: tax + x) else { return }
+            if best == nil || play.score > best!.score { best = play }
+        }
+        for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
+            seen.insert(card)
+            consider(card, handIndex: index, commanderSlot: nil)
+        }
+        for (slot, card) in players[seat].commanders.enumerated() where players[seat].inCommandZone[slot] {
+            consider(card, handIndex: nil, commanderSlot: slot)
+        }
+        guard let play = best else { return false }
+        return cast(seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode)
+    }
+
+    /// Mana, kterou si hráč nechá na protikouzlo v ruce (jen když mu i tak zbude na rozvoj).
+    private func reserve(_ seat: Int, available: Int) -> Int {
+        let counters = players[seat].hand.filter { cards[$0].counter != nil }.map { cards[$0].cost.total }
+        guard let cheapest = counters.min(), available - cheapest >= 3 else { return 0 }
+        return cheapest
+    }
+
+    /// Jestli a jak kartu teď seslat: skóre (vyšší dřív), režim a X.
+    private func plan(_ seat: Int, card: Int, x: Int, precombat: Bool) -> Play? {
+        let model = cards[card]
+        if model.counter != nil { return nil }
+        // Kombinace: když je druhý kus po ruce nebo na stole, má přednost před vším.
+        for combo in players[seat].combos where combo.contains(card) {
+            let others = combo.filter { $0 != card }
+            let ready = others.allSatisfy { piece in
+                battlefield.contains { $0.controller == seat && $0.card == piece } || players[seat].hand.contains(piece)
+                    || players[seat].commanders.contains(piece)
+            }
+            if ready {
+                let onBoard = others.allSatisfy { piece in battlefield.contains { $0.controller == seat && $0.card == piece } }
+                // Instant nebo sorcery se drží, dokud zbytek kombinace neleží na stole.
+                if model.isPermanent || onBoard { return Play(card: card, score: 1000) }
+                return nil
+            }
+        }
+        if model.isPermanent {
+            let cost = Double(model.manaValue)
+            if let attach = model.attach, model.mana.isEmpty {
+                if attach.hostile {
+                    let threat = bestTargetThreat(seat, filter: .creature, destroy: false)
+                    return threat >= Self.removalThreshold ? Play(card: card, score: 50 + threat) : nil
+                }
+                let hasCreature = battlefield.contains { $0.controller == seat && $0.isCreature }
+                return hasCreature ? Play(card: card, score: 30 + cost) : nil
+            }
+            if model.support == .none && !model.isCreature { return Play(card: card, score: 5) }
+            var score = 40 + 2 * cost
+            if model.isRamp {
+                let sources = battlefield.filter { $0.controller == seat && !$0.mana.isEmpty }.count
+                score = sources < 10 ? 100 - cost : 35
+            } else if model.isDraw {
+                score += 15
+            }
+            if model.cost.hasX { score += Double(x) }
+            return Play(card: card, x: x, score: score)
+        }
+        var best: Play?
+        for (index, mode) in model.modes.enumerated() {
+            guard let score = score(mode, seat: seat, x: x, precombat: precombat) else { continue }
+            if best == nil || score > best!.score { best = Play(card: card, x: x, mode: index, score: score) }
+        }
+        return best
+    }
+
+    /// Skóre jednoho režimu kouzla; `nil` = teď nemá smysl (není cíl, není důvod).
+    // swiftlint:disable:next cyclomatic_complexity function_body_length
+    private func score(_ effects: [Effect], seat: Int, x: Int, precombat: Bool) -> Double? {
+        var total = 0.0
+        var useful = false
+        func amount(_ value: Amount) -> Int { amountValue(value, x: x, controller: seat) }
+        let myCreatures = battlefield.filter { $0.controller == seat && $0.isCreature }
+        for effect in effects {
+            var value: Double?
+            switch effect {
+            case .draw(let count):
+                value = amount(count) >= 1 ? 55 + 3 * Double(amount(count)) : nil
+            case .eachPlayerDraws: value = 40
+            case .rampLand: value = 95
+            case .landToHand:
+                value = players[seat].hand.contains { cards[$0].isLand } ? 60 : 90
+            case .landFromHand:
+                value = players[seat].hand.contains { cards[$0].isLand } ? 50 : nil
+            case .treasure: value = 50
+            case .tutor: value = 70
+            case .destroy(let filter, let exile, _):
+                let threat = bestTargetThreat(seat, filter: filter, destroy: !exile)
+                if threat < Self.removalThreshold { return nil }
+                value = 50 + threat
+            case .bounce(let filter):
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold + 1.5 { return nil }
+                value = 45 + threat
+            case .steal(let filter):
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 60 + threat
+            case .weaken(let count):
+                guard let id = bestKill(seat, filter: .creature, damage: amount(count), minimumThreat: Self.removalThreshold, toughnessOnly: true),
+                      let target = battlefield.first(where: { $0.id == id })
+                else { return nil }
+                value = 50 + threat(target)
+            case .damage(let count, let target):
+                let damage = amount(count)
+                let lethal = opponents(of: seat).contains { players[$0].life <= damage }
+                switch target {
+                case .player:
+                    value = lethal ? 200 : 15
+                case .creature(let filter):
+                    guard let id = bestKill(seat, filter: filter, damage: damage, minimumThreat: Self.removalThreshold),
+                          let victim = battlefield.first(where: { $0.id == id })
+                    else { return nil }
+                    value = 50 + threat(victim)
+                case .any:
+                    if lethal {
+                        value = 200
+                    } else if let id = bestKill(seat, filter: .creature, damage: damage, minimumThreat: Self.removalThreshold),
+                              let victim = battlefield.first(where: { $0.id == id }) {
+                        value = 50 + threat(victim)
+                    } else {
+                        value = 15
+                    }
+                }
+            case .bite(let fight):
+                guard let mine = myCreatures.max(by: { $0.power < $1.power }), mine.power > 0,
+                      let id = bestKill(seat, filter: .creature, damage: mine.power, minimumThreat: Self.removalThreshold, deathtouch: mine.has(.deathtouch)),
+                      let victim = battlefield.first(where: { $0.id == id })
+                else { return nil }
+                if fight && victim.power >= mine.toughness && threat(victim) < threat(mine) { return nil }
+                value = 50 + threat(victim)
+            case .edict:
+                let worth = opponents(of: seat).contains { other in
+                    battlefield.contains { $0.controller == other && $0.isCreature && threat($0) >= 3 }
+                }
+                if !worth { return nil }
+                value = 45
+            case .destroyAll(let filter, _, let oneSided), .bounceAll(let filter, let oneSided):
+                if filter.types == .land { return nil }
+                let theirs = opponents(of: seat).map { boardValue($0, filter: filter) }.max() ?? 0
+                let mine = oneSided ? 0 : boardValue(seat, filter: filter)
+                if theirs - mine < 6 { return nil }
+                value = 90
+            case .damageAllCreatures(let count, let filter, let oneSided):
+                let damage = amount(count)
+                func loss(_ player: Int) -> Double {
+                    battlefield.filter { $0.controller == player && $0.isCreature && matches(filter, $0) && $0.toughness - $0.damage <= damage && !$0.has(.indestructible) }
+                        .reduce(0) { $0 + threat($1) }
+                }
+                let theirs = opponents(of: seat).map(loss).max() ?? 0
+                let mine = oneSided ? 0 : loss(seat)
+                if theirs - mine < 5 { return nil }
+                value = 85
+            case .weakenAll(let count, let oneSided):
+                let drop = amount(count)
+                func loss(_ player: Int) -> Double {
+                    battlefield.filter { $0.controller == player && $0.isCreature && $0.toughness <= drop }.reduce(0) { $0 + threat($1) }
+                }
+                let theirs = opponents(of: seat).map(loss).max() ?? 0
+                let mine = oneSided ? 0 : loss(seat)
+                if theirs - mine < 5 { return nil }
+                value = 85
+            case .damageOpponents(let count), .loseLifeOpponents(let count):
+                let damage = amount(count)
+                value = opponents(of: seat).contains { players[$0].life <= damage } ? 200 : 30 + Double(damage)
+            case .loseLifeTarget(let count):
+                let damage = amount(count)
+                value = opponents(of: seat).contains { players[$0].life <= damage } ? 200 : 20
+            case .tokens(let count, let power, _, _, _):
+                value = amount(count) >= 1 ? 40 + 3 * Double(amount(count) * max(1, power)) : nil
+            case .pump:
+                let ready = myCreatures.contains { $0.canAct && !$0.tapped }
+                if !precombat || !ready { return nil }
+                value = 30
+            case .pumpTeam:
+                let ready = myCreatures.filter { $0.canAct && !$0.tapped }.count
+                if !precombat || ready < 2 { return nil }
+                value = 40 + 3 * Double(ready)
+            case .counters:
+                if myCreatures.isEmpty { return nil }
+                value = 30
+            case .raise(let types, let toBattlefield, let anyGraveyard):
+                let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [seat]
+                guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield) else { return nil }
+                let found = cards[players[pick.seat].graveyard[pick.index]]
+                if found.manaValue < 3 && toBattlefield { return nil }
+                value = (toBattlefield ? 55 : 35) + Double(found.manaValue)
+            case .massReanimate:
+                let creatures = players[seat].graveyard.filter { cards[$0].isCreature }.count
+                if creatures < 2 { return nil }
+                value = 70 + 5 * Double(creatures)
+            case .mill, .opponentsDiscard: value = 20
+            case .extraTurn: value = 75
+            case .gainLife: value = 8
+            case .monarch: value = monarch == seat ? nil : 45
+            case .loseLifeSelf(let count):
+                if players[seat].life <= count + 5 { return nil }
+                total -= 3
+            case .discardSelf:
+                total -= 3
+            }
+            if let value {
+                total += value
+                useful = true
+            }
+        }
+        return useful ? total : nil
+    }
+
+    /// Vybavení, aktivované schopnosti a planeswalkery po seslání kouzel.
+    private func useAbilities(_ seat: Int) {
+        var rounds = 0
+        var acted = true
+        while acted && rounds < 12 && !finished && players[seat].alive {
+            acted = false
+            rounds += 1
+            for permanent in battlefield where permanent.controller == seat {
+                let model = cards[permanent.card]
+                // Vybavení bez nositele na nejlepší bytost.
+                if let equip = model.attach?.equip, permanent.attachedTo == nil, !permanent.usedAbility, canPay(seat, equip),
+                   let host = battlefield.filter({ $0.controller == seat && $0.isCreature }).max(by: { threat($0) < threat($1) }) {
+                    pay(seat, equip)
+                    if let index = index(of: permanent.id) {
+                        battlefield[index].attachedTo = host.id
+                        battlefield[index].usedAbility = true
+                    }
+                    refreshStatics()
+                    acted = true
+                    break
+                }
+                guard !permanent.usedAbility, !model.activated.isEmpty else { continue }
+                if let ability = chooseAbility(permanent, model: model, seat: seat) {
+                    activate(permanent, ability, seat: seat)
+                    acted = true
+                    break
+                }
+            }
+        }
+    }
+
+    private func chooseAbility(_ permanent: Permanent, model: EngineCard, seat: Int) -> Activated? {
+        var best: (ability: Activated, score: Double)?
+        for ability in model.activated {
+            if let loyalty = ability.loyalty {
+                guard permanent.loyalty + loyalty >= 0 else { continue }
+                // Planeswalker: schopnost, která něco udělá; při shodě ta, co přidá věrnost.
+                let value = (score(ability.effects, seat: seat, x: 0, precombat: true) ?? (ability.effects.isEmpty ? 1 : -1)) + Double(loyalty)
+                if value >= 0, best == nil || value > best!.score { best = (ability, value) }
+                continue
+            }
+            if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
+            if ability.sacrifice && threat(permanent) > 3 { continue }
+            let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            if ability.cost.hasX && x < 1 { continue }
+            guard canPay(seat, ability.cost, extra: x),
+                  let value = score(ability.effects, seat: seat, x: x, precombat: true), value >= 20
+            else { continue }
+            if best == nil || value > best!.score { best = (ability, value) }
+        }
+        return best?.ability
+    }
+
+    private func activate(_ permanent: Permanent, _ ability: Activated, seat: Int) {
+        guard let index = index(of: permanent.id) else { return }
+        var x = 0
+        if let loyalty = ability.loyalty {
+            battlefield[index].loyalty += loyalty
+        } else {
+            x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            guard pay(seat, ability.cost, extra: x) else { return }
+        }
+        if let index = self.index(of: permanent.id) {
+            battlefield[index].usedAbility = true
+            if ability.tap { battlefield[index].tapped = true }
+        }
+        note("  hráč \(seat) aktivuje \(cards[permanent.card].name)")
+        let source: Int? = ability.sacrifice ? nil : permanent.id
+        if ability.sacrifice { remove(permanent.id, to: .graveyard) }
+        push(ability.effects, controller: seat, source: source, x: x)
+        resolveStack()
+    }
+
+    // MARK: - Boj
+
+    private func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
+        guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
+        if attacker.has(.unblockable) { return false }
+        if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
+        return true
+    }
+
+    /// Zabije `source` v boji `target`? (zranění, deathtouch, indestructible)
+    private func kills(_ source: Permanent, _ target: Permanent) -> Bool {
+        guard source.power > 0, !target.has(.indestructible) else { return false }
+        return source.has(.deathtouch) || source.power >= target.toughness - target.damage
+    }
+
+    /// Udeří `first` dřív než `second` a zabije ho, takže zranění zpět nedostane?
+    private func strikesFirst(_ first: Permanent, _ second: Permanent) -> Bool {
+        let fast = first.has(.firstStrike) || first.has(.doubleStrike)
+        let slow = !second.has(.firstStrike) && !second.has(.doubleStrike)
+        return fast && slow && kills(first, second)
+    }
+
+    private func blockers(of seat: Int, for attacker: Permanent) -> [Permanent] {
+        battlefield.filter { $0.controller == seat && canBlock($0, attacker) }
+    }
+
+    /// Útok je bezpečný: žádný blok soupeře útočníka nezabije, leda výměnou výhodnou pro útočníka.
+    private func safeAttack(_ attacker: Permanent, on seat: Int) -> Bool {
+        let blockers = blockers(of: seat, for: attacker)
+        if attacker.has(.menace) && blockers.count < 2 { return true }
+        for blocker in blockers {
+            if strikesFirst(attacker, blocker) { continue }
+            guard kills(blocker, attacker) else { continue }
+            let trade = kills(attacker, blocker) && !strikesFirst(blocker, attacker)
+            if !(trade && threat(blocker) >= threat(attacker)) { return false }
+        }
+        return true
+    }
+
+    private func attackPower(_ permanent: Permanent) -> Int {
+        max(0, permanent.power) * (permanent.has(.doubleStrike) ? 2 : 1)
+    }
+
+    func combat(_ seat: Int) {
+        let ready = battlefield.filter {
+            $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && $0.power > 0
+        }
+        let others = opponents(of: seat)
+        guard !ready.isEmpty, !others.isEmpty else { return }
+        var assignment: [(id: Int, defender: Int)] = []
+
+        // 1. Smrtící útok: i když soupeř zablokuje největší útočníky, zbytek ho dorazí.
+        var lethal: Int?
+        for other in others {
+            let blockerCount = battlefield.filter { $0.controller == other && $0.isCreature && !$0.tapped && !$0.pacified }.count
+            let powers = ready.map(attackPower).sorted(by: >)
+            let through = powers.dropFirst(blockerCount).reduce(0, +)
+            let evasive = ready.filter { blockers(of: other, for: $0).isEmpty }.map(attackPower).reduce(0, +)
+            if max(through, evasive) >= players[other].life,
+               lethal == nil || playerThreat(other) > playerThreat(lethal!) {
+                lethal = other
+            }
+        }
+        if let lethal {
+            assignment = ready.map { ($0.id, lethal) }
+        } else {
+            // 2. Jinak každý útočník tam, kde je útok bezpečný: napřed na nejsilnějšího hráče.
+            let order = others.sorted { lhs, rhs in
+                let left = playerThreat(lhs), right = playerThreat(rhs)
+                return left != right ? left > right : players[lhs].life < players[rhs].life
+            }
+            let myPower = ready.map(attackPower).reduce(0, +)
+            for attacker in ready.sorted(by: { $0.power > $1.power }) {
+                for other in order {
+                    let defense = battlefield.filter { $0.controller == other && $0.isCreature && !$0.tapped }
+                        .reduce(0) { $0 + max(0, $1.power) + max(0, $1.toughness) }
+                    // Převaha: s víc než dvojnásobkem síly se útočí i přes bloky.
+                    if safeAttack(attacker, on: other) || myPower >= 2 * max(1, defense) {
+                        assignment.append((attacker.id, other))
+                        break
+                    }
+                }
+            }
+            // 3. Obrana: když by protiútok nejsilnějšího soupeře byl smrtící, nechat doma blokaře.
+            var incoming: [Int] = []
+            for other in others {
+                let powers = battlefield.filter { $0.controller == other && $0.isCreature && !$0.has(.defender) && !$0.pacified }
+                    .map(attackPower).sorted(by: >)
+                if powers.reduce(0, +) > incoming.reduce(0, +) { incoming = powers }
+            }
+            if incoming.reduce(0, +) >= players[seat].life {
+                var needed = 0
+                var left = incoming.reduce(0, +)
+                for power in incoming where left >= players[seat].life {
+                    left -= power
+                    needed += 1
+                }
+                func home() -> Int {
+                    battlefield.filter { permanent in
+                        permanent.controller == seat && permanent.isCreature && !permanent.tapped && !permanent.pacified
+                            && (permanent.has(.vigilance) || !assignment.contains { $0.id == permanent.id })
+                    }.count
+                }
+                // Doma zůstanou ti s nejvyšší odolností.
+                let byToughness = assignment.compactMap { entry in battlefield.first { $0.id == entry.id } }
+                    .filter { !$0.has(.vigilance) }.sorted { $0.toughness > $1.toughness }
+                for keeper in byToughness where home() < needed {
+                    assignment.removeAll { $0.id == keeper.id }
+                }
+            }
+        }
+        // Propaganda a spol.: za každého útočníka na chráněného hráče se platí; na koho nezbyde mana, neútočí.
+        for other in others {
+            let tax = battlefield.filter { $0.controller == other }.reduce(0) { $0 + cards[$1.card].attackTax }
+            guard tax > 0 else { continue }
+            var mine = assignment.filter { $0.defender == other }.compactMap { entry in battlefield.first { $0.id == entry.id } }
+                .sorted { $0.power > $1.power }
+            let affordable = availableMana(seat).count / tax
+            while mine.count > affordable, let dropped = mine.popLast() {
+                assignment.removeAll { $0.id == dropped.id }
+            }
+            if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
+        }
+        guard !assignment.isEmpty else { return }
+
+        for entry in assignment {
+            guard let index = index(of: entry.id) else { continue }
+            battlefield[index].attacking = entry.defender
+            battlefield[index].blockedBy = []
+            battlefield[index].blocked = false
+            if !battlefield[index].has(.vigilance) { battlefield[index].tapped = true }
+        }
+        note("  hráč \(seat) útočí: " + assignment.map { entry in
+            "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?")→\(entry.defender)"
+        }.joined(separator: ", "))
+        trigger(.youAttack, of: seat)
+        for entry in assignment {
+            guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
+            push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
+            for attached in battlefield where attached.attachedTo == attacker.id && attached.controller == seat {
+                push(cards[attached.card].effects(.hostAttacks), controller: seat, source: attacker.id)
+            }
+        }
+        resolveStack()
+        guard !finished, players[seat].alive else { return endCombat() }
+
+        for defender in opponents(of: seat) {
+            declareBlocks(defender)
+        }
+        let blockerIds = Set(battlefield.flatMap(\.blockedBy))
+        let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
+        if strikers.contains(where: { $0.has(.firstStrike) || $0.has(.doubleStrike) }) {
+            combatDamage(first: true)
+        }
+        if !finished { combatDamage(first: false) }
+        endCombat()
+    }
+
+    private func endCombat() {
+        for index in battlefield.indices {
+            battlefield[index].attacking = nil
+            battlefield[index].blockedBy = []
+            battlefield[index].blocked = false
+        }
+    }
+
+    /// Zranění, které hráči projde při současných blocích.
+    private func unblockedDamage(to seat: Int) -> Int {
+        var total = 0
+        for attacker in battlefield where attacker.attacking == seat {
+            if attacker.blockedBy.isEmpty {
+                total += attackPower(attacker)
+            } else if attacker.has(.trample) {
+                let absorbed = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
+                    .reduce(0) { $0 + (attacker.has(.deathtouch) ? 1 : max(0, $1.toughness - $1.damage)) }
+                total += max(0, attackPower(attacker) - absorbed)
+            }
+        }
+        return total
+    }
+
+    private func commanderLethal(to seat: Int) -> Int? {
+        for attacker in battlefield where attacker.attacking == seat && attacker.blockedBy.isEmpty {
+            guard let slot = attacker.commanderSlot else { continue }
+            if players[seat].commanderDamage[attacker.owner * 2 + slot] + attackPower(attacker) >= 21 { return attacker.id }
+        }
+        return nil
+    }
+
+    private func declareBlocks(_ seat: Int) {
+        let attackers = battlefield.filter { $0.attacking == seat }.sorted { threat($0) > threat($1) }
+        guard !attackers.isEmpty else { return }
+        var used = Set<Int>()
+        func free(for attacker: Permanent) -> [Permanent] {
+            blockers(of: seat, for: attacker).filter { !used.contains($0.id) }
+        }
+        func block(_ attacker: Permanent, with blocker: Permanent) {
+            used.insert(blocker.id)
+            if let index = index(of: attacker.id) {
+                battlefield[index].blockedBy.append(blocker.id)
+                battlefield[index].blocked = true
+            }
+        }
+        // 1. Výhodné bloky: zabít a přežít, ustát, nebo výměna za cennějšího útočníka.
+        for attacker in attackers where !attacker.has(.menace) {
+            let candidates = free(for: attacker)
+            let winners = candidates.filter { blocker in
+                (kills(blocker, attacker) && !strikesFirst(attacker, blocker)) && (!kills(attacker, blocker) || strikesFirst(blocker, attacker))
+            }
+            if let pick = winners.min(by: { threat($0) < threat($1) }) {
+                block(attacker, with: pick)
+                continue
+            }
+            let walls = candidates.filter { !kills(attacker, $0) }
+            if attacker.power >= 2, let pick = walls.min(by: { threat($0) < threat($1) }) {
+                block(attacker, with: pick)
+                continue
+            }
+            let trades = candidates.filter { kills($0, attacker) && !strikesFirst(attacker, $0) && threat($0) <= threat(attacker) }
+            if let pick = trades.min(by: { threat($0) < threat($1) }) {
+                block(attacker, with: pick)
+            }
+        }
+        // 2. Přežít: dokud je útok smrtící (životy, jed nebo 21 od velitele), házet do cesty nejlevnější bytosti.
+        var rounds = 0
+        while rounds < 30 {
+            rounds += 1
+            let damage = unblockedDamage(to: seat)
+            let infect = battlefield.filter { $0.attacking == seat && $0.blockedBy.isEmpty && $0.has(.infect) }.map(attackPower).reduce(0, +)
+            let commander = commanderLethal(to: seat)
+            guard damage >= players[seat].life || players[seat].poison + infect >= 10 || commander != nil else { break }
+            let open = battlefield.filter { $0.attacking == seat && $0.blockedBy.isEmpty }
+            let target = commander.flatMap { id in open.first { $0.id == id } } ?? open.max { attackPower($0) < attackPower($1) }
+            guard let target else { break }
+            let candidates = free(for: target).sorted { threat($0) < threat($1) }
+            let needed = target.has(.menace) ? 2 : 1
+            guard candidates.count >= needed else {
+                // Tohohle zablokovat nejde; zkusit dalšího, jinak konec.
+                let rest = open.filter { $0.id != target.id && free(for: $0).count >= ($0.has(.menace) ? 2 : 1) }
+                guard let other = rest.max(by: { attackPower($0) < attackPower($1) }) else { break }
+                for blocker in free(for: other).sorted(by: { threat($0) < threat($1) }).prefix(other.has(.menace) ? 2 : 1) {
+                    block(other, with: blocker)
+                }
+                continue
+            }
+            for blocker in candidates.prefix(needed) { block(target, with: blocker) }
+        }
+    }
+
+    /// Pro testy: oba kroky bojového zranění nad ručně postaveným bojem.
+    func testCombatDamage() {
+        combatDamage(first: true)
+        combatDamage(first: false)
+    }
+
+    private func combatDamage(first: Bool) {
+        struct Hit {
+            var source: Int
+            var creature: Int?
+            var player: Int?
+            var amount: Int
+        }
+        func strikes(_ permanent: Permanent) -> Bool {
+            let fast = permanent.has(.firstStrike) || permanent.has(.doubleStrike)
+            return first ? fast : (!permanent.has(.firstStrike) || permanent.has(.doubleStrike))
+        }
+        var hits: [Hit] = []
+        for attacker in battlefield {
+            guard let defender = attacker.attacking else { continue }
+            let blockers = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
+            if strikes(attacker) && attacker.power > 0 {
+                if !attacker.blocked {
+                    hits.append(Hit(source: attacker.id, player: defender, amount: attacker.power))
+                } else {
+                    var left = attacker.power
+                    for (position, blocker) in blockers.enumerated() {
+                        let lethal = attacker.has(.deathtouch) ? 1 : max(0, blocker.toughness - blocker.damage)
+                        let last = position == blockers.count - 1 && !attacker.has(.trample)
+                        let dealt = last ? left : min(left, lethal)
+                        if dealt > 0 { hits.append(Hit(source: attacker.id, creature: blocker.id, amount: dealt)) }
+                        left -= dealt
+                    }
+                    if attacker.has(.trample) && left > 0 {
+                        hits.append(Hit(source: attacker.id, player: defender, amount: left))
+                    }
+                }
+            }
+            for blocker in blockers where strikes(blocker) && blocker.power > 0 {
+                hits.append(Hit(source: blocker.id, creature: attacker.id, amount: blocker.power))
+            }
+        }
+        var damagedPlayers: [(source: Permanent, player: Int)] = []
+        for hit in hits {
+            guard let source = battlefield.first(where: { $0.id == hit.source }) else { continue }
+            if let creature = hit.creature {
+                dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch))
+            } else if let player = hit.player, players[player].alive {
+                if source.has(.infect) {
+                    players[player].poison += hit.amount
+                } else {
+                    loseLife(player, hit.amount, cause: .combat)
+                }
+                if let slot = source.commanderSlot {
+                    players[player].commanderDamage[source.owner * 2 + slot] += hit.amount
+                }
+                if monarch == player { monarch = source.controller }
+                damagedPlayers.append((source, player))
+            }
+            if source.has(.lifelink) { gainLife(source.controller, hit.amount) }
+        }
+        for entry in damagedPlayers where players[entry.source.controller].alive {
+            let owner = entry.source.controller
+            push(cards[entry.source.card].effects(.combatDamage), controller: owner, source: entry.source.id)
+            for attached in battlefield where attached.attachedTo == entry.source.id && attached.controller == owner {
+                push(cards[attached.card].effects(.hostCombatDamage), controller: owner, source: entry.source.id)
+            }
+            trigger(.teamCombatDamage, of: entry.source.controller)
+        }
+        checkState()
+        resolveStack()
+    }
+}

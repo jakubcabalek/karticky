@@ -11,6 +11,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/project-thread-8nsbuo` | Hodnocení balíčku podle bracketů: pravidla (Game Changery, ničení zemí, extra tahy, kombinace dvou karet) a simulace 600 her proti Bracketu 1–3 (`KartickyCore/Library/CommanderBracket.swift`, `BracketSimulation.swift`, `DeckBracketPanel.swift`), síla 1–10 (`DeckPower.swift`) | swift-check zelený (Mac, 10. 12.): opravy SwiftLintu, kombinace v simulaci, snímek testDeckBracket; simulace 100 karet ~0,02 s release, ~0,2 s debug |
 | Claude Code | `claude/statistiky-2-1796871308` | Statistiky 2: velitelé, barvy, velikost stolu, souboje balíčků, meta party, grafy vývoje a po měsících (#66) | rozpracované |
 | Claude Code | `claude/co-poskladam` | Co poskládám ze sbírky: velitelé ze sbírky podle EDHREC, témata na 60 karet | PR otevřený, swift-check zelený |
+| Claude Code | `claude/project-thread-qtnegz` | Herní engine pro simulace her (`KartickyCore/Engine/`): AI hraje všechny hráče podle pravidel, soupeři 141 oficiálních preconů z MTGJSON (`Resources/OpponentDecks.json`, `scripts/opponent-decks.mjs`), panel Bracket simuluje 400 her enginem | PR otevřený; dál: lepší čtení karet, režim 60 karet pro dva (Standard, Modern), Tune |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 
