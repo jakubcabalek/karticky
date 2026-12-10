@@ -4,12 +4,18 @@ import KartickyUI
 import SwiftUI
 
 /// Detail balíčku (docs/redesign/Balicek.dc.html): hlavička v barvách velitele s jeho kartou,
-/// dlaždice (počet karet, průměr many, co chybí a za kolik → do Chci), křivka many, typy,
-/// legalita a karty po částech. Karty se přidávají hledáním ve Scryfallu nebo vložením seznamu.
+/// dlaždice (počet karet, průměr many, co chybí a za kolik → do Chci) a pod nimi záložky:
+/// Karty (karty po částech, návrhy), Rozbor (křivka many, legalita, typy, země a barvy)
+/// a Hraní (odehrané hry, Bracket se simulací her, Tune). Karty se přidávají hledáním ve Scryfallu
+/// nebo vložením seznamu.
 struct DeckDetailScreen: View {
     let deckId: String
     /// Otevře jiný balíček v tomtéž zásobníku navigace (třeba právě udělanou kopii).
     var openDeck: (String) -> Void = { _ in }
+    /// Záložka, která je vidět po otevření (náhledy a testy ukazují i ostatní).
+    @State var tab: DeckDetailTab = .cards
+    /// Záložky, které už byly vidět: zůstanou načtené (třeba spočítaná simulace), jen schované.
+    @State private var visitedTabs: Set<DeckDetailTab> = []
     @Environment(AppModel.self) private var model
     @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
@@ -37,15 +43,14 @@ struct DeckDetailScreen: View {
             VStack(alignment: .leading, spacing: 18) {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
-                if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
-                results(deck)
-                curve(deck, stats: stats)
-                DeckAnalysisPanel(deck: deck)
-                if deck.deckFormat == .commander, !deck.main.isEmpty { DeckBracketPanel(deck: deck) }
-                if deck.deckFormat == .commander, !deck.commander.isEmpty, !deck.main.isEmpty { DeckTunePanel(deck: deck) }
-                edhrecButton(deck)
-                if !stats.types.isEmpty { types(stats) }
-                cards(deck)
+                tabPicker
+                // Všechny záložky přes sebe; vidět je jen vybraná, ostatní mají nulovou výšku.
+                // Navštívené zůstanou ve stromu, takže spočítaná simulace se přepnutím neztratí.
+                ZStack(alignment: .top) {
+                    tabPage(.cards) { cardsTab(deck, missing: missing) }
+                    tabPage(.analysis) { analysisTab(deck, stats: stats) }
+                    tabPage(.play) { playTab(deck) }
+                }
                 credit
             }
             .padding(.horizontal, 20)
@@ -75,6 +80,63 @@ struct DeckDetailScreen: View {
             Button("Jen označit") { model.setDeckKind(deckId, to: .physical) }
         } message: {
             Text("Přesune se mezi fyzické balíčky. Karty, které ve sbírce chyběly, si můžeš rovnou zapsat jako koupené.")
+        }
+    }
+
+    // MARK: - Záložky
+
+    private var tabPicker: some View {
+        Picker("Část balíčku", selection: $tab) {
+            ForEach(DeckDetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+    }
+
+    /// Stránka záložky: načte se až při prvním zobrazení, pak jen schovává.
+    @ViewBuilder
+    private func tabPage<Page: View>(_ page: DeckDetailTab, @ViewBuilder content: () -> Page) -> some View {
+        let visible = tab == page
+        if visible || visitedTabs.contains(page) {
+            VStack(alignment: .leading, spacing: 18) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: visible ? nil : 0, alignment: .top)
+                .clipped()
+                .opacity(visible ? 1 : 0)
+                .allowsHitTesting(visible)
+                .accessibilityHidden(!visible)
+                .onAppear { visitedTabs.insert(page) }
+        }
+    }
+
+    @ViewBuilder
+    private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
+        if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
+        edhrecButton(deck)
+        cards(deck)
+    }
+
+    @ViewBuilder
+    private func analysisTab(_ deck: Deck, stats: DeckStats) -> some View {
+        curve(deck, stats: stats)
+        DeckAnalysisPanel(deck: deck)
+        if !stats.types.isEmpty { types(stats) }
+    }
+
+    @ViewBuilder
+    private func playTab(_ deck: Deck) -> some View {
+        let hasResults = matchStats.myStats.deck(MatchDeck(deck: deck).key) != nil
+        let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
+        results(deck)
+        if canSimulate { DeckBracketPanel(deck: deck) }
+        if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
+        if !hasResults, !canSimulate {
+            ContentUnavailableView {
+                Label("Zatím žádné hry", systemImage: "trophy")
+            } description: {
+                Text("Odehrané hry s balíčkem se ukážou tady. Bracket, simulace her a Tune jsou pro balíčky do Commanderu.")
+            }
+            .foregroundStyle(Color.kartickyLore)
         }
     }
 
@@ -268,6 +330,19 @@ struct DeckDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
+        }
+    }
+}
+
+/// Záložky detailu balíčku.
+enum DeckDetailTab: CaseIterable, Hashable {
+    case cards, analysis, play
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .cards: "Karty"
+        case .analysis: "Rozbor"
+        case .play: "Hraní"
         }
     }
 }
@@ -480,6 +555,10 @@ extension DeckDetailScreen {
 #if DEBUG
 #Preview("Atraxa") {
     NavigationStack { DeckDetailScreen(deckId: "atraxa") }.environment(AppModel.preview()).environment(StatsModel.preview())
+}
+#Preview("Atraxa · Hraní") {
+    NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .play) }
+        .environment(AppModel.preview()).environment(StatsModel.preview())
 }
 #Preview("Modern") {
     NavigationStack { DeckDetailScreen(deckId: "izzet") }.environment(AppModel.preview()).environment(StatsModel.preview())
