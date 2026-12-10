@@ -520,6 +520,12 @@ extension EngineGame {
             case .extraTurn: value = 75
             case .amass(let count, _): value = 40 + 3 * Double(amount(count))
             case .ringTempts: value = 50
+            case .tapDown(let count, let stun):
+                // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
+                let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
+                let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
+                guard blockers > 0 else { break }
+                value = (precombat && attackers > 0 ? 40 : 15) + Double(min(count, blockers)) * 3 + (stun ? 12 : 0)
             case .newHand(let count, let optional):
                 value = !optional || wantsNewHand(seat, draw: amount(count)) ? 50 + 2 * Double(amount(count)) : nil
             case .gainLife: value = 8
