@@ -114,8 +114,8 @@ struct CommanderDamagePage: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
     let source: CommanderDamageSource
-    let page: Int
-    let pages: Int
+    let pages: [PanelPage]
+    let current: PanelPage
     let side: CGFloat
 
     var body: some View {
@@ -162,7 +162,7 @@ struct CommanderDamagePage: View {
             }
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-            PageDots(page: page, pages: pages)
+            PageDots(pages: pages, current: current)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, side * 0.14)
@@ -182,22 +182,124 @@ struct CommanderDamagePage: View {
     }
 }
 
-/// Tečky stránek panelu: první jsou životy, další commander damage od jednotlivých velitelů.
+/// Stránka panelu hráče, kterou se listuje přejetím prstem přes životy.
+enum PanelPage: Hashable {
+    case life
+    case commander(CommanderDamageSource)
+    case counter(CounterKind)
+}
+
+extension CounterKind {
+    /// Ikona žetonu ve štítcích a v tečkách stránek.
+    var symbol: String {
+        switch self {
+        case .poison: "drop.fill"
+        case .energy: "bolt.fill"
+        case .experience: "star.fill"
+        case .rad: "atom"
+        case .storm: "tornado"
+        case .commanderCasts: "crown"
+        case .partnerCasts: "person.2.fill"
+        }
+    }
+
+    /// Nádech pozadí stránky žetonu, ať je na první pohled jasné, že to nejsou životy.
+    var tint: Color {
+        switch self {
+        case .poison: Color(hex: 0x2F7A2A)
+        case .energy: Color(hex: 0xC9861A)
+        case .experience: Color(hex: 0x2A6F8F)
+        case .rad: Color(hex: 0x8FA51E)
+        case .storm: Color(hex: 0x4A5A6E)
+        case .commanderCasts, .partnerCasts: Color(hex: 0xB9873C)
+        }
+    }
+}
+
+/// Stránka žetonu v panelu hráče: jméno žetonu, velké číslo a krátká nápověda (u jedu „x/10“,
+/// u daně kolik teď stojí velitel navíc). Ťuknutí ±1, podržení ±10 jako u životů.
+struct CounterPage: View {
+    let player: LifePlayer
+    let kind: CounterKind
+    let pages: [PanelPage]
+    let current: PanelPage
+    let side: CGFloat
+
+    var body: some View {
+        let value = player.counter(kind)
+        let alarm = kind == .poison && value >= 7
+        VStack(spacing: side * 0.02) {
+            Text(verbatim: kind.label.uppercased())
+                .font(.caption2.weight(.heavy))
+                .tracking(1.5)
+                .opacity(0.8)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            HStack(spacing: 6) {
+                Image(systemName: kind.symbol).font(.system(size: max(11, side * 0.06), weight: .bold))
+                Text(verbatim: player.name)
+                    .font(.cinzelFixed(max(12, side * 0.07)))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Text(verbatim: "\(value)")
+                .font(.cinzelFixed(side * 0.36))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(value)))
+                .animation(.snappy(duration: 0.2), value: value)
+                .foregroundStyle(alarm ? Color(hex: 0xFFB4A0) : .white)
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+                .minimumScaleFactor(0.4)
+                .lineLimit(1)
+            Text(verbatim: detail(value))
+                .font(.caption2.weight(.bold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(alarm ? Color(hex: 0x7A1F14, opacity: 0.8) : .black.opacity(0.32)))
+            PageDots(pages: pages, current: current)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, side * 0.14)
+        .padding(.vertical, 8)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func detail(_ value: Int) -> String {
+        switch kind {
+        case .poison: "\(value)/\(LifeGame.poisonToLose) = prohra"
+        case .commanderCasts: "daň +\(player.commanderTax())"
+        case .partnerCasts: "daň +\(player.commanderTax(partner: true))"
+        case .storm: "kouzla v tomto tahu"
+        case .energy: "platíš jí {E}"
+        case .experience: "experience counters"
+        case .rad: "mletí na začátku hlavní fáze"
+        }
+    }
+}
+
+/// Tečky stránek panelu: srdce pro životy, tečka v barvě velitele pro commander damage, ikona žetonu.
 struct PageDots: View {
-    let page: Int
-    let pages: Int
+    @Environment(GameModel.self) private var model
+    let pages: [PanelPage]
+    let current: PanelPage
 
     var body: some View {
         HStack(spacing: 5) {
-            ForEach(0..<pages, id: \.self) { index in
+            ForEach(pages, id: \.self) { page in
                 Group {
-                    if index == 0 {
-                        Image(systemName: "heart.fill").font(.system(size: 7, weight: .bold))
-                    } else {
-                        Circle().frame(width: 6, height: 6)
+                    switch page {
+                    case .life: Image(systemName: "heart.fill").font(.system(size: 7, weight: .bold))
+                    case .commander(let source):
+                        Circle().fill(model.game.player(source.playerId)?.color.swatch ?? .white).frame(width: 6, height: 6)
+                    case .counter(let kind): Image(systemName: kind.symbol).font(.system(size: 7, weight: .bold))
                     }
                 }
-                .opacity(index == page ? 1 : 0.4)
+                .opacity(page == current ? 1 : 0.4)
+                .scaleEffect(page == current ? 1.3 : 1)
             }
         }
         .frame(height: 10)
@@ -297,8 +399,12 @@ struct CounterChips: View {
             let damage = player.maxCommanderDamage
             chips.append(Chip(id: "cmd", symbol: "shield.lefthalf.filled", text: "\(damage)/21", alarm: damage >= 15))
         }
-        if perSource && game.commander && received.isEmpty && game.players.count > 1 {
-            chips.append(Chip(id: "hint", symbol: "chevron.up.chevron.down", text: "commander", hint: true))
+        // Nápověda k přejetí prstem, dokud hráč nemá žádné commander damage (mimo Commander žádný žeton).
+        let untouched = game.commander ? received.isEmpty : CounterKind.allCases.allSatisfy { player.counter($0) == 0 }
+        if perSource && untouched && game.players.count > 1 {
+            chips.append(Chip(
+                id: "hint", symbol: "chevron.up.chevron.down", text: game.commander ? "commander, jed…" : "jed, energie…", hint: true
+            ))
         }
         if showsTax && player.commanderTax() > 0 { chips.append(Chip(id: "tax", symbol: "crown", text: "+\(player.commanderTax())")) }
         if player.counter(.energy) > 0 { chips.append(Chip(id: "energy", symbol: "bolt.fill", text: "\(player.counter(.energy))")) }

@@ -20,8 +20,9 @@ struct PanelStatus: Equatable {
 /// Panel hráče: přechod barvy many, zlatý vnitřní rámeček, viněta, jméno a životy v Cinzelu.
 /// Levá půlka ubírá, pravá přidává; podržení mění po 10. Štítky ukazují jed, commander damage
 /// od každého velitele zvlášť, daň a další žetony; ťuknutí na jméno otevře žetony přímo v panelu,
-/// natočené k hráči. V Commanderu přejetí prstem nahoru a dolů přes životy listuje stránkami
-/// commander damage od jednotlivých velitelů: ťuknutí tam zapíše zranění a zároveň ubere životy.
+/// natočené k hráči. Přejetí prstem nahoru a dolů přes životy listuje stránkami: commander damage
+/// od jednotlivých velitelů (ťuknutí zapíše zranění a zároveň ubere životy), jed, energie,
+/// zkušenosti, radiace, storm a daň za velitele.
 struct PlayerPanel: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
@@ -30,30 +31,46 @@ struct PlayerPanel: View {
     let changeLife: (Int) -> Void
     let toggleTray: () -> Void
     var endTurn: () -> Void = {}
-    /// 0 = životy, 1… = commander damage od `damageSources[page - 1]`.
-    @State var page = 0
+    /// Zvolená stránka panelu (životy, commander damage od jednoho velitele, nebo žeton).
+    @State var page: PanelPage = .life
     /// Směr posledního přejetí (−1 nahoru, 1 dolů), podle něj stránka vyjede.
     @State private var swipeDirection = -1
 
-    private var damageSources: [CommanderDamageSource] {
-        model.game.commander ? model.game.commanderDamageSources(for: player.id) : []
+    /// Stránky, kterými listuje přejetí prstem: životy, commander damage od každého velitele
+    /// (jen v Commanderu), jed, energie, zkušenosti, radiace, storm a daň za velitele (když se ukazuje).
+    private var pages: [PanelPage] {
+        let game = model.game
+        var pages: [PanelPage] = [.life]
+        if game.commander { pages += game.commanderDamageSources(for: player.id).map(PanelPage.commander) }
+        pages += [.counter(.poison), .counter(.energy), .counter(.experience), .counter(.rad), .counter(.storm)]
+        if status.showsTax {
+            pages.append(.counter(.commanderCasts))
+            if player.partner { pages.append(.counter(.partnerCasts)) }
+        }
+        return pages
     }
 
-    /// Stránka commander damage, když je zvolená a velitel pořád ve hře.
-    private var currentSource: CommanderDamageSource? {
-        let sources = damageSources
-        return page > 0 && page <= sources.count ? sources[page - 1] : nil
+    /// Zvolená stránka, když pořád existuje (velitel může odejít, partner se vypnout); jinak životy.
+    private var currentPage: PanelPage {
+        trayOpen || !pages.contains(page) ? .life : page
     }
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
-            let source = trayOpen ? nil : currentSource
+            let current = currentPage
+            let all = pages
             ZStack {
-                if let source, let dealer = model.game.player(source.playerId) {
-                    PanelBackground(color: dealer.color, art: dealer.commanderArtURL, dimmed: false)
+                switch current {
+                case .commander(let source):
+                    let dealer = model.game.player(source.playerId)
+                    PanelBackground(color: dealer?.color ?? player.color, art: dealer?.commanderArtURL, dimmed: false)
                         .transition(.opacity)
-                } else {
+                case .counter(let kind):
+                    PanelBackground(color: player.color, art: player.commanderArtURL, dimmed: false)
+                        .overlay { Rectangle().fill(kind.tint).opacity(0.55).blendMode(.multiply) }
+                        .transition(.opacity)
+                case .life:
                     PanelBackground(color: player.color, art: player.commanderArtURL, dimmed: status.defeat != nil)
                         .transition(.opacity)
                 }
@@ -62,25 +79,26 @@ struct PlayerPanel: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
                     let change: (Int) -> Void = { delta in
-                        if let source {
-                            model.changeCommanderDamage(player.id, from: source.key, by: delta)
-                        } else {
-                            changeLife(delta)
+                        switch current {
+                        case .life: changeLife(delta)
+                        case .commander(let source): model.changeCommanderDamage(player.id, from: source.key, by: delta)
+                        case .counter(let kind): model.changeCounter(player.id, kind, by: delta)
                         }
                     }
-                    let swipe: ((Int) -> Void)? = damageSources.isEmpty ? nil : { flip($0) }
                     HStack(spacing: 0) {
-                        LifeTapZone(step: -1, symbol: "−", alignment: .leading, change: change, swipe: swipe)
-                        LifeTapZone(step: 1, symbol: "+", alignment: .trailing, change: change, swipe: swipe)
+                        LifeTapZone(step: -1, symbol: "−", alignment: .leading, change: change, swipe: { flip($0) })
+                        LifeTapZone(step: 1, symbol: "+", alignment: .trailing, change: change, swipe: { flip($0) })
                     }
                     Group {
-                        if let source {
-                            CommanderDamagePage(player: player, source: source, page: page, pages: damageSources.count + 1, side: side)
-                        } else {
-                            content(side: side)
+                        switch current {
+                        case .life: content(side: side)
+                        case .commander(let source):
+                            CommanderDamagePage(player: player, source: source, pages: all, current: current, side: side)
+                        case .counter(let kind):
+                            CounterPage(player: player, kind: kind, pages: all, current: current, side: side)
                         }
                     }
-                    .id(page)
+                    .id(current)
                     .transition(.asymmetric(
                         insertion: .move(edge: swipeDirection < 0 ? .bottom : .top).combined(with: .opacity),
                         removal: .move(edge: swipeDirection < 0 ? .top : .bottom).combined(with: .opacity)
@@ -90,11 +108,8 @@ struct PlayerPanel: View {
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay { PanelFrame(status: status) }
         }
-        .onChange(of: damageSources.count) { _, count in
-            if page > count { page = 0 }
-        }
         .onChange(of: trayOpen) { _, open in
-            if open { page = 0 }
+            if open { page = .life }
         }
         .accessibilityElement(children: trayOpen ? .contain : .ignore)
         .accessibilityLabel(accessibilityText)
@@ -105,12 +120,13 @@ struct PlayerPanel: View {
         .accessibilityAction(named: "Žetony a commander damage") { toggleTray() }
     }
 
-    /// Přejetí nahoru = další velitel, dolů = předchozí; za posledním zase životy.
+    /// Přejetí nahoru = další stránka, dolů = předchozí; za poslední zase životy.
     private func flip(_ direction: Int) {
-        let pages = damageSources.count + 1
+        let all = pages
+        let index = all.firstIndex(of: currentPage) ?? 0
         swipeDirection = direction
         withAnimation(.snappy(duration: 0.28)) {
-            page = ((page - direction) % pages + pages) % pages
+            page = all[((index - direction) % all.count + all.count) % all.count]
         }
     }
 
