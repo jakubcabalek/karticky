@@ -112,7 +112,7 @@ struct BuildFromCollectionScreen: View {
         let missing = plan.size - plan.ownedCount
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
-                CardImage(summary).frame(width: typeSize.isAccessibilitySize ? 64 : 52)
+                ZoomableCardImage(card: card, width: typeSize.isAccessibilitySize ? 64 : 52)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(summary.name).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
                     ManaDots(colors: ManaColor.from(card.colorIdentity).filter { $0 != .colorless }, size: 14)

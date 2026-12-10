@@ -137,7 +137,7 @@ struct DraftPickReview: View {
 
     private func pickCard(_ card: CardPrinting, caption: Text) -> some View {
         VStack(spacing: 4) {
-            CardImage(card).frame(width: 54)
+            ZoomableCardImage(card: card, width: 54)
             caption.font(.caption2).foregroundStyle(Color.kartickyMuted).lineLimit(1).fixedSize()
         }
     }

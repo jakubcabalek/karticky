@@ -35,6 +35,7 @@ struct DeckHeader: View {
     let deck: Deck
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var zoomed = false
 
     var body: some View {
         let summary = DeckSummary(deck: deck, collection: model.library.collection)
@@ -47,9 +48,15 @@ struct DeckHeader: View {
             : summary.colors.isEmpty ? [.colorless, .colorless] : summary.colors
         layout {
             if let commander = summary.commander {
-                CardImage(commander)
-                    .frame(width: 96)
-                    .shadow(color: .black.opacity(0.5), radius: 10, y: 6)
+                // Ťuknutím se velitel zvětší přes celou obrazovku.
+                Button { zoomed = true } label: {
+                    CardImage(commander)
+                        .frame(width: 96)
+                        .shadow(color: .black.opacity(0.5), radius: 10, y: 6)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Zvětší velitele přes celou obrazovku.")
+                .cardZoom(deck.commander.first?.card, isPresented: $zoomed)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: "\(summary.format) · \(colorNames) · \(deck.kind.label)")

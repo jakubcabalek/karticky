@@ -79,13 +79,8 @@ struct SampleHandSheet: View {
                     shuffles += 1
                 }
             }
-            .sheet(item: $zoomed) { card in
-                CardImage(CardSummary(entry: card.entry))
-                    .padding(24)
-                    .presentationDetents([.large])
-                    .presentationBackground(.ultraThinMaterial)
-                    .onTapGesture { zoomed = nil }
-            }
+            // Stejné zvětšení jako v detailu karty: celá obrazovka, přiblížení prsty, text karty.
+            .cardZoom(item: $zoomed) { $0.entry.card }
         }
     }
 

@@ -129,7 +129,11 @@ struct DeckDetailScreen: View {
         if !deck.commander.isEmpty {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-            layout { edhrecLink; suggestionsLink }
+            // Návrhy jen tak široké, jak potřebují; zbytek řádku má delší „Doporučení k veliteli“.
+            layout {
+                edhrecLink
+                suggestionsLink.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+            }
         } else {
             suggestionsLink
         }
@@ -146,19 +150,6 @@ struct DeckDetailScreen: View {
         .buttonStyle(.bordered)
         .tint(Color.kartickyAccent)
         .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
-    }
-
-    private var edhrecLink: some View {
-        Button { sheet = .edhrec } label: {
-            Label("Doporučení k veliteli", systemImage: "sparkles")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
-        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
     }
 
     private var credit: some View {
@@ -287,6 +278,21 @@ struct DeckDetailScreen: View {
 // MARK: - Záložky
 
 extension DeckDetailScreen {
+    private var edhrecLink: some View {
+        Button { sheet = .edhrec } label: {
+            // Na úzkém displeji (SE) se celý název nevejde: kratší „K veliteli“ místo useknutého textu.
+            ViewThatFits(in: .horizontal) {
+                Label("Doporučení k veliteli", systemImage: "sparkles").fixedSize()
+                Label("K veliteli", systemImage: "sparkles").fixedSize()
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
+        .accessibilityLabel("Doporučení k veliteli")
+        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
+    }
 
     private var tabPicker: some View {
         Picker("Část balíčku", selection: $tab) {

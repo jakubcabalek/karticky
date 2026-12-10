@@ -40,13 +40,8 @@ struct DraftPickView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: model.pickCount)
             .sensoryFeedback(.selection, trigger: selected)
             .onChange(of: model.pickCount) { selected = nil }
-            .sheet(item: $zoomed) { card in
-                CardImage(card.card)
-                    .padding(24)
-                    .presentationDetents([.large])
-                    .presentationBackground(.ultraThinMaterial)
-                    .onTapGesture { zoomed = nil }
-            }
+            // Stejné zvětšení jako v detailu karty: celá obrazovka, přiblížení prsty, text karty.
+            .cardZoom(item: $zoomed) { $0.card }
             .sheet(isPresented: $showingPicks) {
                 DraftPicksSheet(cards: draft.myPicks)
             }
@@ -184,6 +179,7 @@ struct DraftPickView: View {
 struct DraftPicksSheet: View {
     let cards: [DraftCard]
     @Environment(\.dismiss) private var dismiss
+    @State private var zoomed: DraftCard?
     private let columns = [GridItem(.adaptive(minimum: 90), spacing: 8)]
 
     private var sorted: [DraftCard] {
@@ -206,8 +202,12 @@ struct DraftPicksSheet: View {
                 } else {
                     LazyVGrid(columns: columns, spacing: 8) {
                         ForEach(sorted) { card in
-                            CardImage(card.card)
-                                .accessibilityLabel(Text(verbatim: card.card.printedName ?? card.card.name))
+                            Button { zoomed = card } label: {
+                                CardImage(card.card)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: card.card.printedName ?? card.card.name))
+                            .accessibilityHint("Zvětší kartu přes celou obrazovku.")
                         }
                     }
                     .padding(16)
@@ -221,5 +221,6 @@ struct DraftPicksSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .cardZoom(item: $zoomed) { $0.card }
     }
 }

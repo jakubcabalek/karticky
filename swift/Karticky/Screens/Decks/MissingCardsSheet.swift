@@ -78,7 +78,7 @@ struct MissingCardsSheet: View {
         )
         let inWishlist = copiesOf(model.library.wishlist, item.card)
         return HStack(spacing: 12) {
-            CardImage(summary).frame(width: 40)
+            ZoomableCardImage(card: item.card, width: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(summary.name).font(.body.weight(.semibold)).lineLimit(2)
                 HStack(spacing: 8) {
