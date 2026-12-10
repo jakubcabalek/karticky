@@ -28,6 +28,13 @@ struct SearchScreen: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }
                     .buttonStyle(.bordered)
+                    NavigationLink {
+                        CardInteractionScreen()
+                    } label: {
+                        Label("Jak se potkají dvě karty", systemImage: "arrow.left.arrow.right")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
                     field
                     filters
                     results

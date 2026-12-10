@@ -16,6 +16,8 @@ struct RulesEntry: Decodable, Identifiable {
 
     var id: String { "\(category.rawValue):\(rule):\(title)" }
     var explanation: String? { summary ?? keywordDefinition(for: title) }
+    /// Kdy a kde se schopnost poprvé objevila na kartě (`RulesOrigins.json`, scripts/rules-origins.mjs).
+    var origin: RulesOrigin? { category == .index || category == .guide ? nil : RulesOrigin.bundled[title] }
 
     var officialURL: URL? {
         guard let page else { return RulesReference.officialRulesURL }
@@ -23,6 +25,31 @@ struct RulesEntry: Decodable, Identifiable {
         components?.fragment = "page=\(page)"
         return components?.url
     }
+}
+
+/// Nejstarší papírový tisk karty s danou schopností nebo pojmem (podle Scryfallu).
+struct RulesOrigin: Decodable, Hashable {
+    let card: String
+    let set: String
+    let code: String
+    /// „1999-10-04“.
+    let date: String
+
+    var year: String { String(date.prefix(4)) }
+
+    /// „4. 10. 1999“.
+    var czechDate: String {
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return date }
+        return "\(parts[2]). \(parts[1]). \(parts[0])"
+    }
+
+    static let bundled: [String: RulesOrigin] = {
+        guard let url = Bundle.main.url(forResource: "RulesOrigins", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let origins = try? JSONDecoder().decode([String: RulesOrigin].self, from: data) else { return [:] }
+        return origins
+    }()
 }
 
 struct RulesReference: Decodable {
@@ -80,6 +107,15 @@ struct RulesReference: Decodable {
             return lhs.entry.title.localizedStandardCompare(rhs.entry.title) == .orderedAscending
         }
         .map(\.entry)
+    }
+
+    /// Heslo encyklopedie k číslu pravidla z „Jak se potkají dvě karty“ („702.12“, „613“).
+    func entry(forRule rule: String) -> RulesEntry? {
+        let preferred: [RulesCategory] = [.ability, .action, .guide, .term, .index]
+        for category in preferred {
+            if let found = entries.first(where: { $0.category == category && $0.rule == rule }) { return found }
+        }
+        return numberedEntry(for: rule)
     }
 
     private func numberedEntry(for number: String) -> RulesEntry? {
