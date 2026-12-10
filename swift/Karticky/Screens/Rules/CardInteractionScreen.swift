@@ -253,6 +253,7 @@ private struct InteractionCardPicker: View {
             .kartickyScreenBackground()
             .kartickyNavigationTitle(side.title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno karty"))
+            .scrollDismissesKeyboard(.interactively)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .toolbar {

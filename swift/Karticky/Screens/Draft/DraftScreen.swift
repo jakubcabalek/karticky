@@ -133,6 +133,7 @@ struct DraftSetList: View {
             }
         }
         .searchable(text: $query, prompt: Text("Edice nebo kód"))
+        .scrollDismissesKeyboard(.interactively)
     }
 }
 

@@ -163,14 +163,7 @@ struct KartickySearchField: View {
         .frame(minHeight: 48)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(light: 0xFBF4E3, dark: 0x221D19)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
-        .toolbar {
-            if focused {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Hotovo") { focused = false }
-                }
-            }
-        }
+        .searchFieldDone(focused: $focused)
     }
 }
 
@@ -235,6 +228,7 @@ struct CollectionFiltersSheet: View {
                     }
                 }
             }
+            .kartickyDismissesKeyboard()
             .navigationTitle("Filtry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -315,6 +309,7 @@ private struct SetFilterList: View {
             .accessibilityAddTraits(selection.contains(set.code) ? .isSelected : [])
         }
         .searchable(text: $query, prompt: Text("Název nebo kód edice"))
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Edice")
         .toolbar {
             Button("Zrušit výběr") { selection = [] }.disabled(selection.isEmpty)

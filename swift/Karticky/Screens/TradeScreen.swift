@@ -31,6 +31,8 @@ struct TradeScreen: View {
                     Spacer()
                     TextField("0", text: $cashText)
                         .keyboardType(.numbersAndPunctuation)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 120)
                         .onChange(of: cashText) { _, text in trade.cash = parseCash(text) }
@@ -47,6 +49,8 @@ struct TradeScreen: View {
             }
         }
         .kartickyList()
+        // Bez „Hotovo“ nad klávesnicí: v iOS 27 plave vpravo a zakrylo by částku; klávesnice má vlastní ✓.
+        .scrollDismissesKeyboard(.interactively)
         .kartickyNavigationTitle("Výměna")
         .toolbar {
             if !trade.mine.isEmpty || !trade.theirs.isEmpty {
@@ -192,6 +196,7 @@ struct PickFromCollection: View {
         }
         .kartickyList()
         .searchable(text: $query, prompt: "Hledat ve sbírce")
+        .scrollDismissesKeyboard(.interactively)
         .kartickyNavigationTitle("Dávám")
         .toolbar { Button("Hotovo") { dismiss() } }
     }
@@ -241,6 +246,7 @@ struct PickFromScryfall: View {
         }
         .kartickyList()
         .searchable(text: $query, prompt: "Jméno karty")
+        .scrollDismissesKeyboard(.interactively)
         .task(id: query) {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled, query.count >= 2 else { return }

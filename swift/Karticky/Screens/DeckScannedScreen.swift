@@ -62,6 +62,7 @@ struct DeckScannedScreen: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .kartickyScreenBackground()
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -85,6 +86,7 @@ struct DeckScannedScreen: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Název").font(.caption.weight(.bold)).textCase(.uppercase).foregroundStyle(Color.kartickyLore)
                 TextField("Název balíčku", text: $name)
+                    .submitLabel(.done)
                     .font(.body.weight(.semibold))
                     .padding(.horizontal, 14)
                     .frame(minHeight: 46)

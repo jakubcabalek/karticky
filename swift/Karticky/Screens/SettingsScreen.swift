@@ -69,6 +69,7 @@ struct SettingsScreen: View {
             }
             .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Nastavení")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

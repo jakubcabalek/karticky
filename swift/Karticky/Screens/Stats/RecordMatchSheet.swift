@@ -41,7 +41,10 @@ struct RecordMatchSheet: View {
                 ForEach($seats) { $seat in
                     Section {
                         if seat.profileId == nil {
-                            TextField("Jméno", text: $seat.name).textInputAutocapitalization(.words)
+                            TextField("Jméno", text: $seat.name)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .submitLabel(.done)
                         }
                         SeatFields(profileId: $seat.profileId, name: $seat.name, deck: $seat.deck)
                         Toggle("Vyhrál", isOn: Binding(get: { winner == seat.id }, set: { if $0 { winner = seat.id } }))
@@ -64,6 +67,7 @@ struct RecordMatchSheet: View {
                 .kartickyRow()
             }
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Zapsat hru")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Zrušit") { dismiss() } }
