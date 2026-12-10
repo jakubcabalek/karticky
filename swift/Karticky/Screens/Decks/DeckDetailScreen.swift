@@ -127,14 +127,16 @@ struct DeckDetailScreen: View {
     private func playTab(_ deck: Deck) -> some View {
         let hasResults = matchStats.myStats.deck(MatchDeck(deck: deck).key) != nil
         let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
+        let canDuel = deck.deckFormat != .commander && deck.main.reduce(0, { $0 + $1.quantity }) >= 40
         results(deck)
         if canSimulate { DeckBracketPanel(deck: deck) }
         if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
-        if !hasResults, !canSimulate {
+        if canDuel { DeckDuelPanel(deck: deck) }
+        if !hasResults, !canSimulate, !canDuel {
             ContentUnavailableView {
                 Label("Zatím žádné hry", systemImage: "trophy")
             } description: {
-                Text("Odehrané hry s balíčkem se ukážou tady. Bracket, simulace her a Tune jsou pro balíčky do Commanderu.")
+                Text("Odehrané hry s balíčkem se ukážou tady. Simulace her se objeví, až bude mít balíček aspoň 40 karet.")
             }
             .foregroundStyle(Color.kartickyLore)
         }

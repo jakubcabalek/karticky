@@ -16,6 +16,48 @@ import Foundation
 /// Proč hráč vypadl.
 public enum LossReason: String, Sendable {
     case combat, commanderDamage, lifeLoss, poison, decked, combo
+
+    /// Česky do záznamu hry a přehledů.
+    public var label: String {
+        switch self {
+        case .combat: "zranění v boji"
+        case .commanderDamage: "21 zranění od velitele"
+        case .lifeLoss: "ztráta životů"
+        case .poison: "jed"
+        case .decked: "došla knihovna"
+        case .combo: "kombinace soupeře"
+        }
+    }
+}
+
+/// Jedna událost v záznamu hry: kdo (sedadlo; nil = hra) a co se stalo.
+public struct GameLogEvent: Sendable, Hashable {
+    public var seat: Int?
+    public var text: String
+
+    public init(seat: Int?, text: String) {
+        self.seat = seat
+        self.text = text
+    }
+}
+
+/// Jeden tah v záznamu hry.
+public struct GameLogTurn: Sendable, Hashable, Identifiable {
+    public var id: Int
+    /// Kolikátý tah hráče to je.
+    public var number: Int
+    public var seat: Int
+    /// Životy všech hráčů na začátku tahu (vyřazený má 0 nebo míň).
+    public var lives: [Int]
+    public var events: [GameLogEvent]
+
+    public init(id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent]) {
+        self.id = id
+        self.number = number
+        self.seat = seat
+        self.lives = lives
+        self.events = events
+    }
 }
 
 /// Balíček připravený pro engine: karty přečtené jednou, knihovna jako pořadí „slotů“.
@@ -175,7 +217,9 @@ final class EngineGame {
     var winner: Int?
     var comboWin = false
     var random: SeededRandom
-    var log: [String]?
+    var log: [GameLogTurn]?
+    /// Jména hráčů (balíčků) do záznamu.
+    let names: [String]
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
     let maxTurns: Int
     private var stackGuard = 0
@@ -184,16 +228,20 @@ final class EngineGame {
     /// Souboj dvou balíčků bez velitele (Standard, Modern a další formáty na 60 karet): 20 životů,
     /// začínající hráč si v prvním tahu nelíže a mulligan stojí kartu.
     let duel: Bool
+    /// Hra dvou hráčů (i Commander 1 na 1): začínající hráč si v prvním tahu nelíže.
+    let twoPlayer: Bool
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
     init(decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false) {
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
+        twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
         cards = []
         players = []
         random = SeededRandom(seed: seed)
         self.maxTurns = maxTurns
         self.log = log ? [] : nil
+        names = decks.map(\.name)
         for (seat, deck) in decks.enumerated() {
             let offset = cards.count
             cards += deck.cards
@@ -234,8 +282,9 @@ final class EngineGame {
         }
     }
 
-    func note(_ text: @autoclosure () -> String) {
-        if log != nil { log?.append(text()) }
+    func note(_ seat: Int?, _ text: @autoclosure () -> String) {
+        guard log != nil, let last = log?.indices.last else { return }
+        log?[last].events.append(GameLogEvent(seat: seat, text: text()))
     }
 
     // MARK: - Běh hry
@@ -289,7 +338,9 @@ final class EngineGame {
     private func takeTurn(_ seat: Int) {
         players[seat].turns += 1
         players[seat].landsPlayed = 0
-        note("— Tah \(players[seat].turns) hráče \(seat) (životy \(players.map { String($0.life) }.joined(separator: "/")))")
+        if let count = log?.count {
+            log?.append(GameLogTurn(id: count, number: players[seat].turns, seat: seat, lives: players.map(\.life), events: []))
+        }
         for index in battlefield.indices where battlefield[index].controller == seat {
             battlefield[index].tapped = false
             battlefield[index].sick = false
@@ -297,7 +348,7 @@ final class EngineGame {
         }
         trigger(.upkeep, of: seat)
         resolveStack()
-        if !(duel && turnCount == 0) { draw(seat, 1) }
+        if !(twoPlayer && turnCount == 0) { draw(seat, 1) }
         turnCount += 1
         advanceSagas(seat)
         resolveStack()
@@ -420,7 +471,7 @@ final class EngineGame {
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
-        note("  hráč \(controller): na bojiště \(model.name)")
+        note(controller, model.isLand ? "země \(model.name)" : "na bojiště přichází \(model.name)")
         push(model.effects(.etb), controller: controller, source: id, x: x)
         if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
         if model.isLand { trigger(.landfall, of: controller) }
@@ -436,7 +487,7 @@ final class EngineGame {
         guard let position = index(of: id) else { return }
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
-        note("  pryč z bojiště: \(model.name) hráče \(permanent.controller)")
+        note(permanent.controller, "z bojiště odchází \(model.name)")
         var orphans: [Int] = []
         for index in battlefield.indices where battlefield[index].attachedTo == id {
             if destination == .graveyard && permanent.isCreature {
@@ -574,7 +625,7 @@ final class EngineGame {
             commanderSlot: commanderSlot, counterTarget: counterTarget
         ))
         nextId += 1
-        note("  hráč \(seat) sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
+        note(seat, "sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
         for permanent in battlefield {
             let source = cards[permanent.card]
             if permanent.controller != seat {
@@ -624,10 +675,10 @@ final class EngineGame {
             let spell = stack[position]
             let spec = item.card.flatMap { cards[$0].counter }
             if let price = spec?.unlessPays, pay(spell.controller, EngineCost(generic: price)) {
-                note("  hráč \(spell.controller) platí {\(price)}, kouzlo projde")
+                note(spell.controller, "platí {\(price)}, kouzlo projde")
             } else {
                 stack.remove(at: position)
-                note("  zrušeno: \(spell.card.map { cards[$0].name } ?? "?")")
+                note(spell.controller, "kouzlo \(spell.card.map { cards[$0].name } ?? "?") je zrušeno")
                 if let card = spell.card { spellLeavesStack(card, owner: spell.controller, commanderSlot: spell.commanderSlot) }
             }
         }
@@ -670,7 +721,7 @@ final class EngineGame {
                 piece == resolved || battlefield.contains { $0.controller == seat && $0.card == piece }
             }
             guard complete else { continue }
-            note("  hráč \(seat) skládá kombinaci a vyhrává")
+            note(seat, "skládá kombinaci a vyhrává")
             comboWin = true
             for other in opponents(of: seat) { eliminate(other, .combo) }
             return
@@ -690,7 +741,7 @@ final class EngineGame {
         players[seat].place = aliveCount
         players[seat].alive = false
         players[seat].lossReason = reason
-        note("✝ hráč \(seat) vypadl (\(reason.rawValue))")
+        note(seat, "vypadává ze hry (\(reason.label))")
         battlefield.removeAll { $0.controller == seat || $0.owner == seat }
         for index in battlefield.indices {
             if let host = battlefield[index].attachedTo, self.index(of: host) == nil { battlefield[index].attachedTo = nil }
@@ -910,7 +961,7 @@ final class EngineGame {
         case .tutor(let types, let toBattlefield):
             guard let position = tutorChoice(controller, types: types, permanentOnly: toBattlefield) else { break }
             let card = players[controller].library.remove(at: position)
-            note("  hráč \(controller) hledá \(cards[card].name)")
+            note(controller, "hledá v knihovně \(cards[card].name)")
             if toBattlefield { enter(card, controller: controller) } else { players[controller].hand.append(card) }
         case .pump(let power, let toughness, let keywords):
             let ready = battlefield.filter { $0.controller == controller && $0.isCreature && $0.canAct && !$0.tapped }
