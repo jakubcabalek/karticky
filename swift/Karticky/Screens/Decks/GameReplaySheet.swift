@@ -143,6 +143,9 @@ struct GameReplayScreen: View {
             }
             ForEach(replay.turns) { turn in
                 Section {
+                    if !turn.hands.isEmpty {
+                        tableState(turn, replay: replay)
+                    }
                     if turn.events.isEmpty {
                         Text("Nic nezahrál.").font(.footnote).foregroundStyle(Color.kartickyMuted)
                             .listRowBackground(Color.clear)
@@ -168,6 +171,39 @@ struct GameReplayScreen: View {
             }
         }
         .listStyle(.plain)
+    }
+
+    /// Co měl každý hráč na začátku tahu v ruce a na stole (rozbalovací).
+    private func tableState(_ turn: GameLogTurn, replay: GameReplay) -> some View {
+        DisclosureGroup("Ruce a stůl") {
+            ForEach(turn.hands.indices, id: \.self) { seat in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: seatTitle(seat, turn: turn, replay: replay))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(seat == 0 ? Color.kartickyAccent : Color.kartickyHeading)
+                    Text(verbatim: "Ruka: " + listed(turn.hands[seat]))
+                        .font(.caption)
+                    if turn.boards.indices.contains(seat) {
+                        Text(verbatim: "Stůl: " + listed(turn.boards[seat]))
+                            .font(.caption)
+                            .foregroundStyle(Color.kartickyMuted)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .listRowBackground(Color.clear)
+            }
+        }
+        .font(.footnote.weight(.semibold))
+        .listRowBackground(Color.clear)
+    }
+
+    private func seatTitle(_ seat: Int, turn: GameLogTurn, replay: GameReplay) -> String {
+        let lands = turn.lands.indices.contains(seat) ? " · země \(turn.lands[seat])" : ""
+        return name(seat, replay) + lands
+    }
+
+    private func listed(_ cards: [String]) -> String {
+        cards.isEmpty ? "nic" : cards.joined(separator: ", ")
     }
 
     private func name(_ seat: Int, _ replay: GameReplay) -> String {
@@ -198,10 +234,16 @@ extension GameReplay {
             players: ["Atraxa", "Riders of Rohan", "Mishra's Burnished Banner", "Draconic Dissent"],
             turns: [
                 GameLogTurn(id: 0, number: 1, seat: 0, lives: [40, 40, 40, 40], events: [
+                    GameLogEvent(seat: 0, text: "lízne Arcane Signet"),
                     GameLogEvent(seat: 0, text: "země Command Tower"),
                     GameLogEvent(seat: 0, text: "sesílá Sol Ring"),
                     GameLogEvent(seat: 0, text: "na bojiště přichází Sol Ring")
-                ]),
+                ], hands: [
+                    ["Command Tower", "Sol Ring", "Forest", "Arcane Signet", "Cultivate", "Swords to Plowshares", "Island"],
+                    ["Plains", "Mountain", "Lightning Greaves", "Mentor of the Meek", "Boros Signet", "Swiftfoot Boots", "Plains"],
+                    ["Island", "Counterspell", "Sol Ring", "Island", "Mountain", "Brainstorm", "Arcane Denial"],
+                    ["Swamp", "Forest", "Cultivate", "Beast Within", "Evolving Wilds", "Llanowar Elves", "Swamp"]
+                ], boards: [[], [], [], []], lands: [0, 0, 0, 0]),
                 GameLogTurn(id: 1, number: 1, seat: 1, lives: [40, 40, 40, 40], events: [
                     GameLogEvent(seat: 1, text: "země Plains")
                 ]),
@@ -210,6 +252,7 @@ extension GameReplay {
                     GameLogEvent(seat: 2, text: "sesílá Counterspell"),
                     GameLogEvent(seat: 0, text: "kouzlo Atraxa, Praetors' Voice je zrušeno"),
                     GameLogEvent(seat: 0, text: "útočí: Deepglow Skate na Draconic Dissent"),
+                    GameLogEvent(seat: 3, text: "dostává 5 zranění od Deepglow Skate"),
                     GameLogEvent(seat: 3, text: "vypadává ze hry (zranění v boji)")
                 ])
             ],

@@ -328,6 +328,9 @@ extension DeckDetailScreen {
         if canSimulate { DeckBracketPanel(deck: deck) }
         if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
         if canDuel { DeckDuelPanel(deck: deck) }
+        if canSimulate || canDuel, !headToHeadOpponents(for: deck, in: model.library.decks).isEmpty {
+            DeckHeadToHeadPanel(deck: deck)
+        }
         if !hasResults, !canSimulate, !canDuel {
             ContentUnavailableView {
                 Label("Zatím žádné hry", systemImage: "trophy")

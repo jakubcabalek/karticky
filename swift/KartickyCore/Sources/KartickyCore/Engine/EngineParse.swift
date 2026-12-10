@@ -91,6 +91,8 @@ private enum Patterns {
     static let opponentsDiscard = Rx(
         "(?:each opponent|target opponent|target player|each player|each other player) discards (\(numberPattern)|their hand)"
     )
+    static let wardMana = Rx(#"^ward \{(\d+)\}"#)
+    static let amass = Rx("amass (?:([a-z]+) )?(\(numberPattern))")
     static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
     static let opponentsLose = Rx(#"each (?:opponent|other player) loses (x|\d+) life"#)
     static let targetLoses = Rx(#"target (?:player|opponent) loses (x|\d+) life"#)
@@ -306,7 +308,12 @@ func parseEffects(_ text: String) -> [Effect] {
        let match = Patterns.steal.first(text), let filter = permFilter(match[1]) {
         effects.append(.steal(filter))
     }
-    if text.contains("draw") {
+    // „Discard your hand. If you do, draw four cards“ (Sauron) a „discard your hand, then draw …“: nová ruka.
+    let newHand = text.contains("discard your hand") ? Patterns.draw.first(text) : nil
+    if let newHand {
+        effects.append(.newHand(amount(newHand[2]), optional: text.contains("if you do")))
+    }
+    if text.contains("draw"), newHand == nil {
         for match in Patterns.draw.all(text) {
             var value: Amount = match[2] == "that many" ? .fixed(2) : amount(match[2])
             if text.contains("card for each creature you control") { value = .perCreature }
@@ -419,6 +426,15 @@ func parseEffects(_ text: String) -> [Effect] {
     }
     if text.contains("extra turn after this one") { effects.append(.extraTurn) }
     if text.contains("you become the monarch") { effects.append(.monarch) }
+    if text.contains("amass"), let match = Patterns.amass.first(text) {
+        // „Amass Orcs 2“; starší karty „amass 2“ dělají armádu zombií.
+        let kind = match[1].isEmpty || numberWords[match[1]] != nil ? "zombies" : match[1]
+        effects.append(.amass(amount(match[2]), subtype: kind.hasSuffix("s") ? String(kind.dropLast()) : kind))
+    }
+    // Jen jako efekt, ne v hlavičce spouštěče „Whenever the Ring tempts you, …“ (jinak by se svádění zacyklilo).
+    if text.replacingOccurrences(of: "whenever the ring tempts you", with: "").contains("the ring tempts you") {
+        effects.append(.ringTempts)
+    }
     return effects
 }
 
@@ -608,6 +624,15 @@ extension EngineCard {
             cost.generic = max(0, cost.generic - 4)
             return true
         }
+        if text.hasPrefix("ward ") || text.hasPrefix("ward—") {
+            // „Ward {2}“ = mana navíc za zamíření, „Ward—Sacrifice …“ nebo „Ward—Pay 3 life“ = jiný náklad.
+            if let cost = Patterns.wardMana.first(text) {
+                ward = .mana(Int(cost[1]) ?? 2)
+            } else {
+                ward = .other
+            }
+            return true
+        }
         if isKeywordLine(text) { return true }
         if types.contains(.instant) || types.contains(.sorcery) {
             // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
@@ -745,7 +770,10 @@ extension EngineCard {
         let head = String(text[..<comma])
         func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
         func starts(_ prefixes: String...) -> Bool { prefixes.contains { head.hasPrefix($0) } }
-        if starts("when ~ enters", "whenever ~ enters") {
+        if starts("when you cast ~") {
+            // Spouštěč při seslání (Sauron, Lord of the Rings): engine ho vyhodnotí při příchodu.
+            add(.etb)
+        } else if starts("when ~ enters", "whenever ~ enters") {
             add(.etb)
             if head.contains("or attacks") { add(.attack) }
             if head.contains("or dies") || head.contains("or leaves") { add(.dies) }
@@ -799,6 +827,10 @@ extension EngineCard {
                          "whenever one or more other creatures die", "whenever one or more creatures die") {
             add(.creatureDies)
             if head.hasPrefix("whenever ~ or another") { add(.dies) }
+        } else if starts("whenever the ring tempts you", "whenever you choose a creature as your ring-bearer") {
+            add(.ringTempts)
+        } else if starts("whenever an army you control deals combat damage to a player", "whenever an army you control deals combat damage to an opponent") {
+            add(.armyCombatDamage)
         } else if starts("whenever you attack") {
             add(.youAttack)
         } else if starts("whenever you gain life") {
