@@ -12,6 +12,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/statistiky-2-1796871308` | Statistiky 2: velitelé, barvy, velikost stolu, souboje balíčků, meta party, grafy vývoje a po měsících (#66) | rozpracované |
 | Claude Code | `claude/co-poskladam` | Co poskládám ze sbírky: velitelé ze sbírky podle EDHREC, témata na 60 karet | PR otevřený, swift-check zelený |
 | Claude Code | `claude/project-thread-qtnegz` | Herní engine pro simulace her (`KartickyCore/Engine/`): AI hraje všechny hráče podle pravidel, soupeři 141 oficiálních preconů z MTGJSON (`Resources/OpponentDecks.json`, `scripts/opponent-decks.mjs`), panel Bracket simuluje 400 her enginem | Engine v main (PR #84, build 107). Rozpracované: Tune (`Engine/EngineTune.swift`, `DeckTunePanel.swift`: výměny z doporučení EDHREC na stejných hrách). Dál: soupeři pro 60 karet (oficiální balíčky z MTGJSON a vlastní balíčky, pak meta z MTGGoldfish, majitel zvolil obojí), lepší čtení karet |
+| Claude Code | `claude/project-thread-szcndy` | Import balíčku z odkazu na Archidekt / Moxfield (`KartickyCore/Library/DeckLink.swift`, `Services/DeckLinkClient.swift`, `DeckImportSheet.swift`) | rozpracované |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 
