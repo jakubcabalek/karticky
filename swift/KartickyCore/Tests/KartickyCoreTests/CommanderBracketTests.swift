@@ -241,8 +241,22 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(simulation.matchupNote == nil)
 }
 
-@Test func standardFieldHasEveryHigherBracketPrecon() {
-    let higher = OpponentDecks.all.filter { assessBracket($0.deck).minimum >= 3 }.map(\.name)
-    let field = Set(OpponentField.standard.map(\.name))
-    #expect(higher.allSatisfy(field.contains))
+@Test func standardFieldHasUpgradedBracket3Decks() {
+    let field = OpponentField.standard
+    let upgraded = field.filter { $0.name.hasSuffix("(vylepšený)") }
+    #expect(upgraded.count >= 10)
+    #expect(upgraded.allSatisfy { $0.bracket >= 3 })
+    #expect(field.filter { !$0.name.hasSuffix("(vylepšený)") }.allSatisfy { $0.bracket == 2 })
+}
+
+@Test func upgradedPreconKeepsSizeAndColors() throws {
+    let precon = try #require(OpponentDecks.all.first { $0.name == "Maestros Massacre" })
+    let upgraded = try #require(UpgradedDecks.upgrade(precon))
+    let size = { (deck: Deck) in deck.main.reduce(0) { $0 + $1.quantity } }
+    #expect(size(upgraded.deck) == size(precon.deck))
+    let identity = Set(precon.deck.commander.flatMap(\.card.colorIdentity))
+    #expect(upgraded.deck.main.allSatisfy { Set($0.card.colorIdentity).isSubset(of: identity) })
+    let assessment = assessBracket(upgraded.deck)
+    #expect(assessment.minimum == 3)
+    #expect(assessment.gameChangers.count == 3)
 }

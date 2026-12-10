@@ -24,6 +24,15 @@ public enum OpponentDecks {
     /// Turnajové balíčky na 60 karet (formát je v `deck.format`: standard, pioneer, modern), od nejstaršího.
     public static let duel: [OpponentDeck] = load("DuelDecks")
 
+    /// Karty pro vylepšené balíčky, které v žádném preconu nejsou (Game Changery a pár staplů), ve stejném tvaru.
+    static let upgradeCards: [CardPrinting] = {
+        guard let url = Bundle.module.url(forResource: "UpgradeCards", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data)
+        else { return [] }
+        return printings(file.cards)
+    }()
+
     /// Odkud data jsou (ukazuje se u výsledků simulace).
     public static let source = "MTGJSON"
 
@@ -52,7 +61,7 @@ public enum OpponentDecks {
         }
 
         var cards: [Card]
-        var decks: [Deck]
+        var decks: [Deck] = []
     }
 
     private static func load(_ resource: String) -> [OpponentDeck] {
@@ -68,8 +77,8 @@ public enum OpponentDecks {
         (try? JSONDecoder().decode(File.self, from: data)).map(decks) ?? []
     }
 
-    private static func decks(from file: File) -> [OpponentDeck] {
-        let cards = file.cards.map { card -> CardPrinting in
+    private static func printings(_ records: [File.Card]) -> [CardPrinting] {
+        records.map { card -> CardPrinting in
             var json: [String: JSONValue] = [
                 "id": .string("precon:" + card.n), "name": .string(card.n), "typeLine": .string(card.t),
                 "manaCost": .string(card.m ?? ""), "lang": .string("en"),
@@ -83,6 +92,10 @@ public enum OpponentDecks {
             if let value = card.v { json["cmc"] = .number(value) }
             return CardPrinting(json: json)
         }
+    }
+
+    private static func decks(from file: File) -> [OpponentDeck] {
+        let cards = printings(file.cards)
         func entry(_ index: Int, _ quantity: Int) -> CardEntry? {
             guard cards.indices.contains(index), quantity > 0 else { return nil }
             return CardEntry(key: entryKey(cards[index].id, .nonfoil), card: cards[index], quantity: quantity, finish: .nonfoil, addedAt: nil)

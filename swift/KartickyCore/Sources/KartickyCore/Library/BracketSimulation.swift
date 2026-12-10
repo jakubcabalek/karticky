@@ -92,7 +92,7 @@ public struct BracketSimulation: Hashable, Sendable {
     public var opponentStrength: [BracketMatchup] = []
 
     /// Vysvětlení, když balíček proti vyššímu bracketu vychází líp než proti Bracketu 2: rozdíl v rámci náhody,
-    /// nebo soupeři z vyššího bracketu v simulaci nehrají silněji (bracket je podle pravidel, ne podle síly).
+    /// nebo soupeři z vyššího bracketu v těchto hrách vyhrávali méně.
     public var matchupNote: String? {
         guard let base = matchups.first(where: { $0.bracket <= 2 }),
               let higher = matchups.filter({ $0.bracket > 2 && $0.winRate > base.winRate }).max(by: { $0.games < $1.games })
@@ -104,9 +104,8 @@ public struct BracketSimulation: Hashable, Sendable {
         if let weak = opponentStrength.first(where: { $0.bracket == higher.bracket }),
            let normal = opponentStrength.first(where: { $0.bracket <= 2 }), weak.winRate <= normal.winRate {
             parts.append(
-                "Precony s Bracketem \(higher.bracket) jsou výš kvůli Game Changerům, extra tahům nebo kombinacím, "
-                    + "ne proto, že by v simulaci hrály líp: vyhrály \(percent(weak.winRate)) svých her, "
-                    + "precony z Bracketu 2 \(percent(normal.winRate))."
+                "Soupeři z Bracketu \(higher.bracket) v těchto hrách vyhráli jen \(percent(weak.winRate)) svých her, "
+                    + "soupeři z Bracketu 2 \(percent(normal.winRate)), tvůj balíček proti nim tentokrát hrál líp."
             )
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
@@ -147,12 +146,18 @@ public let fairWinRate = 0.25
 enum OpponentField {
     static let standard: [EngineDeck] = {
         let all = OpponentDecks.all
-        // Vzorek preconů a k tomu všechny precony z vyššího bracketu, aby stoly s Bracketem 3 nestály na dvou třech balíčcích.
-        let sample = Set(stride(from: 2, to: all.count, by: 6))
-        return all.indices.compactMap { index in
+        // Bracket 2: vzorek preconů přes roky vydání (každý šestý), jen ty, které jsou Bracket 2 i podle obsahu.
+        // Bracket 3: vylepšené precony (každý dvanáctý, `UpgradedDecks`), protože precon s jedním Game Changerem
+        // je Bracket 3 jen podle pravidel, hraje ale pořád jako precon.
+        let core = stride(from: 2, to: all.count, by: 6).compactMap { index -> EngineDeck? in
             let bracket = assessBracket(all[index].deck).minimum
-            return sample.contains(index) || bracket >= 3 ? EngineDeck(all[index].deck, bracket: bracket) : nil
+            return bracket <= 2 ? EngineDeck(all[index].deck, bracket: bracket) : nil
         }
+        let upgraded = stride(from: 5, to: all.count, by: 12).compactMap { index -> EngineDeck? in
+            guard let deck = UpgradedDecks.upgrade(all[index]) else { return nil }
+            return EngineDeck(deck.deck, bracket: max(3, assessBracket(deck.deck).minimum))
+        }
+        return core + upgraded
     }()
 }
 
