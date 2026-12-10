@@ -89,6 +89,20 @@ final class ScreenSnapshots: XCTestCase {
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
     func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
+    /// Panel na stránce commander damage (Tomáš dostal 7 od Kuby) pod panelem se životy a štítky od velitelů.
+    func testGameCommanderDamagePage() {
+        let model = GameModel.preview()
+        let players = model.game.players
+        verify {
+            VStack(spacing: 8) {
+                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {})
+                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: 2)
+            }
+            .padding(8)
+            .background(Color.black)
+            .environment(model)
+        }
+    }
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
