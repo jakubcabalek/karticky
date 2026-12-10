@@ -134,6 +134,12 @@ enum Effect: Hashable, Sendable {
     case mill(Amount)
     case extraTurn
     case monarch
+    /// Amass: přidá +1/+1 žetony armádě (když žádnou nemá, vznikne žeton 0/0 armády daného typu).
+    case amass(Amount, subtype: String)
+    /// Prsten tě svádí (The Lord of the Rings): úroveň prstenu +1 a nový nositel prstenu.
+    case ringTempts
+    /// Odhoď celou ruku a lízni N (`optional`: jen když se to vyplatí).
+    case newHand(Amount, optional: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -211,6 +217,14 @@ enum TriggerEvent: Hashable, Sendable {
     case youAttack, cast, gainLife, drawCard, opponentCasts, artifactEnters, enchantmentEnters
     /// Bytost, ke které je karta připojená, útočí / udělí bojové zranění hráči.
     case hostAttacks, hostCombatDamage, hostDies
+    /// Prsten tě svádí; tvoje armáda udělí bojové zranění hráči.
+    case ringTempts, armyCombatDamage
+}
+
+/// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
+enum Ward: Hashable, Sendable {
+    case mana(Int)
+    case other
 }
 
 struct EngineCard: Sendable {
@@ -244,6 +258,7 @@ struct EngineCard: Sendable {
     var attackTax = 0
     var activated: [Activated] = []
     var attach: Attach?
+    var ward: Ward?
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full

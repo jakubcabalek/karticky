@@ -492,14 +492,15 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     let field = stride(from: 0, to: all.count, by: 9).map { EngineDeck(all[$0].deck) }
     var planned = 0
     var plain = 0
-    for game in 0..<24 {
+    // Sedadlo 0 plánuje, ostatní ne; stejné hry bez plánování jako srovnání (v releasu 28 : 18).
+    for game in 0..<60 {
         let table = (0..<4).map { field[(game * 3 + $0 * 5) % field.count] }
         let thinking = EngineGame(decks: table, seed: UInt64(game + 1))
         thinking.planners = [0]
         if thinking.run().winner == 0 { planned += 1 }
         if EngineGame(decks: table, seed: UInt64(game + 1), planning: false).run().winner == 0 { plain += 1 }
     }
-    #expect(planned > plain + 2, "plánování \(planned), bez \(plain)")
+    #expect(planned > plain + 4, "plánování \(planned), bez \(plain)")
 }
 
 @Test func planningDoesNotChangeTheOriginalGame() {
@@ -540,4 +541,94 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(commander.games == 4)
     let game = replayHeadToHeadGame(precons[0], against: precons[1], game: commander.played[0])
     #expect(game.turns.first?.lives == [40, 40])
+}
+
+// MARK: - Prsten, amass a ward (Sauron, the Dark Lord)
+
+private let sauron = card(
+    "Sauron, the Dark Lord", "Legendary Creature — Avatar Horror", "{3}{U}{B}{R}",
+    text: "Ward—Sacrifice a legendary artifact or legendary creature.\nWhenever an opponent casts a spell, amass Orcs 1. (Put a +1/+1 counter on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)\nWhenever an Army you control deals combat damage to a player, the Ring tempts you.\nWhenever the Ring tempts you, you may discard your hand. If you do, draw four cards.",
+    power: "7", toughness: "6", keywords: ["Ward", "Amass"]
+)
+
+@Test func engineReadsSauronAndTheRing() {
+    let lord = EngineCard(sauron)
+    #expect(lord.support == .full, "\(lord.unread)")
+    #expect(lord.ward == .other)
+    #expect(lord.triggers[.opponentCasts] == [.amass(.fixed(1), subtype: "orc")])
+    #expect(lord.triggers[.armyCombatDamage] == [.ringTempts])
+    #expect(lord.triggers[.ringTempts] == [.newHand(.fixed(4), optional: true)])
+    let ward = EngineCard(card("Ward Bear", "Creature — Bear", "{1}{G}", text: "Ward {2}", power: "2", toughness: "2"))
+    #expect(ward.ward == .mana(2))
+    let call = EngineCard(card("Call of the Ring", "Legendary Enchantment", "{1}{B}", text: "At the beginning of your upkeep, the Ring tempts you.\nWhenever you choose a creature as your Ring-bearer, you may pay 2 life. If you do, draw a card."))
+    #expect(call.triggers[.upkeep] == [.ringTempts])
+    let zombies = model("Sorcery", "{2}{B}", "Amass 2.")
+    #expect(zombies.modes == [[.amass(.fixed(2), subtype: "zombie")]])
+}
+
+@Test func amassGrowsOneArmy() {
+    let game = table()
+    game.apply([.amass(.fixed(2), subtype: "orc")], controller: 0, source: nil, x: 0)
+    game.checkState()
+    game.apply([.amass(.fixed(1), subtype: "orc")], controller: 0, source: nil, x: 0)
+    let armies = game.battlefield.filter { $0.controller == 0 && game.isArmy($0) }
+    #expect(armies.count == 1)
+    #expect(armies.first?.power == 3)
+}
+
+@Test func ringBearerCannotBeBlockedByBiggerCreatures() {
+    let game = table()
+    let small = put(game, bear, seat: 0)
+    put(game, card("Hill Giant", "Creature — Giant", "{3}{R}", power: "3", toughness: "3"), seat: 1)
+    game.temptRing(0)
+    #expect(game.players[0].ringBearer == small)
+    let life = game.players[1].life
+    game.attack(0, [(id: small, defender: 1)])
+    // Obr by medvěda zablokoval a zabil, ale nositele prstenu se silou 2 blokovat nesmí.
+    #expect(game.players[1].life == life - 2)
+    #expect(game.index(of: small) != nil)
+}
+
+@Test func ringLevelFourDrainsAndBlockersAreSacrificed() {
+    let game = table()
+    let bearer = put(game, card("Ogre", "Creature — Ogre", "{2}{R}", power: "3", toughness: "3"), seat: 0)
+    let wall = put(game, card("Wall", "Creature — Wall", "{1}{W}", power: "0", toughness: "8"), seat: 1)
+    for _ in 0..<4 { game.temptRing(0) }
+    #expect(game.players[0].ringLevel == 4)
+    game.attack(0, [(id: bearer, defender: 1)])
+    // Zeď blokovala (nic jiného nemá smysl): na konci boje ji soupeř obětuje.
+    #expect(game.index(of: wall) == nil)
+}
+
+@Test func wardKeepsOpponentsRemovalAway() {
+    let game = table()
+    put(game, sauron, seat: 1)
+    #expect(game.bestTarget(0, filter: .creature, destroy: true) == nil)
+    let bearId = put(game, bear, seat: 1)
+    #expect(game.bestTarget(0, filter: .creature, destroy: true) == bearId)
+}
+
+@Test func newHandOnlyWhenItHelps() {
+    let game = table()
+    let bears = game.players[0].hand.filter { !game.cards[$0].isLand }
+    game.players[0].hand = Array(bears.prefix(2))
+    #expect(game.wantsNewHand(0, draw: 4))
+    game.players[0].hand = Array(bears.prefix(6))
+    #expect(!game.wantsNewHand(0, draw: 4))
+}
+
+@Test func sauronArmyTemptsTheRingAndRefillsTheHand() {
+    let game = table()
+    put(game, sauron, seat: 0)
+    game.apply([.amass(.fixed(3), subtype: "orc")], controller: 0, source: nil, x: 0)
+    guard let army = game.battlefield.first(where: { game.isArmy($0) }) else {
+        Issue.record("armáda chybí")
+        return
+    }
+    if let index = game.index(of: army.id) { game.battlefield[index].sick = false }
+    game.players[0].hand = Array(game.players[0].hand.prefix(1))
+    game.attack(0, [(id: army.id, defender: 1)])
+    // Armáda prošla: Prsten svedl hráče a Sauron vyměnil slabou ruku za čtyři nové karty.
+    #expect(game.players[0].ringLevel == 1)
+    #expect(game.players[0].hand.count == 4)
 }

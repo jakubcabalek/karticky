@@ -32,6 +32,7 @@ extension EngineGame {
             value += 0.4 * Double(model.manaValue) + 0.5 * Double(permanent.mana.count)
         }
         if permanent.commanderSlot != nil { value += 2 }
+        if isRingBearer(permanent) { value += Double(players[permanent.controller].ringLevel) }
         if players[permanent.controller].combos.contains(where: { $0.contains(permanent.card) }) { value += 6 }
         if permanent.pacified { value *= 0.2 }
         return value
@@ -57,23 +58,47 @@ extension EngineGame {
         }
     }
 
-    private func targetable(_ permanent: Permanent) -> Bool {
-        !permanent.has(.hexproof) && !permanent.has(.shroud)
+    /// Nositel prstenu hráče, který ho ovládá, s prstenem aspoň na dané úrovni.
+    func isRingBearer(_ permanent: Permanent, level: Int = 1) -> Bool {
+        players[permanent.controller].ringBearer == permanent.id && players[permanent.controller].ringLevel >= level
+    }
+
+    /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
+    /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
+    private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+        if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
+        switch cards[permanent.card].ward {
+        case nil: return true
+        case .other: return false
+        case .mana(let cost): return availableMana(seat).count >= cost
+        }
+    }
+
+    /// Při vyhodnocení efektu: zaplatí ward vybraného cíle.
+    private func payWard(_ seat: Int, _ id: Int?) {
+        guard resolvingEffects > 0, let id, let permanent = battlefield.first(where: { $0.id == id }),
+              case .mana(let cost) = cards[permanent.card].ward else { return }
+        pay(seat, EngineCost(generic: cost))
     }
 
     /// Nejnebezpečnější cizí permanent, na který efekt může mířit.
     func bestTarget(_ seat: Int, filter: PermFilter, destroy: Bool) -> Int? {
         var best: (id: Int, value: Double)?
-        for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent) {
+        for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent, by: seat) {
             if destroy && permanent.has(.indestructible) { continue }
             let value = threat(permanent) + 0.02 * playerThreat(permanent.controller)
             if best == nil || value > best!.value { best = (permanent.id, value) }
         }
+        payWard(seat, best?.id)
         return best?.id
     }
 
+    /// Jen odhad (nic neplatí, ani ward).
     func bestTargetThreat(_ seat: Int, filter: PermFilter, destroy: Bool) -> Double {
-        bestTarget(seat, filter: filter, destroy: destroy).flatMap { id in battlefield.first { $0.id == id } }.map(threat) ?? 0
+        let resolving = resolvingEffects
+        resolvingEffects = 0
+        defer { resolvingEffects = resolving }
+        return bestTarget(seat, filter: filter, destroy: destroy).flatMap { id in battlefield.first { $0.id == id } }.map(threat) ?? 0
     }
 
     /// Nejnebezpečnější cizí bytost, kterou dané zranění (nebo −X/−X) zabije.
@@ -83,13 +108,14 @@ extension EngineGame {
     ) -> Int? {
         var best: (id: Int, value: Double)?
         for permanent in battlefield
-        where permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent) {
+        where permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent, by: seat) {
             if !toughnessOnly && permanent.has(.indestructible) { continue }
             let left = permanent.toughness - (toughnessOnly ? 0 : permanent.damage)
             guard damage >= left || (deathtouch && damage > 0) else { continue }
             let value = threat(permanent)
             if value >= minimumThreat, best == nil || value > best!.value { best = (permanent.id, value) }
         }
+        payWard(seat, best?.id)
         return best?.id
     }
 
@@ -492,6 +518,10 @@ extension EngineGame {
                 value = 70 + 5 * Double(creatures)
             case .mill, .opponentsDiscard: value = 20
             case .extraTurn: value = 75
+            case .amass(let count, _): value = 40 + 3 * Double(amount(count))
+            case .ringTempts: value = 50
+            case .newHand(let count, let optional):
+                value = !optional || wantsNewHand(seat, draw: amount(count)) ? 50 + 2 * Double(amount(count)) : nil
             case .gainLife: value = 8
             case .monarch: value = monarch == seat ? nil : 45
             case .loseLifeSelf(let count):
@@ -587,6 +617,8 @@ extension EngineGame {
         guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
+        // Nositele prstenu nemůžou blokovat bytosti s větší silou.
+        if isRingBearer(attacker), blocker.power > attacker.power { return false }
         return true
     }
 
@@ -754,6 +786,8 @@ extension EngineGame {
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
             push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
+            // Prsten úrovně 2: když nositel útočí, lízni a odhoď.
+            if isRingBearer(attacker, level: 2) { push([.draw(.fixed(1)), .discardSelf(1)], controller: seat, source: attacker.id) }
             for attached in battlefield where attached.attachedTo == attacker.id && attached.controller == seat {
                 push(cards[attached.card].effects(.hostAttacks), controller: seat, source: attacker.id)
             }
@@ -774,6 +808,15 @@ extension EngineGame {
     }
 
     private func endCombat() {
+        // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
+        var sacrificed: [Int] = []
+        for attacker in battlefield where attacker.attacking != nil && isRingBearer(attacker, level: 3) {
+            sacrificed += attacker.blockedBy
+        }
+        for id in sacrificed where index(of: id) != nil {
+            if let blocker = battlefield.first(where: { $0.id == id }) { note(blocker.controller, "obětuje \(cards[blocker.card].name) (Prsten)") }
+            remove(id, to: .graveyard)
+        }
         for index in battlefield.indices {
             battlefield[index].attacking = nil
             battlefield[index].blockedBy = []
@@ -934,6 +977,9 @@ extension EngineGame {
                 push(cards[attached.card].effects(.hostCombatDamage), controller: owner, source: entry.source.id)
             }
             trigger(.teamCombatDamage, of: entry.source.controller)
+            if isArmy(entry.source) { trigger(.armyCombatDamage, of: owner) }
+            // Prsten úrovně 4: když nositel zraní hráče, každý soupeř ztratí 3 životy.
+            if isRingBearer(entry.source, level: 4) { push([.loseLifeOpponents(.fixed(3))], controller: owner, source: entry.source.id) }
         }
         checkState()
         resolveStack()
