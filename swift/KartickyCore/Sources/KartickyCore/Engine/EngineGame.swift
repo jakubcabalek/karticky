@@ -183,6 +183,9 @@ struct EnginePlayer {
     var spellsCast = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
     var plannedTurn = -1
+    /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
+    var ringLevel = 0
+    var ringBearer: Int?
 }
 
 struct StackItem {
@@ -238,6 +241,8 @@ final class EngineGame {
     let maxTurns: Int
     private var stackGuard = 0
     private(set) var turnCount = 0
+    /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
+    var resolvingEffects = 0
     /// Hráči si před důležitými rozhodnutími (co seslat, kým a na koho útočit) zkusmo dohrají
     /// každou možnost až do svého dalšího tahu a vyberou tu, po které stojí nejlíp. Ve zkušebních
     /// kopiích je vypnuté, takže se nevětví donekonečna.
@@ -325,6 +330,7 @@ final class EngineGame {
         maxTurns = other.maxTurns
         stackGuard = other.stackGuard
         turnCount = other.turnCount
+        resolvingEffects = other.resolvingEffects
         duel = other.duel
         twoPlayer = other.twoPlayer
         planning = false
@@ -920,6 +926,8 @@ final class EngineGame {
     }
 
     func apply(_ effects: [Effect], controller: Int, source: Int?, x: Int) {
+        resolvingEffects += 1
+        defer { resolvingEffects -= 1 }
         for effect in effects {
             guard !finished, players[controller].alive else { return }
             apply(effect, controller: controller, source: source, x: x)
@@ -1114,7 +1122,83 @@ final class EngineGame {
             players[controller].extraTurns += 1
         case .monarch:
             monarch = controller
+        case .amass(let amount, let subtype):
+            amass(controller, value(amount), subtype: subtype)
+        case .ringTempts:
+            temptRing(controller)
+        case .newHand(let amount, let optional):
+            let count = value(amount)
+            guard !optional || wantsNewHand(controller, draw: count) else { break }
+            note(controller, "odhazuje celou ruku (\(players[controller].hand.count) karet) a lízne \(count)")
+            players[controller].graveyard += players[controller].hand
+            players[controller].hand.removeAll()
+            draw(controller, count)
         }
+    }
+
+    func isArmy(_ permanent: Permanent) -> Bool {
+        permanent.isCreature && cards[permanent.card].subtypes.contains("army")
+    }
+
+    /// Amass N: +1/+1 žetony na armádu; když žádnou nemá, napřed žeton 0/0 armády.
+    func amass(_ seat: Int, _ count: Int, subtype: String) {
+        guard count > 0 else { return }
+        var army = battlefield.filter { $0.controller == seat && isArmy($0) }.max { $0.power < $1.power }?.id
+        if army == nil {
+            cards.append(.token(power: 0, toughness: 0, keywords: [], subtype: "\(subtype) army"))
+            army = enter(cards.count - 1, controller: seat, token: true)
+        }
+        guard let army, let index = index(of: army) else { return }
+        battlefield[index].counters += count
+        note(seat, "amass: \(cards[battlefield[index].card].name) má \(battlefield[index].power)/\(battlefield[index].toughness)")
+    }
+
+    /// Prsten svádí hráče: úroveň +1 (nejvýš 4), vybere nositele a spustí „whenever the Ring tempts you“.
+    func temptRing(_ seat: Int) {
+        players[seat].ringLevel = min(4, players[seat].ringLevel + 1)
+        players[seat].ringBearer = ringBearerChoice(seat)
+        let bearer = players[seat].ringBearer.flatMap { id in battlefield.first { $0.id == id } }.map { cards[$0.card].name }
+        note(seat, "Prsten ho svádí (úroveň \(players[seat].ringLevel))" + (bearer.map { ", nositel \($0)" } ?? ""))
+        trigger(.ringTempts, of: seat)
+    }
+
+    /// Nositel prstenu: bytost, která z prstenu vytěží nejvíc. Nositele nemůžou blokovat silnější bytosti,
+    /// takže se hodí silná bytost, kterou soupeři nemají čím zablokovat, a hlavně ta, co může útočit.
+    func ringBearerChoice(_ seat: Int) -> Int? {
+        let mine = battlefield.filter { $0.controller == seat && $0.isCreature && !$0.has(.defender) && !$0.pacified }
+        let blockers = battlefield.filter { $0.isCreature && $0.controller != seat && players[$0.controller].alive }
+        return mine.max { lhs, rhs in ringScore(lhs, blockers: blockers) < ringScore(rhs, blockers: blockers) }?.id
+    }
+
+    private func ringScore(_ creature: Permanent, blockers: [Permanent]) -> Double {
+        let able = blockers.filter { $0.power <= creature.power }.count
+        var score = 2 * Double(max(0, creature.power)) - 1.5 * Double(able) + 0.3 * Double(creature.toughness)
+        if creature.has(.flying) || creature.has(.unblockable) || creature.has(.menace) { score += 2 }
+        if creature.has(.indestructible) { score += 2 }
+        if isArmy(creature) { score += 1 }
+        return score
+    }
+
+    /// Vyplatí se odhodit ruku a líznout `count`? Ano, když je ruka menší, nebo plná karet, které teď nic neudělají
+    /// (země navíc, když jich je dost, a kouzla daleko nad dostupnou manou).
+    func wantsNewHand(_ seat: Int, draw count: Int) -> Bool {
+        let hand = players[seat].hand
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+        let mana = availableMana(seat).count
+        var landsNeeded = max(0, 7 - lands)
+        var useful = 0.0
+        for card in hand {
+            let model = cards[card]
+            if model.isLand {
+                if landsNeeded > 0 { useful += 1 }
+                landsNeeded -= 1
+            } else if model.manaValue <= max(mana, lands) + 2 {
+                useful += 1
+            } else {
+                useful += 0.3
+            }
+        }
+        return Double(count) > useful + 0.5
     }
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
