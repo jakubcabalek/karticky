@@ -136,7 +136,8 @@ struct CommanderDamagePage: View {
                     Circle().fill(dealer.color.swatch).frame(width: 10, height: 10)
                         .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
                 }
-                Text(verbatim: "\(own ? "od vlastního velitele" : "od \(name)")\(source.partner ? " (partner)" : "")")
+                // „Kuba → Tomáš“: kdo komu, bez skloňování jmen („od Kuba“ by neznělo česky).
+                Text(verbatim: "\(own ? "vlastní velitel" : name)\(source.partner ? " (partner)" : "") → \(player.name)")
                     .font(.cinzelFixed(max(12, side * 0.07)))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
