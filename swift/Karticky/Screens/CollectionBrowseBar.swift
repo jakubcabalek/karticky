@@ -235,6 +235,7 @@ struct CollectionFiltersSheet: View {
                     }
                 }
             }
+            .kartickyDismissesKeyboard()
             .navigationTitle("Filtry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -315,6 +316,7 @@ private struct SetFilterList: View {
             .accessibilityAddTraits(selection.contains(set.code) ? .isSelected : [])
         }
         .searchable(text: $query, prompt: Text("Název nebo kód edice"))
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Edice")
         .toolbar {
             Button("Zrušit výběr") { selection = [] }.disabled(selection.isEmpty)

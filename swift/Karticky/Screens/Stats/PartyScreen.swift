@@ -34,6 +34,7 @@ struct PartyScreen: View {
                 friendsSection.kartickyRow()
             }
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Parta")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

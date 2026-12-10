@@ -30,6 +30,7 @@ enum AppTab: String, CaseIterable, Hashable {
 struct RootView: View {
     @State private var tab: AppTab
     @State private var scanning: Bool
+    @State private var keyboardVisible = false
 
     init(tab: AppTab = .collection, scanning: Bool = false) {
         _tab = State(initialValue: tab)
@@ -56,10 +57,14 @@ struct RootView: View {
         // si proto drží každá záložka sama (`appTabBarClearance`).
         .overlay(alignment: .bottom) {
             // Hra má celou obrazovku pro panely hráčů; zpět vede křížek v kapsli uprostřed.
-            if tab != .game {
+            // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
+            if tab != .game && !keyboardVisible {
                 AppTabBar(selection: $tab) { scanning = true }
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
+                    .transition(.opacity)
             }
         }
+        .trackingKeyboard($keyboardVisible)
         .tint(.kartickyAccent)
         .fullScreenCover(isPresented: $scanning) {
             ScanScreen()

@@ -81,6 +81,7 @@ struct PriceWatchSheet: View {
                 .kartickyRow()
             }
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Hlídat cenu")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

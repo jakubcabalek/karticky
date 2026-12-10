@@ -29,6 +29,7 @@ struct RulesScreen: View {
         .kartickyNavigationTitle("Pravidla")
         .toolbar(.visible, for: .navigationBar)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Schopnost, pojem nebo číslo pravidla")
+        .scrollDismissesKeyboard(.interactively)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
     }
@@ -113,6 +114,7 @@ private struct RulesCategoryScreen: View {
         .kartickyList()
         .kartickyNavigationTitle(category.title)
         .searchable(text: $query, prompt: "Hledat v této sekci")
+        .scrollDismissesKeyboard(.interactively)
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
     }

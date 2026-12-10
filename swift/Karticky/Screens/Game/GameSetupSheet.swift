@@ -14,6 +14,7 @@ struct GameSetupSheet: View {
     @State private var life = 40
     @State private var commander = true
     @State private var names: [String: String] = [:]
+    @FocusState private var focusedName: String?
     @State private var confirmRestart = false
 
     var body: some View {
@@ -28,11 +29,14 @@ struct GameSetupSheet: View {
                 historySection
             }
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Nastavení hry")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { saveNames(); dismiss() } }
             }
             .onAppear(perform: loadDraft)
+            // Jména se uloží i po stažení listu dolů, nejen přes Hotovo.
+            .onDisappear(perform: saveNames)
         }
     }
 
@@ -109,8 +113,13 @@ struct GameSetupSheet: View {
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Jméno", text: nameBinding(player.id))
                         .textInputAutocapitalization(.words)
-                        .submitLabel(.done)
-                        .onSubmit(saveNames)
+                        .autocorrectionDisabled()
+                        .focused($focusedName, equals: player.id)
+                        .submitLabel(nextPlayer(after: player.id) == nil ? .done : .next)
+                        .onSubmit {
+                            saveNames()
+                            focusedName = nextPlayer(after: player.id)
+                        }
                     commanderPicker(player)
                     colorPicker(player)
                     SeatFields(
@@ -162,6 +171,13 @@ struct GameSetupSheet: View {
 
     private func nameBinding(_ id: String) -> Binding<String> {
         Binding(get: { names[id] ?? "" }, set: { names[id] = $0 })
+    }
+
+    /// Return v jménu skočí na dalšího hráče, u posledního klávesnici zavře.
+    private func nextPlayer(after id: String) -> String? {
+        let ids = model.game.players.map(\.id)
+        guard let index = ids.firstIndex(of: id), index + 1 < ids.count else { return nil }
+        return ids[index + 1]
     }
 
     private func saveNames() {

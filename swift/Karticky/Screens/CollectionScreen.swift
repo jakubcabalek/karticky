@@ -68,6 +68,7 @@ struct CollectionScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollDismissesKeyboard(.interactively)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showsSettings) { SettingsScreen() }
