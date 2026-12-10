@@ -1,0 +1,282 @@
+import Foundation
+
+// Karta, jak jí rozumí herní engine: typy, tělo, schopnosti ze slovníku a efekty vyčtené z textu.
+// Spočítá se jednou na kartu (`EngineCard.init`), ve hře se už žádný text nečte.
+//
+// Engine nezná všech 30 000 karet Magicu. Rozumí běžným větám (lízání, ramp, odstraňování,
+// protikouzla, žetony, posílení, návraty ze hřbitova, spouštěče při příchodu, útoku, smrti …)
+// a u každé karty říká, jak moc jí rozumí (`EngineSupport`): bytost, které nerozumí, hraje aspoň
+// jako tělo se silou a odolností.
+
+/// Typy karty jako bity.
+struct CardTypes: OptionSet, Hashable, Sendable {
+    let rawValue: UInt8
+    static let land = CardTypes(rawValue: 1)
+    static let creature = CardTypes(rawValue: 2)
+    static let artifact = CardTypes(rawValue: 4)
+    static let enchantment = CardTypes(rawValue: 8)
+    static let planeswalker = CardTypes(rawValue: 16)
+    static let instant = CardTypes(rawValue: 32)
+    static let sorcery = CardTypes(rawValue: 64)
+    static let battle = CardTypes(rawValue: 128)
+
+    static let permanents: CardTypes = [.land, .creature, .artifact, .enchantment, .planeswalker, .battle]
+    static let nonland: CardTypes = [.creature, .artifact, .enchantment, .planeswalker, .battle]
+}
+
+/// Schopnosti ze slovníku, které engine v boji a při zaměřování opravdu používá.
+struct Abilities: OptionSet, Hashable, Sendable {
+    let rawValue: UInt32
+    static let flying = Abilities(rawValue: 1 << 0)
+    static let reach = Abilities(rawValue: 1 << 1)
+    static let firstStrike = Abilities(rawValue: 1 << 2)
+    static let doubleStrike = Abilities(rawValue: 1 << 3)
+    static let deathtouch = Abilities(rawValue: 1 << 4)
+    static let lifelink = Abilities(rawValue: 1 << 5)
+    static let trample = Abilities(rawValue: 1 << 6)
+    static let vigilance = Abilities(rawValue: 1 << 7)
+    static let haste = Abilities(rawValue: 1 << 8)
+    static let menace = Abilities(rawValue: 1 << 9)
+    static let defender = Abilities(rawValue: 1 << 10)
+    static let indestructible = Abilities(rawValue: 1 << 11)
+    static let hexproof = Abilities(rawValue: 1 << 12)
+    static let shroud = Abilities(rawValue: 1 << 13)
+    static let flash = Abilities(rawValue: 1 << 14)
+    static let infect = Abilities(rawValue: 1 << 15)
+    static let unblockable = Abilities(rawValue: 1 << 16)
+
+    static let names: [(String, Abilities)] = [
+        ("flying", .flying), ("reach", .reach), ("first strike", .firstStrike), ("double strike", .doubleStrike),
+        ("deathtouch", .deathtouch), ("lifelink", .lifelink), ("trample", .trample), ("vigilance", .vigilance),
+        ("haste", .haste), ("menace", .menace), ("defender", .defender), ("indestructible", .indestructible),
+        ("hexproof", .hexproof), ("shroud", .shroud), ("flash", .flash), ("infect", .infect),
+    ]
+
+    /// Schopnosti vyjmenované v textu („flying and lifelink“, „trample, haste“).
+    static func parse(_ text: String) -> Abilities {
+        var result: Abilities = []
+        for (name, keyword) in names where text.contains(name) { result.insert(keyword) }
+        return result
+    }
+}
+
+/// Které permanenty efekt zasáhne.
+struct PermFilter: Hashable, Sendable {
+    var types: CardTypes
+    var flyingOnly = false
+    var noFlying = false
+    var minPower: Int?
+    var maxPower: Int?
+    var maxValue: Int?
+    /// „tapped“, „attacking“, „blocking“: zjednodušeně jen klepnuté.
+    var tappedOnly = false
+
+    static let creature = PermFilter(types: .creature)
+}
+
+/// Počet v efektu: číslo, X z nákladu, nebo podle počtu tvých bytostí.
+enum Amount: Hashable, Sendable {
+    case fixed(Int)
+    case x
+    case perCreature
+
+    var isX: Bool { self == .x }
+}
+
+enum DamageTarget: Hashable, Sendable {
+    case any
+    case creature(PermFilter)
+    case player
+}
+
+enum CounterTarget: Hashable, Sendable {
+    case own
+    case target
+    case team
+}
+
+/// Jeden efekt kouzla nebo schopnosti.
+enum Effect: Hashable, Sendable {
+    case draw(Amount)
+    case eachPlayerDraws(Amount)
+    case discardSelf(Int)
+    case opponentsDiscard(Int)
+    case loseLifeOpponents(Amount)
+    case loseLifeTarget(Amount)
+    case gainLife(Amount)
+    case loseLifeSelf(Int)
+    case damage(Amount, DamageTarget)
+    case damageOpponents(Amount)
+    case damageAllCreatures(Amount, PermFilter, oneSided: Bool)
+    case destroy(PermFilter, exile: Bool, count: Int)
+    case destroyAll(PermFilter, exile: Bool, oneSided: Bool)
+    case bounce(PermFilter)
+    case bounceAll(PermFilter, oneSided: Bool)
+    case weaken(Amount)
+    case weakenAll(Amount, oneSided: Bool)
+    /// Tvoje bytost udělí zranění rovné své síle cílové bytosti (`fight`: a dostane zpět).
+    case bite(fight: Bool)
+    case edict(Int)
+    case steal(PermFilter)
+    case tokens(Amount, power: Int, toughness: Int, keywords: Abilities, subtype: String)
+    case treasure(Amount)
+    case rampLand(count: Int, tapped: Bool)
+    case landToHand(Int)
+    case landFromHand(Int)
+    /// Najdi kartu v knihovně (prázdné typy = jakoukoli) do ruky nebo na bojiště.
+    case tutor(CardTypes, toBattlefield: Bool)
+    case pump(power: Amount, toughness: Amount, keywords: Abilities)
+    case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
+    case counters(Amount, CounterTarget)
+    /// Karta ze hřbitova do ruky nebo na bojiště.
+    case raise(CardTypes, toBattlefield: Bool, anyGraveyard: Bool)
+    case massReanimate
+    case mill(Amount)
+    case extraTurn
+    case monarch
+
+    /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
+    var isRemoval: Bool {
+        switch self {
+        case .destroy, .bounce, .weaken, .bite, .edict, .steal: true
+        case .damage(_, let target): target != .player
+        default: false
+        }
+    }
+
+    var isWipe: Bool {
+        switch self {
+        case .destroyAll, .damageAllCreatures, .weakenAll, .bounceAll: true
+        default: false
+        }
+    }
+}
+
+/// Trvalé posílení ostatních („Other Elf creatures you control get +1/+1“).
+struct Anthem: Hashable, Sendable {
+    var power = 0
+    var toughness = 0
+    var keywords: Abilities = []
+    var othersOnly = false
+    /// Jen bytosti tohohle typu (malými písmeny), `nil` = všechny.
+    var subtype: String?
+}
+
+/// Aktivovaná schopnost: náklad, klepnutí, obětování a efekty (věrnostní schopnosti planeswalkerů přes `loyalty`).
+struct Activated: Hashable, Sendable {
+    var cost = EngineCost()
+    var tap = false
+    var sacrifice = false
+    var loyalty: Int?
+    var effects: [Effect]
+}
+
+/// Vybavení nebo aura: co dává tomu, k čemu je připojená.
+struct Attach: Hashable, Sendable {
+    /// Náklad na equip; `nil` u aury (připojí se při příchodu).
+    var equip: EngineCost?
+    var power = 0
+    var toughness = 0
+    var keywords: Abilities = []
+    /// Aura na cizí bytost, která ji vyřadí (Pacifism) nebo oslabí.
+    var hostile = false
+    var pacify = false
+}
+
+/// Protikouzlo: na jaká kouzla a jestli jde zaplatit („unless its controller pays {N}“).
+struct CounterSpec: Hashable, Sendable {
+    /// Typy kouzel, která jde zrušit (prázdné = jakékoli).
+    var only: CardTypes = []
+    var except: CardTypes = []
+    var unlessPays: Int?
+}
+
+/// Jak moc engine kartě rozumí.
+public enum EngineSupport: String, Sendable, Comparable {
+    /// Všechno, co karta dělá, engine hraje.
+    case full
+    /// Část textu engine nehraje (karta je slabší nebo jednodušší než ve skutečnosti).
+    case partial
+    /// Engine kartě nerozumí; ve hře nedělá nic (nebytostní karta zůstane v ruce).
+    case none
+
+    public static func < (lhs: EngineSupport, rhs: EngineSupport) -> Bool { lhs.order < rhs.order }
+    private var order: Int { self == .full ? 0 : self == .partial ? 1 : 2 }
+}
+
+struct EngineCard: Sendable {
+    var name: String
+    var cost = EngineCost()
+    var manaValue = 0
+    var types: CardTypes = []
+    var legendary = false
+    var basic = false
+    var subtypes: [String] = []
+    var power = 0
+    var toughness = 0
+    var loyalty = 0
+    var keywords: Abilities = []
+    var entersTapped = false
+    /// Co dá jedním klepnutím (prázdné = není zdroj many).
+    var mana: [ManaMask] = []
+    /// Efekty instantu nebo sorcery; víc režimů u „Choose one“.
+    var modes: [[Effect]] = []
+    var counter: CounterSpec?
+    var etb: [Effect] = []
+    var attack: [Effect] = []
+    var dies: [Effect] = []
+    var upkeep: [Effect] = []
+    var endStep: [Effect] = []
+    var combatDamage: [Effect] = []
+    var teamCombatDamage: [Effect] = []
+    var landfall: [Effect] = []
+    var creatureEnters: [Effect] = []
+    var creatureDies: [Effect] = []
+    var youAttack: [Effect] = []
+    var castTrigger: [Effect] = []
+    /// Na jaká kouzla `castTrigger` reaguje (prázdné = všechna); `castExcept` = kromě těchhle.
+    var castOnly: CardTypes = []
+    var castExcept: CardTypes = []
+    var anthems: [Anthem] = []
+    var extraLands = 0
+    var activated: [Activated] = []
+    var attach: Attach?
+    var isAura = false
+    var enterCounters: Amount?
+    var support: EngineSupport = .full
+    /// Hodnota schopností nad rámec těla (pro odhad hrozby).
+    var value = 0.0
+
+    var isLand: Bool { types.contains(.land) }
+    var isCreature: Bool { types.contains(.creature) }
+    var isPermanent: Bool { !types.isDisjoint(with: .permanents) }
+    var isInstant: Bool { types.contains(.instant) }
+    /// Jde seslat kdykoli (instant nebo flash).
+    var instantSpeed: Bool { isInstant || keywords.contains(.flash) }
+    var allEffects: [Effect] {
+        modes.flatMap { $0 } + etb + attack + dies + upkeep + endStep + combatDamage + teamCombatDamage + landfall
+            + creatureEnters + creatureDies + youAttack + castTrigger + activated.flatMap(\.effects)
+    }
+
+    var isRamp: Bool {
+        if isLand { return false }
+        if !mana.isEmpty || extraLands > 0 { return true }
+        return allEffects.contains { effect in
+            switch effect {
+            case .rampLand, .landFromHand, .treasure: true
+            default: false
+            }
+        }
+    }
+
+    var isDraw: Bool {
+        allEffects.contains { effect in
+            switch effect {
+            case .draw, .eachPlayerDraws: true
+            default: false
+            }
+        }
+    }
+
+    var isRemoval: Bool { counter != nil || allEffects.contains { $0.isRemoval || $0.isWipe } }
+}
