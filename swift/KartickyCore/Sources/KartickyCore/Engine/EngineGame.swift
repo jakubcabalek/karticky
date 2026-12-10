@@ -208,6 +208,8 @@ struct StackItem {
     var commanderSlot: Int?
     /// Protikouzlo: `uid` kouzla, na které míří.
     var counterTarget: Int?
+    /// Sesláno přes flashback: po vyhodnocení do exilu.
+    var exileAfter = false
 }
 
 enum Destination {
@@ -703,6 +705,16 @@ final class EngineGame {
                 if let filter = source.diesFilter, !model.isType(filter) { continue }
                 push(effects, controller: permanent.controller, source: other.id)
             }
+            // Persist (bez -1/-1 žetonu) a undying (bez +1/+1 žetonu): vrátí se s žetonem.
+            let back = !permanent.isToken && permanent.commanderSlot == nil
+                && (permanent.baseKeywords.contains(.persist) && permanent.counters >= 0
+                    || permanent.baseKeywords.contains(.undying) && permanent.counters <= 0)
+            if back, let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
+                players[permanent.owner].graveyard.remove(at: position)
+                let returned = enter(permanent.printed ?? permanent.card, controller: permanent.owner)
+                if let index = index(of: returned) { battlefield[index].counters = permanent.baseKeywords.contains(.persist) ? -1 : 1 }
+                refreshStatics()
+            }
         }
         for orphan in orphans { remove(orphan, to: .graveyard) }
         refreshStatics()
@@ -766,7 +778,7 @@ final class EngineGame {
     }
 
     /// Náklad kouzla po slevách z permanentů hráče (snižuje se jen obecná mana).
-    func spellCost(_ seat: Int, _ card: Int, fromHand: Bool) -> EngineCost {
+    func spellCost(_ seat: Int, _ card: Int, fromHand: Bool, convoke: Bool = true) -> EngineCost {
         var cost = cards[card].cost
         if cards[card].freeWithCommander, battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) {
             return EngineCost()
@@ -777,7 +789,14 @@ final class EngineGame {
                 cost.generic = max(0, cost.generic - reduction.amount)
             }
         }
+        if convoke && cards[card].convoke { cost.generic -= min(cost.generic, convokers(seat).count) }
         return cost
+    }
+
+    /// Bytosti, které můžou zaplatit za kouzlo s convoke: odklepnuté, které nedávají manu, od nejslabší.
+    func convokers(_ seat: Int) -> [Int] {
+        battlefield.filter { $0.controller == seat && $0.isCreature && !$0.tapped && $0.mana.isEmpty }
+            .sorted { threat($0) < threat($1) }.map(\.id)
     }
 
     /// Co klon zkopíruje: nejsilnější vhodný permanent (bez legend vlastního hráče, aby neumřely pravidlem legend).
@@ -842,22 +861,37 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false
+        free: Bool = false, graveyardIndex: Int? = nil
     ) -> Bool {
         let model = cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-        guard free || pay(seat, spellCost(seat, card, fromHand: handIndex != nil), extra: tax + x) else { return false }
-        if let handIndex {
+        let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+        // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
+        let convoked = graveyardIndex == nil && model.convoke
+            ? spellCost(seat, card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
+        guard free || pay(seat, cost, extra: tax + x) else { return false }
+        for id in convokers(seat).prefix(max(0, convoked)) {
+            if let index = index(of: id) { battlefield[index].tapped = true }
+        }
+        if let graveyardIndex {
+            players[seat].graveyard.remove(at: graveyardIndex)
+        } else if let handIndex {
             players[seat].hand.remove(at: handIndex)
         } else if let commanderSlot {
             players[seat].inCommandZone[commanderSlot] = false
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if !model.isCreature {
+            for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
+                battlefield[index].tempPower += 1
+                battlefield[index].tempToughness += 1
+            }
+        }
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
             uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil
         ))
         nextId += 1
         note(seat, "sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -878,8 +912,10 @@ final class EngineGame {
 
     /// Seslání kouzla včetně odpovědí a vyhodnocení.
     @discardableResult
-    func cast(_ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0) -> Bool {
-        guard putOnStack(seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode) else { return false }
+    func cast(_ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil) -> Bool {
+        guard putOnStack(
+            seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex
+        ) else { return false }
         resolveStack()
         return true
     }
@@ -935,7 +971,7 @@ final class EngineGame {
             enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
         } else {
             apply(item.effects, controller: item.controller, source: nil, x: item.x)
-            spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot)
+            if !item.exileAfter { spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot) }
             checkCombo(item.controller, resolved: card)
         }
     }
@@ -1266,6 +1302,12 @@ final class EngineGame {
             } else {
                 players[controller].hand.append(card)
             }
+        case .proliferate:
+            for index in battlefield.indices where battlefield[index].controller == controller {
+                if battlefield[index].counters > 0 { addCounters(index, 1) }
+                if battlefield[index].types.contains(.planeswalker) { battlefield[index].loyalty += 1 }
+            }
+            for seat in opponents(of: controller) where players[seat].poison > 0 { players[seat].poison += 1 }
         case .livingDeath:
             let seats = players.indices.filter { players[$0].alive }
             var returning: [Int: [Int]] = [:]

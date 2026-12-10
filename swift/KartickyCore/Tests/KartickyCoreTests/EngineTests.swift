@@ -975,3 +975,55 @@ private let sauron = card(
     #expect(game.index(of: small) == nil)
     #expect(game.battlefield.contains { $0.controller == 0 && game.cards[$0.card].name == "Dragon" })
 }
+
+@Test func keywordMechanicsArePlayed() {
+    let parsed = model("Creature — Human Monk", "{1}{R}", "Prowess\nToxic 2\nAnnihilator 1\nPersist", power: "2", toughness: "2")
+    #expect(parsed.keywords.contains(.prowess) && parsed.keywords.contains(.persist))
+    #expect(parsed.toxic == 2 && parsed.annihilator == 1 && parsed.support == .full)
+    let cycler = model("Sorcery", "{6}{G}", "Draw three cards.\nCycling {2}")
+    #expect(cycler.cycling == EngineCost("{2}") && !cycler.landcycling)
+    #expect(model("Creature — Beast", "{5}{G}", "Forestcycling {2}", power: "5", toughness: "5").landcycling)
+    #expect(model("Sorcery", "{1}{R}", "Draw two cards.\nFlashback {2}{R}").flashback == EngineCost("{2}{r}"))
+    #expect(model("Sorcery", "{3}{W}", "Convoke\nCreate two 1/1 white Soldier creature tokens.").convoke)
+    #expect(model("Sorcery", "{1}{G}", "Proliferate. Draw a card.").modes == [[.draw(.fixed(1)), .proliferate]]
+        || model("Sorcery", "{1}{G}", "Proliferate. Draw a card.").modes.first?.contains(.proliferate) == true)
+
+    // Persist: bytost se vrátí s -1/-1 žetonem, podruhé už ne.
+    let game = table()
+    let kitchen = put(game, card("Kitchen Finks", "Creature — Ouphe", "{1}{G}{W}", text: "Persist", power: "3", toughness: "2"), seat: 0)
+    game.remove(kitchen, to: .graveyard)
+    let back = game.battlefield.first { game.cards[$0.card].name == "Kitchen Finks" }
+    #expect(back?.power == 2)
+    if let back { game.remove(back.id, to: .graveyard) }
+    #expect(!game.battlefield.contains { game.cards[$0.card].name == "Kitchen Finks" })
+
+    // Proliferate: +1/+1 žeton navíc a jed navíc otrávenému soupeři.
+    let grower = put(game, bear, seat: 0)
+    game.addCounters(game.index(of: grower)!, 1)
+    game.players[1].poison = 3
+    game.apply([.proliferate], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield[game.index(of: grower)!].counters == 2)
+    #expect(game.players[1].poison == 4)
+
+    // Exalted a toxic: jediný útočník dostane +1/+1 a přidá jed.
+    let duel = table()
+    put(duel, card("Noble", "Creature — Elf", "{G}", text: "Exalted", power: "1", toughness: "1"), seat: 0)
+    let stinger = put(duel, card("Stinger", "Creature — Phyrexian", "{1}{B}", text: "Toxic 2", power: "2", toughness: "2"), seat: 0)
+    duel.attack(0, [(id: stinger, defender: 1)])
+    #expect(duel.players[1].life == 37)
+    #expect(duel.players[1].poison == 2)
+}
+
+@Test func flashbackAndCyclingInPlay() {
+    let game = table()
+    let lightning = card("Faithless Thought", "Sorcery", "{1}{U}", text: "Draw two cards.\nFlashback {2}{U}")
+    game.cards.append(EngineCard(lightning))
+    let index = game.cards.count - 1
+    game.players[0].graveyard = [index]
+    for _ in 0..<3 { put(game, island, seat: 0) }
+    let hand = game.players[0].hand.count
+    #expect(game.cast(0, card: index, handIndex: nil, commanderSlot: nil, graveyardIndex: 0))
+    // Lízne dvě a karta jde do exilu, ne zpátky do hřbitova.
+    #expect(game.players[0].hand.count == hand + 2)
+    #expect(!game.players[0].graveyard.contains(index))
+}

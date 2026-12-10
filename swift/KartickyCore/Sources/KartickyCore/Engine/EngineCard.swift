@@ -46,12 +46,17 @@ struct Abilities: OptionSet, Hashable, Sendable {
     static let unblockable = Abilities(rawValue: 1 << 16)
     /// „Creatures with power less than ~'s power can't block it.“
     static let smallCantBlock = Abilities(rawValue: 1 << 17)
+    static let prowess = Abilities(rawValue: 1 << 18)
+    static let persist = Abilities(rawValue: 1 << 19)
+    static let undying = Abilities(rawValue: 1 << 20)
+    static let exalted = Abilities(rawValue: 1 << 21)
 
     static let names: [(String, Abilities)] = [
         ("flying", .flying), ("reach", .reach), ("first strike", .firstStrike), ("double strike", .doubleStrike),
         ("deathtouch", .deathtouch), ("lifelink", .lifelink), ("trample", .trample), ("vigilance", .vigilance),
         ("haste", .haste), ("menace", .menace), ("defender", .defender), ("indestructible", .indestructible),
         ("hexproof", .hexproof), ("shroud", .shroud), ("flash", .flash), ("infect", .infect),
+        ("prowess", .prowess), ("persist", .persist), ("undying", .undying), ("exalted", .exalted),
     ]
 
     /// Schopnosti vyjmenované v textu („flying and lifelink“, „trample, haste“).
@@ -159,6 +164,8 @@ enum Effect: Hashable, Sendable {
     case massReanimate
     /// Living Death: každý hráč obětuje bytosti a vrátí bytosti ze svého hřbitova.
     case livingDeath
+    /// Proliferate: žeton navíc na každý vlastní permanent s +1/+1 nebo věrností a jed navíc každému otrávenému soupeři.
+    case proliferate
     case mill(Amount)
     case extraTurn
     case monarch
@@ -375,6 +382,16 @@ struct EngineCard: Sendable {
     var landsFromLibrary = false
     var isAura = false
     var enterCounters: Amount?
+    /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).
+    var toxic = 0
+    var annihilator = 0
+    /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
+    var cycling: EngineCost?
+    var landcycling = false
+    /// Flashback: náklad seslání ze hřbitova (pak jde do exilu).
+    var flashback: EngineCost?
+    /// Convoke: bytosti můžou platit za kouzlo.
+    var convoke = false
     var support: EngineSupport = .full
     /// Odstavce textu, kterým engine nerozumí (pro ladění a pro přehled v aplikaci).
     var unread: [String] = []

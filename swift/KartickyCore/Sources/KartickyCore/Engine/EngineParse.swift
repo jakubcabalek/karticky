@@ -147,6 +147,10 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let toxic = Rx(#"(?:^|, )toxic (\d+)"#)
+    static let annihilator = Rx(#"(?:^|, )annihilator (\d+)"#)
+    static let cycling = Rx(#"^([a-z ]*?)cycling ((?:\{[^}]+\})+)"#)
+    static let flashback = Rx(#"^flashback ((?:\{[^}]+\})+)$"#)
     static let tribalLord = Rx(#"^(other )?([a-z]+s) you control (?=get|have)"#)
     static let selfBonus = Rx(#"^~ gets \+(\d+)/\+(\d+)\.?$"#)
     static let lifeAboveStart = Rx(#"^as long as you have at least (\d+) life more than your starting life total, "#)
@@ -476,6 +480,7 @@ private func readEffects(_ text: String) -> [Effect] {
             effects.append(.counters(amount(match[1]), target))
         }
     }
+    if text.contains("proliferate") { effects.append(.proliferate) }
     if text.contains("graveyard") {
         if text.contains("sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield") {
             effects.append(.livingDeath)
@@ -597,7 +602,7 @@ private func isHarmless(_ text: String) -> Bool {
 /// Schopnosti ze slovníku, které engine umí (zbytek je jen jméno na kartě).
 private let playedKeywords: Set<String> = [
     "flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
-    "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect",
+    "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect", "prowess", "persist", "undying", "exalted",
 ]
 
 /// Schopnosti, které hru mění málo nebo jen dávají možnost navíc (cycling, flashback …).
@@ -849,6 +854,16 @@ extension EngineCard {
             }
             return true
         }
+        // Schopnosti s číslem nebo nákladem, které engine hraje (zbytek řádku dořeší `isKeywordLine`).
+        if let match = Patterns.toxic.first(text) { toxic = Int(match[1]) ?? 1 }
+        if let match = Patterns.annihilator.first(text) { annihilator = Int(match[1]) ?? 1 }
+        if text.split(separator: ",").contains(where: { $0.trimmingCharacters(in: .whitespaces).hasPrefix("convoke") }) { convoke = true }
+        if let match = Patterns.cycling.first(text) {
+            cycling = EngineCost(match[2])
+            let kind = match[1].trimmingCharacters(in: .whitespaces)
+            landcycling = kind.hasSuffix("land") || ["plains", "island", "swamp", "mountain", "forest", "basic land"].contains(kind)
+        }
+        if let match = Patterns.flashback.first(text) { flashback = EngineCost(match[1]) }
         if isKeywordLine(text) { return true }
         if text.hasPrefix("if you control a commander,") && text.contains("without paying its mana cost") {
             freeWithCommander = true
@@ -1204,7 +1219,10 @@ extension EngineCard {
         if let first = head.first {
             let two = head.joined(separator: " ")
             let listed = minorKeywords.contains(first) || minorKeywords.contains(two) || first.hasSuffix("cycling") || first.hasSuffix("walk")
-            if listed && (text.count <= 40 || text.contains("{") && text.count <= 90 || text.contains("—") && text.count <= 90) { return true }
+            if listed && (text.count <= 40 || text.contains("{") && text.count <= 90 || text.contains("—") && text.count <= 90) {
+                if playedKeywords.contains(first) { keywords.formUnion(Abilities.parse(first)) }
+                return true
+            }
         }
         let parts = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         guard !parts.isEmpty else { return false }
