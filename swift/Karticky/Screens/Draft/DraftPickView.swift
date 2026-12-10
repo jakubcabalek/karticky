@@ -9,6 +9,8 @@ struct DraftPickView: View {
     @State private var selected: Int?
     @State private var zoomed: DraftCard?
     @State private var showingPicks = false
+    /// Rada: zlatá značka u karty, kterou by na tvém místě vzal bot.
+    @AppStorage("draft.showAdvice") private var showAdvice = false
 
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
 
@@ -17,9 +19,16 @@ struct DraftPickView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     header(draft)
+                    Toggle(isOn: $showAdvice.animation(.snappy)) {
+                        Label("Poradit, co vzít", systemImage: "lightbulb")
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .tint(.kartickyAccent)
+                    .foregroundStyle(Color.kartickyLore)
+                    let advice = showAdvice ? draft.suggestedPick?.id : nil
                     LazyVGrid(columns: columns, spacing: 10) {
                         ForEach(draft.currentPack) { card in
-                            cardButton(card)
+                            cardButton(card, advised: card.id == advice)
                         }
                     }
                 }
@@ -86,7 +95,7 @@ struct DraftPickView: View {
         }
     }
 
-    private func cardButton(_ card: DraftCard) -> some View {
+    private func cardButton(_ card: DraftCard, advised: Bool) -> some View {
         let isSelected = selected == card.id
         return Button {
             if isSelected {
@@ -102,6 +111,19 @@ struct DraftPickView: View {
                         CardShape().strokeBorder(Color.kartickyAccent, lineWidth: 3)
                     }
                 }
+                .overlay(alignment: .top) {
+                    if advised {
+                        Label("Rada", systemImage: "lightbulb.fill")
+                            .font(.caption2.weight(.bold))
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(Color(hex: 0x241708))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(Capsule().fill(Color.kartickyAccent))
+                            .offset(y: -8)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .scaleEffect(isSelected ? 1.04 : 1)
         }
         .buttonStyle(.plain)
@@ -110,6 +132,7 @@ struct DraftPickView: View {
             Button("Zvětšit", systemImage: "plus.magnifyingglass") { zoomed = card }
         }
         .accessibilityLabel(Text(verbatim: card.card.printedName ?? card.card.name))
+        .accessibilityValue(advised ? Text("Doporučeno") : Text(verbatim: ""))
         .accessibilityHint(isSelected ? Text("Ťukni znovu a kartu si vezmeš") : Text("Označí kartu"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

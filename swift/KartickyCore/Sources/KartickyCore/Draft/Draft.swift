@@ -164,12 +164,46 @@ public func leaningColors(_ picked: [CardPrinting], pool: DraftPool) -> [String]
         .prefix(2).map { $0 }
 }
 
+/// Co bot ví o stolu: k jakým barvám ho táhne povaha a které barvy k němu tečou
+/// (silné karty, které mu sousedé nechali). Obojí se přičítá k barvám, ke kterým se kloní.
+public struct BotTable: Hashable, Sendable {
+    /// Oblíbené barvy bota (0…0,4 na barvu), aby boti nebyli všichni stejní.
+    public var bias: [String: Double]
+    /// Síla karet v každé barvě, které bot viděl v balíčcích (signál, co je otevřené).
+    public var seen: [String: Double]
+
+    public init(bias: [String: Double] = [:], seen: [String: Double] = [:]) {
+        self.bias = bias
+        self.seen = seen
+    }
+}
+
+/// Barvy, ke kterým se bot kloní: vybrané karty, k tomu trochu signálu ze stolu a povahy.
+func botColors(_ picked: [CardPrinting], pool: DraftPool, table: BotTable) -> Set<String> {
+    var weight: [String: Double] = [:]
+    for card in picked where !card.colors.isEmpty {
+        let share = pool.score(card) / Double(card.colors.count)
+        for color in card.colors { weight[color, default: 0] += share }
+    }
+    for color in manaOrder {
+        weight[color, default: 0] += 0.08 * (table.seen[color] ?? 0) + 2 * (table.bias[color] ?? 0)
+    }
+    return Set(manaOrder.filter { (weight[$0] ?? 0) > 0 }.sorted { (weight[$0] ?? 0) > (weight[$1] ?? 0) }.prefix(2))
+}
+
 /// Kterou kartu z balíčku vezme bot (index v `pack`). Nejdřív bere nejlepší kartu, po pár
-/// výběrech se drží svých dvou barev. `noise` (0…1 pro každou kartu) dělá boty různé.
-public func botPick(_ pack: [CardPrinting], picked: [CardPrinting], pool: DraftPool, noise: [Double] = []) -> Int {
+/// výběrech se drží svých dvou barev, hlídá si křivku many (karty za 2, ne moc drahých)
+/// a dost bytostí. `noise` (0…1 pro každou kartu) dělá boty různé.
+public func botPick(
+    _ pack: [CardPrinting], picked: [CardPrinting], pool: DraftPool, noise: [Double] = [], table: BotTable = BotTable()
+) -> Int {
     guard !pack.isEmpty else { return 0 }
-    let colors = Set(leaningColors(picked, pool: pool))
+    let colors = botColors(picked, pool: pool, table: table)
     let commitment = min(Double(picked.count), 20) / 20
+    let onColor = picked.filter { $0.colors.isEmpty || Set($0.colors).isSubset(of: colors) }
+    let creatures = onColor.filter { frontTypeLine($0).contains("Creature") }.count
+    let twoDrops = onColor.filter { ($0.cmc ?? 0) <= 2 && !frontTypeLine($0).contains("Land") }.count
+    let expensive = onColor.filter { ($0.cmc ?? 0) >= 6 }.count
     var best = 0
     var bestScore = -Double.infinity
     for (index, card) in pack.enumerated() {
@@ -183,6 +217,14 @@ public func botPick(_ pack: [CardPrinting], picked: [CardPrinting], pool: DraftP
                 score *= 1 - 0.5 * commitment
             }
         }
+        // Druhá půlka draftu: doplnit, co balíčku chybí.
+        if picked.count >= 14 {
+            let cmc = card.cmc ?? 0
+            let type = frontTypeLine(card)
+            if type.contains("Creature"), Double(creatures) < Double(picked.count) * 0.45 { score += 0.4 }
+            if cmc <= 2, !type.contains("Land"), twoDrops < 5 { score += 0.25 }
+            if cmc >= 6, expensive >= 2 { score -= 0.5 }
+        }
         score += 0.3 * (index < noise.count ? noise[index] : 0)
         if score > bestScore {
             best = index
@@ -190,6 +232,21 @@ public func botPick(_ pack: [CardPrinting], picked: [CardPrinting], pool: DraftP
         }
     }
     return best
+}
+
+func frontTypeLine(_ card: CardPrinting) -> String {
+    card.typeLine.components(separatedBy: " // ")[0]
+}
+
+/// Jeden tvůj výběr pro rozbor po draftu: co sis vzal a co by na tvém místě vzal bot.
+public struct DraftPickRecord: Hashable, Sendable {
+    public let round: Int
+    public let pick: Int
+    public let taken: DraftCard
+    /// Karta, kterou by vybral bot se stejnými kartami jako ty (bez náhody).
+    public let suggested: DraftCard
+
+    public var followedAdvice: Bool { taken.id == suggested.id }
 }
 
 // MARK: - Draft
@@ -209,10 +266,20 @@ public struct Draft: Sendable {
     /// Co si každý hráč vybral, v pořadí výběru.
     public private(set) var picks: [[DraftCard]] = Array(repeating: [], count: Draft.seats)
     public private(set) var isFinished = false
+    /// Tvoje výběry s doporučením bota (pro rozbor po draftu).
+    public private(set) var log: [DraftPickRecord] = []
+    /// Povaha a signály botů (místo 0 = ty, jen signál).
+    public private(set) var tables: [BotTable] = Array(repeating: BotTable(), count: Draft.seats)
     private var nextId = 0
 
     public init<G: RandomNumberGenerator>(pool: DraftPool, using generator: inout G) {
         self.pool = pool
+        for seat in 1..<Draft.seats {
+            // Každý bot má jednu oblíbenou barvu, ať se u stolu nepřetahují všichni o totéž.
+            if let color = manaOrder.randomElement(using: &generator) {
+                tables[seat].bias[color] = Double.random(in: 0.1...0.4, using: &generator)
+            }
+        }
         openRound(using: &generator)
     }
 
@@ -230,12 +297,23 @@ public struct Draft: Sendable {
     @discardableResult
     public mutating func take<G: RandomNumberGenerator>(_ cardId: Int, using generator: inout G) -> Bool {
         guard !isFinished, let index = packs[0].firstIndex(where: { $0.id == cardId }) else { return false }
-        picks[0].append(packs[0].remove(at: index))
+        let advice = suggestedPick
+        let taken = packs[0].remove(at: index)
+        if let advice { log.append(DraftPickRecord(round: round, pick: pick, taken: taken, suggested: advice)) }
+        picks[0].append(taken)
         for seat in 1..<Draft.seats where !packs[seat].isEmpty {
             let pack = packs[seat]
             let noise = pack.map { _ in Double.random(in: 0...1, using: &generator) }
-            let choice = botPick(pack.map(\.card), picked: picks[seat].map(\.card), pool: pool, noise: noise)
+            let choice = botPick(pack.map(\.card), picked: picks[seat].map(\.card), pool: pool, noise: noise, table: tables[seat])
             picks[seat].append(packs[seat].remove(at: choice))
+        }
+        // Co zůstalo v balíčcích, uvidí soused: silné karty v barvě = signál, že je otevřená.
+        for seat in 0..<Draft.seats {
+            let next = (seat + (passesLeft ? 1 : Draft.seats - 1)) % Draft.seats
+            for card in packs[seat] where card.card.colors.count == 1 {
+                let strength = max(0, pool.score(card.card) - 2.5)
+                if strength > 0 { tables[next].seen[card.card.colors[0], default: 0] += strength }
+            }
         }
         pass()
         pick += 1
@@ -255,6 +333,13 @@ public struct Draft: Sendable {
     public mutating func take(_ cardId: Int) -> Bool {
         var generator = SystemRandomNumberGenerator()
         return take(cardId, using: &generator)
+    }
+
+    /// Kartu, kterou by na tvém místě vzal bot (rada „Poradit“).
+    public var suggestedPick: DraftCard? {
+        let pack = currentPack
+        guard !pack.isEmpty else { return nil }
+        return pack[botPick(pack.map(\.card), picked: myPicks.map(\.card), pool: pool, table: tables[0])]
     }
 
     /// Barvy, které hrají boti (místa 1…7), pro shrnutí na konci.
