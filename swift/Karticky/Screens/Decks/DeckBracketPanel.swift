@@ -289,8 +289,8 @@ extension DeckBracketPanel {
                 spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
                 od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
                 hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, ruší důležitá kouzla, útočí, když je to \
-                bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. Soupeři jsou skutečné precony \
-                (decklisty z MTGJSON). Číslo ± je 95% interval. Kartám ze seznamu níž engine nerozumí celým, takže balíček \
+                bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. \
+                Soupeři jsou skutečné precony (decklisty z MTGJSON). Číslo ± je 95% interval. Kartám ze seznamu níž engine nerozumí celým, takže balíček \
                 na nich postavený vyjde slabší, než je.
                 """)
                 .font(.caption)
