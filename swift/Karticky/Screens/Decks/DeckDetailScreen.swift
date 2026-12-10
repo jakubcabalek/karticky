@@ -108,6 +108,9 @@ struct DeckDetailScreen: View {
                 }
                 WinBar(record: result.record)
                 FormDots(form: result.form)
+                DeckMatchHistory(
+                    playerKey: matchStats.profile.playerKey, deckKey: result.deck.key, matches: matchStats.data.matches
+                )
             }
         }
     }
