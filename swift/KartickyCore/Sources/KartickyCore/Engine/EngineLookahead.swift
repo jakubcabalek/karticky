@@ -14,6 +14,8 @@ extension EngineGame {
     static let planningSamples = 1
     /// O kolik musí jiná možnost vyjít líp než výchozí odhad, aby ji hráč zvolil (šum ze zkoušek).
     static let planningMargin = 0.75
+    /// Když je nejlepší kouzlo podle odhadu o tolik napřed, zkušební dohrání se vynechá (volba je jasná).
+    static let planningGap = 25.0
 
     /// Index nejlepší možnosti; možnost 0 je výchozí odhad. `apply` provede možnost v kopii a dohraje tah.
     func bestOption(_ seat: Int, count: Int, apply: (EngineGame, Int) -> Void) -> Int {

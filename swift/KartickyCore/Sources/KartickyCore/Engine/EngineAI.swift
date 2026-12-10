@@ -346,7 +346,8 @@ extension EngineGame {
         guard var play = plays.first else { return false }
         // Plánování: mezi nejlepšími kandidáty rozhodne zkušební dohrání (kombinace se hraje vždy).
         // Kvůli rychlosti jen u prvního kouzla v tahu před bojem, kde je volba nejdůležitější.
-        if plans(seat), precombat, players[seat].plannedTurn != players[seat].turns, plays.count > 1, play.score < 500 {
+        if plans(seat), precombat, players[seat].plannedTurn != players[seat].turns, plays.count > 1, play.score < 500,
+           play.score - plays[1].score < Self.planningGap {
             players[seat].plannedTurn = players[seat].turns
             let candidates = Array(plays.prefix(Self.planningCandidates))
             let pick = bestOption(seat, count: candidates.count) { game, index in

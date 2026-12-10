@@ -24,6 +24,10 @@ final class Rx: @unchecked Sendable {
         regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { groups($0, text) }
     }
 
+    func replace(_ text: String, with template: String) -> String {
+        regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
+    }
+
     func matches(_ text: String) -> Bool {
         regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
     }
@@ -147,6 +151,7 @@ private enum Patterns {
         #"^whenever (?:~ or )?(?:another|an?|one or more(?: other)?) ([a-z]+?) (?:you control enters?|enters? under your control)$"#
     )
     static let wheelDraw = Rx("draws? (\(numberPattern)) cards")
+    static let bareX = Rx(#"(?<![{/])\bx\b(?![}/])"#)
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
     static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
@@ -655,6 +660,17 @@ extension EngineCard {
             text = text.replacingOccurrences(of: alias, with: "~")
         }
         text = text.replacingOccurrences(of: "enters the battlefield", with: "enters")
+        // Converge a „where X is the number of creatures on the battlefield“: X bez {X} v ceně jako odhad.
+        if !cost.hasX {
+            var estimate: Int?
+            if text.contains("number of colors of mana spent") {
+                let identity = commanderIdentity.isEmpty ? Set(card.colorIdentity) : commanderIdentity
+                estimate = max(2, min(3, identity.count))
+            } else if text.contains("where x is the number of creatures on the battlefield") {
+                estimate = 4
+            }
+            if let estimate { text = Patterns.bareX.replace(text, with: String(estimate)) }
+        }
         if text.contains("can't be blocked") && !text.contains("can't be blocked by") && !text.contains("can't be blocked except")
             && !text.contains("target") && isCreature {
             keywords.insert(.unblockable)

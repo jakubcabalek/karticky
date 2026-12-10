@@ -89,9 +89,19 @@ func enginePayment(_ cost: EngineCost, extra: Int = 0, units: [ManaAvailable]) -
     }
     let requirements = cost.colored.sorted { $0.nonzeroBitCount < $1.nonzeroBitCount }
 
+    // Nutná podmínka napřed (rychlé „ne“): na každý druh barevného požadavku dost jednotek, které ho umí.
+    var needs: [ManaMask: Int] = [:]
+    for requirement in requirements { needs[requirement, default: 0] += 1 }
+    for (requirement, count) in needs where units.lazy.filter({ $0.mask & requirement != 0 }).count < count { return nil }
+
     func assign(_ index: Int) -> Bool {
         guard index < requirements.count else { return true }
+        // Jednotky se stejnou maskou jsou zaměnitelné: z každé masky se zkouší jen první volná
+        // (jinak backtracking při nesplnitelné ceně zkouší všechna pořadí stejných zemí).
+        var tried: [ManaMask] = []
         for unit in order where !used[unit] && units[unit].mask & requirements[index] != 0 {
+            if tried.contains(units[unit].mask) { continue }
+            tried.append(units[unit].mask)
             used[unit] = true
             if assign(index + 1) { return true }
             used[unit] = false
