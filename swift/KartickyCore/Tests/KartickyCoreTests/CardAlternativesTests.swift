@@ -123,3 +123,18 @@ private let shadowspear = card(
     #expect(all.first?.version.printing.name == "Pricey Blade")
     #expect(!all.contains { $0.version.printing.name == "Shock" })
 }
+
+@Test func grantedAbilitiesCountTowardsSimilarity() {
+    #expect(Alternatives.abilities(shadowspear) == ["equip", "trample", "lifelink", "hexproof", "indestructible"])
+    let collar = card("Basilisk Collar", text: "Equipped creature has deathtouch and lifelink.\nEquip {2}",
+                      type: "Artifact — Equipment", cost: "{1}", cmc: 1, keywords: ["Equip"])
+    let scimitar = card("Leonin Scimitar", text: "Equipped creature gets +1/+1.\nEquip {1}",
+                        type: "Artifact — Equipment", cost: "{1}", cmc: 1, keywords: ["Equip"])
+    #expect(Alternatives.similarity(shadowspear, collar) > Alternatives.similarity(shadowspear, scimitar))
+
+    let elves = card("Llanowar Elves", text: "{T}: Add {G}.", type: "Creature — Elf Druid", cost: "{G}", cmc: 1,
+                     identity: ["G"], power: "1", toughness: "1")
+    let query = Alternatives.similarQuery(elves)
+    #expect(query?.contains("o:\"{t}: add\"") == true)
+    #expect(query?.hasPrefix("t:creature id<=g mv>=0 mv<=2") == true)
+}

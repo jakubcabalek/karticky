@@ -31,7 +31,7 @@ actor CardInsightsService {
         var succeeded = false
         let queries = [
             Alternatives.sameRulesQuery(card).map { "\($0) prefer:eur-low" },
-            Alternatives.similarQuery(card),
+            Alternatives.similarQuery(card)
         ].compactMap { $0 }
         for query in queries {
             do {
@@ -56,7 +56,7 @@ actor CardInsightsService {
 @MainActor @Observable
 final class BoosterOddsModel {
     static let shared = BoosterOddsModel()
-    static let maxAge: TimeInterval = 7 * 24 * 3600
+    nonisolated static let maxAge: TimeInterval = 7 * 24 * 3600
 
     enum Phase: Equatable {
         case idle, loading, loaded, failed
@@ -84,6 +84,8 @@ final class BoosterOddsModel {
     /// Načte index (jednou za běh aplikace; souběžná volání počkají na stejné načítání).
     func load() async {
         if index != nil { return }
+        // Testy (snímky obrazovek) nestahují ani nerozbalují 3 MB index: zpomaloval by další snímky.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         if let loading {
             await loading.value
             return

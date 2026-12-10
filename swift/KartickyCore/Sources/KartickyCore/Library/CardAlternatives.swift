@@ -195,7 +195,9 @@ public enum Alternatives {
 
     /// Kusy textu bez jména karty a bez uvozovek, pro `o:"…"` (nejdelší první, nejvýš `limit`).
     static func textFragments(_ text: String, limit: Int) -> [String] {
-        let pieces = text.components(separatedBy: CharacterSet(charactersIn: "~\"\n"))
+        // Věty zvlášť: rulesText spojí řádky mezerou a Scryfall o:"…" přes konec řádku nenajde.
+        let pieces = text.replacingOccurrences(of: ". ", with: ".\n")
+            .components(separatedBy: CharacterSet(charactersIn: "~\"\n"))
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.count >= 6 }
         var seen = Set<String>()
@@ -221,7 +223,9 @@ public enum Alternatives {
         let text = rulesText(card.oracleText, name: card.name)
         let phrases = keyPhrases(text, limit: 4)
         let keywords = card.keywords.prefix(3).map { "keyword:\"\($0.lowercased())\"" }
-        let hooks = phrases.map { "o:\"\($0)\"" } + keywords
+        let granted = abilities(card).subtracting(card.keywords.map { $0.lowercased() }).sorted().prefix(3)
+            .map { "o:\"\($0)\"" }
+        let hooks = phrases.map { "o:\"\($0)\"" } + keywords + granted
         guard !hooks.isEmpty else { return nil }
         var parts: [String] = []
         parts += mainTypes(card.typeLine).filter { $0 != "legendary" }.sorted().map { "t:\($0)" }
@@ -300,7 +304,22 @@ public enum Alternatives {
         return union == 0 ? 0 : Double(lhs.intersection(rhs).count) / Double(union)
     }
 
-    /// Podobnost 0–1: text (60 %), typy a podtypy (15 %), mana (15 %), schopnosti a síla/odolnost (10 %).
+    /// Schopnosti, které karta má nebo dává (i „Equipped creature has trample“), a mana z ťuknutí.
+    static let abilityWords = [
+        "flying", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste", "menace",
+        "reach", "hexproof", "indestructible", "ward", "defender", "flash", "protection from", "shroud", "prowess",
+        "can't be blocked", "can't be countered", "{t}: add",
+    ]
+
+    static func abilities(_ card: CardPrinting) -> Set<String> {
+        let text = rulesText(card.oracleText, name: card.name).lowercased()
+            .replacingOccurrences(of: "\\([^)]*\\)", with: " ", options: .regularExpression)
+        var result = Set(abilityWords.filter { text.contains($0) })
+        result.formUnion(card.keywords.map { $0.lowercased() })
+        return result
+    }
+
+    /// Podobnost 0–1: text (40 %), schopnosti (25 %), typy a podtypy (15 %), mana (10 %), síla/odolnost (10 %).
     /// Stejný text pod jiným jménem = 1.
     public static func similarity(_ card: CardPrinting, _ other: CardPrinting) -> Double {
         if sameRules(card, other) { return 1 }
@@ -313,15 +332,22 @@ public enum Alternatives {
             guard let lhs = card.cmc, let rhs = other.cmc else { return 0.5 }
             return max(0, 1 - abs(lhs - rhs) / 3)
         }()
-        let keywordSets = (Set(card.keywords.map { $0.lowercased() }), Set(other.keywords.map { $0.lowercased() }))
-        var extra = keywordSets.0.isEmpty && keywordSets.1.isEmpty ? 1 : jaccard(keywordSets.0, keywordSets.1)
+        let abilitySets = (abilities(card), abilities(other))
+        // Hlavně kolik schopností původní karty alternativa taky má (ne kolik má navíc).
+        let ability: Double = abilitySets.0.isEmpty
+            ? (abilitySets.1.isEmpty ? 1 : 0.5)
+            : 0.7 * Double(abilitySets.0.intersection(abilitySets.1).count) / Double(abilitySets.0.count)
+                + 0.3 * jaccard(abilitySets.0, abilitySets.1)
+        var body = 1.0
         if let power = card.power, let otherPower = other.power, let toughness = card.toughness, let otherToughness = other.toughness {
-            extra = 0.5 * extra + 0.5 * ((power == otherPower ? 0.5 : 0) + (toughness == otherToughness ? 0.5 : 0))
+            body = (power == otherPower ? 0.5 : 0) + (toughness == otherToughness ? 0.5 : 0)
+        } else if (card.power == nil) != (other.power == nil) {
+            body = 0
         }
-        return min(0.99, 0.6 * text + 0.15 * types + 0.15 * mana + 0.1 * extra)
+        return min(0.99, 0.4 * text + 0.25 * ability + 0.15 * types + 0.1 * mana + 0.1 * body)
     }
 
-    /// Alternativy seřazené: stejná pravidla první, pak podle podobnosti (po 5 %) a v ní od nejlevnější.
+    /// Alternativy seřazené: stejná pravidla první, pak podle podobnosti (po 2,5 %) a v ní od nejlevnější.
     /// Karty pod `minimum` podobnosti se vynechají; `cheaperThan` nechá jen levnější (karty bez ceny ne).
     /// `price` vybírá cenu (výchozí nejnižší v eurech).
     public static func rank(
@@ -341,7 +367,7 @@ public enum Alternatives {
         }
         return Array(scored.sorted {
             if $0.sameRules != $1.sameRules { return $0.sameRules }
-            let lhs = ($0.similarity * 20).rounded(), rhs = ($1.similarity * 20).rounded()
+            let lhs = ($0.similarity * 40).rounded(), rhs = ($1.similarity * 40).rounded()
             if lhs != rhs { return lhs > rhs }
             return (price($0.version) ?? .infinity) < (price($1.version) ?? .infinity)
         }.prefix(limit))

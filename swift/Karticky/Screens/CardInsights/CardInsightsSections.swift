@@ -248,18 +248,18 @@ private struct BoosterChanceRow: View {
             }
             .padding(.top, 4)
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: chance.setName).font(.subheadline.weight(.semibold))
-                    Text(verbatim: "\(chance.boosterLabel) · \(chance.set)\(year)")
-                        .font(.caption)
-                        .foregroundStyle(Color.kartickyMuted)
-                }
-                Spacer(minLength: 8)
+            // Šance pod názvem (ne vpravo): dlouhé názvy edic a velké písmo se pak vejdou.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: chance.setName).font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(chance.boosterLabel) · \(chance.set)\(year)")
+                    .font(.caption)
+                    .foregroundStyle(Color.kartickyMuted)
                 Text(verbatim: BoosterOdds.describe(chance.chance))
-                    .font(.subheadline.monospacedDigit())
-                    .multilineTextAlignment(.trailing)
+                    .font(.subheadline.monospacedDigit().weight(.semibold))
+                    .foregroundStyle(Color.kartickyLore)
             }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
         }
         .tint(Color.kartickyHeading)
