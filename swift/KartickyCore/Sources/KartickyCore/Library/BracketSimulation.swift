@@ -81,6 +81,8 @@ public struct BracketSimulation: Hashable, Sendable {
     public var opponentCardsPerTurn: Double
     /// Jednotlivé hry v pořadí, jak se hrály (pro přehled a přehrání se záznamem).
     public var games: [SimulatedGame]
+    /// Kolik z `opponentDecks` jsou tvoje vlastní balíčky (zbytek precony).
+    public var ownDecks: Int
     /// Kolik hráčů sedělo u stolu: 4, nebo 2 (duel 1 na 1).
     public var players: Int
     /// Podíl výher vyrovnaného balíčku: 25 % ve čtyřech, 50 % v duelu.
@@ -91,7 +93,7 @@ public struct BracketSimulation: Hashable, Sendable {
         matchups: [BracketMatchup], typicalFinishTurn: Int?, unfinished: Int, comboWins: Int, playsLike: Int,
         averagePlace: Double = 2.5, opponentDecks: Int = 0, unreadCards: [SimulationCardNote] = [],
         manaPerTurn: Double = 0, opponentManaPerTurn: Double = 0, cardsPerTurn: Double = 0, opponentCardsPerTurn: Double = 0,
-        games: [SimulatedGame] = [], players: Int = 4
+        games: [SimulatedGame] = [], players: Int = 4, ownDecks: Int = 0
     ) {
         self.matchups = matchups
         self.typicalFinishTurn = typicalFinishTurn
@@ -107,6 +109,7 @@ public struct BracketSimulation: Hashable, Sendable {
         self.opponentCardsPerTurn = opponentCardsPerTurn
         self.games = games
         self.players = players
+        self.ownDecks = ownDecks
     }
 }
 
@@ -121,9 +124,27 @@ enum OpponentField {
     }()
 }
 
-/// Odehraje `games` her proti preconům (výchozí 400): `players` 4 = stůl čtyř hráčů, 2 = duel 1 na 1.
-public func simulateBrackets(_ deck: Deck, players: Int = 4, games: Int = 400, seed: UInt64 = 0x4B61_7274) -> BracketSimulation {
-    simulateBrackets(deck, games: games, seed: seed, field: OpponentField.standard, players: players)
+/// Odehraje `games` her proti preconům a `own` (vlastním commander balíčkům, viz `ownCommanderOpponents`), výchozí 400:
+/// `players` 4 = stůl čtyř hráčů, 2 = duel 1 na 1.
+public func simulateBrackets(
+    _ deck: Deck, players: Int = 4, own: [Deck] = [], games: Int = 400, seed: UInt64 = 0x4B61_7274
+) -> BracketSimulation {
+    var result = simulateBrackets(deck, games: games, seed: seed, field: bracketField(own: own), players: players)
+    result.ownDecks = own.count
+    return result
+}
+
+/// Vlastní commander balíčky použitelné jako soupeři: s velitelem, aspoň 90 karet, jiné než `deck`.
+public func ownCommanderOpponents(for deck: Deck, in decks: [Deck]) -> [Deck] {
+    decks.filter { other in
+        other.id != deck.id && !other.commander.isEmpty
+            && (other.commander + other.main).reduce(0) { $0 + $1.quantity } >= 90
+    }
+}
+
+/// Pole soupeřů: precony a vlastní balíčky (ty se do stolu losují stejně jako precony).
+private func bracketField(own: [Deck]) -> [EngineDeck] {
+    OpponentField.standard + own.map { EngineDeck($0) }
 }
 
 func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck], players: Int = 4) -> BracketSimulation {
@@ -149,8 +170,8 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
 }
 
 /// Záznam jedné hry ze simulace proti preconům: stejný balíček a stejná hra dají stejný průběh.
-public func replayBracketGame(_ deck: Deck, game: SimulatedGame, players: Int = 4) -> GameReplay {
-    replayPodGame(hero: EngineDeck(deck), field: OpponentField.standard, gameSeed: game.seed, opponents: max(1, min(3, players - 1)))
+public func replayBracketGame(_ deck: Deck, game: SimulatedGame, players: Int = 4, own: [Deck] = []) -> GameReplay {
+    replayPodGame(hero: EngineDeck(deck), field: bracketField(own: own), gameSeed: game.seed, opponents: max(1, min(3, players - 1)))
 }
 
 /// Kam balíček patří podle podílu výher proti preconům (Bracket 2).

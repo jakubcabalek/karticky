@@ -83,6 +83,23 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(unknown.support == .none)
 }
 
+@Test func engineReadsMoreSpellTexts() {
+    let stage = model("Sorcery", "{2}{R}", "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.")
+    #expect(stage.modes == [[.draw(.fixed(2))]])
+    let selection = model("Sorcery", "{5}{B}{B}", "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control.")
+    #expect(selection.modes.first?.first == .destroyAll(.creature, exile: false, oneSided: false))
+    let manipulation = model("Sorcery", "{X}{U}{U}{U}{U}", "Gain control of X target creatures and/or planeswalkers.")
+    #expect(manipulation.support != .none)
+    let fear = model("Sorcery", "{2}{B}{B}", "Choose a creature type. Creatures that aren't of the chosen type get -3/-3 until end of turn.")
+    #expect(fear.modes.flatMap { $0 }.contains(.weakenAll(.fixed(3), oneSided: true)))
+    let persecution = model("Instant", "{W}{B}", "Until end of turn, creatures you control get +1/+1 and creatures your opponents control get -1/-1.")
+    #expect(persecution.modes.flatMap { $0 }.count == 2)
+    let stampede = model("Sorcery", "{3}{G}{G}", "Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.")
+    #expect(stampede.support != .none)
+    let inquisition = model("Sorcery", "{B}", "Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.")
+    #expect(inquisition.modes.flatMap { $0 }.contains(.opponentsDiscard(1)))
+}
+
 @Test func engineReadsCounterspells() {
     let counter = model("Instant", "{U}{U}", "Counter target spell.")
     #expect(counter.counter == CounterSpec())

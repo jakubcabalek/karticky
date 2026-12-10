@@ -70,7 +70,7 @@ private enum Patterns {
         #"target creature[^.]*? gets? ([+-])(\d+|x)/([+-])(\d+|x)(?: and gains? ([^.]*?))? until end of turn"#
     )
     static let teamStat = Rx(
-        #"(creatures you control|each creature you control|other creatures you control|creatures your opponents control|creatures you don't control|all creatures|each creature|each other creature|all other creatures)[^.]*? gets? ([+-])(\d+|x)/([+-])(\d+|x)(?: and (?:gains?|have|has) ([^.]*?))? until end of turn"#
+        #"(creatures that aren't of the chosen type|creatures you control|each creature you control|other creatures you control|creatures your opponents control|creatures you don't control|all creatures|each creature|each other creature|all other creatures)[^.]*? gets? ([+-])(\d+|x)/([+-])(\d+|x)(?: and (?:gains?|have|has) ([^.]*?))? until end of turn"#
     )
     static let targetGains = Rx(#"target creature[^.]*? gains? ([^.]*?) until end of turn"#)
     static let teamGains = Rx(#"creatures you control gain ([^.]*?) until end of turn"#)
@@ -83,7 +83,7 @@ private enum Patterns {
     static let edict = Rx(
         #"(each opponent|target opponent|target player|each player|each other player) sacrifices (a|an|one|two|three) ([^.]*?)(?:\.|$)"#
     )
-    static let steal = Rx(#"gain control of target ([^.]*?)(?:\.|$| until| for as long)"#)
+    static let steal = Rx(#"gain control of (?:x |up to \w+ |\w+ )?target ([^.]*?)(?:\.|$| until| for as long)"#)
     static let draw = Rx(
         "(you |each player |target player |each opponent |that player |its controller |they |target opponent )?"
             + "draws? (\(numberPattern)|that many) (?:additional )?cards?"
@@ -191,9 +191,12 @@ func parseEffects(_ text: String) -> [Effect] {
     var effects: [Effect] = []
 
     if text.contains("destroy") || text.contains("exile") {
-        if let match = Patterns.destroyAll.first(text), !match[2].contains("card"), !match[2].contains("spell"),
-           !mine(match[2]), let filter = permFilter(match[2]) {
-            effects.append(.destroyAll(filter, exile: match[1] == "exile", oneSided: oneSided(match[2])))
+        if let match = Patterns.destroyAll.first(text) {
+            // „Destroy all creatures, then …“: jen část před čárkou.
+            let what = match[2].components(separatedBy: ", then")[0]
+            if !what.contains("card"), !what.contains("spell"), !mine(what), let filter = permFilter(what) {
+                effects.append(.destroyAll(filter, exile: match[1] == "exile", oneSided: oneSided(what)))
+            }
         }
         for match in Patterns.destroyTarget.all(text) {
             let what = match[3]
@@ -240,15 +243,27 @@ func parseEffects(_ text: String) -> [Effect] {
         effects.append(.bite(fight: true))
     }
     if text.contains("until end of turn") {
-        if let match = Patterns.teamStat.first(text) {
+        var statText = text
+        if text.hasPrefix("until end of turn, ") {
+            // „Until end of turn, creatures you control get +1/+1 and creatures your opponents control get -1/-1“:
+            // každá část zvlášť ve tvaru „… get +A/+B until end of turn“.
+            let body = text.dropFirst("until end of turn, ".count).components(separatedBy: ".")[0]
+            statText = body.components(separatedBy: " and creatures").enumerated().map { index, clause in
+                (index == 0 ? "" : "creatures") + clause.components(separatedBy: ", where")[0] + " until end of turn"
+            }.joined(separator: ". ")
+        }
+        let stats = Patterns.teamStat.all(statText)
+        for match in stats {
             let whose = match[1]
             let grant = Abilities.parse(match[6])
             if match[2] == "-" || match[4] == "-" {
-                effects.append(.weakenAll(amount(match[5]), oneSided: whose.contains("opponents") || whose.contains("don't")))
+                let oneSided = whose.contains("opponents") || whose.contains("don't") || whose.contains("aren't")
+                effects.append(.weakenAll(amount(match[5]), oneSided: oneSided))
             } else if whose.contains("you control") {
                 effects.append(.pumpTeam(power: amount(match[3]), toughness: amount(match[5]), keywords: grant))
             }
-        } else if let match = Patterns.targetStat.first(text) {
+        }
+        if stats.isEmpty, let match = Patterns.targetStat.first(text) {
             if match[3] == "-" {
                 effects.append(.weaken(amount(match[4])))
             } else if match[1] == "+" {
@@ -287,7 +302,7 @@ func parseEffects(_ text: String) -> [Effect] {
     if text.contains("sacrifices"), let match = Patterns.edict.first(text), match[3].contains("creature") {
         effects.append(.edict(number(match[2])))
     }
-    if text.contains("gain control of target"), !text.contains("until end of turn"),
+    if text.contains("gain control of"), text.contains("target"), !text.contains("until end of turn"),
        let match = Patterns.steal.first(text), let filter = permFilter(match[1]) {
         effects.append(.steal(filter))
     }
@@ -367,7 +382,13 @@ func parseEffects(_ text: String) -> [Effect] {
         }
     }
     if text.contains("deals damage equal to its power to any target") { effects.append(.damage(.fixed(3), .any)) }
-    if text.contains("of your library"), text.contains("you may play") || text.contains("you may cast"),
+    if text.contains("damage equal to the number of creatures you control to target creature") {
+        effects.append(.damage(.perCreature, .creature(.creature)))
+    }
+    // Inquisition, Thoughtseize a spol.: soupeř přijde o jednu kartu.
+    if text.contains("reveals their hand"), text.contains("discards that card") { effects.append(.opponentsDiscard(1)) }
+    // „You may “ je z textu už pryč: „… play those cards / play it / cast it“.
+    if text.contains("of your library"), text.contains("play") || text.contains("cast"),
        let match = Patterns.impulse.first(text) {
         effects.append(.draw(.fixed(match[1].isEmpty ? 1 : number(match[1]))))
     }
