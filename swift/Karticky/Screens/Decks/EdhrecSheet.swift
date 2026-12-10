@@ -33,8 +33,7 @@ struct EdhrecSheet: View {
                 }
             }
             .kartickyScreenBackground()
-            .navigationTitle("Doporučení k veliteli")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Doporučení k veliteli")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
@@ -86,7 +85,9 @@ struct EdhrecSheet: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: page.commander).font(.cinzel(20, relativeTo: .title3)).foregroundStyle(Color.kartickyHeading)
+                    ScreenHeader(title: Text("Doporučení k veliteli"), lore: Text(verbatim: page.commander), compact: true) {
+                        EmptyView()
+                    }
                     if let decks = page.decks {
                         Text("Podle \(decks.formatted()) balíčků na EDHREC. Nahoře v každé skupině karty, které máš.")
                             .font(.footnote).foregroundStyle(Color.kartickyLore)
