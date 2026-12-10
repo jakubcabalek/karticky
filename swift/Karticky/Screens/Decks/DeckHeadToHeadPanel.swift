@@ -35,6 +35,10 @@ struct DeckHeadToHeadPanel: View {
                 ForEach(opponents) { other in
                     Text(verbatim: other.name).tag(String?.some(other.id))
                 }
+                // Náhledy a snapshoty: soupeř z předpočítaného výsledku nemusí být v ukázkové knihovně.
+                if let precomputed, !opponents.contains(where: { $0.id == precomputed.opponentId }) {
+                    Text(verbatim: precomputed.opponentName).tag(String?.some(precomputed.opponentId))
+                }
             }
             .pickerStyle(.menu)
             .tint(Color.kartickyAccent)
