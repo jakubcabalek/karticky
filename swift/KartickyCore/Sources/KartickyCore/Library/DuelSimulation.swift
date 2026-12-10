@@ -110,7 +110,7 @@ public func replayDuelGame(_ deck: Deck, matchup: DuelMatchup, own: [Deck], game
 }
 
 /// Souboj je bez velitele: balíček s vyplněným velitelem (omylem u formátu na 60 karet) ho dostane do hlavního balíčku.
-private func withoutCommander(_ deck: Deck) -> Deck {
+func withoutCommander(_ deck: Deck) -> Deck {
     guard !deck.commander.isEmpty else { return deck }
     var copy = deck
     copy.main += deck.commander

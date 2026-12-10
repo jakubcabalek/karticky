@@ -1,16 +1,20 @@
 import Foundation
 
-// Hodnocení balíčku podle Commander Brackets (Wizards of the Coast, beta; stav po aktualizaci
-// 9. 2. 2026, beze změn v březnu a květnu 2026). Pět úrovní:
-//  1 Exhibition – žádné Game Changery, kombinace dvou karet, ničení zemí ani extra tahy; hry 9+ tahů.
-//  2 Core       – žádné Game Changery, kombinace ani ničení zemí; extra tahy jen málo a ne za sebou; 8+ tahů.
-//  3 Upgraded   – nejvýš 3 Game Changery, žádné ničení zemí, kombinace dvou karet ne brzy ve hře,
-//                 extra tahy jen málo; hry 6+ tahů.
+// Hodnocení balíčku podle Commander Brackets (Wizards of the Coast, beta). Stav: aktualizace
+// 21. 10. 2025 (brackety popsané očekávaným průběhem hry, tutory bez omezení, Bracket 2 už není
+// „úroveň preconů“) a 9. 2. 2026 (Farewell a Biorhythm mezi Game Changery). Oznámení o zakázaných
+// kartách v roce 2026 (březen, květen, srpen, říjen, listopad) Commander neměnila. Pět úrovní:
+//  1 Exhibition – téma před silou, žádné Game Changery, ničení zemí ani záměrné kombinace; hry 9+ tahů.
+//  2 Core       – žádné Game Changery, ničení zemí ani záměrné kombinace dvou karet; extra tahy jen
+//                 málo a ne opakovaně za sebou; hry 8+ tahů.
+//  3 Upgraded   – nejvýš 3 Game Changery, žádné ničení zemí, kombinace dvou karet ne v brzké fázi
+//                 hry, extra tahy jen málo; hry 6+ tahů.
 //  4 Optimized  – bez omezení kromě zakázaných karet; 4+ tahů.
 //  5 cEDH       – jako 4, ale stavěné na soutěžní metu (z karet samotných se poznat nedá).
-// Tutory od října 2025 bracket neomezují (ty nejsilnější jsou mezi Game Changery).
+// Brackety jsou vodítko pro domluvu před hrou, rozhoduje záměr balíčku; precon nemá bracket automaticky.
 // Z karet jde poznat jen to, co pravidla vyjmenovávají; Bracket 1 je hlavně o tématu balíčku,
-// takže z karet vychází nejníž 2 a 1 si hráč zvolí sám.
+// takže z karet vychází nejníž 2 a 1 si hráč zvolí sám. Co pravidla říkají jen slovy („málo“, „brzy“),
+// appka odhaduje: extra tahy 3+ karet = Bracket 3, 5+ = 4; brzká kombinace = obě karty dohromady do 5 many.
 
 /// Game Changery (53 karet, stav po aktualizaci 9. 2. 2026). Anglická jména podle Oracle.
 public let gameChangers: Set<String> = [
@@ -39,16 +43,20 @@ public let gameChangers: Set<String> = [
 /// Kdy se seznam Game Changerů naposledy měnil (ukazuje se u hodnocení).
 public let gameChangersUpdated = "9. 2. 2026"
 
+/// Oficiální popis bracketů (aktualizace 21. 10. 2025) a poslední změna Game Changerů (9. 2. 2026).
+public let bracketRulesSource = URL(string: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-october-21-2025")!
+public let gameChangersSource = URL(string: "https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-february-9-2026")!
+
 /// Ničení zemí ve velkém (mass land denial), které text karty neprozradí obecnou větou.
 let massLandDenialNames: Set<String> = [
     "Armageddon", "Ravages of War", "Catastrophe", "Jokulhaups", "Obliterate", "Decree of Annihilation",
     "Ruination", "Winter Orb", "Static Orb", "Rising Waters", "Hokori, Dust Drinker", "Back to Basics",
     "Blood Moon", "Magus of the Moon", "Epicenter", "Wildfire", "Destructive Force", "Burning of Xinye",
     "Global Ruin", "Impending Disaster", "Death Cloud", "Thoughts of Ruin", "Keldon Firebombers", "Sunder",
-    "Boom // Bust", "Tectonic Break", "Devastation", "Apocalypse", "Ruinous Ultimatum", "Mana Vortex",
+    "Boom // Bust", "Tectonic Break", "Devastation", "Apocalypse", "Mana Vortex",
     "Contamination", "Infernal Darkness", "Stasis", "Cataclysm", "Worldfire", "Numot, the Devastator",
     "Myojin of Infinite Rage", "Smallpox", "Pox", "Sway of the Stars", "Acid Rain", "Flashfires",
-    "Tsunami", "Boil", "Choke", "Price of Glory", "Sire of Ruin",
+    "Tsunami", "Boil", "Choke", "Price of Glory",
 ]
 
 /// Známé kombinace dvou karet, které vyhrají nebo udělají nekonečno. Stačí mít obě karty v balíčku
@@ -115,7 +123,10 @@ public func isGameChanger(_ card: CardPrinting) -> Bool {
 /// Ničí, klepe nebo zamyká země všem (mass land denial): jméno ze seznamu nebo věta v textu.
 public func isMassLandDenial(_ card: CardPrinting) -> Bool {
     if names(card).contains(where: massLandDenialNames.contains) { return true }
+    // „Destroy all other permanents except for lands and tokens“ (Elspeth Tirel, Scourglass) země šetří:
+    // část od „except“ do konce věty se nečte.
     let text = (card.oracleText ?? "").lowercased()
+        .replacingOccurrences(of: #"except (for )?[^.]*"#, with: "", options: .regularExpression)
     guard !text.isEmpty else { return false }
     let patterns = [
         #"(destroy|exile) all (other )?([a-z, ]+ and )?lands\b"#,
@@ -177,11 +188,17 @@ public func bracketName(_ bracket: Int) -> (english: String, czech: String) {
 /// Co bracket znamená, jednou větou (podle popisu Wizards).
 public func bracketDescription(_ bracket: Int) -> String {
     switch bracket {
-    case 1: "Balíček postavený kolem tématu, ne síly. Hra trvá aspoň 9 tahů."
-    case 2: "Jako běžné předpřipravené balíčky: přímočaré, bez optimalizace. Hra trvá aspoň 8 tahů."
-    case 3: "Silnější synergie a lepší karty, nejvýš 3 Game Changery. Hra trvá aspoň 6 tahů."
-    case 4: "Rychlé, spolehlivé a smrtící balíčky bez omezení kromě zakázaných karet. Hra může skončit od 4. tahu."
-    default: "Stavěné na soutěžní cEDH metu. Hra může skončit kdykoli."
+    case 1: "Téma má přednost před silou, výhra je tematická nebo slabá. Počítej aspoň s 9 tahy, než někdo vyhraje."
+    case 2:
+        "Přímočaré, neoptimalizované balíčky, některé karty jen pro zábavu. Vyhrávají postupně a jde jim v tom zabránit. "
+            + "Počítej aspoň s 8 tahy."
+    case 3:
+        "Silné synergie a kvalitní karty, nejvýš 3 Game Changery. Hru umí ukončit jedním velkým tahem z ruky. "
+            + "Počítej aspoň s 6 tahy."
+    case 4:
+        "Smrtící, spolehlivé a rychlé balíčky bez omezení kromě zakázaných karet, ale ne stavěné na cEDH metu. "
+            + "Počítej aspoň se 4 tahy."
+    default: "Pečlivě stavěné na soutěžní cEDH metu. Hra může skončit v kterémkoli tahu."
     }
 }
 
@@ -216,13 +233,7 @@ public func assessBracket(_ deck: Deck) -> BracketAssessment {
                 : "Game Changery (\(changers.count)) jsou až od Bracketu 3"
         )
     }
-    // Tutory pravidla od října 2025 neomezují, ale 4 a víc se běžně bere jako aspoň Bracket 3
-    // (stejně to počítá MTG Carlo).
-    let allTutors = cards.filter(isTutor).count
-    if allTutors >= 4, minimum < 3 {
-        minimum = 3
-        reasons.append("\(allTutors) tutorů: oficiálně neomezené, ale běžně se bere jako aspoň Bracket 3")
-    }
+    // Tutory pravidla od 21. 10. 2025 neomezují (nejsilnější jsou mezi Game Changery): jen se ukazují.
     if !landDenial.isEmpty {
         minimum = max(minimum, 4)
         reasons.append("Ničení zemí ve velkém je až od Bracketu 4")
@@ -234,12 +245,13 @@ public func assessBracket(_ deck: Deck) -> BracketAssessment {
         minimum = max(minimum, 3)
         reasons.append("Kombinace dvou karet je až od Bracketu 3 (a ne brzy ve hře)")
     }
-    if extra.count > 3 {
+    // Pravidla říkají jen „málo a ne opakovaně za sebou“: 3–4 karty bere appka jako Bracket 3, 5 a víc jako 4.
+    if extra.count >= 5 {
         minimum = max(minimum, 4)
-        reasons.append("\(extra.count) karet s extra tahem (v Bracketu 2 a 3 jen pár)")
-    } else if extra.count > 1, minimum < 3 {
+        reasons.append("\(extra.count) karet s extra tahem (v Bracketu 2 a 3 jen málo)")
+    } else if extra.count >= 3, minimum < 3 {
         minimum = 3
-        reasons.append("Víc karet s extra tahem (v Bracketu 2 jen výjimečně)")
+        reasons.append("\(extra.count) karty s extra tahem (v Bracketu 2 jen málo)")
     }
     return BracketAssessment(
         minimum: minimum, gameChangers: changers, massLandDenial: landDenial, extraTurns: extra,
