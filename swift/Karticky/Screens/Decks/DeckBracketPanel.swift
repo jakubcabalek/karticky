@@ -169,23 +169,24 @@ extension DeckBracketPanel {
             ruleRow(
                 "Game Changery", value: "\(assessment.gameChangers.count)",
                 ok: assessment.gameChangers.isEmpty, cards: assessment.gameChangers,
-                hint: "V Bracketu 1–2 žádný, ve 3 nejvýš 3."
+                hint: "V Bracketu 1–2 žádný, ve 3 nejvýš 3, od 4 bez omezení."
             )
             ruleRow(
                 "Ničení zemí ve velkém", value: "\(assessment.massLandDenial.count)",
                 ok: assessment.massLandDenial.isEmpty, cards: assessment.massLandDenial,
-                hint: "Až od Bracketu 4."
+                hint: "Karty, které ničí, vracejí, klepou nebo mění mnoho zemí všem hráčům. Až od Bracketu 4."
             )
             ruleRow(
                 "Extra tahy", value: "\(assessment.extraTurns.count)",
-                ok: assessment.extraTurns.count <= 1, cards: assessment.extraTurns,
-                hint: "V Bracketu 2–3 jen pár a ne za sebou."
+                ok: assessment.extraTurns.count <= 2, cards: assessment.extraTurns,
+                hint: "V Bracketu 2–3 jen málo a ne opakovaně za sebou. Appka bere 3 karty jako Bracket 3, 5 jako 4."
             )
             ruleRow(
                 "Kombinace dvou karet", value: "\(assessment.combos.count)",
                 ok: assessment.combos.isEmpty,
                 cards: assessment.combos.map { "\($0.cards.joined(separator: " + ")): \($0.result)" },
-                hint: "Od Bracketu 3, brzká (levná) až od 4."
+                hint: "V Bracketu 1–2 žádné záměrné, ve 3 ne v brzké fázi hry, od 4 bez omezení. "
+                    + "Za brzkou appka bere kombinaci, jejíž karty stojí dohromady nejvýš 5 many."
             )
             HStack(alignment: .firstTextBaseline) {
                 Text("Tutory")
@@ -195,12 +196,26 @@ extension DeckBracketPanel {
                     .foregroundStyle(Color.kartickyMuted)
             }
             .font(.subheadline)
-            Text("Tutory bracket od října 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
+            Text("Tutory brackety od 21. 10. 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
-            Text(verbatim: "Seznam Game Changerů podle Wizards of the Coast, stav \(gameChangersUpdated).")
+            Text("""
+                Brackety jsou vodítko pro domluvu před hrou, ne přísná pravidla: rozhoduje, jak balíček opravdu hraje. \
+                Precon nemá bracket automaticky (od 21. 10. 2025 už Bracket 2 není „úroveň preconů“), \
+                hodnotí se stejně jako každý jiný balíček.
+                """)
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: "Seznam Game Changerů (53 karet) podle Wizards of the Coast, stav \(gameChangersUpdated).")
+                .font(.caption)
+                .foregroundStyle(Color.kartickyMuted)
+            Link("Pravidla bracketů (Wizards, 21. 10. 2025)", destination: bracketRulesSource)
+                .font(.caption.weight(.semibold))
+                .tint(Color.kartickyAccent)
+            Link("Poslední změna Game Changerů (Wizards, 9. 2. 2026)", destination: gameChangersSource)
+                .font(.caption.weight(.semibold))
+                .tint(Color.kartickyAccent)
         }
     }
 

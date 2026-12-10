@@ -70,8 +70,16 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(!givesExtraTurn(card("No Turns", type: "Enchantment", text: "Players can't take extra turns.")))
     #expect(assessBracket(deck([time])).minimum == 2)
     let many = (1...4).map { card("Turn \($0)", type: "Sorcery", text: "Take an extra turn after this one.") }
-    #expect(assessBracket(deck(Array(many.prefix(2)))).minimum == 3)
-    #expect(assessBracket(deck(many)).minimum == 4)
+    // „Málo extra tahů“: dvě karty jsou pořád Bracket 2, tři až čtyři 3, pět a víc 4.
+    let lots = (1...5).map { card("Turn \($0)", type: "Sorcery", text: "Take an extra turn after this one.") }
+    #expect(assessBracket(deck(Array(many.prefix(2)))).minimum == 2)
+    #expect(assessBracket(deck(Array(many.prefix(3)))).minimum == 3)
+    #expect(assessBracket(deck(lots)).minimum == 4)
+    // Ničení všeho kromě zemí (Elspeth Tirel, Scourglass) ani Ruinous Ultimatum není ničení zemí.
+    let elspeth = card("Elspeth Tirel", type: "Legendary Planeswalker — Elspeth", text: "−5: Destroy all other permanents except for lands and tokens.")
+    let scourglass = card("Scourglass", type: "Artifact", text: "{T}, Sacrifice Scourglass: Destroy all permanents except for artifacts and lands. Activate only during your upkeep.")
+    let ultimatum = card("Ruinous Ultimatum", type: "Sorcery", text: "Destroy all nonland permanents your opponents control.")
+    #expect(!isMassLandDenial(elspeth) && !isMassLandDenial(scourglass) && !isMassLandDenial(ultimatum))
 }
 
 @Test func twoCardCombos() {
@@ -175,13 +183,14 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(playsLike(winRate: 0.9, players: 2) == 4)
 }
 
-@Test func fourTutorsMeanBracketThree() {
-    let tutors = (1...4).map {
+@Test func tutorsNeverRaiseTheBracket() {
+    // Od 21. 10. 2025 tutory bracket neomezují; ty nejsilnější jsou Game Changery.
+    let tutors = (1...6).map {
         card("Tutor \($0)", type: "Sorcery", cost: "{2}{B}", text: "Search your library for a card, put it into your hand, then shuffle.")
     }
     let result = assessBracket(deck(tutors))
-    #expect(result.minimum == 3)
-    #expect(assessBracket(deck(Array(tutors.prefix(3)))).minimum == 2)
+    #expect(result.minimum == 2)
+    #expect(result.tutors.count == 6)
 }
 
 @Test func confidenceIntervalAroundTheWinRate() {
