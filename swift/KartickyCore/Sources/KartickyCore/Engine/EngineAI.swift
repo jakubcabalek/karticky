@@ -520,6 +520,10 @@ extension EngineGame {
             case .extraTurn: value = 75
             case .amass(let count, _): value = 40 + 3 * Double(amount(count))
             case .ringTempts: value = 50
+            case .copyToken(let count, let own, _):
+                let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
+                guard let best = pool.map(threat).max(), best >= 3 else { break }
+                value = 45 + best * Double(count)
             case .tapDown(let count, let stun):
                 // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count

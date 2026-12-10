@@ -682,3 +682,45 @@ private let sauron = card(
     let giant = game.battlefield.first { $0.id == big }
     #expect(giant?.tapped == true && giant?.stunned == false)
 }
+
+// MARK: - Kopie, žetony navíc, cascade, modální landfall
+
+@Test func engineReadsCopiesCountersCascadeAndModalLandfall() {
+    let rite = model("Sorcery", "{2}{U}{U}", "Kicker {5}\nCreate a token that's a copy of target creature. If this spell was kicked, create five of those tokens instead.")
+    #expect(rite.modes.first?.first == .copyToken(1, own: false, nonland: false))
+    let technique = model("Instant", "{3}{U}{U}", "Create a token that's a copy of target permanent you control.")
+    #expect(technique.modes.first?.first == .copyToken(1, own: true, nonland: true))
+    let scales = EngineCard(card("Hardened Scales", "Enchantment", "{G}", text: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."))
+    #expect(scales.counterBonus == 1 && scales.support == .full)
+    let retreat = EngineCard(card("Felidar Retreat", "Enchantment", "{3}{W}", text: "Landfall — Whenever a land you control enters, choose one —\n• Create a 2/2 white Cat Beast creature token.\n• Put a +1/+1 counter on each creature you control. Those creatures gain vigilance until end of turn."))
+    #expect(retreat.triggers[.landfall]?.isEmpty == false)
+    #expect(retreat.support != .none)
+    let elf = EngineCard(card("Bloodbraid Elf", "Creature — Elf Berserker", "{2}{R}{G}", text: "Haste\nCascade", power: "3", toughness: "2", keywords: ["Haste", "Cascade"]))
+    #expect(elf.cascade)
+}
+
+@Test func countersCopiesAndCascadeInPlay() {
+    let game = table()
+    put(game, card("Hardened Scales", "Enchantment", "{G}", text: "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead."), seat: 0)
+    let bearId = put(game, bear, seat: 0)
+    game.apply([.counters(.fixed(1), .target)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.power == 4)
+
+    let giant = card("Giant", "Creature — Giant", "{4}{R}", power: "6", toughness: "6")
+    put(game, giant, seat: 1)
+    let before = game.battlefield.filter { $0.controller == 0 }.count
+    game.apply([.copyToken(1, own: false, nonland: false)], controller: 0, source: nil, x: 0)
+    let mine = game.battlefield.filter { $0.controller == 0 }
+    #expect(mine.count == before + 1)
+    #expect(mine.contains { game.cards[$0.card].name == "Giant" && $0.isToken })
+
+    // Cascade: sešle zdarma první levnější kouzlo z vršku knihovny.
+    game.cards.append(EngineCard(card("Cascader", "Creature — Elf", "{4}", text: "Cascade", power: "3", toughness: "3", keywords: ["Cascade"])))
+    let cascader = game.cards.count - 1
+    game.players[0].hand.append(cascader)
+    let creatures = game.battlefield.filter { $0.controller == 0 && $0.isCreature }.count
+    for _ in 0..<4 { put(game, forest, seat: 0) }
+    #expect(game.cast(0, card: cascader, handIndex: game.players[0].hand.count - 1, commanderSlot: nil))
+    // Cascader a medvěd z knihovny (lesy se přeskočí).
+    #expect(game.battlefield.filter { $0.controller == 0 && $0.isCreature }.count == creatures + 2)
+}

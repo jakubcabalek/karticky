@@ -580,7 +580,7 @@ final class EngineGame {
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
         if let counters = model.enterCounters {
-            permanent.counters = amountValue(counters, x: x, controller: controller)
+            permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
         battlefield.append(permanent)
         let id = permanent.id
@@ -726,11 +726,12 @@ final class EngineGame {
 
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
-        _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil
+        _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
+        free: Bool = false
     ) -> Bool {
         let model = cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-        guard pay(seat, model.cost, extra: tax + x) else { return false }
+        guard free || pay(seat, model.cost, extra: tax + x) else { return false }
         if let handIndex {
             players[seat].hand.remove(at: handIndex)
         } else if let commanderSlot {
@@ -756,6 +757,7 @@ final class EngineGame {
             if !source.castExcept.isDisjoint(with: model.types) { continue }
             push(effects, controller: seat, source: permanent.id)
         }
+        if model.cascade { cascade(seat, below: model.manaValue) }
         return true
     }
 
@@ -1126,17 +1128,19 @@ final class EngineGame {
             let count = value(amount)
             switch target {
             case .own:
-                if let source, let index = index(of: source), battlefield[index].isCreature { battlefield[index].counters += count }
+                if let source, let index = index(of: source), battlefield[index].isCreature { addCounters(index, count) }
             case .target:
                 let creatures = battlefield.filter { $0.controller == controller && $0.isCreature }
                 if let best = creatures.max(by: { threat($0) < threat($1) }), let index = index(of: best.id) {
-                    battlefield[index].counters += count
+                    addCounters(index, count)
                 }
             case .team:
                 for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature {
-                    battlefield[index].counters += count
+                    addCounters(index, count)
                 }
             }
+        case .copyToken(let count, let own, let nonland):
+            copyToken(controller, count: count, own: own, nonland: nonland)
         case .raise(let types, let toBattlefield, let anyGraveyard):
             let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [controller]
             guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield) else { break }
@@ -1190,6 +1194,58 @@ final class EngineGame {
         }
     }
 
+    /// +1/+1 žetony na bytost i s Hardened Scales (+1) a zdvojením (Doubling Season, Branching Evolution).
+    func addCounters(_ index: Int, _ count: Int) {
+        guard count > 0 else { return }
+        battlefield[index].counters += boostedCounters(count, controller: battlefield[index].controller, creature: battlefield[index].isCreature)
+    }
+
+    func boostedCounters(_ count: Int, controller: Int, creature: Bool) -> Int {
+        guard count > 0, creature else { return count }
+        var total = count
+        for permanent in battlefield where permanent.controller == controller {
+            total += cards[permanent.card].counterBonus
+        }
+        for permanent in battlefield where permanent.controller == controller && cards[permanent.card].counterDoubler {
+            total *= 2
+        }
+        return min(total, 200)
+    }
+
+    /// Žeton jako kopie nejlepšího permanentu (u soupeře jen bytosti).
+    func copyToken(_ seat: Int, count: Int, own: Bool, nonland: Bool) {
+        let pool = battlefield.filter { permanent in
+            guard !permanent.types.contains(.land), !cards[permanent.card].legendary else { return false }
+            if own && permanent.controller != seat { return false }
+            return permanent.isCreature || (nonland && permanent.controller == seat)
+        }
+        guard let best = pool.max(by: { threat($0) < threat($1) }) else { return }
+        var copy = cards[best.card]
+        copy.cascade = false
+        cards.append(copy)
+        let model = cards.count - 1
+        for _ in 0..<min(count, 6) { enter(model, controller: seat, token: true) }
+        note(seat, "kopíruje \(copy.name)" + (count > 1 ? " \(count)×" : ""))
+    }
+
+    /// Cascade: odkrývá knihovnu do prvního kouzla (ne země) s menší manovou hodnotou, sešle ho zdarma,
+    /// zbytek jde pod knihovnu.
+    func cascade(_ seat: Int, below value: Int) {
+        var revealed: [Int] = []
+        while let card = players[seat].library.popLast() {
+            let model = cards[card]
+            if !model.isLand && model.manaValue < value && (!model.modes.isEmpty || model.isPermanent) {
+                note(seat, "cascade: \(model.name)")
+                players[seat].library.insert(contentsOf: revealed.shuffled(using: &random), at: 0)
+                players[seat].hand.append(card)
+                _ = putOnStack(seat, card: card, handIndex: players[seat].hand.count - 1, commanderSlot: nil, x: 0, mode: 0, free: true)
+                return
+            }
+            revealed.append(card)
+        }
+        players[seat].library.insert(contentsOf: revealed, at: 0)
+    }
+
     func isArmy(_ permanent: Permanent) -> Bool {
         permanent.isCreature && cards[permanent.card].subtypes.contains("army")
     }
@@ -1203,7 +1259,7 @@ final class EngineGame {
             army = enter(cards.count - 1, controller: seat, token: true)
         }
         guard let army, let index = index(of: army) else { return }
-        battlefield[index].counters += count
+        addCounters(index, count)
         note(seat, "amass: \(cards[battlefield[index].card].name) má \(battlefield[index].power)/\(battlefield[index].toughness)")
     }
 

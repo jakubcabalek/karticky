@@ -164,6 +164,8 @@ enum Effect: Hashable, Sendable {
     case ringTempts
     /// Odhoď celou ruku a lízni N (`optional`: jen když se to vyplatí).
     case newHand(Amount, optional: Bool)
+    /// Žeton, který je kopií nejlepší bytosti (`own`: jen tvého permanentu, `nonland`: i nebytostní permanent).
+    case copyToken(Int, own: Bool, nonland: Bool)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
 
@@ -286,6 +288,11 @@ struct EngineCard: Sendable {
     var attach: Attach?
     var ward: Ward?
     var scaling: Scaling?
+    /// Hardened Scales a spol.: o kolik víc +1/+1 žetonů dostanou tvoje bytosti; `counterDoubler`: dvojnásobek.
+    var counterBonus = 0
+    var counterDoubler = false
+    /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
+    var cascade = false
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full

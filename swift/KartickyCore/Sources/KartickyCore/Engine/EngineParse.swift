@@ -97,6 +97,9 @@ private enum Patterns {
     static let tapTarget = Rx(
         #"\btap (?:up to (one|two|three|four) |(x) )?target (?:nonland permanent|creature|creatures|permanent|permanents)(?! you control)"#
     )
+    static let copyToken = Rx(
+        #"create (a|two|three|x) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (?:another )?target (creature|nonland permanent|permanent|artifact or creature|creature or artifact)( you control)?"#
+    )
     static let wardMana = Rx(#"^ward \{(\d+)\}"#)
     static let amass = Rx("amass (?:([a-z]+) )?(\(numberPattern))")
     static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
@@ -440,6 +443,10 @@ func parseEffects(_ text: String) -> [Effect] {
     } else if text.contains("tap all creatures your opponents control") || text.contains("tap all creatures target player controls") {
         effects.append(.tapDown(20, stun: text.contains("stun counter") || text.contains("don't untap")))
     }
+    if text.contains("cop"), let match = Patterns.copyToken.first(text) {
+        let count = match[1] == "x" ? 2 : number(match[1] == "a" ? "1" : match[1])
+        effects.append(.copyToken(count, own: !match[3].isEmpty, nonland: match[2].contains("permanent")))
+    }
     if text.contains("amass"), let match = Patterns.amass.first(text) {
         // „Amass Orcs 2“; starší karty „amass 2“ dělají armádu zombií.
         let kind = match[1].isEmpty || numberWords[match[1]] != nil ? "zombies" : match[1]
@@ -582,6 +589,7 @@ extension EngineCard {
         for keyword in card.keywords {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
         }
+        cascade = card.keywords.contains("Cascade")
 
         let raw = (card.oracleText ?? "").components(separatedBy: "\n//\n")[0]
         var text = Patterns.reminder.regex(raw).lowercased()
@@ -656,6 +664,11 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
+        // Slovo schopnosti před modálním spouštěčem („Landfall — Whenever a land …, choose one —“).
+        if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
+           text[dash.upperBound...].hasPrefix("when") || text[dash.upperBound...].hasPrefix("at ") {
+            text = String(text[dash.upperBound...])
+        }
         if !bullets.isEmpty {
             // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
             let parsed = bullets.map(parseEffects).filter { !$0.isEmpty }
@@ -692,6 +705,13 @@ extension EngineCard {
             // Blasphemous Act a spol.: sleva podle stolu, zjednodušeně o čtyři.
             cost.generic = max(0, cost.generic - 4)
             return true
+        }
+        if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
+            || text.contains("counters would be put on a permanent you control") {
+            // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
+            if text.contains("plus one") { counterBonus += 1 }
+            if text.contains("twice that many") { counterDoubler = true }
+            return counterBonus > 0 || counterDoubler
         }
         if let scaling = readScaling(text) {
             self.scaling = scaling
