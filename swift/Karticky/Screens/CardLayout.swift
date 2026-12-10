@@ -35,4 +35,3 @@ struct CardLayoutToolbarButton: View {
         .accessibilityLabel(Text(layout == .grid ? "Zobrazit jako seznam" : "Zobrazit velké obrázky"))
     }
 }
-

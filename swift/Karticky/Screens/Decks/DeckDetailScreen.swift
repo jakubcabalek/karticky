@@ -520,7 +520,7 @@ extension DeckDetailScreen {
     }
 
     private func actions(_ entry: CardEntry, board: DeckBoard) -> DeckCardActions<some View> {
-        DeckCardActions(open: { sheet = .card(entry, board) }) { menu(entry, board: board) }
+        DeckCardActions(open: { sheet = .card(entry, board) }, menu: { menu(entry, board: board) })
     }
 
     /// Dva velké obrázky vedle sebe, při velkém písmu jeden.

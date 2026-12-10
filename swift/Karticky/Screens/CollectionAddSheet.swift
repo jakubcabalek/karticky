@@ -311,16 +311,17 @@ struct PrintingPickerScreen: View {
     }
 
     /// Co se u tisku ukazuje: obrázek a cena v měně uživatele, kolik kusů je ve Sbírce.
-    private func info(_ printing: CardPrinting) -> (summary: CardSummary, currency: PriceCurrency, owned: Int) {
+    private func info(_ printing: CardPrinting) -> PrintingInfo {
         let key = entryKey(printing.id, finish)
         let owned = model.library.collection.first { $0.key == key }?.quantity ?? 0
         let currency = (priceDisplay ?? PriceDisplay()).currency
         let entry = CardEntry(key: key, card: printing, quantity: 1, finish: finish, addedAt: nil)
-        return (CardSummary(entry: entry, currency: currency), currency, owned)
+        return PrintingInfo(summary: CardSummary(entry: entry, currency: currency), currency: currency, owned: owned)
     }
 
     private func row(_ printing: CardPrinting) -> some View {
-        let (summary, currency, owned) = info(printing)
+        let info = info(printing)
+        let summary = info.summary, currency = info.currency, owned = info.owned
         return HStack(spacing: 12) {
             Button { zoomed = printing } label: {
                 CardImage(summary).foilShine(finish == .foil).frame(width: 52)
@@ -375,8 +376,10 @@ struct PrintingPickerScreen: View {
             .accessibilityLabel(Text("Přidat do sbírky: \(printing.setName) \(printing.collectorNumber)"))
         }
     }
+}
 
-    private func load() async {
+extension PrintingPickerScreen {
+    func load() async {
         if let preloaded {
             printings = preloaded
             if !printings.contains(where: { $0.lang == language }) { language = printings.first?.lang ?? card.lang }
@@ -401,6 +404,13 @@ struct PrintingPickerScreen: View {
             state = .failed(error.localizedDescription)
         }
     }
+}
+
+/// Co se u tisku ukazuje: obrázek a cena v měně uživatele, kolik kusů je ve Sbírce.
+struct PrintingInfo {
+    let summary: CardSummary
+    let currency: PriceCurrency
+    let owned: Int
 }
 
 /// „1 tisk“, „3 tisky“, „5 tisků“.
