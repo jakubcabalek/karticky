@@ -166,6 +166,8 @@ enum Effect: Hashable, Sendable {
     case ringTempts
     /// Odhoď celou ruku a lízni N (`optional`: jen když se to vyplatí).
     case newHand(Amount, optional: Bool)
+    /// Wheel (Wheel of Fortune, Magus of the Wheel, Echo of Eons): každý hráč odhodí ruku a lízne N.
+    case wheel(Int)
     /// Žeton, který je kopií nejlepší bytosti (`own`: jen tvého permanentu, `nonland`: i nebytostní permanent).
     case copyToken(Int, own: Bool, nonland: Bool)
     /// Goad: N soupeřových bytostí musí do tvého dalšího tahu útočit, a to ne na tebe.
@@ -343,6 +345,12 @@ struct EngineCard: Sendable {
     var freeWithCommander = false
     /// Filtr pro `.groupCombatDamage`: podtyp („faerie“), „artifact“ nebo „colorless“; `nil` = všechny bytosti.
     var groupDamageFilter: String?
+    /// Kmenový spouštěč příchodu („whenever another Elf you control enters“): podtyp, na který `.creatureEnters` reaguje.
+    var entersFilter: String?
+    /// Changeling: má všechny typy bytostí.
+    var changeling = false
+
+    func isType(_ subtype: String) -> Bool { changeling || subtypes.contains(subtype) }
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
     var landsFromGraveyard = false
     var landsFromLibrary = false

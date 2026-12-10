@@ -143,6 +143,10 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let tribalEnters = Rx(
+        #"^whenever (?:~ or )?(?:another|an?|one or more(?: other)?) ([a-z]+?) (?:you control enters?|enters? under your control)$"#
+    )
+    static let wheelDraw = Rx("draws? (\(numberPattern)) cards")
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
     static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
@@ -208,13 +212,28 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    // Házení mincí a tajné volby engine nehraje (Fiery Gambit, Prisoner's Dilemma).
+    if text.contains("flip a coin") || text.contains("secretly chooses") { return [] }
+    // „If seven or more creatures died this turn, instead …“: silnější varianta téhož efektu, ne efekt navíc.
+    let sentences = text.components(separatedBy: ". ")
+    let kept = sentences.filter { !($0.hasPrefix("if ") && $0.contains("instead")) }
+    if kept.count < sentences.count && !kept.isEmpty {
+        return readEffects(kept.joined(separator: ". "))
+    }
+    return readEffects(text)
+}
+
+private func readEffects(_ text: String) -> [Effect] {
     var effects: [Effect] = []
 
     if text.contains("destroy") || text.contains("exile") {
         if let match = Patterns.destroyAll.first(text) {
             // „Destroy all creatures, then …“: jen část před čárkou.
             let what = match[2].components(separatedBy: ", then")[0]
-            if !what.contains("card"), !what.contains("spell"), !mine(what), let filter = permFilter(what) {
+            // Volené, hlasované nebo podmíněné hromadné ničení (Council's Judgment, Steel Hellkite, Blast Zone) není wipe.
+            let chosen = ["chosen", "votes", "unless", "dealt", "controlled by", "equal to", "mana value x"].contains { what.contains($0) }
+            if !what.contains("card"), !what.contains("spell"), !mine(what), !chosen, let filter = permFilter(what),
+               !(what.contains("mana value") && filter.maxValue == nil) {
                 effects.append(.destroyAll(filter, exile: match[1] == "exile", oneSided: oneSided(what)))
             }
         }
@@ -263,7 +282,8 @@ func parseEffects(_ text: String) -> [Effect] {
         effects.append(.bite(fight: true))
     }
     if text.contains("until end of turn") {
-        var statText = text
+        // Bile Blight: „target creature and all other creatures with the same name“ je cílené, ne plošné.
+        var statText = text.replacingOccurrences(of: "target creature and all other creatures with the same name as that creature", with: "target creature")
         if text.hasPrefix("until end of turn, ") {
             // „Until end of turn, creatures you control get +1/+1 and creatures your opponents control get -1/-1“:
             // každá část zvlášť ve tvaru „… get +A/+B until end of turn“.
@@ -327,6 +347,11 @@ func parseEffects(_ text: String) -> [Effect] {
         effects.append(.steal(filter))
     }
     // „Discard your hand. If you do, draw four cards“ (Sauron) a „discard your hand, then draw …“: nová ruka.
+    let wheelWords = ["each player discards their hand", "each player may discard their hand", "each player shuffles their hand"]
+    if wheelWords.contains(where: text.contains), let match = Patterns.wheelDraw.first(text) {
+        effects.append(.wheel(number(match[1])))
+        return effects
+    }
     let newHand = text.contains("discard your hand") ? Patterns.draw.first(text) : nil
     if let newHand {
         effects.append(.newHand(amount(newHand[2]), optional: text.contains("if you do")))
@@ -415,7 +440,16 @@ func parseEffects(_ text: String) -> [Effect] {
     // „You may “ je z textu už pryč: „… play those cards / play it / cast it“.
     if text.contains("of your library"), text.contains("play") || text.contains("cast"),
        let match = Patterns.impulse.first(text) {
-        effects.append(.draw(.fixed(match[1].isEmpty ? 1 : number(match[1]))))
+        let count = match[1].isEmpty ? 1 : number(match[1])
+        if text.contains("cast a ") || text.contains("cast an ") || text.contains("put a land card") || text.contains("one of them") {
+            // Z odkrytých karet jde zahrát jen jedna (Herald of Amity, Aminatou's Augury zjednodušeně).
+            effects.append(.draw(.fixed(1)))
+        } else if text.contains("until end of turn") && !text.contains("next turn") {
+            // Jen do konce tahu: zahraje se zhruba polovina.
+            effects.append(.draw(.fixed(max(1, count / 2))))
+        } else {
+            effects.append(.draw(.fixed(count)))
+        }
     }
     if text.contains("+1/+1 counter") {
         for match in Patterns.plusCounters.all(text) {
@@ -609,6 +643,7 @@ extension EngineCard {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
         }
         cascade = card.keywords.contains("Cascade")
+        changeling = card.keywords.contains("Changeling")
 
         let raw = (card.oracleText ?? "").components(separatedBy: "\n//\n")[0]
         var text = Patterns.reminder.regex(raw).lowercased()
@@ -1003,6 +1038,10 @@ extension EngineCard {
                          "whenever a creature you control with power", "whenever another creature you control with power",
                          "whenever one or more creatures you control enter", "whenever ~ or another creature you control enters",
                          "whenever ~ or another creature enters under your control") {
+            add(.creatureEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if let match = Patterns.tribalEnters.first(head), !["artifact", "enchantment", "land", "permanent", "token", "nontoken"].contains(match[1]) {
+            entersFilter = singular(match[1])
             add(.creatureEnters)
             if head.hasPrefix("whenever ~ or another") { add(.etb) }
         } else if starts("whenever an artifact you control enters", "whenever another artifact you control enters", "whenever an artifact enters under your control",
