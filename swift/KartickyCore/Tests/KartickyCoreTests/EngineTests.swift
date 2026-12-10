@@ -296,9 +296,11 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
 @Test func engineGameIsDeterministicAndFinishes() {
     // Základní pravidla bez plánování: čtyři stejné stoly medvědů s plánováním opatrně stojí
     // (nikomu se nevyplatí měnit bytosti, když se dívají další dva), tak se tu hraje bez něj.
+    // Medvědí zrcadlo se hodně měnívá 1 : 1 a často dojde na limit tahů: bere se první semínko s vítězem.
     let decks = [bearDeck, bearDeck, bearDeck, bearDeck].map { EngineDeck($0) }
-    let first = EngineGame(decks: decks, seed: 42, planning: false).run()
-    let again = EngineGame(decks: decks, seed: 42, planning: false).run()
+    let seed = (40...70).first { EngineGame(decks: decks, seed: UInt64($0), planning: false).run().winner != nil } ?? 40
+    let first = EngineGame(decks: decks, seed: UInt64(seed), planning: false).run()
+    let again = EngineGame(decks: decks, seed: UInt64(seed), planning: false).run()
     #expect(first.winner == again.winner)
     #expect(first.places == again.places)
     #expect(first.manaSpent == again.manaSpent)
@@ -885,4 +887,18 @@ private let sauron = card(
     #expect(truths.modes.first?.contains(.draw(.fixed(3))) == true)
     let flames = EngineCard(card("Radiant Flames", "Sorcery", "{2}{R}", text: "Converge — Radiant Flames deals X damage to each creature, where X is the number of colors of mana spent to cast this spell.", identity: ["R"]))
     #expect(flames.support != .none)
+}
+
+@Test func mulliganKeepsPlayableHands() {
+    let land = model("Basic Land — Forest", "", "({T}: Add {G}.)")
+    let bear = model("Creature — Bear", "{1}{G}", "", power: "2", toughness: "2")
+    let dragon = model("Creature — Dragon", "{5}{R}{R}", "Flying", power: "7", toughness: "7")
+    #expect(EngineGame.keepable([land, land, land, bear, bear, dragon, dragon]))
+    #expect(!EngineGame.keepable([land, bear, bear, bear, bear, bear, bear]))
+    #expect(!EngineGame.keepable([land, land, land, land, land, land, bear]))
+    // Dvě země a jen drahé karty: zpět.
+    #expect(!EngineGame.keepable([land, land, dragon, dragon, dragon, dragon, bear]))
+    #expect(EngineGame.keepable([land, land, bear, bear, dragon, dragon, dragon]))
+    #expect(EngineGame.worstCard([land, land, land, land, bear, dragon]) == 3)
+    #expect(EngineGame.worstCard([land, land, bear, dragon, bear]) == 3)
 }

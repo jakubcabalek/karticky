@@ -297,23 +297,18 @@ final class EngineGame {
             var shuffle = SeededRandom(seed: seed &* 0x9E37_79B9 &+ UInt64(seat + 1) &* 0xD1B5_4A32_D192_ED03)
             var order = Array(deck.library.indices).shuffled(using: &shuffle)
             var hand = order.suffix(7).map { deck.library[$0] }
-            let lands = hand.filter { deck.cards[$0].isLand }.count
-            if lands < 2 || lands > 5 {
-                // Mulligan (první je v Commanderu zdarma): nová sedmička.
+            // London mulligan: v Commanderu je první zdarma, každý další (v souboji každý) stojí kartu pod knihovnu.
+            var mulligans = 0
+            while mulligans < 2, !Self.keepable(hand.map { deck.cards[$0] }) {
+                mulligans += 1
                 order = Array(deck.library.indices).shuffled(using: &shuffle)
                 hand = order.suffix(7).map { deck.library[$0] }
-                if duel, hand.count == 7 {
-                    // V souboji mulligan stojí kartu: pod knihovnu jde přebytečná země, jinak nejdražší kouzlo.
-                    let landCount = hand.filter { deck.cards[$0].isLand }.count
-                    let drop = landCount > 3
-                        ? hand.firstIndex { deck.cards[$0].isLand }
-                        : hand.indices.filter { !deck.cards[hand[$0]].isLand }
-                            .max { deck.cards[hand[$0]].cost.total < deck.cards[hand[$1]].cost.total }
-                    if let drop {
-                        let slot = order.count - 7 + drop
-                        order.insert(order.remove(at: slot), at: 0)
-                        hand.remove(at: drop)
-                    }
+                let bottom = duel ? mulligans : mulligans - 1
+                for _ in 0..<bottom where hand.count > 1 {
+                    let drop = Self.worstCard(hand.map { deck.cards[$0] })
+                    let slot = order.count - hand.count + drop
+                    order.insert(order.remove(at: slot), at: 0)
+                    hand.remove(at: drop)
                 }
             }
             let kept = hand.count
@@ -370,6 +365,26 @@ final class EngineGame {
             active = nextAlive(after: active)
         }
         return result()
+    }
+
+    /// Ruka, kterou zkušený hráč nechá: 2–5 zemí (u 6 karet 2–4) a se dvěma zeměmi něco levného nebo ramp.
+    static func keepable(_ hand: [EngineCard]) -> Bool {
+        let lands = hand.filter(\.isLand).count
+        let spells = hand.filter { !$0.isLand }
+        guard lands >= 2, lands <= (hand.count >= 7 ? 5 : 4) else { return false }
+        if lands == 2 {
+            return spells.contains { $0.manaValue <= 2 && ($0.isRamp || $0.manaValue <= 1) } || spells.filter { $0.manaValue <= 3 }.count >= 2
+        }
+        // Se třemi a víc zeměmi aspoň jedno kouzlo, které půjde zahrát brzy.
+        return spells.contains { $0.manaValue <= lands + 1 }
+    }
+
+    /// Co dát pod knihovnu po mulliganu: přebytečnou zemi, jinak nejdražší kouzlo.
+    static func worstCard(_ hand: [EngineCard]) -> Int {
+        let lands = hand.indices.filter { hand[$0].isLand }
+        if lands.count > 3, let land = lands.last { return land }
+        let spells = hand.indices.filter { !hand[$0].isLand }
+        return spells.max { hand[$0].manaValue < hand[$1].manaValue } ?? hand.count - 1
     }
 
     func nextAlive(after seat: Int) -> Int {
