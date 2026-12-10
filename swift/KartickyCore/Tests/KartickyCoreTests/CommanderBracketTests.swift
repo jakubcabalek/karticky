@@ -146,3 +146,46 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(playsLike(matchups([70, 50, 26])) == 3)
     #expect(playsLike(matchups([90, 80, 60])) == 4)
 }
+
+@Test func fourTutorsMeanBracketThree() {
+    let tutors = (1...4).map {
+        card("Tutor \($0)", type: "Sorcery", cost: "{2}{B}", text: "Search your library for a card, put it into your hand, then shuffle.")
+    }
+    let result = assessBracket(deck(tutors))
+    #expect(result.minimum == 3)
+    #expect(assessBracket(deck(Array(tutors.prefix(3)))).minimum == 2)
+}
+
+@Test func confidenceIntervalAroundTheWinRate() {
+    let matchup = BracketMatchup(bracket: 2, games: 200, wins: 50)
+    #expect(matchup.confidence.contains(0.25))
+    #expect(matchup.confidence.lowerBound > 0.18 && matchup.confidence.upperBound < 0.32)
+    #expect(BracketMatchup(bracket: 1, games: 0, wins: 0).confidence == 0...1)
+}
+
+@Test func deckPowerRatesAndAdvises() {
+    let plain = deckPower(deck([]))
+    #expect(plain.rating <= 4)
+    #expect(plain.ramp.isShort && plain.draw.isShort && plain.removal.isShort)
+    #expect(plain.advice.count >= 3)
+
+    let sol = card("Sol Ring", type: "Artifact", cost: "{1}", text: "{T}: Add {C}{C}.")
+    #expect(isFastMana(sol) && isRamp(sol))
+    let signet = card("Arcane Signet", type: "Artifact", cost: "{2}", text: "{T}: Add one mana of any color in your commander's color identity.")
+    #expect(isRamp(signet) && !isFastMana(signet))
+    #expect(isCardDraw(card("Divination", type: "Sorcery", text: "Draw two cards.")))
+    #expect(isRemoval(card("Swords", type: "Instant", text: "Exile target creature. Its controller gains life equal to its power.")))
+    #expect(isRemoval(card("Counterspell", type: "Instant", text: "Counter target spell.")))
+    #expect(!isRemoval(card("Grizzly Bears", type: "Creature — Bear")))
+
+    let oracle = card("Thassa's Oracle", type: "Creature — Merfolk Wizard", cost: "{U}{U}", power: "1")
+    let consult = card("Demonic Consultation", type: "Instant", cost: "{B}")
+    let strong = ["Mana Vault", "Chrome Mox", "Mox Diamond", "Grim Monolith", "Ancient Tomb"]
+        .map { card($0, type: "Artifact", cost: "{1}", text: "{T}: Add {C}{C}.") }
+    let tutors = ["Demonic Tutor", "Vampiric Tutor", "Imperial Seal", "Mystical Tutor"]
+        .map { card($0, type: "Sorcery", cost: "{B}", text: "Search your library for a card, then shuffle.") }
+    let fast = deckPower(deck(strong + tutors + [oracle, consult]))
+    #expect(fast.rating >= 8)
+    #expect(fast.playstyle == .combo)
+    #expect(fast.rating > plain.rating)
+}
