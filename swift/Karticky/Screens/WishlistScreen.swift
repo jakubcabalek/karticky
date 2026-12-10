@@ -40,6 +40,7 @@ struct WishlistScreen: View {
             }
         }
         .kartickyNavigationTitle("Chci")
+        .task { await BoosterOddsModel.shared.load() }
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)
         }
@@ -71,6 +72,10 @@ func formatNumber(_ value: Double) -> String {
 struct WishlistRow: View {
     let entry: CardEntry
     var dropped = false
+    /// Z jakého boosteru karta nejspíš padne (edice za poslední tři roky), z `BoosterOddsModel`.
+    private var boosterHighlight: BoosterChance? {
+        BoosterOdds.highlight(BoosterOddsModel.shared.chances(for: entry.card), today: String(isoString(Date()).prefix(10)))
+    }
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.priceDisplay) private var priceDisplay
 
@@ -95,6 +100,17 @@ struct WishlistRow: View {
                         if entry.quantity > 1 {
                             Text("\(entry.quantity)×").font(.caption).foregroundStyle(Color.kartickyMuted)
                         }
+                    }
+                    if let booster = boosterHighlight {
+                        Label {
+                            let odds = BoosterOdds.oneIn(booster.chance) ?? BoosterOdds.percent(booster.chance)
+                            Text(verbatim: "\(booster.set) \(booster.boosterLabel) · \(odds)")
+                        } icon: {
+                            Image(systemName: "shippingbox")
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(Color.kartickyMuted)
+                        .lineLimit(1)
                     }
                 }
             }

@@ -103,6 +103,28 @@ actor ScryfallClient {
         return result
     }
 
+    /// Hledání se syrovými kartami (verze karty potřebují pole, která `parseCard` neukládá: úpravy tisku,
+    /// `flavor_name`, datum vydání). Nejvýš `maxPages` stránek po 175 kartách.
+    func searchRaw(
+        _ query: String, unique: Unique = .prints, order: String = "released", includeExtras: Bool = false, maxPages: Int = 3
+    ) async throws -> [JSONValue] {
+        var items = [
+            URLQueryItem(name: "q", value: query), URLQueryItem(name: "unique", value: unique.rawValue),
+            URLQueryItem(name: "order", value: order)
+        ]
+        if includeExtras { items.append(URLQueryItem(name: "include_extras", value: "true")) }
+        var result: [JSONValue] = []
+        var next: URL? = api.appending(path: "cards/search").appending(queryItems: items)
+        var page = 0
+        while let url = next, page < maxPages {
+            guard let body = try await get(url) else { break }
+            result += body["data"]?.arrayValue ?? []
+            next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
+            page += 1
+        }
+        return result
+    }
+
     /// Všechny edice (`/sets`), syrová odpověď pro `draftableSets`.
     func setsJSON() async throws -> JSONValue {
         try await get(api.appending(path: "sets")) ?? .object([:])
