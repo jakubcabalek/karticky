@@ -47,7 +47,15 @@ Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat*
 
 ## Komponenty (`KartickyUI`)
 
-`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder, tenký zlatý okraj), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`, `GildedPanel` (zlacený panel), `Ornament` (nadpis sekce s linkou), `LanguageBadge` (štítek jazyka karty), `GoldButtonStyle`. Obrazovky si je nekreslí samy.
+`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder, tenký zlatý okraj), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`, `GildedPanel` (zlacený panel), `Ornament` (nadpis sekce s linkou), `LanguageBadge` (štítek jazyka karty), `GoldButtonStyle`, `StatTile`, `ScreenHeader` (titulek v Cinzelu + lore na hlavních obrazovkách), `ToolbarTitle`. Obrazovky si je nekreslí samy.
+
+**Jednotný povrch obrazovek** (10. 12. 2026):
+
+- Každá obrazovka má pozadí se září: `.kartickyScreenBackground()`; seznam se sekcemi `.kartickyList()` (insetGrouped + pozadí).
+- Hlavní záložky mají `ScreenHeader` (Cinzel + lore). Podobrazovky a listy mají titulek v liště `.kartickyNavigationTitle("…")` (Cinzel), ne systémový `navigationTitle`.
+- Řádky `List`/`Form` mají `.kartickyRow()` (barva zlaceného panelu, zlatavé oddělovače), souhrny a panely uvnitř seznamu `.kartickyClearRow()`.
+- Nadpisy sekcí jsou `Ornament`, ne systémový šedý nadpis.
+- Hlavní akce `.buttonStyle(.gold)`, akcent jen `Color.kartickyAccent` (žádná systémová modrá, oranžová, fialová), ceny přes `PriceText`, „máš“ `kartickyPositive`, „chybí“ `kartickyWarning`.
 
 ## Snapshoty
 
