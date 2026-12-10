@@ -12,6 +12,7 @@ struct BuildFromCollectionScreen: View {
     /// Návrhy vytvořené tady (id výsledku nebo tématu → id balíčku).
     @State private var created: [String: String] = [:]
     @State private var createdCount = 0
+    @State private var opened: OpenedDeck?
 
     var body: some View {
         let themes = CollectionBuild.themes(model.library.collection)
@@ -56,6 +57,16 @@ struct BuildFromCollectionScreen: View {
         .toolbar(.visible, for: .navigationBar)
         .task { await build.load(model.library.collection) }
         .sensoryFeedback(.success, trigger: createdCount)
+        .sheet(item: $opened) { deck in
+            NavigationStack {
+                DeckDetailScreen(deckId: deck.id)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Zavřít") { opened = nil }
+                        }
+                    }
+            }
+        }
     }
 
     @ViewBuilder private var commanders: some View {
@@ -142,11 +153,11 @@ struct BuildFromCollectionScreen: View {
         .padding(.vertical, 6)
     }
 
-    /// „Vytvořit návrh“, po vytvoření „Otevřít návrh“ (odkaz do balíčku v zásobníku Balíčků).
+    /// „Vytvořit návrh“, po vytvoření „Otevřít návrh“ (detail balíčku).
     @ViewBuilder
     private func createButton(for key: String, create: @escaping () -> String) -> some View {
         if let deckId = created[key], model.deck(deckId) != nil {
-            NavigationLink(value: deckId) {
+            Button { opened = OpenedDeck(id: deckId) } label: {
                 Label("Otevřít návrh", systemImage: "arrow.right.circle")
                     .frame(maxWidth: .infinity)
             }
@@ -163,6 +174,10 @@ struct BuildFromCollectionScreen: View {
             .buttonStyle(.gold)
         }
     }
+}
+
+private struct OpenedDeck: Identifiable {
+    let id: String
 }
 
 #if DEBUG
