@@ -167,7 +167,7 @@ struct InteractionCard {
     /// „Your opponents can't win the game“.
     var opponentsCantWin: Bool { says("your opponents can't win the game") }
     /// „Your opponents can't cast spells during your turn“ (Grand Abolisher, Dosan …).
-    var silencesOpponentsOnOwnTurn: Bool { says("your opponents can't cast spells[^.]*during your turn") }
+    var silencesOpponentsOnOwnTurn: Bool { says("during your turn, your opponents can't cast spells|your opponents can't cast spells[^.]*during your turn") }
     /// „Your opponents can't search libraries“ / „players can't search libraries“.
     var stopsSearch: Bool { says("(your opponents|players) can't search libraries") }
     /// „Prevent all damage that would be dealt to ~“.

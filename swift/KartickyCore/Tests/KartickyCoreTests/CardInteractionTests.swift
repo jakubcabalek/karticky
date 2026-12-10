@@ -184,9 +184,8 @@ private let sheoldred = card(
     #expect(!all.contains("musí ji obětovat"))
     #expect(!all.contains("Necílí, takže ochrana nepomůže"))
     #expect(all.contains("Sheoldred, Whispering One má swampwalk"))
-    // Opačně Sheoldred obětovat musí (Sigarda nic takového nedělá) a Sigarda jinak nepomáhá.
-    let reverse = texts(sheoldred, sigarda)
-    #expect(!reverse.contains("soupeř tě nedonutí obětovat"))
+    // Ať je Sigarda kohokoli, chrání svého hráče.
+    #expect(texts(sheoldred, sigarda).contains("Sigarda, Host of Herons: soupeř tě nedonutí obětovat"))
 }
 
 @Test func edictStillWorksWithoutGuard() {
@@ -213,9 +212,6 @@ private let sheoldred = card(
     let abolisher = card("Grand Abolisher", "Creature — Human Cleric",
                          "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, enchantments, or planeswalkers.",
                          pt: ("2", "2"), colors: ["W"])
-    // Grand Abolisher má jiné znění („During your turn, your opponents can't cast spells“).
-    let dosan = card("Dosan the Falling Leaf", "Legendary Creature — Human Monk", "Players can cast spells only during their own turns.", pt: ("2", "2"))
-    _ = dosan
     #expect(titles(abolisher, counterspell).contains("V tahu Grand Abolisher se neodpovídá"))
     let stranglehold = card("Stranglehold", "Enchantment", "Your opponents can't search libraries.\nIf an opponent would begin an extra turn, that player skips that turn instead.", colors: ["R"])
     let tutor = card("Demonic Tutor", "Sorcery", "Search your library for a card, put that card into your hand, then shuffle.", colors: ["B"])
