@@ -197,6 +197,37 @@ struct Anthem: Hashable, Sendable {
     /// Jen bytosti tohohle typu (malými písmeny), `nil` = všechny.
     var subtype: String?
     var tokensOnly = false
+    /// Jen bytosti s +1/+1 žetonem (Tuskguard Captain: „each creature you control with a +1/+1 counter on it has trample“).
+    var countersOnly = false
+}
+
+/// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
+struct CostReduction: Hashable, Sendable {
+    var amount = 1
+    /// Na jaké typy kouzel (prázdné = všechna); `except` = kromě těchhle.
+    var types: CardTypes = []
+    var except: CardTypes = []
+    /// Jen kouzla s některým z těchhle podtypů (malými písmeny).
+    var subtypes: [String] = []
+    /// Jen kouzla seslaná odjinud než z ruky (velitel ze zóny velitele, cascade …).
+    var notFromHand = false
+
+    func applies(to card: EngineCard, fromHand: Bool) -> Bool {
+        if notFromHand && fromHand { return false }
+        if !types.isEmpty && types.isDisjoint(with: card.types) { return false }
+        if !except.isDisjoint(with: card.types) { return false }
+        if !subtypes.isEmpty && !subtypes.contains(where: card.subtypes.contains) { return false }
+        return true
+    }
+}
+
+/// Klon: permanent přijde jako kopie něčeho na bojišti.
+enum CloneSource: Hashable, Sendable {
+    case creature
+    case opponentCreature
+    case ownCreature
+    case artifactOrCreature
+    case artifact
 }
 
 /// Aktivovaná schopnost: náklad, klepnutí, obětování a efekty (věrnostní schopnosti planeswalkerů přes `loyalty`).
@@ -295,6 +326,15 @@ struct EngineCard: Sendable {
     var counterDoubler = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
+    var costReductions: [CostReduction] = []
+    /// Honor Troll („that much life plus 1“), Rhox Faithmender („twice that much life“).
+    var lifeBonus = 0
+    var lifeDoubler = false
+    var clone: CloneSource?
+    /// Firebreathing („{R}: ~ gets +1/+0 until end of turn“): náklad za +1 síly, použije se po blokování.
+    var firebreathing: EngineCost?
+    /// Urabrask, Authority of the Consuls: bytosti soupeřů přicházejí klepnuté.
+    var opponentsEnterTapped = false
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full

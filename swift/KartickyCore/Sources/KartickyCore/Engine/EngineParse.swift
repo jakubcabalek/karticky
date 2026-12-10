@@ -136,6 +136,13 @@ private enum Patterns {
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
+    static let costReduction = Rx(
+        #"^([a-z ]*?)spells? you cast( from anywhere other than your hand)? cost \{(\d)\} less to cast\.?$"#
+    )
+    static let clone = Rx(
+        #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
+    )
+    static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
     static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
     static let chapter = Rx(#"^((?:i|ii|iii|iv|v|vi)(?:, (?:i|ii|iii|iv|v|vi))*) — (.+)$"#)
@@ -714,6 +721,42 @@ extension EngineCard {
             cost.generic = max(0, cost.generic - 4)
             return true
         }
+        if let match = Patterns.costReduction.first(text), let reduction = costReduction(match[1], notFromHand: !match[2].isEmpty) {
+            var reduction = reduction
+            reduction.amount = Int(match[3]) ?? 1
+            costReductions.append(reduction)
+            return true
+        }
+        if text.hasPrefix("if you would gain life, you gain") {
+            if text.contains("plus 1") { lifeBonus += 1 }
+            if text.contains("twice that much") { lifeDoubler = true }
+            return lifeBonus > 0 || lifeDoubler
+        }
+        if let match = Patterns.clone.first(text) {
+            switch match[1] {
+            case "a creature an opponent controls": clone = .opponentCreature
+            case "a creature you control": clone = .ownCreature
+            case "any artifact or creature": clone = .artifactOrCreature
+            case "any artifact": clone = .artifact
+            default: clone = .creature
+            }
+            return true
+        }
+        if let match = Patterns.firebreathing.first(text), match[2] == "1" {
+            firebreathing = EngineCost(match[1])
+            return true
+        }
+        if text.hasPrefix("creatures your opponents control enter tapped") {
+            opponentsEnterTapped = true
+            return true
+        }
+        if text.hasPrefix("each creature you control with a +1/+1 counter on it has ") {
+            let keywords = Abilities.parse(String(text.dropFirst("each creature you control with a +1/+1 counter on it has ".count)))
+            if !keywords.isEmpty {
+                anthems.append(Anthem(keywords: keywords, countersOnly: true))
+                return true
+            }
+        }
         if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
             || text.contains("counters would be put on a permanent you control") {
             // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
@@ -863,6 +906,29 @@ extension EngineCard {
         if word == "other" { anthem.othersOnly = true }
         if word == "token" { anthem.tokensOnly = true }
         return anthem
+    }
+
+    /// Na co platí sleva z „… spells you cast cost {N} less“; `nil` = druh, který engine nerozezná (barva, zvolený typ).
+    private func costReduction(_ kind: String, notFromHand: Bool) -> CostReduction? {
+        var reduction = CostReduction(notFromHand: notFromHand)
+        let words = kind.replacingOccurrences(of: " spells and ", with: " and ").replacingOccurrences(of: " spells", with: "")
+            .split(separator: " ").map(String.init).filter { $0 != "and" && $0 != "or" }
+        let typeWords: [String: CardTypes] = [
+            "instant": .instant, "sorcery": .sorcery, "artifact": .artifact, "enchantment": .enchantment,
+            "creature": .creature, "planeswalker": .planeswalker,
+        ]
+        for word in words {
+            if let type = typeWords[word] {
+                reduction.types.insert(type)
+            } else if word == "noncreature" {
+                reduction.except.insert(.creature)
+            } else if colorWords.contains(word) || word == "colorless" || word == "multicolored" {
+                return nil
+            } else {
+                reduction.subtypes.append(word)
+            }
+        }
+        return reduction
     }
 
     /// Uloží efekty pod spouštěč podle začátku věty. `false` = spouštěč engine nezná.

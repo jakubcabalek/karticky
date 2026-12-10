@@ -741,3 +741,72 @@ private let sauron = card(
     #expect(game.players[0].life == lives[0])
     #expect(game.players[2].life + game.players[3].life == lives[2] + lives[3] - 5)
 }
+
+@Test func engineReadsDiscountsLifeGainClonesAndFirebreathing() {
+    let electromancer = model("Creature — Goblin Wizard", "{1}{R}", "Instant and sorcery spells you cast cost {1} less to cast.", power: "2", toughness: "2")
+    #expect(electromancer.costReductions == [CostReduction(amount: 1, types: [.instant, .sorcery])])
+    #expect(electromancer.unread.isEmpty)
+    let shaman = model("Creature — Human Shaman", "{R}{R}", "Dragon spells you cast cost {2} less to cast.", power: "2", toughness: "2")
+    #expect(shaman.costReductions == [CostReduction(amount: 2, subtypes: ["dragon"])])
+    let sage = model("Creature — Human", "{3}{U}{U}", "Flying\nSpells you cast from anywhere other than your hand cost {2} less to cast.", power: "5", toughness: "5")
+    #expect(sage.costReductions == [CostReduction(amount: 2, notFromHand: true)])
+    let lyse = model("Creature — Human", "{G}{W}", "Noncreature spells you cast cost {1} less to cast.", power: "2", toughness: "2")
+    #expect(lyse.costReductions == [CostReduction(amount: 1, except: .creature)])
+    // Barva engine nerozezná: zůstává nepřečtené.
+    #expect(model("Artifact", "{2}", "Black creature spells you cast cost {1} less to cast.").costReductions.isEmpty)
+
+    #expect(model("Creature — Troll", "{2}{G}", "If you would gain life, you gain that much life plus 1 instead.", power: "0", toughness: "3").lifeBonus == 1)
+    #expect(model("Creature — Rhino", "{5}{W}", "If you would gain life, you gain twice that much life instead.", power: "3", toughness: "5").lifeDoubler)
+
+    let clone = model("Creature — Shapeshifter", "{3}{U}", "You may have this creature enter as a copy of any creature on the battlefield.", power: "0", toughness: "0")
+    #expect(clone.clone == .creature)
+    #expect(clone.unread.isEmpty)
+    let impostor = model("Creature — Faerie", "{4}{U}", "Flash\nYou may have this creature enter as a copy of a creature an opponent controls, except it's a Faerie Shapeshifter in addition to its other types and it has flying.", power: "0", toughness: "0")
+    #expect(impostor.clone == .opponentCreature)
+
+    let scourge = model("Creature — Dragon", "{2}{R}{R}{R}", "Flying\n{R}: This creature gets +1/+0 until end of turn.", power: "4", toughness: "4")
+    #expect(scourge.firebreathing == EngineCost("{R}"))
+    #expect(model("Enchantment", "{1}{W}", "Creatures your opponents control enter tapped.").opponentsEnterTapped)
+    let captain = model("Creature — Human Warrior", "{2}{G}", "Each creature you control with a +1/+1 counter on it has trample.", power: "2", toughness: "3")
+    #expect(captain.anthems == [Anthem(keywords: .trample, countersOnly: true)])
+}
+
+@Test func discountsLifeGainClonesAndFirebreathingInPlay() {
+    let mountain = card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)", identity: ["R"])
+    let game = table()
+    // Sleva: Electromancer zlevní dvoumanovou sorcery na jednu manu.
+    put(game, card("Electromancer", "Creature — Goblin", "{1}{R}", text: "Instant and sorcery spells you cast cost {1} less to cast.", power: "2", toughness: "2"), seat: 0)
+    game.cards.append(EngineCard(card("Shock Wave", "Sorcery", "{1}{R}", text: "Draw two cards.")))
+    let spell = game.cards.count - 1
+    #expect(game.spellCost(0, spell, fromHand: true) == EngineCost("{R}"))
+    #expect(game.spellCost(1, spell, fromHand: true) == EngineCost("{1}{R}"))
+
+    // Život: +1 a pak dvojnásobek.
+    put(game, card("Troll", "Creature — Troll", "{2}{G}", text: "If you would gain life, you gain that much life plus 1 instead.", power: "0", toughness: "3"), seat: 0)
+    put(game, card("Rhino", "Creature — Rhino", "{5}{W}", text: "If you would gain life, you gain twice that much life instead.", power: "3", toughness: "5"), seat: 0)
+    let life = game.players[0].life
+    game.gainLife(0, 2)
+    #expect(game.players[0].life == life + 6)
+
+    // Klon zkopíruje soupeřova obra, po smrti jde do hřbitova klon (ne obr).
+    put(game, card("Giant", "Creature — Giant", "{4}{R}", power: "6", toughness: "6"), seat: 1)
+    let cloneId = put(game, card("Clone", "Creature — Shapeshifter", "{3}{U}", text: "You may have this creature enter as a copy of any creature on the battlefield.", power: "0", toughness: "0"), seat: 0)
+    let copy = game.battlefield.first { $0.id == cloneId }
+    #expect(copy?.power == 6)
+    #expect(copy.map { game.cards[$0.card].name } == "Giant")
+    game.remove(cloneId, to: .graveyard)
+    #expect(game.players[0].graveyard.last.map { game.cards[$0].name } == "Clone")
+
+    // Soupeřovy bytosti přicházejí klepnuté.
+    put(game, card("Consuls", "Enchantment", "{W}", text: "Creatures your opponents control enter tapped."), seat: 0)
+    let tapped = put(game, bear, seat: 2)
+    #expect(game.battlefield.first { $0.id == tapped }?.tapped == true)
+
+    // Firebreathing: neblokovaný drak dostane všechnu zbylou manu do síly.
+    let fresh = table()
+    let dragon = put(fresh, card("Scourge", "Creature — Dragon", "{2}{R}{R}{R}", text: "Flying\n{R}: This creature gets +1/+0 until end of turn.", power: "4", toughness: "4", keywords: ["Flying"]), seat: 0)
+    for _ in 0..<3 { put(fresh, mountain, seat: 0) }
+    let before = fresh.players[1].life
+    fresh.attack(0, [(id: dragon, defender: 1)])
+    #expect(fresh.players[1].life == before - 7)
+}
