@@ -10,6 +10,7 @@ struct DeckBracketPanel: View {
     var precomputed: BracketSimulation?
     @State private var simulation: BracketSimulation?
     @State private var showsDetails = false
+    @State private var showsGames = false
 
     var body: some View {
         let assessment = assessBracket(deck)
@@ -269,6 +270,11 @@ extension DeckBracketPanel {
                     Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
                         .font(.footnote)
                 }
+                if !simulated.games.isEmpty {
+                    Button("Projít odehrané hry") { showsGames = true }
+                        .buttonStyle(.gold)
+                        .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(simulated)) }
+                }
                 unreadCards(simulated.unreadCards)
                 howItWorks
             } else {
@@ -300,6 +306,13 @@ extension DeckBracketPanel {
         }
         .font(.footnote.weight(.semibold))
         .tint(Color.kartickyAccent)
+    }
+
+    private func gameEntries(_ simulated: BracketSimulation) -> [SimulatedGameEntry] {
+        let deck = deck
+        return simulated.games.map { game in
+            SimulatedGameEntry(id: "\(game.id)", game: game) { replayBracketGame(deck, game: game) }
+        }
     }
 
     private func decimal(_ value: Double) -> String {

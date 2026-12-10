@@ -34,6 +34,11 @@ public enum LossReason: String, Sendable {
 public struct GameLogEvent: Sendable, Hashable {
     public var seat: Int?
     public var text: String
+
+    public init(seat: Int?, text: String) {
+        self.seat = seat
+        self.text = text
+    }
 }
 
 /// Jeden tah v záznamu hry.
@@ -45,6 +50,14 @@ public struct GameLogTurn: Sendable, Hashable, Identifiable {
     /// Životy všech hráčů na začátku tahu (vyřazený má 0 nebo míň).
     public var lives: [Int]
     public var events: [GameLogEvent]
+
+    public init(id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent]) {
+        self.id = id
+        self.number = number
+        self.seat = seat
+        self.lives = lives
+        self.events = events
+    }
 }
 
 /// Balíček připravený pro engine: karty přečtené jednou, knihovna jako pořadí „slotů“.

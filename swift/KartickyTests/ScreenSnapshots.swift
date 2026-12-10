@@ -43,6 +43,10 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDuel() {
         verify { ScrollView { DeckDuelPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
     }
+    func testSimulatedGames() { verify { SimulatedGamesSheet(entries: SimulatedGameEntry.samples) } }
+    func testGameReplay() {
+        verify { NavigationStack { GameReplayScreen(entry: SimulatedGameEntry.samples[0], preloaded: .preview) } }
+    }
     func testDeckSuggestions() { verify { DeckSuggestionsSheet(deckId: "atraxa", suggestions: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }

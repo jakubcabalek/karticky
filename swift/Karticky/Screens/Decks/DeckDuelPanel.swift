@@ -11,6 +11,7 @@ struct DeckDuelPanel: View {
     @Environment(AppModel.self) private var model
     @State private var simulation: DuelSimulation?
     @State private var showsAll = false
+    @State private var showsGames = false
 
     nonisolated static let gamesEach = 40
     private static let shownRows = 6
@@ -88,7 +89,28 @@ struct DeckDuelPanel: View {
                 .font(.footnote.weight(.semibold))
                 .tint(Color.kartickyAccent)
         }
+        if simulated.matchups.contains(where: { !$0.played.isEmpty }) {
+            Button("Projít odehrané hry") { showsGames = true }
+                .buttonStyle(.gold)
+                .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(simulated)) }
+        }
         unread(simulated.unreadCards)
+    }
+
+    private func gameEntries(_ simulated: DuelSimulation) -> [SimulatedGameEntry] {
+        let deck = deck
+        let own = ownDuelOpponents(for: deck, in: model.library.decks)
+        var entries: [SimulatedGameEntry] = []
+        for matchup in simulated.matchups {
+            for game in matchup.played {
+                var numbered = game
+                numbered.id = entries.count
+                entries.append(SimulatedGameEntry(id: "\(matchup.id)#\(game.id)", game: numbered) {
+                    replayDuelGame(deck, matchup: matchup, own: own, game: game)
+                })
+            }
+        }
+        return entries
     }
 
     @ViewBuilder
