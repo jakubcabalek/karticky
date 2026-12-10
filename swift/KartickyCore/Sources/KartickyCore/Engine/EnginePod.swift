@@ -63,28 +63,95 @@ public func simulatePod(
     hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3
 ) -> PodSummary {
     var summary = PodSummary()
-    playPod(hero: hero, field: field, games: games, seed: seed, opponents: opponents) { summary.add($0) }
+    playPod(hero: hero, field: field, games: games, seed: seed, opponents: opponents) { summary.add($0.result) }
     return summary
+}
+
+/// Jedna odehraná hra série: stačí na přehled her a na její přehrání se záznamem (`replayPodGame`).
+public struct SimulatedGame: Sendable, Hashable, Identifiable {
+    /// Pořadí hry v sérii od 0.
+    public var id: Int
+    /// Semínko hry: určuje soupeře u stolu, míchání i hody.
+    public var seed: UInt64
+    /// Jména soupeřů u stolu podle sedadel (hrdina je sedadlo 0).
+    public var opponents: [String]
+    public var won: Bool
+    /// Hra se do limitu tahů nerozhodla.
+    public var draw: Bool
+    /// Umístění hrdiny (1 = vítěz).
+    public var place: Int
+    /// Tah, ve kterém hra skončila.
+    public var turns: Int
+    /// Proč hrdina vypadl (nil = vyhrál nebo se nerozhodlo).
+    public var loss: LossReason?
+
+    public init(id: Int, seed: UInt64, opponents: [String], won: Bool, draw: Bool, place: Int, turns: Int, loss: LossReason?) {
+        self.id = id
+        self.seed = seed
+        self.opponents = opponents
+        self.won = won
+        self.draw = draw
+        self.place = place
+        self.turns = turns
+        self.loss = loss
+    }
+}
+
+/// Záznam jedné hry tah po tahu.
+public struct GameReplay: Sendable, Hashable {
+    /// Jména hráčů podle sedadel (0 = tvůj balíček).
+    public var players: [String]
+    public var turns: [GameLogTurn]
+    /// Sedadlo vítěze, nil = nerozhodně.
+    public var winner: Int?
+    /// Životy na konci hry.
+    public var finalLives: [Int]
+
+    public init(players: [String], turns: [GameLogTurn], winner: Int?, finalLives: [Int]) {
+        self.players = players
+        self.turns = turns
+        self.winner = winner
+        self.finalLives = finalLives
+    }
+}
+
+/// Stůl hry: hrdina a soupeři vylosovaní z `field` jen podle semínka hry.
+func podTable(hero: EngineDeck, field: [EngineDeck], gameSeed: UInt64, opponents: Int) -> [EngineDeck] {
+    var picker = SeededRandom(seed: gameSeed ^ 0xA5A5_5A5A)
+    var pool = Array(field.indices)
+    var table = [hero]
+    for _ in 0..<min(opponents, max(1, pool.count)) {
+        if pool.isEmpty { pool = Array(field.indices) }
+        let pick = pool.remove(at: Int.random(in: 0..<pool.count, using: &picker))
+        table.append(field[pick])
+    }
+    return table
 }
 
 /// Série her: každá hra má vlastní semínko a soupeře odvozené jen ze `seed` a pořadí hry, takže dvě verze
 /// hrdinova balíčku hrají stejné hry proti stejným soupeřům (párové porovnání v Tune).
 func playPod(
     hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3,
-    each: (EngineGameResult) -> Void
+    each: ((game: SimulatedGame, result: EngineGameResult)) -> Void
 ) {
     guard !field.isEmpty else { return }
     var random = SeededRandom(seed: seed)
-    for _ in 0..<games {
+    for index in 0..<games {
         let gameSeed = random.next()
-        var picker = SeededRandom(seed: gameSeed ^ 0xA5A5_5A5A)
-        var pool = Array(field.indices)
-        var table = [hero]
-        for _ in 0..<min(opponents, max(1, pool.count)) {
-            if pool.isEmpty { pool = Array(field.indices) }
-            let pick = pool.remove(at: Int.random(in: 0..<pool.count, using: &picker))
-            table.append(field[pick])
-        }
-        each(EngineGame(decks: table, seed: gameSeed).run())
+        let table = podTable(hero: hero, field: field, gameSeed: gameSeed, opponents: opponents)
+        let result = EngineGame(decks: table, seed: gameSeed).run()
+        let game = SimulatedGame(
+            id: index, seed: gameSeed, opponents: table.dropFirst().map(\.name), won: result.winner == 0,
+            draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0]
+        )
+        each((game, result))
     }
+}
+
+/// Přehraje jednu hru série znovu se záznamem: stejné semínko dá stejnou hru.
+func replayPodGame(hero: EngineDeck, field: [EngineDeck], gameSeed: UInt64, opponents: Int = 3) -> GameReplay {
+    let table = podTable(hero: hero, field: field, gameSeed: gameSeed, opponents: opponents)
+    let game = EngineGame(decks: table, seed: gameSeed, log: true)
+    let result = game.run()
+    return GameReplay(players: table.map(\.name), turns: game.log ?? [], winner: result.winner, finalLives: game.players.map(\.life))
 }

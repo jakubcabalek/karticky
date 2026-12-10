@@ -113,6 +113,16 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect((1.0...4.0).contains(first.averagePlace))
     #expect(first.manaPerTurn > 0 && first.opponentManaPerTurn > 0)
     #expect(first.unreadCards.isEmpty)
+    #expect(first.players == 4 && first.fairWinRate == 0.25)
+
+    // Duel 1 na 1 proti stejným preconům: dva hráči u stolu, záznam hry to odpovídá.
+    let duel = simulateBrackets(slow, players: 2, games: 30)
+    #expect(duel.players == 2 && duel.fairWinRate == 0.5)
+    #expect(duel.games.allSatisfy { $0.opponents.count == 1 })
+    #expect((1.0...2.0).contains(duel.averagePlace))
+    let replay = replayBracketGame(slow, game: duel.games[0], players: 2)
+    #expect(replay.players.count == 2)
+    #expect((replay.winner == 0) == duel.games[0].won)
 
     // Rychlá kombinace vyhrává proti preconům výrazně víc než medvědi.
     let oracle = card("Thassa's Oracle", type: "Creature — Merfolk Wizard", cost: "{U}{U}", power: "1")
@@ -142,6 +152,10 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(playsLike(winRate: 0.25) == 2)
     #expect(playsLike(winRate: 0.5) == 3)
     #expect(playsLike(winRate: 0.8) == 4)
+    // V duelu je vyrovnaný balíček na 50 %.
+    #expect(playsLike(winRate: 0.5, players: 2) == 2)
+    #expect(playsLike(winRate: 0.2, players: 2) == 1)
+    #expect(playsLike(winRate: 0.9, players: 2) == 4)
 }
 
 @Test func fourTutorsMeanBracketThree() {

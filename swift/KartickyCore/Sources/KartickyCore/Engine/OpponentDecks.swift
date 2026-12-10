@@ -1,9 +1,10 @@
 import Foundation
 
-// Soupeři v simulaci: oficiální Commander precony (decklisty a texty karet z MTGJSON),
-// přibalené v `Resources/OpponentDecks.json`. Soubor píše `scripts/opponent-decks.mjs`.
+// Soupeři v simulaci (decklisty a texty karet z MTGJSON): oficiální Commander precony v `Resources/OpponentDecks.json`
+// a turnajové balíčky na 60 karet (Challenger Decky, Modern Event Deck) v `Resources/DuelDecks.json`.
+// Soubory píše `scripts/opponent-decks.mjs`.
 
-/// Jeden precon jako soupeř.
+/// Jeden hotový balíček jako soupeř.
 public struct OpponentDeck: Sendable, Identifiable, Hashable {
     public var id: String
     public var name: String
@@ -18,7 +19,10 @@ public struct OpponentDeck: Sendable, Identifiable, Hashable {
 
 public enum OpponentDecks {
     /// Všechny přibalené precony od nejstaršího. Čte se jednou, pak z paměti.
-    public static let all: [OpponentDeck] = load()
+    public static let all: [OpponentDeck] = load("OpponentDecks")
+
+    /// Turnajové balíčky na 60 karet (formát je v `deck.format`: standard, pioneer, modern), od nejstaršího.
+    public static let duel: [OpponentDeck] = load("DuelDecks")
 
     /// Odkud data jsou (ukazuje se u výsledků simulace).
     public static let source = "MTGJSON"
@@ -44,14 +48,15 @@ public enum OpponentDecks {
             var released: String
             var commander: [Int]
             var main: [[Int]]
+            var format: String?
         }
 
         var cards: [Card]
         var decks: [Deck]
     }
 
-    private static func load() -> [OpponentDeck] {
-        guard let url = Bundle.module.url(forResource: "OpponentDecks", withExtension: "json"),
+    private static func load(_ resource: String) -> [OpponentDeck] {
+        guard let url = Bundle.module.url(forResource: resource, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(File.self, from: data)
         else { return [] }
@@ -86,7 +91,7 @@ public enum OpponentDecks {
             OpponentDeck(
                 id: deck.id, name: deck.name, set: deck.set, released: deck.released,
                 deck: Deck(
-                    id: "precon:" + deck.id, name: deck.name, format: "commander",
+                    id: "precon:" + deck.id, name: deck.name, format: deck.format ?? "commander",
                     commander: deck.commander.compactMap { entry($0, 1) },
                     main: deck.main.compactMap { $0.count == 2 ? entry($0[0], $0[1]) : nil },
                     createdAt: deck.released, updatedAt: deck.released

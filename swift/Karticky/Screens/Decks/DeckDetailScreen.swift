@@ -43,6 +43,7 @@ struct DeckDetailScreen: View {
                 DeckAnalysisPanel(deck: deck)
                 if deck.deckFormat == .commander, !deck.main.isEmpty { DeckBracketPanel(deck: deck) }
                 if deck.deckFormat == .commander, !deck.commander.isEmpty, !deck.main.isEmpty { DeckTunePanel(deck: deck) }
+                if deck.deckFormat != .commander, deck.main.reduce(0, { $0 + $1.quantity }) >= 40 { DeckDuelPanel(deck: deck) }
                 edhrecButton(deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
