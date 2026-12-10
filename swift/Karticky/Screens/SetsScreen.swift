@@ -130,8 +130,7 @@ struct SetDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(code.uppercased())
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: code.uppercased())
         .task {
             guard cards == nil else { return }
             do { cards = try await ScryfallClient.shared.cards(inSet: code) } catch { failed = true }

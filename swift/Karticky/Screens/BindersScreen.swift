@@ -87,8 +87,7 @@ struct BinderDetailScreen: View {
                     .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle(binder ?? String(localized: "Bez šanonu"))
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: binder ?? String(localized: "Bez šanonu"))
         .toolbar {
             if let binder {
                 Menu {
