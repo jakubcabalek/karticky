@@ -879,3 +879,10 @@ private let sauron = card(
     game.apply([.wheel(7)], controller: 0, source: nil, x: 0)
     #expect(game.players.allSatisfy { $0.hand.count == 7 })
 }
+
+@Test func convergeAndCreatureCountXAreEstimated() {
+    let truths = EngineCard(card("Painful Truths", "Sorcery", "{2}{B}", text: "Converge — You draw X cards and lose X life, where X is the number of colors of mana spent to cast this spell.", identity: ["B"]), commanderIdentity: ["W", "U", "B"])
+    #expect(truths.modes.first?.contains(.draw(.fixed(3))) == true)
+    let flames = EngineCard(card("Radiant Flames", "Sorcery", "{2}{R}", text: "Converge — Radiant Flames deals X damage to each creature, where X is the number of colors of mana spent to cast this spell.", identity: ["R"]))
+    #expect(flames.support != .none)
+}
