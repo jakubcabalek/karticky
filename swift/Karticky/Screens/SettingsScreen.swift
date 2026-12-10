@@ -30,6 +30,9 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader("Nastavení", lore: "Jak si Kartičky přeješ", compact: true)
+                    .kartickyHeaderRow()
+
                 AccountSection()
 
                 Section {
@@ -41,9 +44,9 @@ struct SettingsScreen: View {
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } header: {
-                    Text("Měna cen")
+                    Ornament("Měna cen")
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 Section {
                     Toggle("Přepočítat na koruny podle ČNB", isOn: $inCzk)
@@ -51,23 +54,22 @@ struct SettingsScreen: View {
                 } footer: {
                     Text(verbatim: footer)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 if let takeover = ExpoTakeover.summary {
                     Section {
                         Text(verbatim: takeoverText(takeover))
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.kartickyMuted)
                     } header: {
-                        Text("Předchozí verze aplikace")
+                        Ornament("Předchozí verze aplikace")
                     }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
             }
             .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
-            .navigationTitle("Nastavení")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Nastavení")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }

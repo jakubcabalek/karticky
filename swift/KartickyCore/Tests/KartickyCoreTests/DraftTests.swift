@@ -167,3 +167,94 @@ private func testPool() -> DraftPool {
     ])])
     #expect(draftableSets(raw, today: "2026-12-09").map(\.code) == ["new", "old"])
 }
+
+@Test func draftLogsEveryPickWithAdvice() {
+    var generator = DraftRandom(5)
+    var draft = Draft(pool: testPool(), using: &generator)
+    var followed = 0
+    while !draft.isFinished {
+        let advice = draft.suggestedPick
+        #expect(advice != nil)
+        // Polovinu výběrů podle rady, polovinu poslední kartu v balíčku.
+        let card = draft.log.count.isMultiple(of: 2) ? advice?.id ?? -1 : draft.currentPack[draft.currentPack.count - 1].id
+        if card == advice?.id { followed += 1 }
+        draft.take(card, using: &generator)
+    }
+    #expect(draft.log.count == 42)
+    #expect(draft.log.filter(\.followedAdvice).count == followed)
+    #expect(draft.suggestedPick == nil)
+    #expect(draft.adviceAgreement > 0.4)
+    #expect(draft.missedPicks(limit: 3).count <= 3)
+    #expect(draft.missedPicks().allSatisfy { !$0.followedAdvice })
+    #expect(draft.rivalPowers.count == 7)
+}
+
+@Test func botsGetDifferentFavouriteColors() {
+    var generator = DraftRandom(9)
+    let draft = Draft(pool: testPool(), using: &generator)
+    #expect(draft.tables[0].bias.isEmpty)
+    #expect(draft.tables.dropFirst().allSatisfy { $0.bias.count == 1 })
+}
+
+@Test func botFillsTwoDropsAndCreaturesLate() {
+    let pool = testPool()
+    // 16 červených drahých kouzel: bot potřebuje bytosti a levné karty.
+    let picked = (0..<16).map { card("spell\($0)", colors: ["R"], cost: "{4}{R}", type: "Sorcery") }
+    var bear = card("bear", colors: ["R"], cost: "{1}{R}")
+    bear.json["cmc"] = .number(2)
+    let pack = [card("burn", colors: ["R"], cost: "{4}{R}", type: "Sorcery"), bear]
+    #expect(botPick(pack, picked: picked, pool: pool) == 1)
+}
+
+@Test func gradeRewardsGoodDecksAndExplainsBadOnes() {
+    let pool = testPool()
+    func spell(_ name: String, cmc: Double, creature: Bool = true, text: String = "", rarity: String = "uncommon") -> CardPrinting {
+        var printing = card(name, rarity: rarity, colors: ["W"], cost: "{W}", type: creature ? "Creature — Knight" : "Instant", text: text)
+        printing.json["cmc"] = .number(cmc)
+        return printing
+    }
+    let good = (0..<23).map { index in
+        spell("g\(index)", cmc: Double(2 + index % 4), creature: index < 16, text: index >= 18 ? "Destroy target creature." : "", rarity: "rare")
+    }
+    let great = gradeDeck(good, landCount: 17, pool: pool, rivals: [10, 20, 30])
+    #expect(great.cardCount == 40)
+    #expect(great.lands == 17)
+    #expect(great.creatures == 16)
+    #expect(great.removal == 5)
+    #expect(great.tips.isEmpty)
+    #expect(!great.strengths.isEmpty)
+    #expect(great.rank == 1)
+    #expect(great.curve.reduce(0, +) == 23)
+    #expect(great.bestCards.count == 3)
+
+    let bad = (0..<10).map { spell("b\($0)", cmc: 7, creature: false, rarity: "common") }
+    let poor = gradeDeck(bad, landCount: 12, pool: pool, rivals: [90])
+    #expect(poor.grade > great.grade)
+    #expect(poor.rank == 2)
+    #expect(poor.tips.count >= 4)
+    #expect(poor.tips.contains { $0.contains("40") })
+    #expect(schoolGrade(80) == 1)
+    #expect(schoolGrade(10) == 5)
+    #expect(great.gradeName == ["výborně", "chvalitebně", "dobře", "dostatečně", "nedostatečně"][great.grade - 1])
+}
+
+@Test func draftSurvivesSaveAndLoadMidway() throws {
+    var generator = DraftRandom(21)
+    var draft = Draft(pool: testPool(), using: &generator)
+    for _ in 0..<17 { draft.take(draft.currentPack[0].id, using: &generator) }
+    let data = try JSONEncoder().encode(draft)
+    var loaded = try JSONDecoder().decode(Draft.self, from: data)
+    #expect(loaded.round == 1)
+    #expect(loaded.pick == 3)
+    #expect(loaded.currentPack.map(\.id) == draft.currentPack.map(\.id))
+    #expect(loaded.myPicks.map(\.id) == draft.myPicks.map(\.id))
+    #expect(loaded.log == draft.log)
+    #expect(loaded.tables == draft.tables)
+    #expect(loaded.pool.commons.count == draft.pool.commons.count)
+    #expect(loaded.pool.score(loaded.pool.rares[0]) == draft.pool.score(draft.pool.rares[0]))
+    // Pokračuje se bez opakování id karet.
+    while !loaded.isFinished { loaded.take(loaded.currentPack[0].id, using: &generator) }
+    #expect(Set(loaded.picks.flatMap { $0 }.map(\.id)).count == 8 * 42)
+    let deck = DraftDeck(main: [1, 2], lands: ["W": 17])
+    #expect(try JSONDecoder().decode(DraftDeck.self, from: JSONEncoder().encode(deck)) == deck)
+}

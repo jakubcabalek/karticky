@@ -34,14 +34,14 @@ struct CollectionValueScreen: View {
         let change = tracker.weeklyChange(collection, currency: display.currency)
         let points = tracker.points(days: period.rawValue, currency: display.currency)
         List {
+            ScreenHeader("Hodnota pokladu", lore: "Jak tvůj poklad roste", compact: true)
+                .kartickyHeaderRow()
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     TreasureAmount(display.format(value.total), size: 34)
                     if let change { ChangeLabel(change: change) }
-                    Picker("Období", selection: $period) {
-                        ForEach(Period.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    KartickySegmented(selection: $period, options: Period.allCases.map { ($0, $0.label) })
+                        .accessibilityLabel("Období")
                     if points.count >= 2 {
                         ValueChart(points: points, display: display)
                             .frame(height: 180)
@@ -54,7 +54,7 @@ struct CollectionValueScreen: View {
                 }
                 .padding(.vertical, 6)
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
 
             if let change, !change.moves.isEmpty {
                 let up = change.moves.filter { $0.change > 0 }.prefix(5)
@@ -63,13 +63,13 @@ struct CollectionValueScreen: View {
                     Section {
                         ForEach(Array(up), id: \.entry.key) { MoveRow(move: $0) }
                     } header: { Ornament("Zdražilo") }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
                 if !down.isEmpty {
                     Section {
                         ForEach(Array(down), id: \.entry.key) { MoveRow(move: $0) }
                     } header: { Ornament("Zlevnilo") }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
             }
 
@@ -100,16 +100,11 @@ struct CollectionValueScreen: View {
                         + "Změna za týden počítá jen pohyb cen, ne nově přidané karty. Data o kartách: Scryfall"
                 )
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .refreshable { await tracker.refresh(model, force: true) }
-        .navigationTitle("Hodnota pokladu")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { ToolbarTitle("Hodnota pokladu") }
-        }
+        .kartickyNavigationTitle("Hodnota pokladu")
     }
 
     private var rateText: String {

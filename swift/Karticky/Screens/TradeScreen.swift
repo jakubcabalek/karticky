@@ -16,6 +16,8 @@ struct TradeScreen: View {
     var body: some View {
         let balance = tradeBalance(trade, .eur)
         List {
+            ScreenHeader("Výměna", lore: "Férový obchod u stolu", compact: true)
+                .kartickyHeaderRow()
             Section {
                 BalancePanel(balance: balance)
                     .listRowBackground(Color.clear)
@@ -33,6 +35,7 @@ struct TradeScreen: View {
                         .frame(maxWidth: 120)
                         .onChange(of: cashText) { _, text in trade.cash = parseCash(text) }
                 }
+                .kartickyRow()
             } footer: {
                 Text("Kladná částka doplácím já, záporná druhá strana. Ceny podle Cardmarketu přes Scryfall.")
             }
@@ -43,10 +46,8 @@ struct TradeScreen: View {
                     .listRowBackground(Color.clear)
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Výměna")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Výměna")
         .toolbar {
             if !trade.mine.isEmpty || !trade.theirs.isEmpty {
                 Button("Vyčistit") {
@@ -92,11 +93,13 @@ struct TradeScreen: View {
                         }
                     }
             }
+            .kartickyRow()
             Button {
                 adding = side
             } label: {
                 Label(side == .mine ? "Přidat ze sbírky" : "Přidat kartu", systemImage: "plus.circle")
             }
+            .kartickyRow()
         } header: {
             HStack {
                 Ornament(title)
@@ -180,14 +183,16 @@ struct PickFromCollection: View {
         let forTrade = all.filter { $0.binder == tradeBinder }
         let rest = all.filter { $0.binder != tradeBinder }
         List {
+            ScreenHeader("Dávám", compact: true)
+                .kartickyHeaderRow()
             if !forTrade.isEmpty {
                 Section { rows(forTrade) } header: { Ornament(verbatim: tradeBinder) }
             }
             Section { rows(rest) } header: { if !forTrade.isEmpty { Ornament("Ostatní") } }
         }
+        .kartickyList()
         .searchable(text: $query, prompt: "Hledat ve sbírce")
-        .navigationTitle("Dávám")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Dávám")
         .toolbar { Button("Hotovo") { dismiss() } }
     }
 
@@ -200,6 +205,7 @@ struct PickFromCollection: View {
                 WishlistRow(entry: entry)
             }
             .buttonStyle(.plain)
+            .kartickyRow()
         }
     }
 }
@@ -215,7 +221,10 @@ struct PickFromScryfall: View {
 
     var body: some View {
         List {
+            ScreenHeader("Dostávám", compact: true)
+                .kartickyHeaderRow()
             Toggle("Foil", isOn: $foil)
+                .kartickyRow()
             ForEach(results, id: \.id) { card in
                 Button {
                     pick(card, foil ? .foil : .nonfoil)
@@ -224,10 +233,13 @@ struct PickFromScryfall: View {
                     WishlistRow(entry: CardEntry(key: card.id, card: card, quantity: 1, finish: foil ? .foil : .nonfoil, addedAt: nil))
                 }
                 .buttonStyle(.plain)
+                .kartickyRow()
             }
-            if searching { ProgressView().frame(maxWidth: .infinity) }
+            if searching { ProgressView().frame(maxWidth: .infinity).kartickyClearRow() }
             Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
+                .kartickyClearRow()
         }
+        .kartickyList()
         .searchable(text: $query, prompt: "Jméno karty")
         .task(id: query) {
             try? await Task.sleep(for: .milliseconds(350))
@@ -236,8 +248,7 @@ struct PickFromScryfall: View {
             defer { searching = false }
             results = (try? await ScryfallClient.shared.search(query, unique: .cards, multilingual: true)) ?? []
         }
-        .navigationTitle("Dostávám")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Dostávám")
         .toolbar { Button("Zavřít") { dismiss() } }
     }
 }

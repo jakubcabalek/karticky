@@ -13,6 +13,8 @@ struct SetsScreen: View {
         let progress = setProgress(model.library.collection, sets: sets)
             .filter { sets.isEmpty || collectibleSetTypes.contains($0.cardSet.setType) || $0.cardSet.cardCount == 0 }
         List {
+            ScreenHeader("Edice", lore: "Kolik máš z každé edice", compact: true)
+                .kartickyHeaderRow()
             if failed {
                 Label("Seznam edic se nepodařilo načíst, počty karet v edicích chybí.", systemImage: "wifi.exclamationmark")
                     .foregroundStyle(Color.kartickyWarning)
@@ -21,13 +23,12 @@ struct SetsScreen: View {
                 NavigationLink(value: CollectionRoute.set(item.cardSet.code)) {
                     SetProgressRow(progress: item)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
             }
             Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
                 .listRowBackground(Color.clear)
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .overlay {
             if progress.isEmpty {
                 ContentUnavailableView("Zatím žádné edice", systemImage: "square.stack.3d.up",
@@ -35,8 +36,7 @@ struct SetsScreen: View {
                     .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle("Edice")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Edice")
         .task {
             guard sets.isEmpty else { return }
             do { sets = try await SetCatalog.shared.sets() } catch { failed = true }
@@ -82,6 +82,7 @@ struct SetDetailScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(verbatim: cards?.first?.setName ?? code.uppercased(), compact: true)
                 if let cards {
                     let missing = missingFromSet(cards, model.library.collection)
                     let wished = Set(model.library.wishlist.map(\.card.id))
@@ -132,8 +133,7 @@ struct SetDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(code.uppercased())
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: code.uppercased())
         .task {
             guard cards == nil else { return }
             do { cards = try await ScryfallClient.shared.cards(inSet: code) } catch { failed = true }
