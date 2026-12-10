@@ -30,6 +30,9 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader("Nastavení", lore: "Jak si Kartičky přeješ", compact: true)
+                    .kartickyHeaderRow()
+
                 AccountSection()
 
                 Section {
