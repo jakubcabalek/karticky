@@ -25,6 +25,12 @@ final class ScreenSnapshots: XCTestCase {
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
     func testDecksEmpty() { verify(model: .preview(Library())) { tabbed(.decks) { DecksScreen() } } }
     func testDeckDetail() { verify { tabbed(.decks) { DecksScreen(path: ["atraxa"]) } } }
+    func testDeckDetailAnalysis() {
+        verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .analysis) } } }
+    }
+    func testDeckDetailPlay() {
+        verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .play) } } }
+    }
     func testGoldfish() { verify { NavigationStack { GoldfishScreen(game: .preview()) } } }
     func testCardDeckUsage() throws {
         let card = try XCTUnwrap(Library.sample.collection.first { $0.card.id == "counterspell" }).card
