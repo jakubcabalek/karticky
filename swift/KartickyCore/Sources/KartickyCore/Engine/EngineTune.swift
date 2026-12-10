@@ -93,14 +93,14 @@ func tuneDeck(
 ) -> TuneReport {
     let hero = EngineDeck(deck)
     var baseline: [Bool] = []
-    playPod(hero: hero, field: field, games: games, seed: seed, opponents: opponents) { baseline.append($0.winner == 0) }
+    playPod(hero: hero, field: field, games: games, seed: seed, opponents: opponents) { baseline.append($0.game.won) }
     var results: [TuneSwap] = []
     for swap in swaps {
         guard let changed = hero.replacing(swap.cut, with: swap.add) else { continue }
         var result = TuneSwap(cut: swap.cut, add: swap.add.name, games: baseline.count, wins: 0, gained: 0, lost: 0)
         var game = 0
         playPod(hero: changed, field: field, games: games, seed: seed, opponents: opponents) { outcome in
-            let won = outcome.winner == 0
+            let won = outcome.game.won
             if won { result.wins += 1 }
             if won && !baseline[game] { result.gained += 1 }
             if !won && baseline[game] { result.lost += 1 }

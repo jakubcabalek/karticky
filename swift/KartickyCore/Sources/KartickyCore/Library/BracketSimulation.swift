@@ -1,9 +1,9 @@
 import Foundation
 
-// Simulace her proti skutečným balíčkům: herní engine (`Engine/`) odehraje několik set her u stolu
-// čtyř hráčů, tvůj balíček proti oficiálním Commander preconům (ty jsou stavěné na Bracket 2).
+// Simulace her proti skutečným balíčkům: herní engine (`Engine/`) odehraje několik set her, tvůj balíček
+// proti oficiálním Commander preconům (ty jsou stavěné na Bracket 2), buď u stolu čtyř hráčů, nebo v duelu 1 na 1.
 // Všechny hráče hraje stejná AI podle pravidel (zásobník, boj, blokování, odstraňování hrozeb).
-// Vyrovnaný stůl je kolem 25 % (každý ze čtyř vyhraje čtvrtinu her), takže podíl výher říká,
+// Vyrovnaný stůl je kolem 25 % ve čtyřech a 50 % v duelu, takže podíl výher říká,
 // jestli balíček hraje jako precon, slabší, nebo silnější.
 // Všechno běží v telefonu, bez sítě; výsledek je stejný pro stejný balíček (pevné semínko náhody).
 
@@ -79,12 +79,19 @@ public struct BracketSimulation: Hashable, Sendable {
     /// Karty líznuté za tah: tvůj balíček a průměr soupeřů.
     public var cardsPerTurn: Double
     public var opponentCardsPerTurn: Double
+    /// Jednotlivé hry v pořadí, jak se hrály (pro přehled a přehrání se záznamem).
+    public var games: [SimulatedGame]
+    /// Kolik hráčů sedělo u stolu: 4, nebo 2 (duel 1 na 1).
+    public var players: Int
+    /// Podíl výher vyrovnaného balíčku: 25 % ve čtyřech, 50 % v duelu.
+    public var fairWinRate: Double { 1 / Double(max(1, players)) }
     public var totalGames: Int { matchups.reduce(0) { $0 + $1.games } }
 
     public init(
         matchups: [BracketMatchup], typicalFinishTurn: Int?, unfinished: Int, comboWins: Int, playsLike: Int,
         averagePlace: Double = 2.5, opponentDecks: Int = 0, unreadCards: [SimulationCardNote] = [],
-        manaPerTurn: Double = 0, opponentManaPerTurn: Double = 0, cardsPerTurn: Double = 0, opponentCardsPerTurn: Double = 0
+        manaPerTurn: Double = 0, opponentManaPerTurn: Double = 0, cardsPerTurn: Double = 0, opponentCardsPerTurn: Double = 0,
+        games: [SimulatedGame] = [], players: Int = 4
     ) {
         self.matchups = matchups
         self.typicalFinishTurn = typicalFinishTurn
@@ -98,6 +105,8 @@ public struct BracketSimulation: Hashable, Sendable {
         self.opponentManaPerTurn = opponentManaPerTurn
         self.cardsPerTurn = cardsPerTurn
         self.opponentCardsPerTurn = opponentCardsPerTurn
+        self.games = games
+        self.players = players
     }
 }
 
@@ -112,29 +121,51 @@ enum OpponentField {
     }()
 }
 
-/// Odehraje `games` her u stolu čtyř hráčů proti preconům (výchozí 400).
-public func simulateBrackets(_ deck: Deck, games: Int = 400, seed: UInt64 = 0x4B61_7274) -> BracketSimulation {
-    simulateBrackets(deck, games: games, seed: seed, field: OpponentField.standard)
+/// Odehraje `games` her proti preconům (výchozí 400): `players` 4 = stůl čtyř hráčů, 2 = duel 1 na 1.
+public func simulateBrackets(_ deck: Deck, players: Int = 4, games: Int = 400, seed: UInt64 = 0x4B61_7274) -> BracketSimulation {
+    simulateBrackets(deck, games: games, seed: seed, field: OpponentField.standard, players: players)
 }
 
-func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck]) -> BracketSimulation {
+func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck], players: Int = 4) -> BracketSimulation {
+    let opponents = max(1, min(3, players - 1))
     let hero = EngineDeck(deck)
-    let summary = simulatePod(hero: hero, field: field, games: games, seed: seed ^ UInt64(truncatingIfNeeded: deckSignature(deck)))
+    var summary = PodSummary()
+    var played: [SimulatedGame] = []
+    let gameSeed = seed ^ UInt64(truncatingIfNeeded: deckSignature(deck))
+    playPod(hero: hero, field: field, games: games, seed: gameSeed, opponents: opponents) {
+        summary.add($0.result)
+        played.append($0.game)
+    }
     func perTurn(_ total: Int, _ turns: Int) -> Double { turns > 0 ? Double(total) / Double(turns) : 0 }
     return BracketSimulation(
         matchups: [BracketMatchup(bracket: 2, games: summary.games, wins: summary.wins)],
         typicalFinishTurn: summary.typicalWinTurn, unfinished: summary.draws, comboWins: summary.comboWins,
-        playsLike: playsLike(winRate: summary.winRate), averagePlace: summary.averagePlace, opponentDecks: field.count,
+        playsLike: playsLike(winRate: summary.winRate, players: opponents + 1), averagePlace: summary.averagePlace, opponentDecks: field.count,
         unreadCards: hero.unsupported.map { SimulationCardNote(name: $0.name, support: $0.support) },
         manaPerTurn: perTurn(summary.heroMana, summary.heroTurns), opponentManaPerTurn: perTurn(summary.otherMana, summary.otherTurns),
-        cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns)
+        cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns),
+        games: played, players: opponents + 1
     )
 }
 
-/// Kam balíček patří podle podílu výher proti preconům (Bracket 2) u stolu čtyř hráčů:
-/// pod 10 % slabší než precon (1), do 40 % jako precon (2), do 65 % vylepšený (3), nad to 4.
-public func playsLike(winRate: Double) -> Int {
-    switch winRate {
+/// Záznam jedné hry ze simulace proti preconům: stejný balíček a stejná hra dají stejný průběh.
+public func replayBracketGame(_ deck: Deck, game: SimulatedGame, players: Int = 4) -> GameReplay {
+    replayPodGame(hero: EngineDeck(deck), field: OpponentField.standard, gameSeed: game.seed, opponents: max(1, min(3, players - 1)))
+}
+
+/// Kam balíček patří podle podílu výher proti preconům (Bracket 2).
+/// Stůl čtyř hráčů: pod 10 % slabší než precon (1), do 40 % jako precon (2), do 65 % vylepšený (3), nad to 4.
+/// Duel 1 na 1: pod 25 % (1), do 65 % (2), do 85 % (3), nad to 4.
+public func playsLike(winRate: Double, players: Int = 4) -> Int {
+    if players == 2 {
+        switch winRate {
+        case ..<0.25: return 1
+        case ..<0.65: return 2
+        case ..<0.85: return 3
+        default: return 4
+        }
+    }
+    return switch winRate {
     case ..<0.10: 1
     case ..<0.40: 2
     case ..<0.65: 3
