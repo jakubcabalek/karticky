@@ -8,6 +8,8 @@ import SwiftUI
 /// Výběr fotek běží mimo aplikaci (PhotosPicker), přístup k celé knihovně Fotek není potřeba.
 struct PhotoScanButton: View {
     let scan: ScanController
+    /// Jen ikona (úzký displej, ať se vejde do řádku s cílem a foily).
+    var iconOnly = false
     @State private var selection: [PhotosPickerItem] = []
     @State private var progress: (done: Int, total: Int)?
     @State private var finished = 0
@@ -21,16 +23,23 @@ struct PhotoScanButton: View {
                 }
             } else {
                 Label("Z fotek", systemImage: "photo.on.rectangle")
+                    .labelStyle(iconOnly ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
             }
         }
         .buttonStyle(ScanChipStyle())
         .disabled(progress != nil)
+        .accessibilityLabel(progressLabel)
         .accessibilityHint("Vybere fotky karet z Fotek a přečte z nich karty.")
         .sensoryFeedback(.success, trigger: finished)
         .onChange(of: selection) { _, items in
             guard !items.isEmpty else { return }
             Task { await read(items) }
         }
+    }
+
+    private var progressLabel: String {
+        guard let progress else { return "Z fotek" }
+        return "Čtu fotku \(min(progress.done + 1, progress.total)) z \(progress.total)"
     }
 
     private func read(_ items: [PhotosPickerItem]) async {
@@ -58,4 +67,15 @@ struct PhotoScanButton: View {
         scan.showHint(photoScanSummary(photos: items.count, added: added, missed: missed))
         finished += 1
     }
+}
+
+/// Styl popisku vybraný za běhu (jen ikona, nebo ikona s textem).
+private struct AnyLabelStyle: LabelStyle {
+    private let make: (Configuration) -> AnyView
+
+    init<Style: LabelStyle>(_ style: Style) {
+        make = { AnyView(style.makeBody(configuration: $0)) }
+    }
+
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
 }

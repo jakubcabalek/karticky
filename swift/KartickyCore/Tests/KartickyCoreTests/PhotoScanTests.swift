@@ -24,3 +24,16 @@ import Testing
     #expect(photoScanSummary(photos: 5, added: 12, missed: 2) == "Z 5 fotek: 12 karet přidáno, 2 nepřečtené")
     #expect(photoScanSummary(photos: 1, added: 0, missed: 1) == "Z 1 fotky: žádná karta nepřidána, 1 nepřečtená")
 }
+
+@Test func realVisionResultForTwoCards() {
+    // Skutečný výsledek VNDetectRectanglesRequest pro fotku dvou karet vedle sebe: kromě karet
+    // našel i vnitřní rámeček, textové pole a ilustraci první karty.
+    let boxes = [
+        PhotoRectangle(x: 0.0689, y: 0.1308, width: 0.3727, height: 0.7115),
+        PhotoRectangle(x: 0.5430, y: 0.1491, width: 0.3677, height: 0.7050),
+        PhotoRectangle(x: 0.0830, y: 0.1584, width: 0.3413, height: 0.6623),
+        PhotoRectangle(x: 0.0932, y: 0.2384, width: 0.3218, height: 0.5698),
+        PhotoRectangle(x: 0.1081, y: 0.4449, width: 0.2861, height: 0.3063)
+    ]
+    #expect(cardRectangles(boxes) == [0, 1])
+}

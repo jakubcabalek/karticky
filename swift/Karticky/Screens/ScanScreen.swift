@@ -117,10 +117,25 @@ struct ScanScreen: View {
                 .font(.lore(16))
                 .foregroundStyle(Color(hex: 0xD8C49C))
                 .multilineTextAlignment(.center)
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
-                targetMenu
-                foilToggle
-                PhotoScanButton(scan: scan)
+            // „Z fotek“ (PhotoScanButton) v řádku, když se vejde bez lámání (i jen jako ikona); jinak pod ním.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    targetMenu.fixedSize()
+                    foilToggle.fixedSize()
+                    PhotoScanButton(scan: scan).fixedSize()
+                }
+                HStack(spacing: 8) {
+                    targetMenu.fixedSize()
+                    foilToggle.fixedSize()
+                    PhotoScanButton(scan: scan, iconOnly: true).fixedSize()
+                }
+                VStack(spacing: 8) {
+                    (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+                        targetMenu
+                        foilToggle
+                    }
+                    PhotoScanButton(scan: scan)
+                }
             }
         }
         .padding(.horizontal, 16)
