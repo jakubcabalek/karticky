@@ -152,6 +152,9 @@ struct DeckBracketPanel: View {
         .accessibilityElement(children: .combine)
     }
 
+}
+
+extension DeckBracketPanel {
     // MARK: - Pravidla
 
     private func rules(_ assessment: BracketAssessment) -> some View {
