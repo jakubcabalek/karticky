@@ -23,6 +23,7 @@ struct DiceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    ScreenHeader("Kostky", lore: "Ať rozhodne osud", compact: true)
                     diceSection
                     HStack(alignment: .top, spacing: 12) {
                         coinSection
@@ -34,8 +35,7 @@ struct DiceSheet: View {
                 .padding(.bottom, 24)
             }
             .kartickyScreenBackground()
-            .navigationTitle("Kostky")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Kostky")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
