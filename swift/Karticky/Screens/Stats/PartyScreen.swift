@@ -16,23 +16,25 @@ struct PartyScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader("Parta", lore: "Tví spoluhráči u stolu", compact: true)
+                    .kartickyHeaderRow()
                 Section {
                     TextField("Tvoje jméno", text: $name)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
                         .onSubmit { stats.rename(to: name) }
                 } header: {
-                    Text("Ty")
+                    Ornament("Ty")
                 } footer: {
                     Text("Pod tímhle jménem tě uvidí kamarádi a budeš v jejich statistikách.")
                 }
+                .kartickyRow()
 
-                nearbySection
-                friendsSection
+                nearbySection.kartickyRow()
+                friendsSection.kartickyRow()
             }
             .kartickyScreenBackground()
-            .navigationTitle("Parta")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Parta")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") {
@@ -100,7 +102,7 @@ struct PartyScreen: View {
                 .padding(.vertical, 2)
             }
         } header: {
-            Text("V okolí")
+            Ornament("V okolí")
         } footer: {
             Text("Kamarád musí mít Kartičky otevřené taky na Partě. Telefony se spojí přes Bluetooth a Wi-Fi, bez internetu a bez účtu.")
         }
@@ -145,7 +147,7 @@ struct PartyScreen: View {
                 }
             }
         } header: {
-            Text("Kamarádi")
+            Ornament("Kamarádi")
         } footer: {
             Text("Ve Hře pak u panelu vybereš kamaráda a jeho balíček. Výsledek se mu při synchronizaci objeví v jeho statistikách.")
         }
