@@ -98,6 +98,7 @@ struct DraftSetList: View {
             if let saved = model.saved {
                 Section {
                     DraftResumeRow(saved: saved, resume: { model.resume() }, discard: { model.discardSaved() })
+                        .kartickyRow()
                 } header: {
                     Ornament("Rozehraný draft")
                 }
