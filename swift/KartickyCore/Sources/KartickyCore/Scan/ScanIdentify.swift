@@ -17,15 +17,19 @@ public struct ScanLookup: Sendable {
     public var byName: @Sendable (_ name: String, _ exact: Bool, _ lang: String?) async throws -> [CardPrinting]
     /// Anglická karta podle přibližného jména.
     public var fuzzy: @Sendable (_ name: String) async throws -> CardPrinting?
+    /// Všechny tisky stejné karty (edice i jazyky) pro „Jiná edice“, když je sken nenabídl.
+    public var printings: @Sendable (_ card: CardPrinting) async throws -> [CardPrinting]
 
     public init(
         bySetNumber: @escaping @Sendable (String, String, String?) async throws -> CardPrinting?,
         byName: @escaping @Sendable (String, Bool, String?) async throws -> [CardPrinting],
-        fuzzy: @escaping @Sendable (String) async throws -> CardPrinting?
+        fuzzy: @escaping @Sendable (String) async throws -> CardPrinting?,
+        printings: @escaping @Sendable (CardPrinting) async throws -> [CardPrinting] = { _ in [] }
     ) {
         self.bySetNumber = bySetNumber
         self.byName = byName
         self.fuzzy = fuzzy
+        self.printings = printings
     }
 }
 
@@ -56,6 +60,17 @@ public struct ScanIdentification: Sendable, Hashable {
     }
 
     public static let notFound = ScanIdentification(status: .notFound, method: .none)
+}
+
+/// Jiné tisky pro nabídku „Jiná edice“: jen stejná karta (oracle id), bez té současné,
+/// nejdřív v jazyce karty, pak ostatní jazyky; pořadí ze Scryfallu (nejnovější první) zůstává.
+public func sortedAlternatives(_ printings: [CardPrinting], like card: CardPrinting) -> [CardPrinting] {
+    var seen: Set<String> = [card.id]
+    let same = printings.filter { printing in
+        guard card.oracleId == nil || printing.oracleId == nil || printing.oracleId == card.oracleId else { return false }
+        return seen.insert(printing.id).inserted
+    }
+    return same.filter { $0.lang == card.lang } + same.filter { $0.lang != card.lang }
 }
 
 /// Shoda jména, od které je karta jistá (OCR spletl nejvýš asi každé sedmé písmeno).

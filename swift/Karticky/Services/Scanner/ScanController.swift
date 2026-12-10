@@ -16,6 +16,11 @@ final class ScanController {
     /// Karta v záběru, ale nejde přečíst (nápověda „Přibliž kartu“).
     private(set) var hint: String?
     private(set) var cameraDenied = false
+    /// Karta je uložená a leží pořád v rámečku: další se nepřečte, dokud ji uživatel nevyndá
+    /// („Uloženo · vyndej kartu“). Pak skener pokračuje sám, bez ťuknutí.
+    private(set) var waitingForRemoval = false
+    /// Pro které karty se právě načítají jiné tisky (Jiná edice).
+    private(set) var loadingAlternatives: Set<String> = []
 
     @ObservationIgnored private var live = LiveScanState()
     @ObservationIgnored private let lookup: ScanLookup
@@ -54,8 +59,12 @@ final class ScanController {
     func handle(_ frame: CameraFrame) {
         guard !isIdentifying, waitingForChoice == nil, !paused else { return }
         let seen = recogniseFrame(lines: frame.lines)
-        let step = liveStep(live, key: seen.key, strength: seen.strength, now: clock().timeIntervalSinceReferenceDate)
+        let step = liveStep(
+            live, key: seen.key, strength: seen.strength, now: clock().timeIntervalSinceReferenceDate,
+            cardInFrame: frame.cardFound && !frame.lines.isEmpty
+        )
         live = step.state
+        if waitingForRemoval, !live.waitingForRemoval { waitingForRemoval = false }
         updateHint(frame: frame, recognised: seen.key != nil)
         if step.accept {
             Task { await identify(frame.lines) }
@@ -102,6 +111,8 @@ final class ScanController {
             lastItemId = item.id
             added = true
             if batch.target.isQuick { writeQuick(item.id) }
+            // Skener zůstává zamčený (LiveScanState.accepted), dokud karta neopustí rámeček.
+            if !fromPhoto, live.waitingForRemoval { waitingForRemoval = true }
         }
         save()
         return added
@@ -146,6 +157,22 @@ final class ScanController {
         rewriting(id) { $0.replace(id, with: card) }
     }
 
+    /// „Jiná edice“ u karty bez nabídky (přesně přečtená podle sběratelského čísla): všechny
+    /// tisky stejné karty ze Scryfallu. Vrátí, kolik jiných tisků je; chyba sítě se vyhodí.
+    @discardableResult
+    func loadAlternatives(_ id: String) async throws -> Int {
+        guard let item = batch.items.first(where: { $0.id == id }) else { return 0 }
+        guard item.alternatives.isEmpty else { return item.alternatives.count }
+        loadingAlternatives.insert(id)
+        defer { loadingAlternatives.remove(id) }
+        let found = try await lookup.printings(item.card)
+        let current = batch.items.first { $0.id == id }?.card ?? item.card
+        let others = sortedAlternatives(found.filter { $0.id != current.id }, like: current)
+        batch.update(id) { $0.alternatives = others }
+        save()
+        return others.count
+    }
+
     /// Změna karty; v rychlém režimu se zápis v knihovně vezme zpět a zapíše znovu.
     private func rewriting(_ id: String, _ change: (inout ScanBatch) -> Void) {
         let quick = batch.target.isQuick
@@ -165,7 +192,8 @@ final class ScanController {
         if batch.target.isQuick { unwriteQuick(id) }
         batch.remove(id)
         if lastItemId == id { lastItemId = batch.items.last?.id }
-        live = LiveScanState()
+        // Skener zůstává zamčený, dokud karta neopustí rámeček; jinak by se hned přečetla znovu.
+        waitingForRemoval = false
         save()
     }
 
@@ -194,6 +222,7 @@ final class ScanController {
         batch = ScanBatch(target: target, startedAt: now)
         lastItemId = nil
         live = LiveScanState()
+        waitingForRemoval = false
         store.clear()
     }
 
@@ -260,6 +289,24 @@ extension ScanLookup {
         fuzzy: { name in
             let url = scryfallAPI.appending(path: "cards/named").appending(queryItems: [URLQueryItem(name: "fuzzy", value: name)])
             return try await ScryfallClient.shared.get(url).map(parseScanCard)
+        },
+        printings: { card in
+            // Všechny tisky ve všech jazycích; bez oracle id aspoň podle přesného anglického jména.
+            let query = card.oracleId.map { "oracleid:\($0)" } ?? "!\"\(card.name.replacingOccurrences(of: "\"", with: ""))\""
+            var result: [CardPrinting] = []
+            var next: URL? = scryfallAPI.appending(path: "cards/search").appending(queryItems: [
+                URLQueryItem(name: "q", value: "\(query) lang:any"), URLQueryItem(name: "unique", value: "prints"),
+                URLQueryItem(name: "include_multilingual", value: "true"), URLQueryItem(name: "include_extras", value: "true"),
+                URLQueryItem(name: "order", value: "released"), URLQueryItem(name: "dir", value: "desc")
+            ])
+            var page = 0
+            while let url = next, page < 4 {
+                guard let body = try await ScryfallClient.shared.get(url) else { break }
+                result += (body["data"]?.arrayValue ?? []).map(parseScanCard)
+                next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
+                page += 1
+            }
+            return result
         }
     )
 }

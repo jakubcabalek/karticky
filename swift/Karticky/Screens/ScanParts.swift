@@ -6,23 +6,32 @@ import SwiftUI
 
 // MARK: - Potvrzení
 
-/// Velké potvrzení přes rámeček: obrázek karty, zelená fajfka, jméno v jazyce karty, jazyk a kam šla.
-/// U nejisté karty oranžový vykřičník (zkontroluje se pak v seznamu).
+/// Velké potvrzení uprostřed rámečku: zelená fajfka, „Uloženo · vyndej kartu“, obrázek karty,
+/// jméno v jazyce karty, edice a kam šla. U nejisté karty oranžový vykřičník (zkontroluje se pak
+/// v seznamu). `removeCard`: karta pořád leží v rámečku a skener čeká, až ji uživatel vyndá.
 struct ScanConfirmation: View {
     let item: ScanItem
     let destination: String?
+    /// Rychlý režim: karta je už zapsaná v knihovně („Uloženo“), jinak jen v dávce („Přidáno“).
+    var saved = true
+    var removeCard = true
+
+    private var sure: Bool { item.checkReason == nil }
+    private var green: Color { Color(hex: 0x2E9D57) }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
+            Image(systemName: sure ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                .font(.system(size: 56, weight: .bold))
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.white, sure ? green : Color(hex: 0xD08A12))
+            Text(status)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(sure ? Color(hex: 0x6FCF8E) : Color(hex: 0xF0B85A))
+                .multilineTextAlignment(.center)
+                .minimumScaleFactor(0.7)
             CardImage(url: item.card.imageNormal ?? item.card.imageSmall, name: item.card.printedName ?? item.card.name)
-                .frame(width: 150)
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: item.checkReason == nil ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .font(.system(size: 34, weight: .bold))
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, item.checkReason == nil ? Color(hex: 0x2E9D57) : Color(hex: 0xD08A12))
-                        .offset(x: 12, y: -12)
-                }
+                .frame(width: 96)
             HStack(spacing: 6) {
                 LanguageBadge(item.card.lang)
                 Text(item.card.printedName ?? item.card.name)
@@ -43,7 +52,13 @@ struct ScanConfirmation: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.black.opacity(0.72)))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Naskenováno: \(item.card.printedName ?? item.card.name), \(edition)")
+        .accessibilityLabel("\(status): \(item.card.printedName ?? item.card.name), \(edition)")
+    }
+
+    /// „Uloženo · vyndej kartu“; po vyndání karty jen „Uloženo“.
+    private var status: String {
+        let done = saved ? String(localized: "Uloženo") : String(localized: "Přidáno")
+        return removeCard ? done + " · " + String(localized: "vyndej kartu") : done
     }
 
     /// „Magic 2010 · 146 · foil“: edice a provedení, které se uložily.
@@ -105,21 +120,141 @@ struct ScannedCardRow: View {
     }
 }
 
-/// „Jiná edice“: stejná karta v jiných edicích a jazycích.
+/// „Jiná edice“: výběr jiného tisku stejné karty (edice, číslo, jazyk). Když sken žádné tisky
+/// nenabídl (karta přečtená přesně podle sběratelského čísla), načtou se po otevření ze Scryfallu.
 struct AlternativesMenu: View {
     let item: ScanItem
     let onReplace: (CardPrinting) -> Void
+    /// Načte jiné tisky; vrátí jejich počet, chyba sítě se vyhodí.
+    let onLoad: @MainActor () async throws -> Int
+    @State private var isPresented = false
+    @Environment(\.cardZoomChanged) private var pauseCamera
 
     var body: some View {
-        Menu {
-            ForEach(item.alternatives.prefix(30), id: \.id) { card in
-                Button("\(card.setName) · \(card.collectorNumber) · \(czechLanguageName(card.lang))") { onReplace(card) }
-            }
-        } label: {
+        Button { isPresented = true } label: {
             Label("Jiná edice", systemImage: "rectangle.stack")
         }
         .buttonStyle(ScanChipStyle())
-        .disabled(item.alternatives.isEmpty)
+        .sheet(isPresented: $isPresented) {
+            PrintingPicker(item: item, onLoad: onLoad) { card in
+                onReplace(card)
+                isPresented = false
+            }
+            .presentationDetents([.medium, .large])
+        }
+        // Kamera mezitím nic nečte (jako u zvětšené karty).
+        .onChange(of: isPresented) { _, open in pauseCamera(open) }
+    }
+}
+
+/// Seznam tisků karty s průběhem načítání a zprávou, když jiný tisk není nebo se nenačetl.
+struct PrintingPicker: View {
+    let item: ScanItem
+    let onLoad: @MainActor () async throws -> Int
+    let onPick: (CardPrinting) -> Void
+    @State private var phase = Phase.loading
+    @Environment(\.dismiss) private var dismiss
+
+    enum Phase: Equatable { case loading, ready, empty, failed }
+
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("Jiná edice")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Zavřít") { dismiss() } }
+                }
+        }
+        .task { await load() }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch phase {
+        case .loading:
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("Načítám tisky karty \(item.card.name)…")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.kartickyMuted)
+                    .multilineTextAlignment(.center)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .empty:
+            message(
+                "Karta nemá jiný tisk", systemImage: "rectangle.stack.badge.minus",
+                "\(item.card.name) vyšla jen v edici \(item.card.setName.isEmpty ? item.card.set.uppercased() : item.card.setName)."
+            )
+        case .failed:
+            VStack(spacing: 12) {
+                message(
+                    "Tisky se nepodařilo načíst", systemImage: "wifi.exclamationmark",
+                    "Zkontroluj připojení k internetu a zkus to znovu."
+                )
+                Button("Zkusit znovu") { Task { await load() } }
+                    .buttonStyle(.borderedProminent)
+            }
+        case .ready:
+            List(item.alternatives, id: \.id) { card in
+                Button { onPick(card) } label: { PrintingRow(card: card) }
+            }
+        }
+    }
+
+    private func message(_ title: LocalizedStringKey, systemImage: String, _ detail: String) -> some View {
+        ContentUnavailableView {
+            Label(title, systemImage: systemImage)
+        } description: {
+            Text(detail)
+        }
+    }
+
+    private func load() async {
+        if !item.alternatives.isEmpty {
+            phase = .ready
+            return
+        }
+        phase = .loading
+        do {
+            let count = try await onLoad()
+            phase = count > 0 ? .ready : .empty
+        } catch {
+            phase = .failed
+        }
+    }
+}
+
+/// Řádek tisku: obrázek, edice, číslo, jazyk a rok.
+private struct PrintingRow: View {
+    let card: CardPrinting
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CardImage(url: card.imageSmall, name: card.printedName ?? card.name)
+                .frame(width: 44)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(card.setName.isEmpty ? card.set.uppercased() : card.setName)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.kartickyHeading)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    LanguageBadge(card.lang)
+                    Text(detail)
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyMuted)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var detail: String {
+        var parts = ["\(card.set.uppercased()) \(card.collectorNumber)", czechLanguageName(card.lang)]
+        if let year = card.json["releasedAt"]?.stringValue?.prefix(4) { parts.append(String(year)) }
+        return parts.joined(separator: " · ")
     }
 }
 
