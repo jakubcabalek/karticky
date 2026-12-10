@@ -147,6 +147,8 @@ struct DeckImportSheet: View {
                 }
             }
         }
+        // Sheet dědí ze záložky místo pro spodní lištu (appTabBarClearance), ale lištu nemá.
+        .contentMargins(.bottom, 0, for: .scrollContent)
     }
 
     /// Textové soubory všeho druhu (.txt, .csv, .dek, .dck …); neznámé přípony jako data.

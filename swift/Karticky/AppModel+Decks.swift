@@ -103,6 +103,17 @@ extension AppModel {
         updateDeck(deckId) { $0[board] = KartickyCore.setQuantity($0[board], key, quantity) }
     }
 
+    /// Jiný tisk nebo provedení karty v balíčku (počet zůstane). Sbírky se netýká:
+    /// i u fyzického balíčku jde jen o to, který tisk v něm opravdu je.
+    func changeDeckPrinting(_ key: String, in board: DeckBoard, of deckId: String, to card: CardPrinting, finish: Finish) {
+        let now = now
+        change { library in
+            library = KartickyCore.updateDeck(library, deckId, now: now) {
+                $0[board] = changeEntryPrinting($0[board], key: key, to: card, finish: finish)
+            }
+        }
+    }
+
     /// Přesune řádek do jiné části (např. z balíčku do sideboardu, nebo kartu udělá velitelem).
     func moveDeckEntry(_ key: String, from source: DeckBoard, to target: DeckBoard, of deckId: String) {
         guard source != target, let entry = deck(deckId)?[source].first(where: { $0.key == key }) else { return }

@@ -201,3 +201,31 @@ private let t0 = "2026-12-09T12:00:00.000Z"
     #expect(kuba.life == 19)
     #expect(game.defeat(kuba) == "21 commander damage od \(kuba.name)")
 }
+
+@Test func commanderDamagePagesFollowTheTable() {
+    var game = LifeGame(players: 4, format: .commander, names: ["Kuba", "Eva", "Tomáš", "Bára"], now: t0)
+    game.setPartner("p2", true)
+    #expect(game.commanderDamageSources(for: "p3").map(\.key) == ["p4", "p1", "p2", "p2:2"],
+            "po směru od hráče, partner hned za svým velitelem")
+    #expect(game.commanderDamageSources(for: "p1").map(\.key) == ["p2", "p2:2", "p3", "p4"])
+    game.changeCommanderDamage("p1", from: "p1", by: 2, at: t0)
+    #expect(game.commanderDamageSources(for: "p1").last?.key == "p1", "vlastní velitel jen se zraněním")
+    #expect(game.commanderDamageSources(for: "nikdo").isEmpty)
+}
+
+@Test func commanderDamageReceivedAndDealt() {
+    var game = LifeGame(players: 3, format: .commander, names: ["Kuba", "Eva", "Tomáš"], now: t0)
+    game.setPartner("p2", true)
+    game.changeCommanderDamage("p1", from: "p3", by: 4, at: t0)
+    game.changeCommanderDamage("p1", from: "p2:2", by: 6, at: t0)
+    game.changeCommanderDamage("p3", from: "p2:2", by: 3, at: t0)
+    game.changeCommanderDamage("p3", from: "p2", by: 5, at: t0)
+    let kuba = game.commanderDamageReceived(by: "p1")
+    #expect(kuba.map(\.source.key) == ["p2:2", "p3"])
+    #expect(kuba.map(\.damage) == [6, 4])
+    #expect(game.commanderDamageDealt(by: CommanderDamageSource(playerId: "p2", partner: true)) == 9)
+    #expect(game.commanderDamageDealt(by: CommanderDamageSource(playerId: "p2")) == 5)
+    // Partner vypnutý po zranění: zranění se pořád ukáže, jen na konci.
+    game.setPartner("p2", false)
+    #expect(game.commanderDamageReceived(by: "p1").map(\.source.key) == ["p3", "p2:2"])
+}

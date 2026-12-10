@@ -39,15 +39,19 @@ struct LifeNumber: View {
 }
 
 /// Polovina panelu: ťuknutí ±1, podržení ±10 a dál po 10, dokud prst drží.
+/// Se `swipe` přejetí prstem nahoru nebo dolů (svisle, aspoň 36 bodů) nic nepřičte a jen ohlásí
+/// směr: −1 nahoru, 1 dolů (v souřadnicích panelu, takže i u natočeného hráče „jeho“ nahoru).
 struct LifeTapZone: View {
     let step: Int
     let symbol: String
     let alignment: Alignment
     let change: (Int) -> Void
+    var swipe: ((Int) -> Void)?
 
     @State private var hold: Task<Void, Never>?
     @State private var repeated = false
     @State private var pressed = false
+    @State private var swiped = false
 
     var body: some View {
         Rectangle()
@@ -62,14 +66,27 @@ struct LifeTapZone: View {
             }
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in start() }
+                    .onChanged { value in
+                        start()
+                        detectSwipe(value.translation)
+                    }
                     .onEnded { _ in finish() }
             )
             .accessibilityHidden(true)
     }
 
+    private func detectSwipe(_ translation: CGSize) {
+        guard let swipe, !swiped, !repeated else { return }
+        let vertical = abs(translation.height)
+        guard vertical >= 36, vertical > abs(translation.width) * 1.3 else { return }
+        swiped = true
+        hold?.cancel()
+        pressed = false
+        swipe(translation.height < 0 ? -1 : 1)
+    }
+
     private func start() {
-        guard hold == nil else { return }
+        guard hold == nil, !swiped else { return }
         pressed = true
         repeated = false
         hold = Task {
@@ -86,7 +103,104 @@ struct LifeTapZone: View {
         hold?.cancel()
         hold = nil
         pressed = false
-        if !repeated { change(step) }
+        if !repeated && !swiped { change(step) }
+        swiped = false
+    }
+}
+
+/// Stránka commander damage v panelu hráče: kolik mu dal jeden velitel (velké číslo), jeho barva
+/// a ilustrace na pozadí, kolik ten velitel rozdal všem a životy hráče, které se ťuknutím mění s ním.
+struct CommanderDamagePage: View {
+    @Environment(GameModel.self) private var model
+    let player: LifePlayer
+    let source: CommanderDamageSource
+    let page: Int
+    let pages: Int
+    let side: CGFloat
+
+    var body: some View {
+        let game = model.game
+        let dealer = game.player(source.playerId)
+        let damage = player.commanderDamage[source.key] ?? 0
+        let lethal = LifeGame.commanderDamageToLose
+        let dealt = game.commanderDamageDealt(by: source)
+        let name = dealer?.name ?? "?"
+        let own = source.playerId == player.id
+        VStack(spacing: side * 0.02) {
+            Text(verbatim: "COMMANDER DAMAGE")
+                .font(.caption2.weight(.heavy))
+                .tracking(1.5)
+                .opacity(0.75)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            HStack(spacing: 6) {
+                if let dealer {
+                    Circle().fill(dealer.color.swatch).frame(width: 10, height: 10)
+                        .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+                }
+                // „Kuba → Tomáš“: kdo komu, bez skloňování jmen („od Kuba“ by neznělo česky).
+                Text(verbatim: "\(own ? "vlastní velitel" : name)\(source.partner ? " (partner)" : "") → \(player.name)")
+                    .font(.cinzelFixed(max(12, side * 0.07)))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            Text(verbatim: "\(damage)")
+                .font(.cinzelFixed(side * 0.36))
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(damage)))
+                .animation(.snappy(duration: 0.2), value: damage)
+                .foregroundStyle(damage >= 15 ? Color(hex: 0xFFB4A0) : .white)
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
+                .minimumScaleFactor(0.4)
+                .lineLimit(1)
+            HStack(spacing: 6) {
+                chip("shield.lefthalf.filled", "\(damage)/\(lethal)", alarm: damage >= 15)
+                chip(dealer?.infect == true ? "drop.fill" : "heart.fill",
+                     dealer?.infect == true ? "\(player.counter(.poison))/\(LifeGame.poisonToLose)" : "\(player.life)",
+                     alarm: false)
+                if !own && dealt > damage { chip("sum", "\(name) celkem \(dealt)", alarm: false) }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            PageDots(page: page, pages: pages)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, side * 0.14)
+        .padding(.vertical, 8)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func chip(_ symbol: String, _ text: String, alarm: Bool) -> some View {
+        HStack(spacing: 3) {
+            Image(systemName: symbol).font(.system(size: 10, weight: .bold))
+            Text(verbatim: text).font(.caption2.weight(.bold)).monospacedDigit()
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(alarm ? Color(hex: 0x7A1F14, opacity: 0.8) : .black.opacity(0.32)))
+    }
+}
+
+/// Tečky stránek panelu: první jsou životy, další commander damage od jednotlivých velitelů.
+struct PageDots: View {
+    let page: Int
+    let pages: Int
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<pages, id: \.self) { index in
+                Group {
+                    if index == 0 {
+                        Image(systemName: "heart.fill").font(.system(size: 7, weight: .bold))
+                    } else {
+                        Circle().frame(width: 6, height: 6)
+                    }
+                }
+                .opacity(index == page ? 1 : 0.4)
+            }
+        }
+        .frame(height: 10)
     }
 }
 
@@ -117,46 +231,80 @@ struct PanelBadges: View {
     }
 }
 
-/// Štítky žetonů pod životy (jen nenulové): jed, nejvíc commander damage od jednoho velitele, daň …
+/// Štítky žetonů pod životy (jen nenulové): jed, commander damage od každého velitele zvlášť
+/// (tečka v jeho barvě), daň … Když se všechny nevejdou, commander damage se sbalí na nejvyšší.
+/// V Commanderu bez zranění od velitele nápověda, že přejetím prstem se zadává commander damage.
 struct CounterChips: View {
+    @Environment(GameModel.self) private var model
     let player: LifePlayer
     let showsTax: Bool
 
     var body: some View {
-        let chips = items
-        if !chips.isEmpty {
-            HStack(spacing: 5) {
-                ForEach(chips, id: \.symbol) { chip in
-                    HStack(spacing: 3) {
-                        Image(systemName: chip.symbol).font(.system(size: 10, weight: .bold))
-                        Text(verbatim: chip.text).font(.caption2.weight(.bold)).monospacedDigit()
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(chip.alarm ? Color(hex: 0x7A1F14, opacity: 0.8) : .black.opacity(0.28)))
-                }
+        let full = items(perSource: true)
+        if !full.isEmpty {
+            ViewThatFits(in: .horizontal) {
+                row(full)
+                row(items(perSource: false))
             }
             .lineLimit(1)
         }
     }
 
+    private func row(_ chips: [Chip]) -> some View {
+        HStack(spacing: 5) {
+            ForEach(chips, id: \.id) { chip in
+                HStack(spacing: 3) {
+                    if let swatch = chip.swatch {
+                        Circle().fill(swatch).frame(width: 8, height: 8)
+                            .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 0.5))
+                    }
+                    Image(systemName: chip.symbol).font(.system(size: 10, weight: .bold))
+                    Text(verbatim: chip.text).font(.caption2.weight(.bold)).monospacedDigit()
+                }
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(chip.alarm ? Color(hex: 0x7A1F14, opacity: 0.8) : .black.opacity(0.28)))
+                .opacity(chip.hint ? 0.6 : 1)
+            }
+        }
+        .fixedSize()
+    }
+
     private struct Chip {
+        let id: String
         let symbol: String
         let text: String
         var alarm = false
+        var swatch: Color?
+        var hint = false
     }
 
-    private var items: [Chip] {
+    private func items(perSource: Bool) -> [Chip] {
         var chips: [Chip] = []
+        let game = model.game
         let poison = player.counter(.poison)
-        if poison > 0 { chips.append(Chip(symbol: "drop.fill", text: "\(poison)/10", alarm: poison >= 7)) }
-        let damage = player.maxCommanderDamage
-        if damage > 0 { chips.append(Chip(symbol: "shield.lefthalf.filled", text: "\(damage)/21", alarm: damage >= 15)) }
-        if showsTax && player.commanderTax() > 0 { chips.append(Chip(symbol: "crown", text: "+\(player.commanderTax())")) }
-        if player.counter(.energy) > 0 { chips.append(Chip(symbol: "bolt.fill", text: "\(player.counter(.energy))")) }
-        if player.counter(.experience) > 0 { chips.append(Chip(symbol: "star.fill", text: "\(player.counter(.experience))")) }
-        if player.counter(.rad) > 0 { chips.append(Chip(symbol: "atom", text: "\(player.counter(.rad))")) }
-        if player.counter(.storm) > 0 { chips.append(Chip(symbol: "tornado", text: "\(player.counter(.storm))")) }
+        if poison > 0 { chips.append(Chip(id: "poison", symbol: "drop.fill", text: "\(poison)/10", alarm: poison >= 7)) }
+        let received = game.commander ? game.commanderDamageReceived(by: player.id) : []
+        if perSource {
+            for entry in received {
+                chips.append(Chip(
+                    id: "cmd-\(entry.source.key)", symbol: "shield.lefthalf.filled",
+                    text: entry.source.partner ? "\(entry.damage) P" : "\(entry.damage)",
+                    alarm: entry.damage >= 15, swatch: game.player(entry.source.playerId)?.color.swatch
+                ))
+            }
+        } else if player.maxCommanderDamage > 0 {
+            let damage = player.maxCommanderDamage
+            chips.append(Chip(id: "cmd", symbol: "shield.lefthalf.filled", text: "\(damage)/21", alarm: damage >= 15))
+        }
+        if perSource && game.commander && received.isEmpty && game.players.count > 1 {
+            chips.append(Chip(id: "hint", symbol: "chevron.up.chevron.down", text: "commander", hint: true))
+        }
+        if showsTax && player.commanderTax() > 0 { chips.append(Chip(id: "tax", symbol: "crown", text: "+\(player.commanderTax())")) }
+        if player.counter(.energy) > 0 { chips.append(Chip(id: "energy", symbol: "bolt.fill", text: "\(player.counter(.energy))")) }
+        if player.counter(.experience) > 0 { chips.append(Chip(id: "xp", symbol: "star.fill", text: "\(player.counter(.experience))")) }
+        if player.counter(.rad) > 0 { chips.append(Chip(id: "rad", symbol: "atom", text: "\(player.counter(.rad))")) }
+        if player.counter(.storm) > 0 { chips.append(Chip(id: "storm", symbol: "tornado", text: "\(player.counter(.storm))")) }
         return chips
     }
 }

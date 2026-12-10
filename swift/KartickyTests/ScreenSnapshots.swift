@@ -28,6 +28,31 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDetailAnalysis() {
         verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .analysis) } } }
     }
+    /// Zobrazení karet v balíčku: Ilustrace, Velké obrázky a Jen text (Seznam je v testDeckDetail).
+    func testDeckCardArtRows() {
+        verify { cardSample { entries in ForEach(entries) { DeckCardArtRow(entry: $0, owned: 0) } } }
+    }
+    func testDeckCardTiles() {
+        verify {
+            cardSample { entries in
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                    ForEach(entries) { DeckCardTile(entry: $0, owned: $0.quantity) }
+                }
+            }
+        }
+    }
+    func testDeckCardTextRows() {
+        verify { cardSample { entries in ForEach(entries) { DeckCardTextRow(entry: $0, owned: 1) } } }
+    }
+    func testPrintingPickerGrid() {
+        UserDefaults.standard.removeObject(forKey: "printingPickerLayout")
+        let cards = Library.sample.collection.map(\.card)
+        verify {
+            NavigationStack {
+                PrintingPickerScreen(card: cards[0], current: Library.sample.collection[0], preloaded: Array(cards.prefix(6))) { _, _ in }
+            }
+        }
+    }
     func testDeckDetailPlay() {
         verify { tabbed(.decks) { NavigationStack { DeckDetailScreen(deckId: "atraxa", tab: .play) } } }
     }
@@ -49,6 +74,9 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDuel() {
         verify { ScrollView { DeckDuelPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
     }
+    func testDeckHeadToHead() {
+        verify { ScrollView { DeckHeadToHeadPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
+    }
     func testSimulatedGames() { verify { SimulatedGamesSheet(entries: SimulatedGameEntry.samples) } }
     func testGameReplay() {
         verify { NavigationStack { GameReplayScreen(entry: SimulatedGameEntry.samples[0], preloaded: .preview) } }
@@ -61,6 +89,20 @@ final class ScreenSnapshots: XCTestCase {
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
     func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
+    /// Panel na stránce commander damage (Tomáš dostal 7 od Kuby) pod panelem se životy a štítky od velitelů.
+    func testGameCommanderDamagePage() {
+        let model = GameModel.preview()
+        let players = model.game.players
+        verify {
+            VStack(spacing: 8) {
+                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {})
+                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: 2)
+            }
+            .padding(8)
+            .background(Color.black)
+            .environment(model)
+        }
+    }
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
@@ -136,6 +178,16 @@ final class ScreenSnapshots: XCTestCase {
     func testSettingsAccount() async {
         let tracker = await loadedTracker()
         verify(tracker: tracker) { SettingsScreen().environment(AccountModel.preview()) }
+    }
+
+    /// Karty prvního ukázkového balíčku pod sebou na pozadí aplikace.
+    private func cardSample<Content: View>(@ViewBuilder _ content: @escaping ([CardEntry]) -> Content) -> some View {
+        let deck = Library.sample.decks[0]
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 8) { content(Array((deck.commander + deck.main).prefix(8))) }
+                .padding(20)
+        }
+        .kartickyScreenBackground()
     }
 
     /// Tracker bez sítě s pevnými hodinami a měsícem historie.

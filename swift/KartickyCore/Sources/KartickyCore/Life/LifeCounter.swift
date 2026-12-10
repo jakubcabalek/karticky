@@ -456,6 +456,63 @@ public extension LifeGame {
     }
 }
 
+// MARK: - Commander damage v panelu
+
+/// Velitel, od kterého hráč dostává commander damage: hráč a jestli jde o jeho partnera.
+public struct CommanderDamageSource: Hashable, Sendable, Identifiable {
+    public let playerId: String
+    public let partner: Bool
+    public var key: String { commanderSource(playerId, partner: partner) }
+    public var id: String { key }
+
+    public init(playerId: String, partner: Bool = false) {
+        self.playerId = playerId
+        self.partner = partner
+    }
+}
+
+public extension LifeGame {
+    /// Stránky commander damage v panelu hráče (přejetí prstem nahoru a dolů): velitelé soupeřů
+    /// po směru od hráče, partner hned za svým velitelem. Vlastní velitel jen tehdy, když už od něj
+    /// hráč zranění má (ovládal ho soupeř); jinak se zadává v žetonech.
+    func commanderDamageSources(for playerId: String) -> [CommanderDamageSource] {
+        guard let seat = players.firstIndex(where: { $0.id == playerId }) else { return [] }
+        let order = players[(seat + 1)...] + players[..<seat]
+        var sources: [CommanderDamageSource] = []
+        for source in order {
+            sources.append(CommanderDamageSource(playerId: source.id))
+            if source.partner { sources.append(CommanderDamageSource(playerId: source.id, partner: true)) }
+        }
+        let me = players[seat]
+        for own in [CommanderDamageSource(playerId: playerId), CommanderDamageSource(playerId: playerId, partner: true)]
+        where (me.commanderDamage[own.key] ?? 0) > 0 {
+            sources.append(own)
+        }
+        return sources
+    }
+
+    /// Kolik commander damage hráč od koho dostal (jen nenulové), ve stejném pořadí jako stránky panelu.
+    /// Zdroje, které už ve hře nejsou (partner vypnutý), zůstanou na konci, ať se nic neztratí.
+    func commanderDamageReceived(by playerId: String) -> [(source: CommanderDamageSource, damage: Int)] {
+        guard let player = player(playerId) else { return [] }
+        var result = commanderDamageSources(for: playerId).compactMap { source -> (CommanderDamageSource, Int)? in
+            let damage = player.commanderDamage[source.key] ?? 0
+            return damage > 0 ? (source, damage) : nil
+        }
+        let shown = Set(result.map(\.0.key))
+        for (key, damage) in player.commanderDamage.sorted(by: { $0.key < $1.key }) where damage > 0 && !shown.contains(key) {
+            let parts = key.split(separator: ":")
+            result.append((CommanderDamageSource(playerId: String(parts[0]), partner: parts.count > 1), damage))
+        }
+        return result.map { (source: $0.0, damage: $0.1) }
+    }
+
+    /// Kolik commander damage velitel (nebo partner) hráče rozdal všem dohromady.
+    func commanderDamageDealt(by source: CommanderDamageSource) -> Int {
+        players.reduce(0) { $0 + ($1.commanderDamage[source.key] ?? 0) }
+    }
+}
+
 // MARK: - Popis změny
 
 public extension LifeGame {

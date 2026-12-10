@@ -57,7 +57,7 @@ public struct SimulationCardNote: Hashable, Sendable {
 }
 
 public struct BracketSimulation: Hashable, Sendable {
-    /// Výsledky podle bracketu soupeřů. Zatím jen proti preconům (Bracket 2).
+    /// Výsledky podle nejsilnějšího soupeře u stolu (bracket podle obsahu balíčku, ne podle toho, že je to precon).
     public var matchups: [BracketMatchup]
     /// Ve kterém tahu balíček obvykle vyhrává (medián vyhraných her), `nil` když nevyhrál ani jednou.
     public var typicalFinishTurn: Int?
@@ -117,10 +117,12 @@ public struct BracketSimulation: Hashable, Sendable {
 public let fairWinRate = 0.25
 
 /// Soupeři pro simulaci: vzorek preconů rozložený přes roky vydání (každý šestý), přečtený jednou.
+/// Každý precon má svůj bracket podle obsahu: od října 2025 nejsou precony automaticky Bracket 2
+/// (některé mají Game Changery nebo ničení zemí a patří výš).
 enum OpponentField {
     static let standard: [EngineDeck] = {
         let all = OpponentDecks.all
-        return stride(from: 2, to: all.count, by: 6).map { EngineDeck(all[$0].deck) }
+        return stride(from: 2, to: all.count, by: 6).map { EngineDeck(all[$0].deck, bracket: assessBracket(all[$0].deck).minimum) }
     }()
 }
 
@@ -144,7 +146,7 @@ public func ownCommanderOpponents(for deck: Deck, in decks: [Deck]) -> [Deck] {
 
 /// Pole soupeřů: precony a vlastní balíčky (ty se do stolu losují stejně jako precony).
 private func bracketField(own: [Deck]) -> [EngineDeck] {
-    OpponentField.standard + own.map { EngineDeck($0) }
+    OpponentField.standard + own.map { EngineDeck($0, bracket: assessBracket($0).minimum) }
 }
 
 func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck], players: Int = 4) -> BracketSimulation {
@@ -158,10 +160,17 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
         played.append($0.game)
     }
     func perTurn(_ total: Int, _ turns: Int) -> Double { turns > 0 ? Double(total) / Double(turns) : 0 }
+    // Výsledky podle nejsilnějšího soupeře u stolu. „Hraje jako“ se měří proti stolům čistě z Bracketu 2
+    // (na ty jsou nastavené prahy), když jich je dost; jinak proti všem.
+    let matchups = Dictionary(grouping: played, by: \.tableBracket).sorted { $0.key < $1.key }.map { bracket, games in
+        BracketMatchup(bracket: bracket, games: games.count, wins: games.filter(\.won).count)
+    }
+    let core = matchups.first { $0.bracket <= 2 }
+    let calibration = core.map { $0.games >= min(60, games / 4) ? $0.winRate : summary.winRate } ?? summary.winRate
     return BracketSimulation(
-        matchups: [BracketMatchup(bracket: 2, games: summary.games, wins: summary.wins)],
+        matchups: matchups,
         typicalFinishTurn: summary.typicalWinTurn, unfinished: summary.draws, comboWins: summary.comboWins,
-        playsLike: playsLike(winRate: summary.winRate, players: opponents + 1), averagePlace: summary.averagePlace, opponentDecks: field.count,
+        playsLike: playsLike(winRate: calibration, players: opponents + 1), averagePlace: summary.averagePlace, opponentDecks: field.count,
         unreadCards: hero.unsupported.map { SimulationCardNote(name: $0.name, support: $0.support) },
         manaPerTurn: perTurn(summary.heroMana, summary.heroTurns), opponentManaPerTurn: perTurn(summary.otherMana, summary.otherTurns),
         cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns),
@@ -174,7 +183,7 @@ public func replayBracketGame(_ deck: Deck, game: SimulatedGame, players: Int = 
     replayPodGame(hero: EngineDeck(deck), field: bracketField(own: own), gameSeed: game.seed, opponents: max(1, min(3, players - 1)))
 }
 
-/// Kam balíček patří podle podílu výher proti preconům (Bracket 2).
+/// Kam balíček patří podle podílu výher proti stolům z Bracketu 2.
 /// Stůl čtyř hráčů: pod 10 % slabší než precon (1), do 40 % jako precon (2), do 65 % vylepšený (3), nad to 4.
 /// Duel 1 na 1: pod 25 % (1), do 65 % (2), do 85 % (3), nad to 4.
 public func playsLike(winRate: Double, players: Int = 4) -> Int {

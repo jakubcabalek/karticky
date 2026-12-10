@@ -169,39 +169,62 @@ extension DeckBracketPanel {
             ruleRow(
                 "Game Changery", value: "\(assessment.gameChangers.count)",
                 ok: assessment.gameChangers.isEmpty, cards: assessment.gameChangers,
-                hint: "V Bracketu 1–2 žádný, ve 3 nejvýš 3."
+                hint: "V Bracketu 1–2 žádný, ve 3 nejvýš 3, od 4 bez omezení."
             )
             ruleRow(
                 "Ničení zemí ve velkém", value: "\(assessment.massLandDenial.count)",
                 ok: assessment.massLandDenial.isEmpty, cards: assessment.massLandDenial,
-                hint: "Až od Bracketu 4."
+                hint: "Karty, které ničí, vracejí, klepou nebo mění mnoho zemí všem hráčům. Až od Bracketu 4."
             )
             ruleRow(
                 "Extra tahy", value: "\(assessment.extraTurns.count)",
-                ok: assessment.extraTurns.count <= 1, cards: assessment.extraTurns,
-                hint: "V Bracketu 2–3 jen pár a ne za sebou."
+                ok: assessment.extraTurns.count <= 2, cards: assessment.extraTurns,
+                hint: "V Bracketu 2–3 jen málo a ne opakovaně za sebou. Appka bere 3 karty jako Bracket 3, 5 jako 4."
             )
             ruleRow(
                 "Kombinace dvou karet", value: "\(assessment.combos.count)",
                 ok: assessment.combos.isEmpty,
                 cards: assessment.combos.map { "\($0.cards.joined(separator: " + ")): \($0.result)" },
-                hint: "Od Bracketu 3, brzká (levná) až od 4."
+                hint: """
+                    V Bracketu 1–2 žádné záměrné, ve 3 ne v brzké fázi hry, od 4 bez omezení. \
+                    Za brzkou appka bere kombinaci, jejíž karty stojí dohromady nejvýš 5 many.
+                    """
             )
-            HStack(alignment: .firstTextBaseline) {
-                Text("Tutory")
-                Spacer()
-                Text(verbatim: "\(assessment.tutors.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(Color.kartickyMuted)
-            }
-            .font(.subheadline)
-            Text("Tutory bracket od října 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
-                .font(.caption)
-                .foregroundStyle(Color.kartickyMuted)
-            Text(verbatim: "Seznam Game Changerů podle Wizards of the Coast, stav \(gameChangersUpdated).")
-                .font(.caption)
+            rulesFooter(assessment)
+        }
+    }
+
+    /// Tutory (bez omezení), poznámka k bracketům a zdroje u Wizards.
+    @ViewBuilder
+    private func rulesFooter(_ assessment: BracketAssessment) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Tutory")
+            Spacer()
+            Text(verbatim: "\(assessment.tutors.count)")
+                .monospacedDigit()
                 .foregroundStyle(Color.kartickyMuted)
         }
+        .font(.subheadline)
+        Text("Tutory brackety od 21. 10. 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+        Text("""
+            Brackety jsou vodítko pro domluvu před hrou, ne přísná pravidla: rozhoduje, jak balíček opravdu hraje. \
+            Precon nemá bracket automaticky (od 21. 10. 2025 už Bracket 2 není „úroveň preconů“), \
+            hodnotí se stejně jako každý jiný balíček.
+            """)
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: "Seznam Game Changerů (53 karet) podle Wizards of the Coast, stav \(gameChangersUpdated).")
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+        Link("Pravidla bracketů (Wizards, 21. 10. 2025)", destination: bracketRulesSource)
+            .font(.caption.weight(.semibold))
+            .tint(Color.kartickyAccent)
+        Link("Poslední změna Game Changerů (Wizards, 9. 2. 2026)", destination: gameChangersSource)
+            .font(.caption.weight(.semibold))
+            .tint(Color.kartickyAccent)
     }
 
     private func ruleRow(_ title: LocalizedStringKey, value: String, ok: Bool, cards: [String], hint: LocalizedStringKey) -> some View {
@@ -249,9 +272,11 @@ extension DeckBracketPanel {
             if precomputed == nil { modePicker }
             if let simulated {
                 Text(verbatim: "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
-                    + "\(simulated.opponentDecks - simulated.ownDecks) oficiálním preconům (ty jsou stavěné na Bracket 2)"
+                    + "\(simulated.opponentDecks - simulated.ownDecks) oficiálním preconům"
                     + (simulated.ownDecks > 0 ? " a \(simulated.ownDecks) tvým commander balíčkům" : "")
-                    + ". Všechny hráče hraje stejná AI podle pravidel. "
+                    + ". Každý soupeř má bracket podle svého obsahu: precony nejsou automaticky Bracket 2, některé mají "
+                    + "Game Changery nebo ničení zemí. Výsledky jsou podle nejsilnějšího soupeře u stolu. "
+                    + "Všechny hráče hraje stejná AI podle pravidel. "
                     + "Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
@@ -318,8 +343,13 @@ extension DeckBracketPanel {
                 spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
                 od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
                 hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, šetří protikouzla na silná kouzla, útočí, když je to \
-                bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. \
-                Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky, takže silnější soupeře \
+                bezpečné nebo smrtící, a blokuje, aby přežila. Před důležitými rozhodnutími (které kouzlo zahrát, kým a na koho \
+                útočit) si každou možnost zkusmo dohraje až do svého dalšího tahu, včetně odpovědí a protiútoků soupeřů, a vybere \
+                tu, po které je na tom nejlíp. Cizí ruce a pořadí knihoven přitom nezná, jen odhaduje. Není to profesionální hráč \
+                a neblafuje. \
+                Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky. Každý má bracket podle \
+                svého obsahu (Game Changery, ničení zemí, extra tahy, kombinace), protože od října 2025 nejsou precony \
+                automaticky Bracket 2. „Hraje jako“ se měří proti stolům čistě z Bracketu 2. Silnější soupeře \
                 (třeba cEDH) přidáš tak, že si je uložíš jako balíček. Číslo ± je 95% interval. Kartám ze seznamu níž \
                 engine nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
                 """)
@@ -373,7 +403,7 @@ extension DeckBracketPanel {
 
     private func matchupRow(_ matchup: BracketMatchup, fair: Double) -> some View {
         let rate = matchup.winRate
-        let title = matchup.bracket == 2 ? "Proti preconům (Bracket 2)" : "Proti Bracketu \(matchup.bracket)"
+        let title = matchup.bracket <= 2 ? "Stoly jen s Bracketem 2" : "Stoly s Bracketem \(matchup.bracket)"
         // Barva podle vyrovnaného podílu: 25 % ve čtyřech, 50 % v duelu.
         let tint: Color = rate > fair * 1.6 ? .kartickyWarning : rate < fair * 0.5 ? .kartickyMuted : .kartickyPositive
         return VStack(alignment: .leading, spacing: 4) {
@@ -412,7 +442,8 @@ extension DeckBracketPanel {
 extension BracketSimulation {
     /// Pevný výsledek pro náhledy a snímky (simulace sama běží na pozadí).
     static let preview = BracketSimulation(
-        matchups: [BracketMatchup(bracket: 2, games: 400, wins: 112)],
+        matchups: [BracketMatchup(bracket: 2, games: 210, wins: 61), BracketMatchup(bracket: 3, games: 150, wins: 38),
+                   BracketMatchup(bracket: 4, games: 40, wins: 6)],
         typicalFinishTurn: 12, unfinished: 2, comboWins: 0, playsLike: 2, averagePlace: 2.4, opponentDecks: 24,
         unreadCards: [
             SimulationCardNote(name: "Mirage Mirror", support: .none),
