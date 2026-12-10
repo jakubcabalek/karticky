@@ -17,6 +17,10 @@ final class ScreenSnapshots: XCTestCase {
         let filters = CollectionFilters(types: [.creature, .instant], colors: [.blue], minPrice: 1, maxPrice: 5)
         verify { CollectionFiltersSheet(filters: .constant(filters), collection: Library.sample.collection, priceUnit: "€") }
     }
+    func testCollectionCard() throws {
+        let key = try XCTUnwrap(Library.sample.collection.first { $0.card.id == "counterspell" }).key
+        verify { tabbed(.collection) { NavigationStack { CollectionCardScreen(key: key) } } }
+    }
     func testCollectionEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen() } } }
     func testDecks() { verify { tabbed(.decks) { DecksScreen() } } }
     func testDecksEmpty() { verify(model: .preview(Library())) { tabbed(.decks) { DecksScreen() } } }

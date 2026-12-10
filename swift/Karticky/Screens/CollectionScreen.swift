@@ -83,6 +83,7 @@ struct CollectionScreen: View {
                 case .importExport: ImportExportScreen()
                 case .value: CollectionValueScreen()
                 case .card(let card): CardDetailScreen(card: card)
+                case .entry(let key): CollectionCardScreen(key: key)
                 }
             }
             .newBinderAlert($newBinderFor)
@@ -182,7 +183,7 @@ struct CollectionScreen: View {
             } else {
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(shown) { entry in
-                        NavigationLink(value: CollectionRoute.card(entry.card)) {
+                        NavigationLink(value: CollectionRoute.entry(entry.key)) {
                             CardTile(card: CardSummary(entry: entry, currency: display.currency))
                         }
                         .buttonStyle(.plain)
@@ -219,6 +220,8 @@ enum CollectionRoute: Hashable {
     case trade
     case importExport
     case card(CardPrinting)
+    /// Uložený řádek Sbírky (klíč): detail karty, ve kterém jde změnit tisk a foil.
+    case entry(String)
 }
 
 #if DEBUG

@@ -10,6 +10,8 @@ import SwiftUI
 /// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
 struct CardDetailScreen: View {
     let card: CardPrinting
+    /// Otevřeno ze Sbírky: klíč uloženého řádku (tisk a provedení jdou změnit, klíč se pak změní).
+    var ownedKey: Binding<String>?
     @Environment(AppModel.self) private var model
     @State private var faces: CardFaces?
     @State private var showsPrinted = false
@@ -29,6 +31,7 @@ struct CardDetailScreen: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityHint("Zvětší kartu přes celou obrazovku.")
                 header
+                if let ownedKey { CollectionEntrySection(key: ownedKey) }
                 CardDeckUsageSection(card: card)
                 rulesPanel
                 howItWorks
