@@ -8,6 +8,7 @@ struct DeckBracketPanel: View {
     let deck: Deck
     /// Simulace pro testy a náhledy; jinak se spočítá na pozadí.
     var precomputed: BracketSimulation?
+    @Environment(AppModel.self) private var model
     @State private var simulation: BracketSimulation?
     @State private var showsDetails = false
     @State private var showsGames = false
@@ -36,7 +37,8 @@ struct DeckBracketPanel: View {
             simulation = nil
             let deck = deck
             let players = players
-            simulation = await Task.detached(priority: .utility) { simulateBrackets(deck, players: players) }.value
+            let own = ownCommanderOpponents(for: deck, in: model.library.decks)
+            simulation = await Task.detached(priority: .utility) { simulateBrackets(deck, players: players, own: own) }.value
         }
     }
 
@@ -247,8 +249,10 @@ extension DeckBracketPanel {
             if precomputed == nil { modePicker }
             if let simulated {
                 Text(verbatim: "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
-                    + "\(simulated.opponentDecks) oficiálním preconům (ty jsou stavěné na Bracket 2). Všechny hráče hraje stejná AI "
-                    + "podle pravidel. Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
+                    + "\(simulated.opponentDecks - simulated.ownDecks) oficiálním preconům (ty jsou stavěné na Bracket 2)"
+                    + (simulated.ownDecks > 0 ? " a \(simulated.ownDecks) tvým commander balíčkům" : "")
+                    + ". Všechny hráče hraje stejná AI podle pravidel. "
+                    + "Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -313,10 +317,11 @@ extension DeckBracketPanel {
                 Herní engine odehraje celé hry čtyř nebo dvou hráčů: tahy, země a mana v barvách, velitel s daní, zásobník s protikouzly, \
                 spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
                 od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
-                hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, ruší důležitá kouzla, útočí, když je to \
+                hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, šetří protikouzla na silná kouzla, útočí, když je to \
                 bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. \
-                Soupeři jsou skutečné precony (decklisty z MTGJSON). Číslo ± je 95% interval. Kartám ze seznamu níž engine \
-                nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
+                Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky, takže silnější soupeře \
+                (třeba cEDH) přidáš tak, že si je uložíš jako balíček. Číslo ± je 95% interval. Kartám ze seznamu níž \
+                engine nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
                 """)
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
@@ -330,8 +335,9 @@ extension DeckBracketPanel {
     private func gameEntries(_ simulated: BracketSimulation) -> [SimulatedGameEntry] {
         let deck = deck
         let players = simulated.players
+        let own = ownCommanderOpponents(for: deck, in: model.library.decks)
         return simulated.games.map { game in
-            SimulatedGameEntry(id: "\(game.id)", game: game) { replayBracketGame(deck, game: game, players: players) }
+            SimulatedGameEntry(id: "\(game.id)", game: game) { replayBracketGame(deck, game: game, players: players, own: own) }
         }
     }
 
@@ -423,5 +429,6 @@ extension BracketSimulation {
             .padding()
     }
     .kartickyScreenBackground()
+    .environment(AppModel.preview())
 }
 #endif

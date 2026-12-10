@@ -124,6 +124,18 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(replay.players.count == 2)
     #expect((replay.winner == 0) == duel.games[0].won)
 
+    // Vlastní commander balíčky jako soupeři: přidají se k preconům a záznam hry je najde.
+    let mine = Deck(
+        id: "mine", name: "Můj balíček", format: "commander", commander: slow.commander, main: slow.main, createdAt: "", updatedAt: ""
+    )
+    let own = ownCommanderOpponents(for: slow, in: [slow, mine])
+    #expect(own.map(\.id) == ["mine"])
+    let withOwn = simulateBrackets(slow, players: 2, own: own, games: 30)
+    #expect(withOwn.ownDecks == 1 && withOwn.opponentDecks == first.opponentDecks + 1)
+    if let game = withOwn.games.first(where: { $0.opponents == ["Můj balíček"] }) {
+        #expect(replayBracketGame(slow, game: game, players: 2, own: own).players == [slow.name, "Můj balíček"])
+    }
+
     // Rychlá kombinace vyhrává proti preconům výrazně víc než medvědi.
     let oracle = card("Thassa's Oracle", type: "Creature — Merfolk Wizard", cost: "{U}{U}", power: "1")
     let consult = card("Demonic Consultation", type: "Instant", cost: "{B}")
