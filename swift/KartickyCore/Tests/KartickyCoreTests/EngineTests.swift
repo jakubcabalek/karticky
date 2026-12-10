@@ -1027,3 +1027,79 @@ private let sauron = card(
     #expect(game.players[0].hand.count == hand + 2)
     #expect(!game.players[0].graveyard.contains(index))
 }
+
+// MARK: - Reprodukovatelnost a skryté informace
+
+@Test func fullGameWithPlanningIsReproducible() throws {
+    let decks = OpponentDecks.all.prefix(4).map { EngineDeck($0.deck) }
+    try #require(decks.count == 4)
+    let first = EngineGame(decks: decks, seed: 2026, log: true)
+    let second = EngineGame(decks: decks, seed: 2026, log: true)
+    let a = first.run(), b = second.run()
+    #expect(a.winner == b.winner && a.places == b.places)
+    #expect(first.loggedEvents > 50)
+    #expect(firstLogDifference(first.log ?? [], second.log ?? []) == nil)
+    // Jiné semínko: záznam najde první odlišný krok.
+    let other = EngineGame(decks: decks, seed: 2027, log: true)
+    _ = other.run()
+    #expect(firstLogDifference(first.log ?? [], other.log ?? []) != nil)
+    // Přehrání: stav těsně před zvoleným krokem.
+    let middle = first.loggedEvents / 2
+    let replay = EngineGame(decks: decks, seed: 2026, log: true)
+    replay.captureBefore = middle
+    _ = replay.run()
+    let state = try #require(replay.captured)
+    #expect(state.turnCount <= replay.turnCount)
+    #expect(firstLogDifference(first.log ?? [], replay.log ?? []) == nil)
+}
+
+@Test func pilotInputIgnoresHiddenOpponentCards() throws {
+    // Dvě hry, které se liší jen tím, které karty drží soupeř v ruce (počty a viditelné zóny stejné).
+    let decks = OpponentDecks.all.prefix(4).map { EngineDeck($0.deck) }
+    try #require(decks.count == 4)
+    let base = EngineGame(decks: decks, seed: 77)
+    let swapped = EngineGame(copying: base)
+    let held = swapped.players[1].hand.removeFirst()
+    let fromLibrary = try #require(swapped.players[1].library.firstIndex { $0 != held })
+    swapped.players[1].hand.append(swapped.players[1].library[fromLibrary])
+    swapped.players[1].library[fromLibrary] = held
+    #expect(base.players[1].hand != swapped.players[1].hand)
+    for sample in 0..<2 {
+        let a = EngineGame(copying: base), b = EngineGame(copying: swapped)
+        a.hideInformation(from: 0, sample: sample)
+        b.hideInformation(from: 0, sample: sample)
+        for seat in 0..<4 {
+            #expect(a.players[seat].hand == b.players[seat].hand)
+            #expect(a.players[seat].library == b.players[seat].library)
+        }
+        #expect(a.random.next() == b.random.next())
+    }
+}
+
+@Test func plannedTurnDoesNotDependOnHiddenOpponentHand() throws {
+    // Hráč s plánováním proti medvědům (bez odpovědí v cizím tahu): jeho tah musí vyjít stejně,
+    // ať soupeř drží v ruce medvědy, nebo lesy.
+    let hero = try #require(OpponentDecks.all.first { assessBracket($0.deck).minimum == 2 })
+    let decks = [EngineDeck(hero.deck)] + Array(repeating: EngineDeck(bearDeck), count: 3)
+    let base = EngineGame(decks: decks, seed: 5, log: true)
+    for _ in 0..<6 { base.takeTurn(0) }
+    let other = EngineGame(copying: base)
+    other.log = []
+    base.log = []
+    let opponent = other.players[1]
+    let bears = opponent.hand.filter { other.cards[$0].isCreature }
+    let lands = opponent.library.filter { other.cards[$0].isLand }
+    try #require(!bears.isEmpty && lands.count >= bears.count)
+    // Medvědi z ruky do knihovny, místo nich lesy.
+    var hand = opponent.hand.filter { !other.cards[$0].isCreature }
+    var library = opponent.library
+    for (bear, land) in zip(bears, lands) {
+        library[library.firstIndex(of: land)!] = bear
+        hand.append(land)
+    }
+    other.players[1].hand = hand
+    other.players[1].library = library
+    base.takeTurn(0)
+    other.takeTurn(0)
+    #expect(firstLogDifference(base.log ?? [], other.log ?? []) == nil)
+}

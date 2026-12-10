@@ -246,6 +246,10 @@ final class EngineGame {
     var comboWin = false
     var random: SeededRandom
     var log: [GameLogTurn]?
+    /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
+    var captureBefore: Int?
+    var captured: EngineGame?
+    private(set) var loggedEvents = 0
     /// Jména hráčů (balíčků) do záznamu.
     let names: [String]
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
@@ -354,6 +358,9 @@ final class EngineGame {
 
     func note(_ seat: Int?, _ text: @autoclosure () -> String) {
         guard log != nil, let last = log?.indices.last else { return }
+        // Přehrání: stav hry těsně před zvoleným krokem záznamu (pro rozbor podezřelého rozhodnutí).
+        if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
+        loggedEvents += 1
         log?[last].events.append(GameLogEvent(seat: seat, text: text()))
     }
 
@@ -429,6 +436,8 @@ final class EngineGame {
         players[seat].turns += 1
         players[seat].landsPlayed = 0
         if let count = log?.count {
+            if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
+            loggedEvents += 1
             log?.append(GameLogTurn(id: count, number: players[seat].turns, seat: seat, lives: players.map(\.life), events: []))
         }
         for index in battlefield.indices where battlefield[index].goadedBy == seat {
@@ -1504,4 +1513,21 @@ final class EngineGame {
         let library = players[seat].library
         return library.lastIndex { cards[$0].isLand && cards[$0].basic } ?? library.lastIndex { cards[$0].isLand }
     }
+}
+
+/// První krok, ve kterém se dva záznamy her liší: pořadové číslo kroku (přes všechny tahy) a oba texty,
+/// nebo `nil`, když jsou stejné. Kontrola reprodukovatelnosti a hledání, kde se dvě verze enginu rozešly.
+func firstLogDifference(_ first: [GameLogTurn], _ second: [GameLogTurn]) -> (step: Int, first: String?, second: String?)? {
+    func steps(_ log: [GameLogTurn]) -> [String] {
+        log.flatMap { turn in
+            ["tah \(turn.number) hráče \(turn.seat), životy \(turn.lives)"] + turn.events.map { "\($0.seat.map(String.init) ?? "-"): \($0.text)" }
+        }
+    }
+    let (a, b) = (steps(first), steps(second))
+    for index in 0..<max(a.count, b.count) {
+        let left = index < a.count ? a[index] : nil
+        let right = index < b.count ? b[index] : nil
+        if left != right { return (index, left, right) }
+    }
+    return nil
 }

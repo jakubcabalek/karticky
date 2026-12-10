@@ -40,23 +40,26 @@ extension EngineGame {
         return best
     }
 
-    /// Zkušební kopie neví, co je v cizích rukou ani v jakém pořadí leží knihovny.
-    private func hideInformation(from seat: Int, sample: Int) {
+    /// Zkušební kopie neví, co je v cizích rukou ani v jakém pořadí leží knihovny, a nezná ani budoucí náhodu hry.
+    /// Skryté zóny se před zamícháním seřadí, takže výsledek závisí jen na tom, co hráč vidí (kolik karet má kdo
+    /// v ruce a v knihovně, a které to dohromady jsou), ne na tom, které konkrétní karty soupeř drží.
+    func hideInformation(from seat: Int, sample: Int) {
         var shuffle = SeededRandom(
             seed: UInt64(nextId) &* 0x9E37_79B9_7F4A_7C15 &+ UInt64(turnCount) &* 0xBF58_476D_1CE4_E5B9
                 &+ UInt64(seat * 31 + sample + 1)
         )
         for other in players.indices where players[other].alive {
             if other == seat {
-                players[other].library.shuffle(using: &shuffle)
+                players[other].library = players[other].library.sorted().shuffled(using: &shuffle)
                 continue
             }
             let count = players[other].hand.count
-            var pool = players[other].library + players[other].hand
-            pool.shuffle(using: &shuffle)
+            let pool = (players[other].library + players[other].hand).sorted().shuffled(using: &shuffle)
             players[other].hand = Array(pool.suffix(count))
             players[other].library = Array(pool.dropLast(count))
         }
+        // Náhoda zkušebního dohrání je odvozená z toho, co hráč vidí, ne z proudu náhody skutečné hry.
+        random = SeededRandom(seed: shuffle.next())
     }
 
     /// Jak dobře na tom hráč je proti průměrnému soupeři (vyřazený soupeř = 0).
