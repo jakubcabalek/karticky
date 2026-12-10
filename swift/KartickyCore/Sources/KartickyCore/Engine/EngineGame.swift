@@ -82,8 +82,11 @@ public struct EngineDeck: Sendable {
     var combos: [[Int]]
     /// Barevná identita velitelů (pro země typu Command Tower).
     var identity: Set<String>
+    /// Bracket balíčku podle jeho vlastního obsahu (`assessBracket`); precony nejsou automaticky Bracket 2.
+    public var bracket = 2
 
-    public init(_ deck: Deck) {
+    public init(_ deck: Deck, bracket: Int = 2) {
+        self.bracket = bracket
         name = deck.name
         let identity = Set(deck.commander.flatMap(\.card.colorIdentity))
         self.identity = identity

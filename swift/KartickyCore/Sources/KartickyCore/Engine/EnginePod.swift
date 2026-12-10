@@ -84,8 +84,14 @@ public struct SimulatedGame: Sendable, Hashable, Identifiable {
     public var turns: Int
     /// Proč hrdina vypadl (nil = vyhrál nebo se nerozhodlo).
     public var loss: LossReason?
+    /// Nejvyšší bracket mezi soupeři u stolu.
+    public var tableBracket: Int
 
-    public init(id: Int, seed: UInt64, opponents: [String], won: Bool, draw: Bool, place: Int, turns: Int, loss: LossReason?) {
+    public init(
+        id: Int, seed: UInt64, opponents: [String], won: Bool, draw: Bool, place: Int, turns: Int, loss: LossReason?,
+        tableBracket: Int = 2
+    ) {
+        self.tableBracket = tableBracket
         self.id = id
         self.seed = seed
         self.opponents = opponents
@@ -145,7 +151,8 @@ func playPod(
         let result = EngineGame(decks: table, seed: gameSeed).run()
         let game = SimulatedGame(
             id: index, seed: gameSeed, opponents: table.dropFirst().map(\.name), won: result.winner == 0,
-            draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0]
+            draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0],
+            tableBracket: table.dropFirst().map(\.bracket).max() ?? 2
         )
         results.set(index, (game, result))
     }
