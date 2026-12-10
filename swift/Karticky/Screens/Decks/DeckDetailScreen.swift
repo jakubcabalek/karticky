@@ -314,7 +314,7 @@ extension DeckDetailScreen {
                 .opacity(visible ? 1 : 0)
                 .allowsHitTesting(visible)
                 .accessibilityHidden(!visible)
-                .onAppear { visitedTabs.insert(page) }
+                .onAppear { if !visitedTabs.contains(page) { visitedTabs.insert(page) } }
         }
     }
 
@@ -502,18 +502,31 @@ extension DeckDetailScreen {
 
     private func section(_ title: String, _ entries: [CardEntry], board: DeckBoard) -> some View {
         let count = entries.reduce(0) { $0 + $1.quantity }
+        // Bez Lazy stacků: několik líných seznamů pod sebou uvnitř VStacku ve ScrollView odhaduje
+        // výšku řádků, které ještě nevykreslil, a při posouvání se obsah přepočítal a hodil zpátky
+        // nahoru (hlášeno testerem: „nenechá mě sjet k zemím“). Balíček má nejvýš ~100 karet,
+        // obrázky se načítají až po zobrazení, takže obyčejný VStack/Grid stačí.
         return VStack(alignment: .leading, spacing: 0) {
             Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
             if cardsLayout == .images {
-                LazyVGrid(columns: gridColumns, spacing: 14) {
-                    ForEach(entries) { entry in
-                        DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
-                            .modifier(actions(entry, board: board))
+                let columns = gridColumns.count
+                Grid(horizontalSpacing: 14, verticalSpacing: 14) {
+                    ForEach(Array(stride(from: 0, to: entries.count, by: columns)), id: \.self) { start in
+                        GridRow(alignment: .top) {
+                            ForEach(entries[start..<min(start + columns, entries.count)]) { entry in
+                                DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
+                                    .modifier(actions(entry, board: board))
+                            }
+                            // Poslední neúplná řada: prázdné místo, ať karta nezabere celou šířku.
+                            ForEach(0..<(start + columns - min(start + columns, entries.count)), id: \.self) { _ in
+                                Color.clear.gridCellUnsizedAxes(.vertical)
+                            }
+                        }
                     }
                 }
                 .padding(.vertical, 6)
             } else {
-                LazyVStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
+                VStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
                     ForEach(entries) { entry in
                         row(entry, board: board).modifier(actions(entry, board: board))
                         if cardsLayout == .list, entry.id != entries.last?.id {
