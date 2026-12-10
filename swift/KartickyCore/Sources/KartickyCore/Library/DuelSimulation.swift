@@ -11,15 +11,18 @@ public struct DuelMatchup: Hashable, Sendable, Identifiable {
     public var isOwn: Bool
     public var games: Int
     public var wins: Int
+    /// Jednotlivé hry (pro přehled a přehrání se záznamem).
+    public var played: [SimulatedGame]
 
     public var winRate: Double { games > 0 ? Double(wins) / Double(games) : 0 }
 
-    public init(id: String, name: String, isOwn: Bool, games: Int, wins: Int) {
+    public init(id: String, name: String, isOwn: Bool, games: Int, wins: Int, played: [SimulatedGame] = []) {
         self.id = id
         self.name = name
         self.isOwn = isOwn
         self.games = games
         self.wins = wins
+        self.played = played
     }
 }
 
@@ -73,11 +76,18 @@ func simulateDuels(
     var matchups: [DuelMatchup] = []
     var winTurns: [Int] = []
     for (index, opponent) in opponents.enumerated() {
-        let summary = simulatePod(
+        var summary = PodSummary()
+        var played: [SimulatedGame] = []
+        playPod(
             hero: hero, field: [EngineDeck(withoutCommander(opponent.deck))], games: gamesEach,
             seed: seed &+ UInt64(index) &* 0x9E37_79B9_7F4A_7C15, opponents: 1
-        )
-        matchups.append(DuelMatchup(id: opponent.id, name: opponent.name, isOwn: opponent.own, games: summary.games, wins: summary.wins))
+        ) {
+            summary.add($0.result)
+            played.append($0.game)
+        }
+        matchups.append(DuelMatchup(
+            id: opponent.id, name: opponent.name, isOwn: opponent.own, games: summary.games, wins: summary.wins, played: played
+        ))
         winTurns += summary.winTurns
     }
     matchups.sort { $0.winRate != $1.winRate ? $0.winRate < $1.winRate : $0.name < $1.name }
@@ -85,6 +95,17 @@ func simulateDuels(
     return DuelSimulation(
         matchups: matchups, typicalWinTurn: winTurns.isEmpty ? nil : winTurns[winTurns.count / 2],
         unreadCards: hero.unsupported.map { SimulationCardNote(name: $0.name, support: $0.support) }
+    )
+}
+
+/// Záznam jedné hry souboje proti soupeři `matchup` (přibalený balíček, nebo jeden z `own`); nil = soupeř už neexistuje.
+public func replayDuelGame(_ deck: Deck, matchup: DuelMatchup, own: [Deck], game: SimulatedGame) -> GameReplay? {
+    let opponent = matchup.isOwn
+        ? own.first { $0.id == matchup.id }
+        : OpponentDecks.duel.first { $0.deck.id == matchup.id }?.deck
+    guard let opponent else { return nil }
+    return replayPodGame(
+        hero: EngineDeck(withoutCommander(deck)), field: [EngineDeck(withoutCommander(opponent))], gameSeed: game.seed, opponents: 1
     )
 }
 

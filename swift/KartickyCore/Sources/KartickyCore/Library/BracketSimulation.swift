@@ -79,12 +79,15 @@ public struct BracketSimulation: Hashable, Sendable {
     /// Karty líznuté za tah: tvůj balíček a průměr soupeřů.
     public var cardsPerTurn: Double
     public var opponentCardsPerTurn: Double
+    /// Jednotlivé hry v pořadí, jak se hrály (pro přehled a přehrání se záznamem).
+    public var games: [SimulatedGame]
     public var totalGames: Int { matchups.reduce(0) { $0 + $1.games } }
 
     public init(
         matchups: [BracketMatchup], typicalFinishTurn: Int?, unfinished: Int, comboWins: Int, playsLike: Int,
         averagePlace: Double = 2.5, opponentDecks: Int = 0, unreadCards: [SimulationCardNote] = [],
-        manaPerTurn: Double = 0, opponentManaPerTurn: Double = 0, cardsPerTurn: Double = 0, opponentCardsPerTurn: Double = 0
+        manaPerTurn: Double = 0, opponentManaPerTurn: Double = 0, cardsPerTurn: Double = 0, opponentCardsPerTurn: Double = 0,
+        games: [SimulatedGame] = []
     ) {
         self.matchups = matchups
         self.typicalFinishTurn = typicalFinishTurn
@@ -98,6 +101,7 @@ public struct BracketSimulation: Hashable, Sendable {
         self.opponentManaPerTurn = opponentManaPerTurn
         self.cardsPerTurn = cardsPerTurn
         self.opponentCardsPerTurn = opponentCardsPerTurn
+        self.games = games
     }
 }
 
@@ -119,7 +123,12 @@ public func simulateBrackets(_ deck: Deck, games: Int = 400, seed: UInt64 = 0x4B
 
 func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck]) -> BracketSimulation {
     let hero = EngineDeck(deck)
-    let summary = simulatePod(hero: hero, field: field, games: games, seed: seed ^ UInt64(truncatingIfNeeded: deckSignature(deck)))
+    var summary = PodSummary()
+    var played: [SimulatedGame] = []
+    playPod(hero: hero, field: field, games: games, seed: seed ^ UInt64(truncatingIfNeeded: deckSignature(deck))) {
+        summary.add($0.result)
+        played.append($0.game)
+    }
     func perTurn(_ total: Int, _ turns: Int) -> Double { turns > 0 ? Double(total) / Double(turns) : 0 }
     return BracketSimulation(
         matchups: [BracketMatchup(bracket: 2, games: summary.games, wins: summary.wins)],
@@ -127,8 +136,14 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
         playsLike: playsLike(winRate: summary.winRate), averagePlace: summary.averagePlace, opponentDecks: field.count,
         unreadCards: hero.unsupported.map { SimulationCardNote(name: $0.name, support: $0.support) },
         manaPerTurn: perTurn(summary.heroMana, summary.heroTurns), opponentManaPerTurn: perTurn(summary.otherMana, summary.otherTurns),
-        cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns)
+        cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns),
+        games: played
     )
+}
+
+/// Záznam jedné hry ze simulace proti preconům: stejný balíček a stejná hra dají stejný průběh.
+public func replayBracketGame(_ deck: Deck, game: SimulatedGame) -> GameReplay {
+    replayPodGame(hero: EngineDeck(deck), field: OpponentField.standard, gameSeed: game.seed)
 }
 
 /// Kam balíček patří podle podílu výher proti preconům (Bracket 2) u stolu čtyř hráčů:

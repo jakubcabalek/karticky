@@ -533,7 +533,7 @@ extension EngineGame {
             battlefield[index].usedAbility = true
             if ability.tap { battlefield[index].tapped = true }
         }
-        note("  hráč \(seat) aktivuje \(cards[permanent.card].name)")
+        note(seat, "aktivuje \(cards[permanent.card].name)")
         let source: Int? = ability.sacrifice ? nil : permanent.id
         if ability.sacrifice { remove(permanent.id, to: .graveyard) }
         push(ability.effects, controller: seat, source: source, x: x)
@@ -672,8 +672,8 @@ extension EngineGame {
             battlefield[index].blocked = false
             if !battlefield[index].has(.vigilance) { battlefield[index].tapped = true }
         }
-        note("  hráč \(seat) útočí: " + assignment.map { entry in
-            "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?")→\(entry.defender)"
+        note(seat, "útočí: " + assignment.map { entry in
+            "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?") na \(names[entry.defender])"
         }.joined(separator: ", "))
         trigger(.youAttack, of: seat)
         for entry in assignment {
