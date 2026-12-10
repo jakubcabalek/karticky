@@ -214,7 +214,7 @@ extension EngineGame {
                 if mine >= 8 && opponents(of: seat).allSatisfy({ boardValue($0, filter: filter) <= mine }) { value += 8 }
             case .damageAllCreatures, .weakenAll:
                 if boardValue(seat, filter: .creature) >= 10 { value += 5 }
-            case .extraTurn, .massReanimate: value += 6
+            case .extraTurn, .massReanimate, .livingDeath: value += 6
             case .tutor: value += 2
             default: break
             }
@@ -592,6 +592,16 @@ extension EngineGame {
                 let found = cards[players[pick.seat].graveyard[pick.index]]
                 if found.manaValue < 3 && toBattlefield { return nil }
                 value = (toBattlefield ? 55 : 35) + Double(found.manaValue)
+            case .livingDeath:
+                // Vyplatí se, když mám ve hřbitově o hodně víc bytostí než na stole a soupeři naopak.
+                func swing(_ player: Int) -> Int {
+                    players[player].graveyard.filter { cards[$0].isCreature }.count
+                        - battlefield.filter { $0.controller == player && $0.isCreature }.count
+                }
+                let mine = swing(seat)
+                let theirs = opponents(of: seat).map(swing).max() ?? 0
+                if mine < 3 || mine <= theirs + 1 { return nil }
+                value = 60 + 6 * Double(mine - max(0, theirs))
             case .massReanimate:
                 let creatures = players[seat].graveyard.filter { cards[$0].isCreature }.count
                 if creatures < 2 { return nil }

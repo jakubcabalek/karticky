@@ -268,6 +268,10 @@ final class EngineGame {
     let duel: Bool
     /// Hra dvou hráčů (i Commander 1 na 1): začínající hráč si v prvním tahu nelíže.
     let twoPlayer: Bool
+    /// Životy na začátku hry (podmínky typu „7 life more than your starting life total“).
+    let startingLife: Int
+    /// Na bojiště už přišla karta s trvalým bonusem podmíněným životy: po změně životů se bonusy přepočítají.
+    var lifeStatics = false
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
     init(
@@ -277,6 +281,7 @@ final class EngineGame {
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
         twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
+        startingLife = life
         cards = []
         players = []
         random = SeededRandom(seed: seed)
@@ -339,6 +344,8 @@ final class EngineGame {
         resolvingEffects = other.resolvingEffects
         duel = other.duel
         twoPlayer = other.twoPlayer
+        startingLife = other.startingLife
+        lifeStatics = other.lifeStatics
         withoutSynergy = other.withoutSynergy
         planning = false
     }
@@ -550,6 +557,7 @@ final class EngineGame {
             amount *= 2
         }
         players[seat].life += min(amount, 1000)
+        if lifeStatics { refreshStatics() }
         trigger(.gainLife, of: seat)
     }
 
@@ -629,6 +637,14 @@ final class EngineGame {
         if let counters = model.enterCounters {
             permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
+        if model.isCreature {
+            for other in battlefield where other.controller == controller {
+                guard let tribe = cards[other.card].tribeEnterBonus, model.isType(tribe) else { continue }
+                let already = battlefield.filter { $0.controller == controller && $0.isCreature && cards[$0.card].isType(tribe) }.count
+                permanent.counters += boostedCounters(already, controller: controller, creature: true)
+            }
+        }
+        if !lifeStatics, model.anthems.contains(where: { $0.minLife != nil || $0.lifeAboveStart != nil }) { lifeStatics = true }
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
@@ -681,7 +697,12 @@ final class EngineGame {
         }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
-            trigger(.creatureDies, of: permanent.controller)
+            for other in battlefield where other.controller == permanent.controller {
+                let source = cards[other.card]
+                guard let effects = source.triggers[.creatureDies] else { continue }
+                if let filter = source.diesFilter, !model.isType(filter) { continue }
+                push(effects, controller: permanent.controller, source: other.id)
+            }
         }
         for orphan in orphans { remove(orphan, to: .graveyard) }
         refreshStatics()
@@ -699,8 +720,14 @@ final class EngineGame {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
             for anthem in model.anthems {
-                for index in battlefield.indices where battlefield[index].controller == permanent.controller && battlefield[index].isCreature {
+                let seat = permanent.controller
+                if let minimum = anthem.minLife, players[seat].life < minimum { continue }
+                if let above = anthem.lifeAboveStart, players[seat].life < startingLife + above { continue }
+                if anthem.needsCommander && !battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) { continue }
+                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
+                    if anthem.selfOnly && index != source { continue }
+                    if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
@@ -942,6 +969,7 @@ final class EngineGame {
     func loseLife(_ seat: Int, _ amount: Int, cause: LossReason) {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
+        if lifeStatics { refreshStatics() }
         players[seat].lastHit = cause
         if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
     }
@@ -1237,6 +1265,17 @@ final class EngineGame {
                 enter(card, controller: controller, owner: pick.seat)
             } else {
                 players[controller].hand.append(card)
+            }
+        case .livingDeath:
+            let seats = players.indices.filter { players[$0].alive }
+            var returning: [Int: [Int]] = [:]
+            for seat in seats {
+                returning[seat] = players[seat].graveyard.filter { cards[$0].isCreature }
+                players[seat].graveyard.removeAll { cards[$0].isCreature }
+            }
+            for permanent in battlefield where permanent.isCreature { remove(permanent.id, to: .graveyard) }
+            for seat in seats where players[seat].alive {
+                for card in returning[seat] ?? [] { enter(card, controller: seat) }
             }
         case .massReanimate:
             let creatures = players[controller].graveyard.filter { cards[$0].isCreature }

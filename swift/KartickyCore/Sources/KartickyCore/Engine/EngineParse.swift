@@ -147,6 +147,13 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let tribalLord = Rx(#"^(other )?([a-z]+s) you control (?=get|have)"#)
+    static let selfBonus = Rx(#"^~ gets \+(\d+)/\+(\d+)\.?$"#)
+    static let lifeAboveStart = Rx(#"^as long as you have at least (\d+) life more than your starting life total, "#)
+    static let minLifeSuffix = Rx(#" as long as you have (\d+) or more life\.?$"#)
+    static let fabricate = Rx(#"^fabricate (\d+)$"#)
+    static let tribeEnterBonus = Rx(#"^each other ([a-z]+) you control enters with an additional \+1/\+1 counter on it for each ([a-z]+) you already control\.?$"#)
+    static let tribalDies = Rx(#"^whenever (?:another |an? )([a-z]+) you control dies$"#)
     static let tribalEnters = Rx(
         #"^whenever (?:~ or )?(?:another|an?|one or more(?: other)?) ([a-z]+?) (?:you control enters?|enters? under your control)$"#
     )
@@ -230,6 +237,8 @@ func parseEffects(_ text: String) -> [Effect] {
 
 private func readEffects(_ text: String) -> [Effect] {
     var effects: [Effect] = []
+    // Angel of Serenity: „creatures from the battlefield and/or creature cards from graveyards“ = bytosti na bojišti.
+    let text = text.replacingOccurrences(of: "creatures from the battlefield and/or creature cards from graveyards", with: "creatures")
 
     if text.contains("destroy") || text.contains("exile") {
         if let match = Patterns.destroyAll.first(text) {
@@ -468,7 +477,12 @@ private func readEffects(_ text: String) -> [Effect] {
         }
     }
     if text.contains("graveyard") {
-        if let match = Patterns.raise.first(text) {
+        if text.contains("sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield") {
+            effects.append(.livingDeath)
+        } else if text.contains("choose two target creature cards in your graveyard") && text.contains("return the chosen cards to the battlefield") {
+            // Victimize: obětování jedné bytosti engine nepočítá.
+            effects += [.raise(.creature, toBattlefield: true, anyGraveyard: false), .raise(.creature, toBattlefield: true, anyGraveyard: false)]
+        } else if let match = Patterns.raise.first(text) {
             effects.append(.raise(
                 cardTypes(match[1]), toBattlefield: match[3] == "the battlefield", anyGraveyard: match[2] != "your"
             ))
@@ -575,7 +589,7 @@ private func isHarmless(_ text: String) -> Bool {
         "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
         "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
         "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
-        "play with the top card of your library revealed",
+        "play with the top card of your library revealed", "return the exiled cards to their owners' hands",
     ]
     return phrases.contains { text.contains($0) }
 }
@@ -778,7 +792,8 @@ extension EngineCard {
             cost.generic = max(0, cost.generic - 4)
             return true
         }
-        if let match = Patterns.costReduction.first(text), let reduction = costReduction(match[1], notFromHand: !match[2].isEmpty) {
+        let reductionText = text.replacingOccurrences(of: " you cast of the chosen type cost ", with: " you cast cost ")
+        if let match = Patterns.costReduction.first(reductionText), let reduction = costReduction(match[1], notFromHand: !match[2].isEmpty) {
             var reduction = reduction
             reduction.amount = Int(match[3]) ?? 1
             costReductions.append(reduction)
@@ -863,6 +878,12 @@ extension EngineCard {
             return text.contains("counter target") && counter != nil || isHarmless(text)
         }
 
+        // Animate Dead a spol.: aura na kartu ve hřbitově = oživení při příchodu (bez aury na bytosti).
+        if text.hasPrefix("enchant creature card in a graveyard") { return true }
+        if text.contains("return enchanted creature card to the battlefield under your control") {
+            triggers[.etb, default: []] += [.raise(.creature, toBattlefield: true, anyGraveyard: true)]
+            return true
+        }
         if text.hasPrefix("enchant ") {
             isAura = true
             if attach == nil { attach = Attach() }
@@ -896,6 +917,15 @@ extension EngineCard {
             mana = [ManaBit.anyColor]
             return true
         }
+        if let match = Patterns.fabricate.first(text), isCreature {
+            // Fabricate: engine bere žetony na kartu (větší bytost místo Servo žetonů).
+            enterCounters = .fixed(Int(match[1]) ?? 1)
+            return true
+        }
+        if let match = Patterns.tribeEnterBonus.first(text), singular(match[1] + "s") == singular(match[2] + "s") || match[1] == match[2] {
+            tribeEnterBonus = match[1]
+            return true
+        }
         if let match = Patterns.enterCounters.first(text) {
             enterCounters = amount(match[1])
             return true
@@ -909,19 +939,62 @@ extension EngineCard {
             return true
         }
         if !text.contains("until end of turn") {
-            let text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
+            var text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
                 .replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
                 .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
-            if let match = Patterns.anthem.first(text), let anthem = anthem(match[1], match[2], keywords: match[5]) {
-                var anthem = anthem
-                anthem.power = Int(match[3]) ?? 0
-                anthem.toughness = Int(match[4]) ?? 0
-                anthems.append(anthem)
-                return true
+                .replacingOccurrences(of: "creatures you control of the chosen color", with: "creatures you control")
+            // Podmínky trvalých bonusů: lieutenant, životy.
+            var condition = Anthem()
+            for prefix in ["lieutenant — as long as you control your commander, ", "as long as you control your commander, "] where text.hasPrefix(prefix) {
+                condition.needsCommander = true
+                text = String(text.dropFirst(prefix.count))
             }
-            if let match = Patterns.anthemKeywords.first(text), let anthem = anthem(match[1], match[2], keywords: match[3]),
-               !anthem.keywords.isEmpty {
-                anthems.append(anthem)
+            if let match = Patterns.lifeAboveStart.first(text) {
+                condition.lifeAboveStart = Int(match[1])
+                text = Patterns.lifeAboveStart.replace(text, with: "")
+            }
+            if let match = Patterns.minLifeSuffix.first(text) {
+                condition.minLife = Int(match[1])
+                text = Patterns.minLifeSuffix.replace(text, with: ".")
+            }
+            // „Other Angels you control get +1/+1“: kmenový lord psaný množným číslem typu.
+            if let match = Patterns.tribalLord.first(text), !["creatures", "permanents", "lands", "artifacts", "enchantments", "tokens"].contains(match[2]) {
+                text = match[1] + singular(match[2]) + " creatures you control " + String(text.dropFirst(match[0].count))
+            }
+            text = text.replacingOccurrences(of: "creatures you control with flying", with: "flying creatures you control")
+            var found: [Anthem] = []
+            // „~ gets +2/+2 and creatures you control have vigilance“: bonus pro kartu samu a pro ostatní zvlášť.
+            var parts = [text]
+            if text.hasPrefix("~ gets "), let range = text.range(of: " and creatures you control have ") {
+                parts = [String(text[..<range.lowerBound]), "creatures you control have " + text[range.upperBound...]]
+            }
+            for part in parts {
+                if let match = Patterns.selfBonus.first(part) {
+                    var anthem = condition
+                    anthem.selfOnly = true
+                    anthem.power = Int(match[1]) ?? 0
+                    anthem.toughness = Int(match[2]) ?? 0
+                    found.append(anthem)
+                } else if let match = Patterns.anthem.first(part), let parsed = anthem(match[1], match[2], keywords: match[5]) {
+                    var anthem = parsed
+                    anthem.power = Int(match[3]) ?? 0
+                    anthem.toughness = Int(match[4]) ?? 0
+                    found.append(anthem)
+                } else if let match = Patterns.anthemKeywords.first(part), let anthem = anthem(match[1], match[2], keywords: match[3]),
+                          !anthem.keywords.isEmpty {
+                    found.append(anthem)
+                } else {
+                    found = []
+                    break
+                }
+            }
+            if !found.isEmpty {
+                for var anthem in found {
+                    anthem.minLife = condition.minLife
+                    anthem.lifeAboveStart = condition.lifeAboveStart
+                    anthem.needsCommander = condition.needsCommander
+                    anthems.append(anthem)
+                }
                 return true
             }
         }
@@ -976,6 +1049,10 @@ extension EngineCard {
         }
         if word == "other" { anthem.othersOnly = true }
         if word == "token" { anthem.tokensOnly = true }
+        if word == "flying" {
+            anthem.flyingOnly = true
+            anthem.subtype = nil
+        }
         return anthem
     }
 
@@ -993,7 +1070,10 @@ extension EngineCard {
                 reduction.types.insert(type)
             } else if word == "noncreature" {
                 reduction.except.insert(.creature)
-            } else if colorWords.contains(word) || word == "colorless" || word == "multicolored" {
+            } else if colorWords.contains(word) {
+                // „White creature spells“: barvu engine nehlídá, balíček s takovou kartou je skoro celý v té barvě.
+                continue
+            } else if word == "colorless" || word == "multicolored" {
                 return nil
             } else {
                 reduction.subtypes.append(word)
@@ -1070,6 +1150,9 @@ extension EngineCard {
                          "whenever an enchantment enters under your control", "whenever ~ or another enchantment you control enters") {
             add(.enchantmentEnters)
             if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if let match = Patterns.tribalDies.first(head), !["creature", "nontoken", "artifact", "permanent", "token"].contains(match[1]) {
+            diesFilter = singular(match[1])
+            add(.creatureDies)
         } else if starts("whenever another creature you control dies", "whenever a creature you control dies", "whenever another creature dies",
                          "whenever a creature dies", "whenever ~ or another creature you control dies", "whenever ~ or another creature dies",
                          "whenever a nontoken creature you control dies", "whenever another nontoken creature you control dies",

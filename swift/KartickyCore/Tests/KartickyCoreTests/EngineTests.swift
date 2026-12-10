@@ -754,8 +754,9 @@ private let sauron = card(
     #expect(sage.costReductions == [CostReduction(amount: 2, notFromHand: true)])
     let lyse = model("Creature — Human", "{G}{W}", "Noncreature spells you cast cost {1} less to cast.", power: "2", toughness: "2")
     #expect(lyse.costReductions == [CostReduction(amount: 1, except: .creature)])
-    // Barva engine nerozezná: zůstává nepřečtené.
-    #expect(model("Artifact", "{2}", "Black creature spells you cast cost {1} less to cast.").costReductions.isEmpty)
+    // Barvu engine nehlídá (balíček s takovou kartou je skoro celý v té barvě), zvolený typ bere jako všechny bytosti.
+    #expect(model("Artifact", "{2}", "Black creature spells you cast cost {1} less to cast.").costReductions == [CostReduction(amount: 1, types: .creature)])
+    #expect(model("Artifact", "{3}", "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.").costReductions == [CostReduction(amount: 1, types: .creature)])
 
     #expect(model("Creature — Troll", "{2}{G}", "If you would gain life, you gain that much life plus 1 instead.", power: "0", toughness: "3").lifeBonus == 1)
     #expect(model("Creature — Rhino", "{5}{W}", "If you would gain life, you gain twice that much life instead.", power: "3", toughness: "5").lifeDoubler)
@@ -913,4 +914,64 @@ private let sauron = card(
     // Dva vojáci obra společně zabijí a padne jen jeden z nich.
     #expect(game.battlefield.first { $0.id == giant } == nil)
     #expect(game.battlefield.filter { $0.controller == 1 && $0.isCreature }.count == 1)
+}
+
+@Test func angelTribeCardsWork() {
+    let game = table()
+    let angel = card("Angel", "Creature — Angel", "{2}{W}", text: "Flying", power: "2", toughness: "2", keywords: ["Flying"])
+    let giada = card("Giada, Font of Hope", "Legendary Creature — Angel", "{1}{W}",
+                     text: "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell.",
+                     power: "2", toughness: "2", keywords: ["Flying", "Vigilance"])
+    let lyra = card("Lyra Dawnbringer", "Legendary Creature — Angel", "{3}{W}{W}",
+                    text: "Flying\nFirst strike\nLifelink\nOther Angels you control get +1/+1 and have lifelink.", power: "5", toughness: "5")
+    #expect(EngineCard(giada).support == .full)
+    #expect(EngineCard(lyra).support == .full)
+    put(game, giada, seat: 0)
+    put(game, lyra, seat: 0)
+    let third = put(game, angel, seat: 0)
+    let bear = put(game, card("Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2"), seat: 0)
+    // Třetí anděl přijde se dvěma žetony (Giada a Lyra už jsou na bojišti) a od Lyry má +1/+1 a lifelink.
+    let index = game.index(of: third)!
+    #expect(game.battlefield[index].power == 5)
+    #expect(game.battlefield[index].keywords.contains(.lifelink))
+    #expect(game.battlefield[game.index(of: bear)!].power == 2)
+}
+
+@Test func conditionalAnthemsAndFabricate() {
+    let marshal = EngineCard(card("Angelic Field Marshal", "Creature — Angel", "{2}{W}{W}",
+        text: "Flying\nLieutenant — As long as you control your commander, Angelic Field Marshal gets +2/+2 and creatures you control have vigilance.",
+        power: "3", toughness: "3"))
+    #expect(marshal.support == .full)
+    #expect(marshal.anthems.allSatisfy(\.needsCommander) && marshal.anthems.count == 2)
+    let valkyrie = model("Creature — Angel Cleric", "{2}{W}", "Flying\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.", power: "2", toughness: "4")
+    #expect(valkyrie.anthems.first?.lifeAboveStart == 7)
+    let invention = model("Creature — Angel", "{3}{W}{W}", "Flying, vigilance, lifelink\nFabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)\nOther creatures you control get +1/+1.", power: "2", toughness: "1")
+    #expect(invention.support == .full)
+    #expect(invention.enterCounters == .fixed(2))
+
+    let game = table()
+    let id = put(game, card("Valkyrie", "Creature — Angel Cleric", "{2}{W}",
+        text: "Flying\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.", power: "2", toughness: "4"), seat: 0)
+    #expect(game.battlefield[game.index(of: id)!].power == 2)
+    game.gainLife(0, 7)
+    #expect(game.battlefield[game.index(of: id)!].power == 4)
+}
+
+@Test func reanimationCardsWork() {
+    let animate = model("Enchantment — Aura", "{1}{B}", "Enchant creature card in a graveyard\nWhen Animate Dead enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with Animate Dead.\" Return enchanted creature card to the battlefield under your control and attach Animate Dead to it. When Animate Dead leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.")
+    #expect(!animate.isAura)
+    #expect(animate.effects(.etb) == [.raise(.creature, toBattlefield: true, anyGraveyard: true)])
+    let living = model("Sorcery", "{3}{B}{B}", "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.")
+    #expect(living.modes == [[.livingDeath]])
+    let victimize = model("Sorcery", "{2}{B}", "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.")
+    #expect(victimize.modes.first?.count == 2)
+
+    let game = table()
+    let small = put(game, card("Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2"), seat: 0)
+    game.cards.append(EngineCard(card("Dragon", "Creature — Dragon", "{6}{R}", power: "6", toughness: "6")))
+    game.players[0].graveyard.append(game.cards.count - 1)
+    game.apply([.livingDeath], controller: 0, source: nil, x: 0)
+    // Medvěd jde do hřbitova, drak ze hřbitova na bojiště.
+    #expect(game.index(of: small) == nil)
+    #expect(game.battlefield.contains { $0.controller == 0 && game.cards[$0.card].name == "Dragon" })
 }

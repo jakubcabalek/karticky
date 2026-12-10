@@ -157,6 +157,8 @@ enum Effect: Hashable, Sendable {
     /// Karta ze hřbitova do ruky nebo na bojiště.
     case raise(CardTypes, toBattlefield: Bool, anyGraveyard: Bool)
     case massReanimate
+    /// Living Death: každý hráč obětuje bytosti a vrátí bytosti ze svého hřbitova.
+    case livingDeath
     case mill(Amount)
     case extraTurn
     case monarch
@@ -203,6 +205,14 @@ struct Anthem: Hashable, Sendable {
     var tokensOnly = false
     /// Jen bytosti s +1/+1 žetonem (Tuskguard Captain: „each creature you control with a +1/+1 counter on it has trample“).
     var countersOnly = false
+    /// Jen bytosti s létáním (Sephara: „other creatures you control with flying have indestructible“).
+    var flyingOnly = false
+    /// Jen karta sama („~ gets +2/+2 as long as …“).
+    var selfOnly = false
+    /// Podmínky: aspoň tolik životů, aspoň o tolik víc než na začátku, velitel na bojišti (lieutenant).
+    var minLife: Int?
+    var lifeAboveStart: Int?
+    var needsCommander = false
 }
 
 /// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
@@ -347,6 +357,10 @@ struct EngineCard: Sendable {
     var groupDamageFilter: String?
     /// Kmenový spouštěč příchodu („whenever another Elf you control enters“): podtyp, na který `.creatureEnters` reaguje.
     var entersFilter: String?
+    /// „Whenever an Angel you control dies“: spouštěč umírání jen pro tenhle typ.
+    var diesFilter: String?
+    /// Giada: další bytosti tohohle typu přicházejí s +1/+1 žetonem za každou, která už je na bojišti.
+    var tribeEnterBonus: String?
     /// Changeling: má všechny typy bytostí.
     var changeling = false
 
