@@ -55,6 +55,9 @@ final class ScreenSnapshots: XCTestCase {
     func testDraftPick() { verify { DraftScreen(model: .preview()) } }
     func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
     func testStats() { verify { NavigationStack { StatsScreen() } } }
+    func testStatsBreakdowns() {
+        verify { ScrollView { StatsBreakdowns(playerKey: "id:kuba", matches: StatsModel.preview().data.matches).padding(20) } }
+    }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     // MARK: - Ceny
