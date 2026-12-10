@@ -37,6 +37,18 @@ struct RulesScreen: View {
         ScreenHeader("Pravidla", lore: "Encyklopedie Magicu česky", compact: true)
             .kartickyHeaderRow()
         Section {
+            NavigationLink {
+                CardInteractionScreen()
+            } label: {
+                Label("Jak se potkají dvě karty", systemImage: "arrow.left.arrow.right")
+            }
+            .kartickyRow()
+        } header: {
+            Ornament("U stolu")
+        } footer: {
+            Text("Vyber svoji a soupeřovu kartu a uvidíš, jak se spolu vyhodnotí.")
+        }
+        Section {
             ForEach(RulesCategory.allCases, id: \.self) { category in
                 NavigationLink {
                     RulesCategoryScreen(category: category, reference: reference)
@@ -109,6 +121,14 @@ private struct RulesCategoryScreen: View {
 private struct RulesEntryLink: View {
     let entry: RulesEntry
 
+    /// „Pravidlo 702.32 · od roku 2000“.
+    private var subtitle: String? {
+        var parts: [String] = []
+        if !entry.rule.isEmpty { parts.append(String(localized: "Pravidlo \(entry.rule)")) }
+        if let origin = entry.origin { parts.append(String(localized: "od roku \(origin.year)")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         NavigationLink {
             RulesDetailScreen(entry: entry)
@@ -116,8 +136,8 @@ private struct RulesEntryLink: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: entry.title)
                     .foregroundStyle(Color.kartickyHeading)
-                if !entry.rule.isEmpty {
-                    Text("Pravidlo \(entry.rule)")
+                if let subtitle {
+                    Text(verbatim: subtitle)
                         .font(.subheadline)
                         .foregroundStyle(Color.kartickyMuted)
                 }
@@ -128,7 +148,7 @@ private struct RulesEntryLink: View {
     }
 }
 
-private struct RulesDetailScreen: View {
+struct RulesDetailScreen: View {
     let entry: RulesEntry
 
     var body: some View {
@@ -144,6 +164,26 @@ private struct RulesDetailScreen: View {
                 }
             }
             .kartickyRow()
+
+            if let origin = entry.origin {
+                Section {
+                    LabeledContent("Poprvé na kartě") {
+                        Text(verbatim: origin.card)
+                    }
+                    LabeledContent("Edice") {
+                        Text(verbatim: "\(origin.set) (\(origin.code.uppercased()))")
+                    }
+                    LabeledContent("Vyšla") {
+                        Text(verbatim: origin.czechDate)
+                    }
+                } header: {
+                    Ornament("Kdy a kde")
+                } footer: {
+                    Text("Nejstarší papírová karta s touto schopností podle dnešního textu karet (Scryfall). "
+                        + "Starší karty mohly schopnost dostat zpětně, když dostala jméno.")
+                }
+                .kartickyRow()
+            }
 
             if let url = entry.officialURL, !entry.rule.isEmpty {
                 Section {
