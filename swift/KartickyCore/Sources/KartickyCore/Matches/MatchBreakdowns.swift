@@ -53,8 +53,6 @@ public struct MonthResult: Hashable, Sendable, Identifiable {
     public var id: String { month }
 }
 
-private let manaOrder = ["W", "U", "B", "R", "G"]
-
 /// Moje hry (nejstarší první), ve kterých seděl hráč `playerKey`; smazané se nepočítají.
 private func chronological(_ playerKey: String, _ matches: [MatchRecord]) -> [(MatchRecord, MatchSeat)] {
     sortMatches(matches).reversed().compactMap { match in
