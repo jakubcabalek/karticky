@@ -712,6 +712,8 @@ extension EngineCard {
             let plays = isCreature || isLand || !mana.isEmpty || known > 0
             support = plays ? .partial : .none
         }
+        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil
+        isEngine = !anthems.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
     }

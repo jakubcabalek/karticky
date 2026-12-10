@@ -306,7 +306,8 @@ extension EngineGame {
 
     /// Sešle nejlepší kouzlo, na které je mana. `false` = není co hrát.
     private func castBest(_ seat: Int, precombat: Bool) -> Bool {
-        let available = availableMana(seat).count
+        let units = availableMana(seat)
+        let available = units.count
         guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && spellCost(seat, $0, fromHand: true).total == 0 })
         else { return false }
         let reserve = reserve(seat, available: available)
@@ -329,7 +330,7 @@ extension EngineGame {
             if commanderSlot != nil { play.score += 25 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
-            guard canPay(seat, cost, extra: tax + x) else { return }
+            guard enginePayment(cost, extra: tax + x, units: units) != nil else { return }
             plays.append(play)
         }
         for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
@@ -440,8 +441,7 @@ extension EngineGame {
         func anthemValue(_ anthem: Anthem) -> Double {
             Double(anthem.power + anthem.toughness) + 1.5 * Double(anthem.keywords.rawValue.nonzeroBitCount)
         }
-        let mine = battlefield.filter { $0.controller == seat }
-        for permanent in mine {
+        for permanent in battlefield where permanent.controller == seat && cards[permanent.card].isEngine {
             let other = cards[permanent.card]
             if model.isCreature, let effects = other.triggers[.creatureEnters], other.entersFilter.map(model.isType) ?? true {
                 value += worth(effects)
@@ -454,15 +454,14 @@ extension EngineGame {
             }
             for anthem in other.anthems where benefits(anthem, model) { value += anthemValue(anthem) }
         }
+        guard model.isEngine else { return min(value, 40) }
         // Karta jako motor: kolik bytostí na stole posílí a kolik bytostí z ruky ji pak spustí.
-        let creaturesHere = mine.filter(\.isCreature).map { cards[$0.card] }
-        let creaturesInHand = players[seat].hand.filter { $0 != card && cards[$0].isCreature }.map { cards[$0] }
         for anthem in model.anthems {
-            let helped = creaturesHere.filter { benefits(anthem, $0) }.count
+            let helped = battlefield.filter { $0.controller == seat && $0.isCreature && benefits(anthem, cards[$0.card]) }.count
             value += min(12, Double(helped) * anthemValue(anthem))
         }
         if let effects = model.triggers[.creatureEnters] {
-            let coming = creaturesInHand.filter { model.entersFilter.map($0.isType) ?? true }.count
+            let coming = players[seat].hand.filter { $0 != card && cards[$0].isCreature && (model.entersFilter.map(cards[$0].isType) ?? true) }.count
             value += 0.5 * Double(min(coming, 3)) * worth(effects)
         }
         if let effects = model.triggers[.cast] {

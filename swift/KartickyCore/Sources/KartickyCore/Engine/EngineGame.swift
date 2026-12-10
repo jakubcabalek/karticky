@@ -680,7 +680,7 @@ final class EngineGame {
             battlefield[index].bonusKeywords = []
             battlefield[index].pacified = false
         }
-        for source in battlefield.indices {
+        for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
             for anthem in model.anthems {

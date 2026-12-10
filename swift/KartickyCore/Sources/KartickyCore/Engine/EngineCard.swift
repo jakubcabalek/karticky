@@ -350,6 +350,11 @@ struct EngineCard: Sendable {
     /// Changeling: má všechny typy bytostí.
     var changeling = false
 
+    /// Má spouštěče nebo lordí bonus, se kterými počítá `synergy` (aby se ostatní permanenty přeskočily).
+    var isEngine = false
+    /// Dává trvalé bonusy (lord, síla podle počtu, vybavení nebo aura): jen tyhle projde `refreshStatics`.
+    var hasStatics = false
+
     func isType(_ subtype: String) -> Bool { changeling || subtypes.contains(subtype) }
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
     var landsFromGraveyard = false
