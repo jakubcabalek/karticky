@@ -23,6 +23,7 @@ struct DiceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    ScreenHeader("Kostky", lore: "Ať rozhodne osud", compact: true)
                     diceSection
                     HStack(alignment: .top, spacing: 12) {
                         coinSection

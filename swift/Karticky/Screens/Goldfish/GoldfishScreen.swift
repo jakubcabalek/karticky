@@ -45,7 +45,8 @@ struct GoldfishScreen: View {
             .padding(20)
         }
         .kartickyScreenBackground()
-        .kartickyNavigationTitle("Zkušební hra")
+        .navigationTitle("Zkušební hra")
+        .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) { actions }
         .sensoryFeedback(.impact(weight: .light), trigger: played)
         .sensoryFeedback(.warning, trigger: refused)

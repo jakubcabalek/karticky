@@ -19,6 +19,8 @@ struct GameSetupSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader("Nastavení hry", lore: "Kdo sedí u stolu", compact: true)
+                    .kartickyHeaderRow()
                 newGameSection
                 playersSection
                 tableSection
