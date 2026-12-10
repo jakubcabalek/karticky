@@ -19,8 +19,9 @@ import sys
 import zlib
 from collections import defaultdict
 
-# Druhy boosterů, které se v obchodě nekoupí (Arena, ukázky), se vynechají.
+# Druhy boosterů, které se v obchodě nekoupí (Arena, ukázky, promo balíčky rozdávané v obchodech), se vynechají.
 SKIPPED = ("arena", "sample")
+SKIPPED_EXACT = ("promo", "promo-foil")
 
 
 def sig(value, digits=4):
@@ -69,7 +70,7 @@ def main():
     result = defaultdict(list)
     missing = 0
     for (set_code, booster), weights in sorted(variants.items()):
-        if any(word in booster.lower() for word in SKIPPED):
+        if any(word in booster.lower() for word in SKIPPED) or booster in SKIPPED_EXACT:
             continue
         total_weight = sum(weights.values())
         if total_weight <= 0:
