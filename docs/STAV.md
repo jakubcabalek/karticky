@@ -13,6 +13,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/co-poskladam` | Co poskládám ze sbírky: velitelé ze sbírky podle EDHREC, témata na 60 karet | PR otevřený, swift-check zelený |
 | Claude Code | `claude/project-thread-qtnegz` | Herní engine (`KartickyCore/Engine/`): v main je simulace Bracketu proti preconům a Tune (buildy 107, 108). Rozpracované: souboje na 60 karet proti turnajovým balíčkům z MTGJSON (`Resources/DuelDecks.json`, `Library/DuelSimulation.swift`, `DeckDuelPanel.swift`) a záznam her tah po tahu (`GameReplaySheet.swift`) | PR otevřený; dál: meta z MTGGoldfish jako soupeři (majitel chce obojí), lepší čtení karet |
 | Claude Code | `claude/project-thread-szcndy` | Import balíčku z odkazu na Archidekt / Moxfield (`KartickyCore/Library/DeckLink.swift`, `Services/DeckLinkClient.swift`, `DeckImportSheet.swift`) | rozpracované |
+| Claude Code | `claude/project-thread-gsjkp4` | Z jakých boosterů karta padá (šance z MTGJSON, `scripts/booster-odds/`, workflow Booster odds → release `booster-odds`), Všechny verze a jiná jména, Levnější alternativy (`KartickyCore/Library/BoosterOdds.swift`, `CardAlternatives.swift`, `Screens/CardInsights/`) | rozpracované |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 

@@ -7,6 +7,7 @@ import SwiftUI
 /// „Jak karta funguje“ (druh každé schopnosti a kdy funguje, AbilityGuide) a „Co karta umí“:
 /// česká vysvětlení klíčových slov z offline slovníku (keywords.ts → Keywords.swift).
 /// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
+/// Pod textem „Všechny verze“, „Z jakých boosterů padá“ a „Levnější alternativy“ (`CardInsightsSections`).
 /// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
 struct CardDetailScreen: View {
     let card: CardPrinting
@@ -34,6 +35,7 @@ struct CardDetailScreen: View {
                 if let ownedKey { CollectionEntrySection(key: ownedKey) }
                 CardDeckUsageSection(card: card)
                 rulesPanel
+                CardInsightsSections(card: card)
                 howItWorks
                 explanations
                 rulingsSection
