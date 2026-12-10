@@ -26,10 +26,13 @@ public struct EngineDeck: Sendable {
     /// Hlavní balíček jako indexy do `cards`; pořadí slotů je stálé (párové porovnání v Tune).
     var library: [Int]
     var combos: [[Int]]
+    /// Barevná identita velitelů (pro země typu Command Tower).
+    var identity: Set<String>
 
     public init(_ deck: Deck) {
         name = deck.name
         let identity = Set(deck.commander.flatMap(\.card.colorIdentity))
+        self.identity = identity
         var cards: [EngineCard] = []
         var index: [String: Int] = [:]
         func add(_ entry: CardEntry) -> Int {

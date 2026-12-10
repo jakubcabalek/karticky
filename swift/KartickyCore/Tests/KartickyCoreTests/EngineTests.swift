@@ -339,6 +339,26 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(summary == simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1))
 }
 
+// MARK: - Tune
+
+@Test func tuneFindsTheBetterCard() {
+    // Balíček s hluchými kartami: výměna hluché karty za silnou bytost pomůže, za další hluchou ne.
+    let blank = card("Blank", "Artifact", "{3}")
+    let giant = card("Giant", "Creature — Giant", "{3}{G}", power: "7", toughness: "7", keywords: ["Trample"])
+    let dud = card("Dud", "Artifact", "{5}")
+    let mine = deck("Mine", main: [(forest, 40), (bear, 39), (blank, 20)])
+    let field = [EngineDeck(bearDeck)]
+    let report = tuneDeck(mine, swaps: [("Blank", giant), ("Blank", dud), ("Missing", giant)], games: 60, seed: 11, field: field)
+    #expect(report.games == 60)
+    #expect(report.swaps.map(\.add) == ["Giant", "Dud"])
+    #expect(report.swaps[0].delta >= 0)
+    #expect(report.swaps[1].gained == 0 && report.swaps[1].lost == 0)
+    #expect(report == tuneDeck(mine, swaps: [("Blank", giant), ("Blank", dud)], games: 60, seed: 11, field: field))
+    let engine = EngineDeck(mine)
+    #expect(engine.weakestCards(1) == ["Blank"])
+    #expect(engine.replacing("Blank", with: giant)?.cardCount == engine.cardCount)
+}
+
 // MARK: - Precony
 
 @Test func opponentDecksAreCompletePrecons() {

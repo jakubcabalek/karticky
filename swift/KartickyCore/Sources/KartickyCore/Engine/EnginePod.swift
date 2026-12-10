@@ -63,7 +63,17 @@ public func simulatePod(
     hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3
 ) -> PodSummary {
     var summary = PodSummary()
-    guard !field.isEmpty else { return summary }
+    playPod(hero: hero, field: field, games: games, seed: seed, opponents: opponents) { summary.add($0) }
+    return summary
+}
+
+/// Série her: každá hra má vlastní semínko a soupeře odvozené jen ze `seed` a pořadí hry, takže dvě verze
+/// hrdinova balíčku hrají stejné hry proti stejným soupeřům (párové porovnání v Tune).
+func playPod(
+    hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3,
+    each: (EngineGameResult) -> Void
+) {
+    guard !field.isEmpty else { return }
     var random = SeededRandom(seed: seed)
     for _ in 0..<games {
         let gameSeed = random.next()
@@ -75,7 +85,6 @@ public func simulatePod(
             let pick = pool.remove(at: Int.random(in: 0..<pool.count, using: &picker))
             table.append(field[pick])
         }
-        summary.add(EngineGame(decks: table, seed: gameSeed).run())
+        each(EngineGame(decks: table, seed: gameSeed).run())
     }
-    return summary
 }
