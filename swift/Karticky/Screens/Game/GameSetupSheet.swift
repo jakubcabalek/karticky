@@ -268,7 +268,9 @@ struct GameSetupSheet: View {
     private var dayNightBinding: Binding<DayNight?> {
         Binding(get: { model.game.dayNight }, set: { value in model.change { $0.dayNight = value } })
     }
+}
 
+extension GameSetupSheet {
     // MARK: - Historie
 
     private var historySection: some View {
@@ -296,9 +298,7 @@ struct GameSetupSheet: View {
         }
         .kartickyRow()
     }
-}
 
-extension GameSetupSheet {
     /// Spor u stolu: jak se vyhodnotí dvě karty, encyklopedie pojmů.
     var rulesSection: some View {
         Section {
