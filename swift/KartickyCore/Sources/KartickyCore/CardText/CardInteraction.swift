@@ -115,6 +115,22 @@ struct InteractionCard {
                 if let known = knownKeywords.first(where: { part == $0 || part.hasPrefix($0 + " ") }) { words.insert(known) }
             }
         }
+        // Stejný účinek jinými slovy: „~ can't be the target of spells or abilities your opponents control“ = hexproof,
+        // „creatures you control have hexproof“ platí i pro kartu samotnou.
+        let selfText = text
+        if firstGroups("~ can't be the target of spells or abilities your opponents control", in: selfText) != nil {
+            words.insert("hexproof")
+        } else if firstGroups("~ can't be the target of spells or abilities", in: selfText) != nil {
+            words.insert("shroud")
+        }
+        let ownTypes = types
+        for line in selfText.components(separatedBy: "\n") {
+            guard let groups = firstGroups("^(creatures|permanents|artifacts|enchantments|lands) you control (?:have|gain) ([a-z, ]+)", in: line)
+            else { continue }
+            let kind = String(groups[1].dropLast())
+            guard kind == "permanent" ? !ownTypes.contains("instant") && !ownTypes.contains("sorcery") : ownTypes.contains(kind) else { continue }
+            for known in knownKeywords where groups[2].contains(known) { words.insert(known) }
+        }
         keywords = words
         powerText = card.power
         toughnessText = card.toughness
@@ -142,6 +158,22 @@ struct InteractionCard {
     var castTrigger: Bool { says("when you cast (~|this spell)") }
     var regenerates: Bool { says("regenerate ~") }
     var cantBeCountered: Bool { says("(~|this spell) can't be countered") }
+    /// „Spells and abilities your opponents control can't cause you to sacrifice permanents“ (Sigarda, Host of Herons).
+    var refusesOpponentSacrifice: Bool {
+        says("your opponents control can't cause you to sacrifice") || says("~ can't be sacrificed")
+    }
+    /// „You can't lose the game“ (Platinum Angel).
+    var cantLose: Bool { says("you can't lose the game") }
+    /// „Your opponents can't win the game“.
+    var opponentsCantWin: Bool { says("your opponents can't win the game") }
+    /// „Your opponents can't cast spells during your turn“ (Grand Abolisher, Dosan …).
+    var silencesOpponentsOnOwnTurn: Bool { says("during your turn, your opponents can't cast spells|your opponents can't cast spells[^.]*during your turn") }
+    /// „Your opponents can't search libraries“ / „players can't search libraries“.
+    var stopsSearch: Bool { says("(your opponents|players) can't search libraries") }
+    /// „Prevent all damage that would be dealt to ~“.
+    var preventsDamageToSelf: Bool { says("prevent all (combat )?damage that would be dealt to ~|damage that would be dealt to ~ is prevented") }
+    var winsOrMakesLose: Bool { says("you win the game|(target player|that player|each opponent|target opponent) loses the game") }
+    var searchesLibrary: Bool { says("search (your|target player's|their|its owner's) library") }
     var hasTriggers: Bool { says("(^|\\n)(when|whenever|at the beginning)") }
     var hasReplacement: Bool { says(" instead|enters with|as ~ enters|enters tapped") }
 
@@ -466,6 +498,11 @@ func effectNotes(from source: InteractionCard, on target: InteractionCard) -> [I
         if hit == .no { continue }
         var condition = ""
         if case .maybe(let reason) = hit { condition = " (jen \(reason))" }
+        // Zákazy na kartě samotné mají přednost před obecnými pravidly (101.2: „can't“ vyhrává nad „can“).
+        if let guarded = staticGuardNote(effect, source, target) {
+            notes.append(guarded)
+            continue
+        }
         if effect.targeted, effect.kind != .counterSpell, effect.kind != .counterAbility,
            let blocked = targetingNote(source, target, condition: condition) {
             notes.append(blocked)
@@ -481,6 +518,29 @@ func effectNotes(from source: InteractionCard, on target: InteractionCard) -> [I
         notes += kindNotes(effect, source, target, condition: condition)
     }
     return notes
+}
+
+/// Zákaz na zasažené kartě, který efekt úplně zastaví, nebo `nil`.
+private func staticGuardNote(_ effect: CardEffect, _ source: InteractionCard, _ target: InteractionCard) -> InteractionNote? {
+    switch effect.kind {
+    case .edict where target.refusesOpponentSacrifice:
+        return InteractionNote(
+            kind: .outcome, title: "\(target.name): soupeř tě nedonutí obětovat",
+            text: "\(target.labelCapitalized) říká, že kouzla a schopnosti soupeřů tě nemůžou donutit obětovat permanenty. "
+                + "Obětování od \(source.name) proto vůbec neproběhne, nic neobětuješ (ani jiného tvora). "
+                + "Zákaz („can't“) má přednost před tím, co efekt dovoluje nebo nařizuje. Ostatní části \(source.name) fungují dál.",
+            rule: "101", topics: ["sacrifice", "can't cause you to sacrifice"]
+        )
+    case .damage where target.preventsDamageToSelf && !source.says("damage can't be prevented"),
+         .fight where target.preventsDamageToSelf && !source.says("damage can't be prevented"):
+        return InteractionNote(
+            kind: .outcome, title: "Poškození \(target.name) se zabrání",
+            text: "\(target.labelCapitalized) má zabránění veškerého poškození, které by jí bylo způsobeno, takže jí \(source.name) neublíží.",
+            rule: "614", topics: ["prevent", "damage"]
+        )
+    default:
+        return nil
+    }
 }
 
 /// Cílení: shroud, hexproof, ochrana (protection) a ward. `nil`, když cílit jde bez potíží.
@@ -882,6 +942,33 @@ func pairNotes(_ first: InteractionCard, _ second: InteractionCard) -> [Interact
             ))
         }
     }
+    for (one, other) in [(first, second), (second, first)] {
+        if one.cantLose || one.opponentsCantWin, other.winsOrMakesLose {
+            notes.append(InteractionNote(
+                kind: .outcome, title: "\(one.name): tahle výhra neprojde",
+                text: one.cantLose
+                    ? "Dokud je \(one.name) na bojišti, její hráč nemůže prohrát a soupeři nemůžou vyhrát, takže efekt „win/lose the game“ "
+                        + "od \(other.name) nic neudělá. Nejdřív je potřeba \(one.name) odstranit."
+                    : "\(one.name) zakazuje soupeřům vyhrát hru, takže „you win the game“ od \(other.name) nic neudělá.",
+                rule: "104", topics: ["lose the game", "win the game"]
+            ))
+        }
+        if one.silencesOpponentsOnOwnTurn, other.isInstantSpeed {
+            notes.append(InteractionNote(
+                kind: .timing, title: "V tahu \(one.name) se neodpovídá",
+                text: "Během tahu hráče, který ovládá \(one.name), nemůže druhý hráč sesílat kouzla, takže \(other.name) "
+                    + "zahraje jen ve svém tahu (a v tahu ostatních hráčů).",
+                rule: "101", topics: ["can't cast spells during your turn"]
+            ))
+        }
+        if one.stopsSearch, other.searchesLibrary {
+            notes.append(InteractionNote(
+                kind: .outcome, title: "\(other.name) nemůže prohledat knihovnu",
+                text: "\(one.name) zakazuje prohledávat knihovny. Část efektu \(other.name), která hledá v knihovně, neproběhne; zbytek ano.",
+                rule: "101", topics: ["search", "library"]
+            ))
+        }
+    }
     if first.hasReplacement, second.hasReplacement {
         notes.append(InteractionNote(
             kind: .rule, title: "Dva náhradní efekty",
@@ -922,6 +1009,15 @@ func combatNotes(_ mine: InteractionCard, _ theirs: InteractionCard) -> [Interac
     }
     var notes: [InteractionNote] = []
     for (attacker, blocker) in [(mine, theirs), (theirs, mine)] {
+        if let groups = firstGroups("(plains|island|swamp|mountain|forest)walk", in: attacker.text) {
+            let land = groups[1].capitalized
+            notes.append(InteractionNote(
+                kind: .combat, title: "\(attacker.name) má \(groups[0])",
+                text: "Když hráč, na kterého \(attacker.name) útočí, ovládá zemi typu \(land), nejde ji vůbec zablokovat, takže ani \(blocker.name) ji nezastaví. "
+                    + "Bez takové země platí souboj níž.",
+                rule: "702.14", topics: ["landwalk", groups[0]]
+            ))
+        }
         if let note = combatNote(attacker: attacker, blocker: blocker) { notes.append(note) }
     }
     return notes

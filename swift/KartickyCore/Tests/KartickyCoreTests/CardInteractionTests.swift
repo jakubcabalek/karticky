@@ -162,3 +162,63 @@ private func texts(_ mine: CardPrinting, _ theirs: CardPrinting) -> String {
     ]
     #expect(relevantRulings(rulings, interaction: interaction, otherName: "Murder").map(\.date) == ["2020-01-01"])
 }
+
+// MARK: - Zákazy na kartě mají přednost (Sigarda × Sheoldred a podobné)
+
+private let sigarda = card(
+    "Sigarda, Host of Herons", "Legendary Creature — Angel",
+    "Flying, hexproof\nSpells and abilities your opponents control can't cause you to sacrifice permanents.",
+    keywords: ["Flying", "Hexproof"], pt: ("5", "5"), colors: ["G", "W"], cmc: 5
+)
+private let sheoldred = card(
+    "Sheoldred, Whispering One", "Legendary Creature — Phyrexian Praetor",
+    "Swampwalk\nAt the beginning of your upkeep, return target creature card from your graveyard to the battlefield.\n"
+        + "At the beginning of each opponent's upkeep, that player sacrifices a creature.",
+    keywords: ["Swampwalk", "Landwalk"], pt: ("6", "6"), colors: ["B"], cmc: 7
+)
+
+@Test func sigardaStopsSheoldredSacrifice() {
+    let result = explainInteraction(mine: sigarda, theirs: sheoldred)
+    let all = result.notes.map { $0.title + " " + $0.text }.joined(separator: "\n")
+    #expect(result.notes.first?.title == "Sigarda, Host of Herons: soupeř tě nedonutí obětovat")
+    #expect(!all.contains("musí ji obětovat"))
+    #expect(!all.contains("Necílí, takže ochrana nepomůže"))
+    #expect(all.contains("Sheoldred, Whispering One má swampwalk"))
+    // Ať je Sigarda kohokoli, chrání svého hráče.
+    #expect(texts(sheoldred, sigarda).contains("Sigarda, Host of Herons: soupeř tě nedonutí obětovat"))
+}
+
+@Test func edictStillWorksWithoutGuard() {
+    #expect(texts(edict, bears).contains("Diabolic Edict: obětování"))
+    #expect(!texts(edict, bears).contains("nedonutí"))
+}
+
+@Test func grantedAndWordedHexproofCounts() {
+    let shield = card("Shielded One", "Creature — Human", "Creatures you control have hexproof.", pt: ("1", "1"))
+    #expect(titles(murder, shield).contains("Murder nemůže zacílit Shielded One"))
+    let worded = card("Worded One", "Creature — Human", "Worded One can't be the target of spells or abilities your opponents control.", pt: ("1", "1"))
+    #expect(titles(murder, worded).contains("Murder nemůže zacílit Worded One"))
+}
+
+@Test func platinumAngelStopsAltWin() {
+    let angelCard = card("Platinum Angel", "Artifact Creature — Angel", "Flying\nYou can't lose the game and your opponents can't win the game.",
+                         keywords: ["Flying"], pt: ("4", "4"), cmc: 7)
+    let maniac = card("Laboratory Maniac", "Creature — Human Wizard",
+                      "If you would draw a card while your library has no cards in it, you win the game instead.", pt: ("2", "2"), colors: ["U"])
+    #expect(titles(angelCard, maniac).contains("Platinum Angel: tahle výhra neprojde"))
+}
+
+@Test func silenceAndSearchBans() {
+    let abolisher = card("Grand Abolisher", "Creature — Human Cleric",
+                         "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, enchantments, or planeswalkers.",
+                         pt: ("2", "2"), colors: ["W"])
+    #expect(titles(abolisher, counterspell).contains("V tahu Grand Abolisher se neodpovídá"))
+    let stranglehold = card("Stranglehold", "Enchantment", "Your opponents can't search libraries.\nIf an opponent would begin an extra turn, that player skips that turn instead.", colors: ["R"])
+    let tutor = card("Demonic Tutor", "Sorcery", "Search your library for a card, put that card into your hand, then shuffle.", colors: ["B"])
+    #expect(titles(stranglehold, tutor).contains("Demonic Tutor nemůže prohledat knihovnu"))
+}
+
+@Test func preventionOnSelfStopsDamage() {
+    let wall = card("Prevented Wall", "Creature — Wall", "Defender\nPrevent all damage that would be dealt to Prevented Wall.", keywords: ["Defender"], pt: ("0", "4"))
+    #expect(titles(bolt, wall).contains("Poškození Prevented Wall se zabrání"))
+}
