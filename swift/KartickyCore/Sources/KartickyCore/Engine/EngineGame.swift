@@ -258,6 +258,8 @@ final class EngineGame {
     var planning = true
     /// Jen pro testy: plánují jen tato sedadla (`nil` = všichni).
     var planners: Set<Int>?
+    /// Hráči, kteří při výběru kouzla nepočítají synergie (pro srovnání v testech).
+    var withoutSynergy: Set<Int> = []
 
     func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
@@ -342,6 +344,7 @@ final class EngineGame {
         resolvingEffects = other.resolvingEffects
         duel = other.duel
         twoPlayer = other.twoPlayer
+        withoutSynergy = other.withoutSynergy
         planning = false
     }
 
@@ -622,7 +625,14 @@ final class EngineGame {
         push(model.effects(.etb), controller: controller, source: id, x: x)
         if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
         if model.isLand { trigger(.landfall, of: controller) }
-        if model.isCreature { trigger(.creatureEnters, of: controller, except: id) }
+        if model.isCreature {
+            for other in battlefield where other.controller == controller && other.id != id {
+                let source = cards[other.card]
+                guard let effects = source.triggers[.creatureEnters] else { continue }
+                if let filter = source.entersFilter, !model.isType(filter) { continue }
+                push(effects, controller: controller, source: other.id)
+            }
+        }
         if model.types.contains(.artifact) { trigger(.artifactEnters, of: controller, except: id) }
         if model.types.contains(.enchantment) { trigger(.enchantmentEnters, of: controller, except: id) }
         checkCombo(controller, resolved: nil)
@@ -678,7 +688,7 @@ final class EngineGame {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
-                    if let subtype = anthem.subtype, !cards[battlefield[index].card].subtypes.contains(subtype) { continue }
+                    if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
@@ -1247,6 +1257,13 @@ final class EngineGame {
             players[controller].graveyard += players[controller].hand
             players[controller].hand.removeAll()
             draw(controller, count)
+        case .wheel(let count):
+            note(controller, "každý hráč odhazuje ruku a lízne \(count)")
+            for seat in players.indices where players[seat].alive {
+                players[seat].graveyard += players[seat].hand
+                players[seat].hand.removeAll()
+                draw(seat, count)
+            }
         }
     }
 

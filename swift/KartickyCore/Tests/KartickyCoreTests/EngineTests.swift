@@ -855,3 +855,27 @@ private let sauron = card(
     game.attack(0, [(id: first, defender: 1), (id: second, defender: 1)])
     #expect(game.players[0].hand.count == hand + 1)
 }
+
+@Test func strongerInsteadVariantsAndSameNameWeakening() {
+    let tallyman = model("Creature — Human", "{1}{B}", "Lifelink\nThe Seven-fold Chant — At the beginning of your end step, if a creature died this turn, you draw a card and you lose 1 life. If seven or more creatures died this turn, instead you draw seven cards and you lose 7 life.", power: "2", toughness: "3")
+    #expect(tallyman.triggers[.endStep]?.contains(.draw(.fixed(1))) == true)
+    #expect(tallyman.triggers[.endStep]?.contains(.draw(.fixed(7))) != true)
+    let blight = model("Instant", "{B}{B}", "Target creature and all other creatures with the same name as that creature get -3/-3 until end of turn.")
+    #expect(blight.modes == [[.weaken(.fixed(3))]])
+}
+
+@Test func wheelsConditionalWipesAndImpulseDraws() {
+    let magus = model("Creature — Human Wizard", "{2}{R}", "{1}{R}, {T}, Sacrifice this creature: Each player discards their hand, then draws seven cards.", power: "2", toughness: "2")
+    #expect(magus.activated.first?.effects == [.wheel(7)])
+    let hellkite = model("Artifact Creature — Dragon", "{6}", "Flying\n{2}: This creature gets +1/+0 until end of turn.\n{X}: Destroy each nonland permanent with mana value X whose controller was dealt combat damage by this creature this turn. Activate only once each turn.", power: "5", toughness: "5")
+    #expect(!hellkite.allEffects.contains { $0.isWipe })
+    let judgment = model("Sorcery", "{1}{W}{W}", "Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied for most votes.")
+    #expect(!judgment.allEffects.contains { $0.isWipe })
+    let herald = model("Creature — Nymph", "{3}{W}{U}", "Flying\nWhen this creature enters, exile the top eight cards of your library. You may cast an Aura spell from among them without paying its mana cost. Then put the rest on the bottom of your library in a random order.", power: "3", toughness: "3")
+    #expect(herald.triggers[.etb] == [.draw(.fixed(1))])
+
+    let game = table()
+    for seat in 0..<4 { game.players[seat].hand = Array(game.players[seat].hand.prefix(seat)) }
+    game.apply([.wheel(7)], controller: 0, source: nil, x: 0)
+    #expect(game.players.allSatisfy { $0.hand.count == 7 })
+}

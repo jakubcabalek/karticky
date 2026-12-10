@@ -411,6 +411,7 @@ extension EngineGame {
                 score += 15
             }
             if model.cost.hasX { score += Double(x) }
+            score += synergy(seat, card: card)
             return Play(card: card, x: x, score: score)
         }
         var best: Play?
@@ -418,7 +419,56 @@ extension EngineGame {
             guard let score = score(mode, seat: seat, x: x, precombat: precombat) else { continue }
             if best == nil || score > best!.score { best = Play(card: card, x: x, mode: index, score: score) }
         }
+        if best != nil { best!.score += synergy(seat, card: card) }
         return best
+    }
+
+    /// Jak karta zapadá do toho, co hráč má: spouštěče, které na stole spustí, lordi, kteří ji posílí,
+    /// a naopak bytosti na stole a v ruce, které posílí nebo spustí ona. Díky tomu AI hraje napřed motor, pak kmen.
+    func synergy(_ seat: Int, card: Int) -> Double {
+        guard !withoutSynergy.contains(seat) else { return 0 }
+        let model = cards[card]
+        var value = 0.0
+        func worth(_ effects: [Effect]) -> Double {
+            0.25 * (score(effects, seat: seat, x: 0, precombat: false) ?? 8)
+        }
+        func benefits(_ anthem: Anthem, _ creature: EngineCard) -> Bool {
+            guard creature.isCreature, !anthem.tokensOnly, !anthem.countersOnly else { return false }
+            return anthem.subtype.map(creature.isType) ?? true
+        }
+        func anthemValue(_ anthem: Anthem) -> Double {
+            Double(anthem.power + anthem.toughness) + 1.5 * Double(anthem.keywords.rawValue.nonzeroBitCount)
+        }
+        let mine = battlefield.filter { $0.controller == seat }
+        for permanent in mine {
+            let other = cards[permanent.card]
+            if model.isCreature, let effects = other.triggers[.creatureEnters], other.entersFilter.map(model.isType) ?? true {
+                value += worth(effects)
+            }
+            if model.types.contains(.artifact), let effects = other.triggers[.artifactEnters] { value += worth(effects) }
+            if model.types.contains(.enchantment), let effects = other.triggers[.enchantmentEnters] { value += worth(effects) }
+            if let effects = other.triggers[.cast], other.castOnly.isEmpty || !other.castOnly.isDisjoint(with: model.types),
+               other.castExcept.isDisjoint(with: model.types) {
+                value += worth(effects)
+            }
+            for anthem in other.anthems where benefits(anthem, model) { value += anthemValue(anthem) }
+        }
+        // Karta jako motor: kolik bytostí na stole posílí a kolik bytostí z ruky ji pak spustí.
+        let creaturesHere = mine.filter(\.isCreature).map { cards[$0.card] }
+        let creaturesInHand = players[seat].hand.filter { $0 != card && cards[$0].isCreature }.map { cards[$0] }
+        for anthem in model.anthems {
+            let helped = creaturesHere.filter { benefits(anthem, $0) }.count
+            value += min(12, Double(helped) * anthemValue(anthem))
+        }
+        if let effects = model.triggers[.creatureEnters] {
+            let coming = creaturesInHand.filter { model.entersFilter.map($0.isType) ?? true }.count
+            value += 0.5 * Double(min(coming, 3)) * worth(effects)
+        }
+        if let effects = model.triggers[.cast] {
+            let coming = players[seat].hand.filter { $0 != card && !cards[$0].isLand }.count
+            value += 0.5 * Double(min(coming, 3)) * worth(effects)
+        }
+        return min(value, 40)
     }
 
     /// Skóre jednoho režimu kouzla; `nil` = teď nemá smysl (není cíl, není důvod).
@@ -566,6 +616,11 @@ extension EngineGame {
                 value = (precombat && attackers > 0 ? 40 : 15) + Double(min(count, blockers)) * 3 + (stun ? 12 : 0)
             case .newHand(let count, let optional):
                 value = !optional || wantsNewHand(seat, draw: amount(count)) ? 50 + 2 * Double(amount(count)) : nil
+            case .wheel(let count):
+                // Wheel se vyplatí, když mám málo karet a soupeři hodně (nebo jen dost karet celkově).
+                let mine = players[seat].hand.count - 1
+                let theirs = opponents(of: seat).map { players[$0].hand.count }.max() ?? 0
+                value = count - mine >= 3 ? 40 + 4 * Double(count - mine) - 2 * Double(max(0, count - theirs)) : nil
             case .gainLife: value = 8
             case .monarch: value = monarch == seat ? nil : 45
             case .loseLifeSelf(let count):
@@ -876,7 +931,9 @@ extension EngineGame {
                 guard availableMana(seat).count >= (target - attacker.power) * max(1, cost.total) else { continue }
             }
             var pumps = 0
-            while pumps < 20, let index = index(of: attacker.id), battlefield[index].power < target, pay(seat, cost) {
+            while pumps < 20, let before = index(of: attacker.id), battlefield[before].power < target, pay(seat, cost) {
+                // Placení může obětovat poklad, a tím posunout pořadí permanentů: index se hledá znovu.
+                guard let index = index(of: attacker.id) else { break }
                 battlefield[index].tempPower += 1
                 pumps += 1
             }
