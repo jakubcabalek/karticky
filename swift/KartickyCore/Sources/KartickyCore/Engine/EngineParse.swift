@@ -91,6 +91,16 @@ private enum Patterns {
     static let opponentsDiscard = Rx(
         "(?:each opponent|target opponent|target player|each player|each other player) discards (\(numberPattern)|their hand)"
     )
+    static let scalingEach = Rx(#"^~'s power and toughness are each equal to (twice )?the number of ([^.]+?)\.?$"#)
+    static let scalingPower = Rx(#"^~'s power is equal to the number of ([^.]+?)(?: and its toughness is equal to that number plus 1)?\.?$"#)
+    static let scalingBonus = Rx(#"^~ gets \+1/\+1 for each ([^.]+?)\.?$"#)
+    static let tapTarget = Rx(
+        #"\btap (?:up to (one|two|three|four) |(x) )?target (?:nonland permanent|creature|creatures|permanent|permanents)(?! you control)"#
+    )
+    static let copyToken = Rx(
+        #"create (a|two|three|x) tokens? that(?:'s| are) (?:a )?cop(?:y|ies) of (?:another )?target (creature|nonland permanent|permanent|artifact or creature|creature or artifact)( you control)?"#
+    )
+    static let goad = Rx(#"goad (?:up to (one|two|three) )?(?:target|that|it\b|those)"#)
     static let wardMana = Rx(#"^ward \{(\d+)\}"#)
     static let amass = Rx("amass (?:([a-z]+) )?(\(numberPattern))")
     static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
@@ -426,6 +436,25 @@ func parseEffects(_ text: String) -> [Effect] {
     }
     if text.contains("extra turn after this one") { effects.append(.extraTurn) }
     if text.contains("you become the monarch") { effects.append(.monarch) }
+    if text.contains("tap "), !text.contains("untap target"), let match = Patterns.tapTarget.first(text) {
+        // „Tap target creature an opponent controls. It doesn't untap during its controller's next untap step.“
+        let count = match[2] == "x" ? 2 : match[1].isEmpty ? (text.contains("target creatures") ? 2 : 1) : number(match[1])
+        let stun = text.contains("doesn't untap") || text.contains("don't untap") || text.contains("stun counter")
+        effects.append(.tapDown(count, stun: stun))
+    } else if text.contains("tap all creatures your opponents control") || text.contains("tap all creatures target player controls") {
+        effects.append(.tapDown(20, stun: text.contains("stun counter") || text.contains("don't untap")))
+    }
+    if text.contains("goad") {
+        if text.contains("goad all creatures") || text.contains("goad each creature") || text.contains("creatures target player controls") && text.contains("goad") {
+            effects.append(.goad(20))
+        } else if let match = Patterns.goad.first(text) {
+            effects.append(.goad(match[1].isEmpty ? 1 : number(match[1])))
+        }
+    }
+    if text.contains("cop"), let match = Patterns.copyToken.first(text) {
+        let count = match[1] == "x" ? 2 : number(match[1] == "a" ? "1" : match[1])
+        effects.append(.copyToken(count, own: !match[3].isEmpty, nonland: match[2].contains("permanent")))
+    }
     if text.contains("amass"), let match = Patterns.amass.first(text) {
         // „Amass Orcs 2“; starší karty „amass 2“ dělají armádu zombií.
         let kind = match[1].isEmpty || numberWords[match[1]] != nil ? "zombies" : match[1]
@@ -436,6 +465,56 @@ func parseEffects(_ text: String) -> [Effect] {
         effects.append(.ringTempts)
     }
     return effects
+}
+
+/// Síla podle počtu: „~'s power and toughness are each equal to the number of lands you control“,
+/// „~'s power is equal to the number of artifacts you control“, „~ gets +1/+1 for each creature card in your graveyard“.
+func readScaling(_ text: String) -> Scaling? {
+    if let match = Patterns.scalingEach.first(text), let count = countPhrase(match[2]) {
+        return Scaling(count: count, multiplier: match[1].isEmpty ? 1 : 2)
+    }
+    if let match = Patterns.scalingPower.first(text), let count = countPhrase(match[1]) {
+        return Scaling(count: count, toughness: text.contains("toughness is equal to that number"))
+    }
+    if let match = Patterns.scalingBonus.first(text), let count = countPhrase(match[1]) {
+        return Scaling(count: count)
+    }
+    return nil
+}
+
+/// „lands you control“, „cards in your hand“, „creature card in your graveyard“, „elves you control“ …
+func countPhrase(_ phrase: String) -> Count? {
+    let text = phrase.trimmingCharacters(in: .whitespaces)
+    func singular(_ word: String) -> String {
+        if word == "elves" { return "elf" }
+        if word == "dwarves" { return "dwarf" }
+        if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+        return word.hasSuffix("s") ? String(word.dropLast()) : word
+    }
+    switch text {
+    case "lands you control", "land you control": return .lands
+    case "cards in your hand", "card in your hand": return .hand
+    case "creatures you control", "creature you control", "other creatures you control", "other creature you control": return .creatures
+    case "artifacts you control", "artifact you control": return .artifacts
+    case "enchantments you control", "enchantment you control": return .enchantments
+    case "your life total": return .life
+    case "creature cards in your graveyard", "creature card in your graveyard":
+        return .graveyard(creaturesOnly: true, spellsOnly: false, all: false)
+    case "creature cards in all graveyards", "creature card in all graveyards":
+        return .graveyard(creaturesOnly: true, spellsOnly: false, all: true)
+    case "cards in your graveyard", "card in your graveyard": return .graveyard(creaturesOnly: false, spellsOnly: false, all: false)
+    case "cards in all graveyards", "card in all graveyards": return .graveyard(creaturesOnly: false, spellsOnly: false, all: true)
+    case "instant and sorcery cards in your graveyard", "instant and/or sorcery card in your graveyard":
+        return .graveyard(creaturesOnly: false, spellsOnly: true, all: false)
+    default: break
+    }
+    let words = text.split(separator: " ").map(String.init)
+    if words.count == 3, words[1] == "you", words[2] == "control" {
+        let kind = singular(words[0])
+        if ["forest", "island", "swamp", "mountain", "plain"].contains(kind) { return .landType(kind == "plain" ? "plains" : kind) }
+        if !["permanent", "token", "card", "spell", "counter"].contains(kind) { return .subtype(kind) }
+    }
+    return nil
 }
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
@@ -518,6 +597,7 @@ extension EngineCard {
         for keyword in card.keywords {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
         }
+        cascade = card.keywords.contains("Cascade")
 
         let raw = (card.oracleText ?? "").components(separatedBy: "\n//\n")[0]
         var text = Patterns.reminder.regex(raw).lowercased()
@@ -554,6 +634,11 @@ extension EngineCard {
             }
             index += 1
         }
+        if scaling != nil {
+            // Hvězdička v síle (*/*, */4, 1+*) se počítá jako 0 (nebo 1) a celý počet přidá `scaling`.
+            if card.power?.contains("*") == true { power = card.power == "1+*" ? 1 : 0 }
+            if card.toughness?.contains("*") == true { toughness = card.toughness == "1+*" ? 1 : 0 }
+        }
         if types.contains(.instant) || types.contains(.sorcery) {
             modes.removeAll { $0.isEmpty }
             if modes.isEmpty && counter == nil {
@@ -587,6 +672,11 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
+        // Slovo schopnosti před modálním spouštěčem („Landfall — Whenever a land …, choose one —“).
+        if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
+           text[dash.upperBound...].hasPrefix("when") || text[dash.upperBound...].hasPrefix("at ") {
+            text = String(text[dash.upperBound...])
+        }
         if !bullets.isEmpty {
             // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
             let parsed = bullets.map(parseEffects).filter { !$0.isEmpty }
@@ -622,6 +712,17 @@ extension EngineCard {
         if text.contains("less to cast for each") {
             // Blasphemous Act a spol.: sleva podle stolu, zjednodušeně o čtyři.
             cost.generic = max(0, cost.generic - 4)
+            return true
+        }
+        if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
+            || text.contains("counters would be put on a permanent you control") {
+            // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
+            if text.contains("plus one") { counterBonus += 1 }
+            if text.contains("twice that many") { counterDoubler = true }
+            return counterBonus > 0 || counterDoubler
+        }
+        if let scaling = readScaling(text) {
+            self.scaling = scaling
             return true
         }
         if text.hasPrefix("ward ") || text.hasPrefix("ward—") {

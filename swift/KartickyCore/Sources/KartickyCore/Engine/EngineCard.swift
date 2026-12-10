@@ -74,6 +74,30 @@ struct PermFilter: Hashable, Sendable {
     static let creature = PermFilter(types: .creature)
 }
 
+/// Co se počítá u bytostí se sílou „podle počtu něčeho“ (Tarmogoyf, Wonder Wedge, Multani …).
+enum Count: Hashable, Sendable {
+    case lands
+    /// Země daného typu („forests“).
+    case landType(String)
+    case hand
+    case creatures
+    case artifacts
+    case enchantments
+    /// Tvoje bytosti daného typu („elves you control“).
+    case subtype(String)
+    /// Karty ve hřbitově: `creaturesOnly` jen bytosti, `spellsOnly` instanty a sorcery, `all` všechny hřbitovy.
+    case graveyard(creaturesOnly: Bool, spellsOnly: Bool, all: Bool)
+    case life
+}
+
+/// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
+struct Scaling: Hashable, Sendable {
+    var count: Count
+    var multiplier = 1
+    var power = true
+    var toughness = true
+}
+
 /// Počet v efektu: číslo, X z nákladu, nebo podle počtu tvých bytostí.
 enum Amount: Hashable, Sendable {
     case fixed(Int)
@@ -140,6 +164,12 @@ enum Effect: Hashable, Sendable {
     case ringTempts
     /// Odhoď celou ruku a lízni N (`optional`: jen když se to vyplatí).
     case newHand(Amount, optional: Bool)
+    /// Žeton, který je kopií nejlepší bytosti (`own`: jen tvého permanentu, `nonland`: i nebytostní permanent).
+    case copyToken(Int, own: Bool, nonland: Bool)
+    /// Goad: N soupeřových bytostí musí do tvého dalšího tahu útočit, a to ne na tebe.
+    case goad(Int)
+    /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
+    case tapDown(Int, stun: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -259,6 +289,12 @@ struct EngineCard: Sendable {
     var activated: [Activated] = []
     var attach: Attach?
     var ward: Ward?
+    var scaling: Scaling?
+    /// Hardened Scales a spol.: o kolik víc +1/+1 žetonů dostanou tvoje bytosti; `counterDoubler`: dvojnásobek.
+    var counterBonus = 0
+    var counterDoubler = false
+    /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
+    var cascade = false
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full
