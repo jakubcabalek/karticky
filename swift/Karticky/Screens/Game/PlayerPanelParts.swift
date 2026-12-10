@@ -399,8 +399,12 @@ struct CounterChips: View {
             let damage = player.maxCommanderDamage
             chips.append(Chip(id: "cmd", symbol: "shield.lefthalf.filled", text: "\(damage)/21", alarm: damage >= 15))
         }
-        if perSource && game.commander && received.isEmpty && game.players.count > 1 {
-            chips.append(Chip(id: "hint", symbol: "chevron.up.chevron.down", text: "commander, jed…", hint: true))
+        // Nápověda k přejetí prstem, dokud hráč nemá žádné commander damage (mimo Commander žádný žeton).
+        let untouched = game.commander ? received.isEmpty : CounterKind.allCases.allSatisfy { player.counter($0) == 0 }
+        if perSource && untouched && game.players.count > 1 {
+            chips.append(Chip(
+                id: "hint", symbol: "chevron.up.chevron.down", text: game.commander ? "commander, jed…" : "jed, energie…", hint: true
+            ))
         }
         if showsTax && player.commanderTax() > 0 { chips.append(Chip(id: "tax", symbol: "crown", text: "+\(player.commanderTax())")) }
         if player.counter(.energy) > 0 { chips.append(Chip(id: "energy", symbol: "bolt.fill", text: "\(player.counter(.energy))")) }
