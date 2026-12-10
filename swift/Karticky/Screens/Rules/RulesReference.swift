@@ -86,7 +86,7 @@ struct RulesReference: Decodable {
         guard let page = rulePages[number],
               let sectionNumber = number.split(separator: ".").first,
               let section = entries.first(where: { $0.category == .index && $0.rule == sectionNumber }) else { return nil }
-        let parentNumber = number.last?.isLetter == true ? String(number.dropLast()) : number
+        let parentNumber = String(number.prefix { !$0.isLetter })
         let topic = entries.first { entry in
             (entry.category == .ability || entry.category == .action) && entry.rule == parentNumber
         }
