@@ -1,7 +1,7 @@
 import Foundation
 import KartickyCore
 
-/// Stahování doporučení z EDHREC: odpovědi v `Caches/edhrec/<slug>.json` na týden (EDHREC je přepočítává
+/// Stahování doporučení z EDHREC: odpovědi v `Caches/edhrec/<slug>.json` (karty v `cards/`) na týden (EDHREC je přepočítává
 /// zhruba jednou denně a velitel se nemění), mezi dotazy na síť aspoň sekunda.
 actor EdhrecClient {
     static let shared = EdhrecClient()
@@ -32,10 +32,20 @@ actor EdhrecClient {
         return nil
     }
 
+    /// Stránka karty (s čím se hraje) pro „Hodí se k balíčku“. nil = EDHREC kartu nezná.
+    func cardPage(name: String) async throws -> EdhrecCardPage? {
+        let slug = Edhrec.slug(name)
+        guard !slug.isEmpty, let url = Edhrec.cardURL(slug: slug) else { return nil }
+        return try await fetch(url, file: directory.appending(path: "cards/\(slug).json"), parse: Edhrec.parseCardPage)
+    }
+
     private func page(slug: String) async throws -> EdhrecPage? {
-        let file = directory.appending(path: "\(slug).json")
-        if let cached = cachedData(file), let page = Edhrec.parse(try JSONValue.parse(cached)) { return page }
         guard let url = Edhrec.url(slug: slug) else { return nil }
+        return try await fetch(url, file: directory.appending(path: "\(slug).json"), parse: Edhrec.parse)
+    }
+
+    private func fetch<Page>(_ url: URL, file: URL, parse: (JSONValue) -> Page?) async throws -> Page? {
+        if let cached = cachedData(file), let page = parse(try JSONValue.parse(cached)) { return page }
         await waitForTurn()
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -43,11 +53,11 @@ actor EdhrecClient {
                          forHTTPHeaderField: "User-Agent")
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        // Neznámý velitel: EDHREC vrací 403 nebo 404.
+        // Neznámý velitel nebo karta: EDHREC vrací 403 nebo 404.
         if status == 403 || status == 404 { return nil }
         guard (200..<300).contains(status) else { throw URLError(.badServerResponse) }
-        guard let page = Edhrec.parse(try JSONValue.parse(data)) else { return nil }
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        guard let page = parse(try JSONValue.parse(data)) else { return nil }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: file, options: .atomic)
         return page
     }

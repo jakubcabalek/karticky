@@ -21,6 +21,7 @@ final class ScreenSnapshots: XCTestCase {
     func testShoppingList() { verify { tabbed(.decks) { NavigationStack { ShoppingListScreen() } } } }
     func testDeckConflicts() { verify { tabbed(.decks) { NavigationStack { DeckConflictsScreen() } } } }
     func testEdhrec() { verify { EdhrecSheet(deckId: "atraxa", preloaded: .sample) } }
+    func testDeckSuggestions() { verify { DeckSuggestionsSheet(deckId: "atraxa", suggestions: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
