@@ -13,6 +13,15 @@ public struct TuneSwap: Sendable, Hashable, Identifiable {
     public var gained: Int
     public var lost: Int
 
+    public init(cut: String, add: String, games: Int, wins: Int, gained: Int, lost: Int) {
+        self.cut = cut
+        self.add = add
+        self.games = games
+        self.wins = wins
+        self.gained = gained
+        self.lost = lost
+    }
+
     public var id: String { "\(cut)→\(add)" }
     public var winRate: Double { games > 0 ? Double(wins) / Double(games) : 0 }
     /// Změna podílu výher proti původnímu balíčku (0.03 = o 3 procentní body víc).
@@ -31,6 +40,12 @@ public struct TuneReport: Sendable, Hashable {
     /// Výměny od nejlepší po nejhorší.
     public var swaps: [TuneSwap]
 
+    public init(games: Int, baselineWins: Int, swaps: [TuneSwap]) {
+        self.games = games
+        self.baselineWins = baselineWins
+        self.swaps = swaps
+    }
+
     public var baselineWinRate: Double { games > 0 ? Double(baselineWins) / Double(games) : 0 }
 }
 
@@ -48,13 +63,27 @@ public extension EngineDeck {
         return copy
     }
 
-    /// Nejslabší nezemě balíčku podle odhadu enginu (kandidáti na vyřazení), bez dílů kombinací.
+    /// Nejslabší nezemě balíčku podle odhadu enginu (kandidáti na vyřazení). Vynechává díly kombinací, zdroje many
+    /// a karty, kterým engine nerozumí celým: ty v simulaci nic nedělají, takže by každá výměna za ně vypadala dobře.
     func weakestCards(_ count: Int) -> [String] {
         let protected = Set(combos.flatMap { $0 })
         var seen = Set<Int>()
-        let slots = library.filter { !cards[$0].isLand && !protected.contains($0) && seen.insert($0).inserted }
-        return slots.sorted { cards[$0].value != cards[$1].value ? cards[$0].value < cards[$1].value : cards[$0].name < cards[$1].name }
-            .prefix(count).map { cards[$0].name }
+        func strength(_ card: EngineCard) -> Double {
+            let body = card.isCreature ? Double(card.power + card.toughness) / 2 : 0
+            let spell = Double(card.modes.map(\.count).max() ?? 0) + (card.counter == nil ? 0 : 2)
+            return card.value + body + 1.5 * spell
+        }
+        let slots = library.filter {
+            !cards[$0].isLand && cards[$0].mana.isEmpty && cards[$0].support == .full && !protected.contains($0)
+                && seen.insert($0).inserted
+        }
+        return slots.sorted {
+            let (left, right) = (cards[$0], cards[$1])
+            let (a, b) = (strength(left), strength(right))
+            if a != b { return a < b }
+            return left.manaValue != right.manaValue ? left.manaValue > right.manaValue : left.name < right.name
+        }
+        .prefix(count).map { cards[$0].name }
     }
 }
 
@@ -83,15 +112,25 @@ func tuneDeck(
     return TuneReport(games: baseline.count, baselineWins: baseline.filter { $0 }.count, swaps: results)
 }
 
-/// Tune pro commander balíček: každého kandidáta zkusí místo nejslabší nezemě (kandidát-země místo základní země).
+/// Tune pro commander balíček. Nejdřív změří, která z odhadem nejslabších karet balíčku chybí nejmíň
+/// (nahradí ji kartou, která nic nedělá), a pak každého kandidáta zkusí místo ní (kandidát-země místo základní země).
 public func tuneDeck(_ deck: Deck, candidates: [CardPrinting], games: Int = 200, seed: UInt64 = 0x54_756E_65) -> TuneReport {
-    let hero = EngineDeck(deck)
-    let weakest = hero.weakestCards(1).first
+    tuneDeck(deck, candidates: candidates, games: games, seed: seed, field: OpponentField.standard)
+}
+
+func tuneDeck(_ deck: Deck, candidates: [CardPrinting], games: Int, seed: UInt64, field: [EngineDeck], cutTrials: Int = 6) -> TuneReport {
+    let blank = CardPrinting(json: [
+        "id": .string("tune:blank"), "name": .string("Tune Blank"), "typeLine": .string("Sorcery"),
+        "manaCost": .string("{9}"), "oracleText": .string("Nothing happens."),
+    ])
+    let trials = EngineDeck(deck).weakestCards(cutTrials)
+    let cuts = tuneDeck(deck, swaps: trials.map { ($0, blank) }, games: games, seed: seed, field: field)
+    let weakest = cuts.swaps.first?.cut
     let basicLand = deck.main.first { $0.card.typeLine.contains("Basic") && $0.card.typeLine.contains("Land") }?.card.name
     let owned = Set((deck.commander + deck.main).map(\.card.name))
     let swaps = candidates.filter { !owned.contains($0.name) }.compactMap { card -> (cut: String, add: CardPrinting)? in
         let cut = card.typeLine.contains("Land") ? basicLand : weakest
         return cut.map { ($0, card) }
     }
-    return tuneDeck(deck, swaps: swaps, games: games, seed: seed, field: OpponentField.standard)
+    return tuneDeck(deck, swaps: swaps, games: games, seed: seed, field: field)
 }

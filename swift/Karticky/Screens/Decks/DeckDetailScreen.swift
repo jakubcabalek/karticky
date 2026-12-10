@@ -42,6 +42,7 @@ struct DeckDetailScreen: View {
                 curve(deck, stats: stats)
                 DeckAnalysisPanel(deck: deck)
                 if deck.deckFormat == .commander, !deck.main.isEmpty { DeckBracketPanel(deck: deck) }
+                if deck.deckFormat == .commander, !deck.commander.isEmpty, !deck.main.isEmpty { DeckTunePanel(deck: deck) }
                 edhrecButton(deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)

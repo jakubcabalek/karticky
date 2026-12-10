@@ -354,6 +354,10 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(report.swaps[0].delta >= 0)
     #expect(report.swaps[1].gained == 0 && report.swaps[1].lost == 0)
     #expect(report == tuneDeck(mine, swaps: [("Blank", giant), ("Blank", dud)], games: 60, seed: 11, field: field))
+    // Celý Tune: kandidáty zkusí místo karty, která balíčku chybí nejmíň (hluchá, ne medvěd).
+    let auto = tuneDeck(mine, candidates: [giant, bear], games: 40, seed: 11, field: field)
+    #expect(auto.swaps.map(\.cut) == ["Blank"])
+    #expect(auto.swaps.map(\.add) == ["Giant"])
     let engine = EngineDeck(mine)
     #expect(engine.weakestCards(1) == ["Blank"])
     #expect(engine.replacing("Blank", with: giant)?.cardCount == engine.cardCount)
