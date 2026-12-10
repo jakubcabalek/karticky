@@ -16,6 +16,8 @@ struct MissingCardsSheet: View {
         let toWish = missing.filter { $0.missing > copiesOf(model.library.wishlist, $0.card) }.count
         NavigationStack {
             List {
+                ScreenHeader("Co chybí", lore: "Co ještě sehnat do balíčku", compact: true)
+                    .kartickyHeaderRow()
                 if missing.isEmpty {
                     ContentUnavailableView(
                         "Máš všechno", systemImage: "checkmark.seal",

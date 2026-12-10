@@ -25,6 +25,7 @@ struct SampleHandSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    ScreenHeader("Zkušební ruka", lore: "Zamíchej, lízni a rozhodni se", compact: true)
                     turnBar
                     summary
                     if game.stillToBottom > 0 {
@@ -104,11 +105,8 @@ struct SampleHandSheet: View {
                 .disabled(game.library.isEmpty || game.stillToBottom > 0)
             }
             if !game.drawsOnFirstTurn && game.turn == 0 {
-                Picker("Kdo začíná", selection: $game.onThePlay) {
-                    Text("Začínám").tag(true)
-                    Text("Jsem druhý").tag(false)
-                }
-                .pickerStyle(.segmented)
+                KartickySegmented(selection: $game.onThePlay, options: [(true, "Začínám"), (false, "Jsem druhý")])
+                    .accessibilityLabel("Kdo začíná")
             }
         }
     }

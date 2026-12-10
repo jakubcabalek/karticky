@@ -11,6 +11,8 @@ struct DeckShareSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                ScreenHeader("Sdílet balíček", lore: "Ukaž armádu přátelům", compact: true)
+                    .padding(.horizontal)
                 Group {
                     if let image {
                         Image(uiImage: image)

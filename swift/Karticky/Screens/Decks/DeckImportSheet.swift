@@ -31,6 +31,8 @@ struct DeckImportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader(mode == .new ? "Nový balíček" : "Vložit seznam", lore: mode == .new ? "Založ novou armádu" : nil, compact: true)
+                    .kartickyHeaderRow()
                 if mode == .new {
                     Section {
                         TextField("Název balíčku", text: $name)
@@ -42,11 +44,8 @@ struct DeckImportSheet: View {
                     .kartickyRow()
                     .disabled(done)
                     Section {
-                        Picker("Druh", selection: $kind) {
-                            Text("Online návrh").tag(DeckKind.online)
-                            Text("Mám doma").tag(DeckKind.physical)
-                        }
-                        .pickerStyle(.segmented)
+                        KartickySegmented(selection: $kind, options: [(.online, "Online návrh"), (.physical, "Mám doma")])
+                            .accessibilityLabel("Druh")
                         .kartickyClearRow()
                         .disabled(done)
                     } footer: {
