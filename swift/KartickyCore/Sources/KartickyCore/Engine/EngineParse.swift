@@ -37,9 +37,9 @@ final class Rx: @unchecked Sendable {
 
 private let numberWords: [String: Int] = [
     "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
-    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fifteen": 15, "twenty": 20,
 ]
-private let numberPattern = #"a|an|one|two|three|four|five|six|seven|eight|nine|ten|x|\d+"#
+private let numberPattern = #"an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|x|\d+"#
 
 private func amount(_ word: String) -> Amount {
     let trimmed = word.trimmingCharacters(in: .whitespaces)
@@ -58,7 +58,7 @@ private enum Patterns {
     static let unlessPays = Rx(#"unless (?:its controller|that player|they) pays? \{(\d+|x)\}"#)
     static let destroyAll = Rx(#"(destroy|exile) (?:all|each) (?:other )?([^.]*?)(?:\.|$)"#)
     static let destroyTarget = Rx(
-        #"(destroy|exile) (up to (?:one|two|three) )?(?:another )?(?:other )?target ([^.,]*?)(?:\.|,|$| and | unless | if | at | or )"#
+        "(destroy|exile) ((?:up to )?(?:\(numberPattern)) )?(?:another )?(?:other )?target ([^.,]*?)(?:\\.|,|$| and | unless | if | at | or )"
     )
     static let tuck = Rx(
         #"(?:put|shuffle) (?:up to one )?target ([^.]*?) (?:on top of|on the bottom of|into|on the top or bottom of) (?:its|their) owner's library"#
@@ -78,8 +78,8 @@ private enum Patterns {
         #"^(other )?((?:[a-z]+ )?)creatures you control get \+(\d+)/\+(\d+)(?: and have ([^.]*))?\.?$"#
     )
     static let anthemKeywords = Rx(#"^(other )?((?:[a-z]+ )?)creatures you control have ([^.]*)\.?$"#)
-    static let bounce = Rx(#"return (up to (?:one|two|three) )?(?:another )?target ([^.]*?) to (?:its|their) owner's hand"#)
-    static let bounceAll = Rx(#"return (?:all|each) ([^.]*?) to (?:its|their) owners?'? hands?"#)
+    static let bounce = Rx("return ((?:up to )?(?:\(numberPattern)) )?(?:another )?target ([^.]*?) to (?:its|their) owner's hand")
+    static let bounceAll = Rx(#"return (?:all|each) ([^.]*?) to (?:its|their) owner'?s'? hands?"#)
     static let edict = Rx(
         #"(each opponent|target opponent|target player|each player|each other player) sacrifices (a|an|one|two|three) ([^.]*?)(?:\.|$)"#
     )
@@ -115,11 +115,13 @@ private enum Patterns {
     )
     static let enterCounters = Rx("enters with (\(numberPattern)) \\+1/\\+1 counters? on it")
     static let raise = Rx(
-        #"return (?:up to (?:one|two|three) )?(?:another )?target ([^.]*?) cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
+        #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
     )
     static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
     static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
     static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
+    static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
+    static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
@@ -272,8 +274,11 @@ func parseEffects(_ text: String) -> [Effect] {
         }
     }
     if text.contains("owner's hand") || text.contains("owners' hand") {
+        let text = text.replacingOccurrences(of: "owners' hand", with: "owner's hand")
         for match in Patterns.bounce.all(text) where !match[2].contains("card") && !mine(match[2]) {
-            if let filter = permFilter(match[2]) { effects.append(.bounce(filter)) }
+            guard let filter = permFilter(match[2]) else { continue }
+            let count = match[1].isEmpty ? 1 : number(match[1].replacingOccurrences(of: "up to ", with: ""))
+            for _ in 0..<min(count, 6) { effects.append(.bounce(filter)) }
         }
         if let match = Patterns.bounceAll.first(text), !match[1].contains("card"), !mine(match[1]), let filter = permFilter(match[1]) {
             effects.append(.bounceAll(filter, oneSided: oneSided(match[1])))
@@ -354,6 +359,18 @@ func parseEffects(_ text: String) -> [Effect] {
     if text.contains("play an additional land this turn") || text.contains("play two additional lands this turn") {
         effects.append(.landFromHand(text.contains("two additional") ? 2 : 1))
     }
+    if text.contains("-1/-1 counter"), let match = Patterns.minusCounters.first(text) {
+        if match[2].hasPrefix("each") {
+            effects.append(.weakenAll(amount(match[1]), oneSided: oneSided(match[2])))
+        } else if !mine(match[2]) {
+            effects.append(.weaken(amount(match[1])))
+        }
+    }
+    if text.contains("deals damage equal to its power to any target") { effects.append(.damage(.fixed(3), .any)) }
+    if text.contains("of your library"), text.contains("you may play") || text.contains("you may cast"),
+       let match = Patterns.impulse.first(text) {
+        effects.append(.draw(.fixed(match[1].isEmpty ? 1 : number(match[1]))))
+    }
     if text.contains("+1/+1 counter") {
         for match in Patterns.plusCounters.all(text) {
             let target: CounterTarget
@@ -405,19 +422,19 @@ private let playedKeywords: Set<String> = [
 
 /// Schopnosti, které hru mění málo nebo jen dávají možnost navíc (cycling, flashback …).
 private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
-    "cycling", "flashback", "kicker", "multikicker", "buyback", "scry", "ward", "protection", "foretell", "escape",
+    "cycling", "flashback", "kicker", "multikicker", "buyback", "ward", "protection", "foretell", "escape",
     "embalm", "eternalize", "unearth", "encore", "disturb", "plot", "adventure", "landcycling", "basic landcycling",
-    "typecycling", "morph", "megamorph", "disguise", "cloak", "manifest", "bestow", "evoke", "overload", "entwine",
+    "typecycling", "morph", "megamorph", "disguise", "bestow", "evoke", "overload", "entwine",
     "replicate", "retrace", "jump-start", "aftermath", "madness", "miracle", "suspend", "rebound", "convoke",
     "delve", "improvise", "affinity", "emerge", "spectacle", "surge", "prowl", "dash", "blitz", "mutate",
-    "reconfigure", "crew", "saddle", "station", "level up", "outlast", "adapt", "monstrosity", "bloodthirst",
+    "reconfigure", "crew", "saddle", "station", "level up", "outlast", "monstrosity", "bloodthirst",
     "undying", "persist", "modular", "riot", "afterlife", "exalted", "battle cry", "melee", "myriad", "mentor",
-    "training", "evolve", "renown", "fabricate", "partner", "partner with", "skulk", "fear", "intimidate",
+    "training", "evolve", "renown", "partner", "partner with", "skulk", "fear", "intimidate",
     "shadow", "horsemanship", "flanking", "bushido", "rampage", "banding", "phasing", "cumulative upkeep",
     "echo", "fading", "vanishing", "storm", "cascade", "annihilator", "toxic", "wither", "prowess", "extort",
     "dredge", "transmute", "ninjutsu", "exploit", "devour", "changeling", "landwalk", "islandwalk", "swampwalk",
-    "forestwalk", "mountainwalk", "plainswalk", "goad", "enlist", "ravenous", "backup", "bargain", "craft",
-    "offspring", "impending", "gift", "freerunning", "squad", "casualty", "connive", "hideaway", "read ahead",
+    "forestwalk", "mountainwalk", "plainswalk", "enlist", "ravenous", "backup", "bargain", "craft",
+    "offspring", "impending", "gift", "freerunning", "squad", "casualty", "hideaway", "read ahead",
     "prototype", "unleash", "living weapon", "for mirrodin!", "totem armor", "umbra armor", "champion",
     "soulbond", "cipher", "fuse", "tribute", "inspired", "heroic", "constellation", "raid", "ferocious",
     "landfall", "magecraft", "alliance", "morbid", "threshold", "delirium", "metalcraft", "revolt", "domain",
@@ -426,17 +443,14 @@ private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
     "compleated", "more than meets the eye", "ascend", "assist", "jump-start", "mentor", "afflict", "eternalize",
     "aftermath", "improvise", "crew", "undaunted", "partner", "skulk", "ingest", "awaken", "devoid", "surge",
     "myriad", "menace", "prowess", "dethrone", "hidden agenda", "strive", "inspired", "tribute", "outlast",
-    "spree", "saddle", "plot", "disguise", "collect evidence", "suspect", "cases", "discover", "descend",
-    "celebration", "role token", "bargain", "incubate", "backup", "corrupted", "oil counter", "toxic",
-    "read ahead", "enlist", "unearth", "prototype", "powerstone", "kicker", "domain", "stun counter", "blitz",
-    "casualty", "hideaway", "shield counter", "alliance", "compleated", "reconfigure", "modified", "ninjutsu",
-    "channel", "training", "cleave", "exploit", "blood", "daybound", "disturb", "coven", "flashback",
-    "learn", "ward", "magecraft", "foretell", "boast", "party", "landfall", "kicker", "modal", "mutate",
-    "companion", "cycling", "escape", "constellation", "devotion", "adamant", "food", "adventure",
-    "amass", "proliferate", "afterlife", "riot", "spectacle", "adapt", "addendum", "surveil", "undergrowth",
-    "convoke", "jump-start", "mentor", "historic", "saga", "kicker", "enrage", "explore", "raid", "treasure",
-    "eternalize", "afflict", "exert", "embalm", "aftermath", "cycling", "revolt", "improvise", "energy",
-    "fabricate", "vehicles", "emerge", "escalate", "meld", "investigate", "skulk", "madness", "delirium",
+    "spree", "saddle", "plot", "disguise",
+    "celebration", "bargain", "backup", "corrupted", "toxic",
+    "read ahead", "enlist", "unearth", "prototype", "kicker", "domain", "blitz",
+    "casualty", "hideaway", "alliance", "compleated", "reconfigure", "ninjutsu",
+    "channel", "training", "cleave", "exploit", "daybound", "disturb", "coven", "flashback", "ward", "magecraft", "foretell", "boast", "landfall", "kicker", "mutate",
+    "companion", "cycling", "escape", "constellation", "adamant", "adventure", "afterlife", "riot", "spectacle", "addendum", "undergrowth",
+    "convoke", "jump-start", "mentor", "kicker", "enrage", "raid",
+    "eternalize", "afflict", "embalm", "aftermath", "cycling", "revolt", "improvise", "emerge", "escalate", "skulk", "madness", "delirium",
 ])
 
 extension EngineCard {
@@ -458,8 +472,9 @@ extension EngineCard {
         legendary = containsWord(typeWords, "Legendary")
         basic = containsWord(typeWords, "Basic")
         subtypes = halves.count > 1 ? halves[1].lowercased().split(separator: " ").map(String.init) : []
-        power = Int(card.power ?? "") ?? (card.power != nil ? 1 : 0)
-        toughness = Int(card.toughness ?? "") ?? (card.toughness != nil ? 1 : 0)
+        // „*“ (síla podle počtu něčeho) engine nepočítá: bere se jako 3.
+        power = Int(card.power ?? "") ?? (card.power != nil ? 3 : 0)
+        toughness = Int(card.toughness ?? "") ?? (card.toughness != nil ? 3 : 0)
         loyalty = Int(card.json["loyalty"]?.stringValue ?? "") ?? (types.contains(.planeswalker) ? 3 : 0)
         entersTapped = KartickyCore.entersTapped(card)
         mana = manaProduction(card, commanderIdentity: commanderIdentity).map { ManaBit.mask($0) }
@@ -626,8 +641,13 @@ extension EngineCard {
             extraLands += number(match[1])
             return true
         }
+        if text.hasPrefix("creatures can't attack you unless their controller pays") {
+            attackTax += Int(manaSymbols(text).first ?? "") ?? 2
+            return true
+        }
         if !text.contains("until end of turn") {
-            let text = text.replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
+            let text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
+                .replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
                 .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
             if let match = Patterns.anthem.first(text), let anthem = anthem(match[1], match[2], keywords: match[5]) {
                 var anthem = anthem
@@ -692,6 +712,7 @@ extension EngineCard {
             anthem.subtype = word
         }
         if word == "other" { anthem.othersOnly = true }
+        if word == "token" { anthem.tokensOnly = true }
         return anthem
     }
 

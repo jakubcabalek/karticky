@@ -651,6 +651,18 @@ extension EngineGame {
                 }
             }
         }
+        // Propaganda a spol.: za každého útočníka na chráněného hráče se platí; na koho nezbyde mana, neútočí.
+        for other in others {
+            let tax = battlefield.filter { $0.controller == other }.reduce(0) { $0 + cards[$1.card].attackTax }
+            guard tax > 0 else { continue }
+            var mine = assignment.filter { $0.defender == other }.compactMap { entry in battlefield.first { $0.id == entry.id } }
+                .sorted { $0.power > $1.power }
+            let affordable = availableMana(seat).count / tax
+            while mine.count > affordable, let dropped = mine.popLast() {
+                assignment.removeAll { $0.id == dropped.id }
+            }
+            if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
+        }
         guard !assignment.isEmpty else { return }
 
         for entry in assignment {

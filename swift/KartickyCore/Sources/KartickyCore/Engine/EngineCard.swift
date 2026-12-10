@@ -160,6 +160,7 @@ struct Anthem: Hashable, Sendable {
     var othersOnly = false
     /// Jen bytosti tohohle typu (malými písmeny), `nil` = všechny.
     var subtype: String?
+    var tokensOnly = false
 }
 
 /// Aktivovaná schopnost: náklad, klepnutí, obětování a efekty (věrnostní schopnosti planeswalkerů přes `loyalty`).
@@ -239,6 +240,8 @@ struct EngineCard: Sendable {
     var chapters: [[Effect]] = []
     var anthems: [Anthem] = []
     var extraLands = 0
+    /// Propaganda: kolik many stojí každý útočník na tohohle hráče.
+    var attackTax = 0
     var activated: [Activated] = []
     var attach: Attach?
     var isAura = false

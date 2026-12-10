@@ -453,6 +453,7 @@ final class EngineGame {
             for anthem in model.anthems {
                 for index in battlefield.indices where battlefield[index].controller == permanent.controller && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
+                    if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].subtypes.contains(subtype) { continue }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
