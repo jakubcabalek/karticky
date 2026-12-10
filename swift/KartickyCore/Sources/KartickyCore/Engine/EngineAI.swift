@@ -150,6 +150,9 @@ extension EngineGame {
             guard players[seat].alive, seat != item.controller else { continue }
             guard let handIndex = counterInHand(seat, against: spell, controller: item.controller) else { continue }
             if worthCountering(item, spell: spell, by: seat) { return (seat, handIndex) }
+            if item.counterTarget == nil {
+                note(seat, "má \(cards[players[seat].hand[handIndex]].name), ale na \(spell.name) ho šetří")
+            }
         }
         return nil
     }
@@ -756,6 +759,7 @@ extension EngineGame {
         }
         func block(_ attacker: Permanent, with blocker: Permanent) {
             used.insert(blocker.id)
+            note(seat, "blokuje \(cards[attacker.card].name) bytostí \(cards[blocker.card].name)")
             if let index = index(of: attacker.id) {
                 battlefield[index].blockedBy.append(blocker.id)
                 battlefield[index].blocked = true
@@ -855,6 +859,7 @@ extension EngineGame {
             if let creature = hit.creature {
                 dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch))
             } else if let player = hit.player, players[player].alive {
+                note(player, "dostává \(hit.amount) zranění od \(cards[source.card].name)\(source.has(.infect) ? " (jed)" : "")")
                 if source.has(.infect) {
                     players[player].poison += hit.amount
                 } else {

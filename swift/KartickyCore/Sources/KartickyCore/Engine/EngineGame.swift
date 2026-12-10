@@ -50,13 +50,25 @@ public struct GameLogTurn: Sendable, Hashable, Identifiable {
     /// Životy všech hráčů na začátku tahu (vyřazený má 0 nebo míň).
     public var lives: [Int]
     public var events: [GameLogEvent]
+    /// Karty v ruce každého hráče po líznutí na začátku tahu (vyřazený má prázdnou).
+    public var hands: [[String]]
+    /// Bytosti a další permanenty bez zemí každého hráče na začátku tahu.
+    public var boards: [[String]]
+    /// Počet zemí každého hráče na začátku tahu.
+    public var lands: [Int]
 
-    public init(id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent]) {
+    public init(
+        id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent],
+        hands: [[String]] = [], boards: [[String]] = [], lands: [Int] = []
+    ) {
         self.id = id
         self.number = number
         self.seat = seat
         self.lives = lives
         self.events = events
+        self.hands = hands
+        self.boards = boards
+        self.lands = lands
     }
 }
 
@@ -348,7 +360,12 @@ final class EngineGame {
         }
         trigger(.upkeep, of: seat)
         resolveStack()
-        if !(twoPlayer && turnCount == 0) { draw(seat, 1) }
+        if !(twoPlayer && turnCount == 0) {
+            let before = players[seat].hand.count
+            draw(seat, 1)
+            if let card = players[seat].hand.last, players[seat].hand.count > before { note(seat, "lízne \(cards[card].name)") }
+        }
+        snapshotTurn()
         turnCount += 1
         advanceSagas(seat)
         resolveStack()
@@ -440,7 +457,23 @@ final class EngineGame {
                     pick = index
                 }
             }
+            note(seat, "odhazuje \(cards[players[seat].hand[pick]].name)")
             players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+        }
+    }
+
+    /// Do záznamu: ruce, stůl a země všech hráčů na začátku tahu (po líznutí).
+    private func snapshotTurn() {
+        guard let last = log?.indices.last else { return }
+        log?[last].hands = players.map { $0.alive ? $0.hand.map { cards[$0].name } : [] }
+        log?[last].boards = players.indices.map { seat in
+            battlefield.filter { $0.controller == seat && !$0.types.contains(.land) }.map { permanent in
+                let name = cards[permanent.card].name
+                return permanent.isCreature ? "\(name) \(permanent.power)/\(permanent.toughness)" : name
+            }
+        }
+        log?[last].lands = players.indices.map { seat in
+            battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
         }
     }
 
@@ -734,6 +767,7 @@ final class EngineGame {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
         players[seat].lastHit = cause
+        if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
     }
 
     func eliminate(_ seat: Int, _ reason: LossReason) {

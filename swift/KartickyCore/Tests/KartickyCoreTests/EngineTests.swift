@@ -412,6 +412,11 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
         #expect(!replay.turns.isEmpty)
         #expect(replay.turns[0].lives == [40, 40])
         #expect(replay.turns.contains { turn in turn.events.contains { $0.text.hasPrefix("útočí") } })
+        // Ruce a stůl na začátku tahu: u každého hráče, ruka po líznutí.
+        #expect(replay.turns.allSatisfy { $0.hands.count == 2 && $0.boards.count == 2 && $0.lands.count == 2 })
+        #expect(replay.turns.contains { turn in !turn.hands[turn.seat].isEmpty })
+        #expect(replay.turns.contains { turn in turn.events.contains { $0.text.hasPrefix("lízne") } })
+        #expect(replay.turns.contains { turn in turn.events.contains { $0.text.hasPrefix("dostává") } })
     }
     // Souboj: záznam najde soupeře podle matchupu.
     let sixty = Deck(id: "S", name: "Sixty", format: "standard", main: [entry(forest, 24), entry(bear, 36)], createdAt: "", updatedAt: "")
