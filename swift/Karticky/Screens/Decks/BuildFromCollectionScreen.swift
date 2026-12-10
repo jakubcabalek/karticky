@@ -17,6 +17,8 @@ struct BuildFromCollectionScreen: View {
     var body: some View {
         let themes = CollectionBuild.themes(model.library.collection)
         List {
+            ScreenHeader("Co poskládám", lore: "Balíčky z karet, které už máš", compact: true)
+                .kartickyHeaderRow()
             Section {
                 Text("""
                     Z karet, které máš ve sbírce. Velitelé podle EDHREC, témata podle kmenů tvorů a artefaktů. \
@@ -52,8 +54,7 @@ struct BuildFromCollectionScreen: View {
         }
         .listStyle(.plain)
         .kartickyScreenBackground()
-        .navigationTitle("Co poskládám ze sbírky")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Co poskládám ze sbírky")
         .toolbar(.visible, for: .navigationBar)
         .task { await build.load(model.library.collection) }
         .sensoryFeedback(.success, trigger: createdCount)

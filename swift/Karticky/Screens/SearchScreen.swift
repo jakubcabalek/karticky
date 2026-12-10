@@ -2,14 +2,21 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Hledat (docs/redesign/Hledat.dc.html): titulek s lore, pole hledání, filtry jako kapsle,
-/// výsledky „Ve sbírce“ a „Chci“. Zatím hledá jen v knihovně; celý Scryfall přijde s A3.
+/// Hledat (docs/redesign/Hledat.dc.html): titulek s lore, pole hledání hned pod ním, filtry jako kapsle,
+/// výsledky „Ve sbírce“, „Chci“ a „Všechny karty“ (Scryfall, jména ve všech jazycích).
+/// Než se začne psát, jsou pod polem odkazy na Pravidla a „Jak se potkají dvě karty“.
 struct SearchScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.priceDisplay) private var priceDisplay
     @State private var query: String
     @State private var filter: CollectionFilter
     @FocusState private var focused: Bool
+    @State private var online: [CardPrinting] = []
+    @State private var onlineState = OnlineState.idle
+
+    enum OnlineState: Equatable {
+        case idle, searching, done, failed
+    }
 
     init(query: String = "", filter: CollectionFilter = .all) {
         _query = State(initialValue: query)
@@ -21,20 +28,6 @@ struct SearchScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Hledat", lore: "Celý multivesmír karet")
-                    NavigationLink {
-                        RulesScreen()
-                    } label: {
-                        Label("Pravidla a encyklopedie", systemImage: "book.closed")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered)
-                    NavigationLink {
-                        CardInteractionScreen()
-                    } label: {
-                        Label("Jak se potkají dvě karty", systemImage: "arrow.left.arrow.right")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                    .buttonStyle(.bordered)
                     field
                     filters
                     results
@@ -48,7 +41,48 @@ struct SearchScreen: View {
             .navigationDestination(for: CardPrinting.self) { card in
                 CardDetailScreen(card: card)
             }
+            .task(id: query) { await searchOnline() }
         }
+    }
+
+    // MARK: - Odkazy
+
+    private var links: some View {
+        VStack(spacing: 8) {
+            linkRow("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed") {
+                RulesScreen()
+            }
+            linkRow("Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right") {
+                CardInteractionScreen()
+            }
+        }
+    }
+
+    private func linkRow(
+        _ title: LocalizedStringKey, detail: LocalizedStringKey, systemImage: String,
+        @ViewBuilder destination: @escaping () -> some View
+    ) -> some View {
+        NavigationLink(destination: destination) {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .foregroundStyle(Color.kartickyAccent)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
+                    Text(detail).font(.caption).foregroundStyle(Color.kartickyLore)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.kartickyMuted)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Pole a filtry
@@ -102,19 +136,23 @@ struct SearchScreen: View {
 
     @ViewBuilder private var results: some View {
         if query.trimmingCharacters(in: .whitespaces).isEmpty && filter == .all {
+            links
             ContentUnavailableView(
                 "Hledej podle jména", systemImage: "sparkle.magnifyingglass",
-                description: Text("Zatím hledáme ve tvé sbírce a v seznamu Chci. Všechny karty ze Scryfallu přibudou brzy.")
+                description: Text("Ve tvé sbírce, v seznamu Chci i ve všech kartách na Scryfallu, česky, anglicky i v dalších jazycích.")
             )
             .foregroundStyle(Color.kartickyLore)
-            .padding(.top, 24)
+            .padding(.top, 12)
         } else {
             let owned = matches(model.library.collection)
             let wanted = matches(model.library.wishlist)
-            if owned.isEmpty && wanted.isEmpty {
+            let others = onlineResults(excluding: owned + wanted)
+            if owned.isEmpty && wanted.isEmpty && others.isEmpty && onlineState != .searching {
                 ContentUnavailableView(
                     "Nic jsme nenašli", systemImage: "magnifyingglass",
-                    description: Text("Ve sbírce ani v seznamu Chci taková karta není. Zkus jiné jméno nebo filtr.")
+                    description: Text(onlineState == .failed
+                        ? "Ve sbírce ani v Chci taková karta není a Scryfall teď neodpovídá. Zkus to za chvíli."
+                        : "Taková karta není ve sbírce, v Chci ani na Scryfallu. Zkus jiné jméno nebo filtr.")
                 )
                 .foregroundStyle(Color.kartickyLore)
                 .padding(.top, 24)
@@ -129,6 +167,7 @@ struct SearchScreen: View {
                         Text("v Chci")
                     }
                 }
+                onlineSection(others)
             }
             Text("Data o kartách: Scryfall")
                 .font(.footnote)
@@ -151,6 +190,80 @@ struct SearchScreen: View {
                     Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
                 }
             }
+        }
+    }
+}
+
+extension SearchScreen {
+    // MARK: - Všechny karty (Scryfall)
+
+    @ViewBuilder private func onlineSection(_ cards: [CardPrinting]) -> some View {
+        if onlineState == .searching && cards.isEmpty {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Hledám ve všech kartách…").font(.subheadline).foregroundStyle(Color.kartickyLore)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+        } else if !cards.isEmpty {
+            let currency = priceDisplay?.currency ?? .eur
+            VStack(alignment: .leading, spacing: 0) {
+                Ornament(verbatim: "Všechny karty · \(cards.count)").padding(.vertical, 6)
+                ForEach(cards, id: \.id) { card in
+                    let entry = CardEntry(key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil)
+                    NavigationLink(value: card) {
+                        SearchRow(card: CardSummary(entry: entry, currency: currency), badge: nil)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    if card.id != cards.last?.id {
+                        Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Karty ze Scryfallu, které už nejsou ve výsledcích ze sbírky a z Chci (podle jména), s filtrem barvy.
+    private func onlineResults(excluding local: [CardEntry]) -> [CardPrinting] {
+        let names = Set(local.map(\.card.name))
+        return online.filter { card in
+            guard !names.contains(card.name) else { return false }
+            switch filter {
+            case .all, .foil: return true
+            case .color(let color): return card.colors.contains(color.rawValue)
+            }
+        }
+    }
+
+    private func searchOnline() async {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 2 else {
+            online = []
+            onlineState = .idle
+            return
+        }
+        // Počkat, až se dopíše (Scryfall nechce dotaz na každé písmeno).
+        try? await Task.sleep(for: .milliseconds(400))
+        guard !Task.isCancelled else { return }
+        onlineState = .searching
+        do {
+            // Nejdřív anglická jména (s cenou), cizojazyčné tisky jen když anglicky nic není
+            // (jinak by nahoře byly italské a španělské tisky bez ceny místo hledané karty).
+            var found = try await ScryfallClient.shared.search(text, unique: .cards)
+            if found.isEmpty {
+                guard !Task.isCancelled else { return }
+                found = try await ScryfallClient.shared.search(text, unique: .cards, multilingual: true)
+            }
+            guard !Task.isCancelled else { return }
+            online = Array(found.prefix(40))
+            onlineState = .done
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            online = []
+            onlineState = .failed
         }
     }
 
@@ -192,7 +305,7 @@ enum CollectionFilter: Hashable, CaseIterable {
 /// Řádek výsledku: malá karta, jméno, edice a typ, cena a zelený štítek („máš 2×“).
 struct SearchRow: View {
     let card: CardSummary
-    let badge: Text
+    let badge: Text?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -215,12 +328,14 @@ struct SearchRow: View {
             VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
                 PriceText(card.price, currency: card.currency, showsChange: false)
                     .font(.subheadline)
-                badge
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(Color.kartickyPositive)
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 2)
-                    .background(Capsule().fill(Color(hex: 0x6FCF8E, opacity: 0.14)))
+                if let badge {
+                    badge
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.kartickyPositive)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color(hex: 0x6FCF8E, opacity: 0.14)))
+                }
             }
         }
         .padding(.vertical, 10)

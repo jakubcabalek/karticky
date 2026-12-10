@@ -8,7 +8,7 @@ import SwiftUI
 /// česká vysvětlení klíčových slov z offline slovníku (keywords.ts → Keywords.swift).
 /// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
 /// Pod textem „Všechny verze“, „Z jakých boosterů padá“ a „Levnější alternativy“ (`CardInsightsSections`).
-/// „Kde ji koupit“ a tlačítka Do sbírky / Chci / Do balíčku přibudou zvlášť.
+/// Karta mimo Sbírku (z Hledat, balíčku, doporučení) má pod jménem tlačítka Do sbírky a Chci.
 struct CardDetailScreen: View {
     let card: CardPrinting
     /// Otevřeno ze Sbírky: klíč uloženého řádku (tisk a provedení jdou změnit, klíč se pak změní).
@@ -19,6 +19,7 @@ struct CardDetailScreen: View {
     @State private var rulings: [CardRuling] = []
     @State private var zoomed = false
     @State private var keyword: KeywordExplanation?
+    @State private var addedCount = 0
 
     var body: some View {
         ScrollView {
@@ -32,7 +33,11 @@ struct CardDetailScreen: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityHint("Zvětší kartu přes celou obrazovku.")
                 header
-                if let ownedKey { CollectionEntrySection(key: ownedKey) }
+                if let ownedKey {
+                    CollectionEntrySection(key: ownedKey)
+                } else {
+                    actions
+                }
                 CardDeckUsageSection(card: card)
                 rulesPanel
                 CardInsightsSections(card: card)
@@ -48,8 +53,9 @@ struct CardDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(card.printedName ?? card.name)
-        .navigationBarTitleDisplayMode(.inline)
+        // Jméno je velké pod kartou; v liště jen tlačítka (jeden titulek na obrazovku).
+        .kartickyNavigationTitle(verbatim: card.printedName ?? card.name)
+        .sensoryFeedback(.success, trigger: addedCount)
         .cardZoom(card, isPresented: $zoomed)
         .sheet(item: $keyword) { KeywordSheet(explanation: $0) }
         .task(id: card.id) {
@@ -84,6 +90,39 @@ struct CardDetailScreen: View {
         }
     }
 
+    // MARK: - Do sbírky / Chci
+
+    private var actions: some View {
+        let wished = model.library.wishlist.contains { $0.card.id == card.id }
+        return HStack(spacing: 10) {
+            Button {
+                model.add(card, to: .collection)
+                addedCount += 1
+            } label: {
+                Label("Do sbírky", systemImage: "plus")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.gold)
+            Button {
+                if !wished {
+                    model.add(card, to: .wishlist)
+                    addedCount += 1
+                }
+            } label: {
+                Label(wished ? "V Chci" : "Chci", systemImage: wished ? "star.fill" : "star")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(Color.kartickyAccent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
+                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .disabled(wished)
+            .accessibilityHint(wished ? Text("Karta už je v seznamu Chci.") : Text("Přidá kartu do seznamu Chci, hlídá její cenu."))
+        }
+    }
+
     private var subtitle: String {
         let language = isForeign ? CardLanguage.adverb(card.lang).lowercased() : ""
         return [card.typeLine, card.setName, card.collectorNumber, language]
@@ -102,11 +141,10 @@ struct CardDetailScreen: View {
             VStack(alignment: .leading, spacing: 12) {
                 Ornament("Text karty")
                 if isForeign {
-                    Picker("Jazyk textu", selection: $showsPrinted) {
-                        Text("Anglicky").tag(false)
-                        Text(verbatim: CardLanguage.adverb(card.lang)).tag(true)
-                    }
-                    .pickerStyle(.segmented)
+                    KartickySegmented(selection: $showsPrinted, options: [
+                        (false, "Anglicky"), (true, LocalizedStringKey(CardLanguage.adverb(card.lang)))
+                    ])
+                    .accessibilityLabel("Jazyk textu")
                 }
                 let shown = faces ?? CardFaces.offline(card)
                 faceList(showsPrinted ? shown.printed : shown.english)
