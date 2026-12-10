@@ -237,3 +237,24 @@ private func testPool() -> DraftPool {
     #expect(schoolGrade(10) == 5)
     #expect(great.gradeName == ["výborně", "chvalitebně", "dobře", "dostatečně", "nedostatečně"][great.grade - 1])
 }
+
+@Test func draftSurvivesSaveAndLoadMidway() throws {
+    var generator = DraftRandom(21)
+    var draft = Draft(pool: testPool(), using: &generator)
+    for _ in 0..<17 { draft.take(draft.currentPack[0].id, using: &generator) }
+    let data = try JSONEncoder().encode(draft)
+    var loaded = try JSONDecoder().decode(Draft.self, from: data)
+    #expect(loaded.round == 1)
+    #expect(loaded.pick == 3)
+    #expect(loaded.currentPack.map(\.id) == draft.currentPack.map(\.id))
+    #expect(loaded.myPicks.map(\.id) == draft.myPicks.map(\.id))
+    #expect(loaded.log == draft.log)
+    #expect(loaded.tables == draft.tables)
+    #expect(loaded.pool.commons.count == draft.pool.commons.count)
+    #expect(loaded.pool.score(loaded.pool.rares[0]) == draft.pool.score(draft.pool.rares[0]))
+    // Pokračuje se bez opakování id karet.
+    while !loaded.isFinished { loaded.take(loaded.currentPack[0].id, using: &generator) }
+    #expect(Set(loaded.picks.flatMap { $0 }.map(\.id)).count == 8 * 42)
+    let deck = DraftDeck(main: [1, 2], lands: ["W": 17])
+    #expect(try JSONDecoder().decode(DraftDeck.self, from: JSONEncoder().encode(deck)) == deck)
+}
