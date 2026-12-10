@@ -2,6 +2,11 @@ import Foundation
 
 private let glossaryTexts: [String: String] = Dictionary(Keywords.glossary.map { ($0.key, $0.text) }, uniquingKeysWith: { first, _ in first })
 
+/// Přesná definice hesla pro offline encyklopedii.
+public func keywordDefinition(for term: String) -> String? {
+    glossaryTexts[term.lowercased()]
+}
+
 private let termPatterns: [(term: String, regex: NSRegularExpression)] = Keywords.glossary.compactMap { entry in
     let pattern = "(^|[^a-z])\(NSRegularExpression.escapedPattern(for: entry.key))(s|ed|d)?([^a-z]|$)"
     return (try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])).map { (entry.key, $0) }

@@ -45,30 +45,48 @@ public extension View {
 // MARK: - Titulek
 
 /// Titulek obrazovky v Cinzelu, pod ním nejvýš jeden lore podtitulek v kurzívě,
-/// vpravo volitelný prvek (erb profilu, tlačítko).
+/// vpravo volitelný prvek (erb profilu, tlačítko). Hlavní záložky mají 32 pt, podobrazovky
+/// a listy `compact` 28 pt; v navigační liště se titulek neopakuje (`kartickyNavigationTitle`).
 public struct ScreenHeader<Trailing: View>: View {
-    private let title: LocalizedStringKey
-    private let lore: LocalizedStringKey?
+    private let title: Text
+    private let lore: Text?
+    private let compact: Bool
     private let trailing: Trailing
 
-    public init(_ title: LocalizedStringKey, lore: LocalizedStringKey? = nil, @ViewBuilder trailing: () -> Trailing) {
+    public init(
+        _ title: LocalizedStringKey, lore: LocalizedStringKey? = nil, compact: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.init(title: Text(title), lore: lore.map { Text($0) }, compact: compact, trailing: trailing)
+    }
+
+    /// Titulek z dat (jméno šanonu, edice, karty), nepřekládá se.
+    public init(
+        verbatim title: String, lore: LocalizedStringKey? = nil, compact: Bool = false,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.init(title: Text(verbatim: title), lore: lore.map { Text($0) }, compact: compact, trailing: trailing)
+    }
+
+    public init(title: Text, lore: Text? = nil, compact: Bool = false, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.lore = lore
+        self.compact = compact
         self.trailing = trailing()
     }
 
     public var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(title)
-                    .font(.cinzel(32, relativeTo: .largeTitle))
+                title
+                    .font(.cinzel(compact ? 28 : 32, relativeTo: compact ? .title : .largeTitle))
                     .tracking(0.4)
                     .foregroundStyle(Color.kartickyHeading)
                     .accessibilityAddTraits(.isHeader)
                     .minimumScaleFactor(0.6)
-                    .lineLimit(1)
+                    .lineLimit(compact ? 2 : 1)
                 if let lore {
-                    Text(lore)
+                    lore
                         .font(.lore(17))
                         .foregroundStyle(Color.kartickyLore)
                 }
@@ -81,8 +99,12 @@ public struct ScreenHeader<Trailing: View>: View {
 }
 
 public extension ScreenHeader where Trailing == EmptyView {
-    init(_ title: LocalizedStringKey, lore: LocalizedStringKey? = nil) {
-        self.init(title, lore: lore) { EmptyView() }
+    init(_ title: LocalizedStringKey, lore: LocalizedStringKey? = nil, compact: Bool = false) {
+        self.init(title, lore: lore, compact: compact) { EmptyView() }
+    }
+
+    init(verbatim title: String, lore: LocalizedStringKey? = nil, compact: Bool = false) {
+        self.init(verbatim: title, lore: lore, compact: compact) { EmptyView() }
     }
 }
 
