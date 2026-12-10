@@ -216,6 +216,13 @@ public func assessBracket(_ deck: Deck) -> BracketAssessment {
                 : "Game Changery (\(changers.count)) jsou až od Bracketu 3"
         )
     }
+    // Tutory pravidla od října 2025 neomezují, ale 4 a víc se běžně bere jako aspoň Bracket 3
+    // (stejně to počítá MTG Carlo).
+    let allTutors = cards.filter(isTutor).count
+    if allTutors >= 4, minimum < 3 {
+        minimum = 3
+        reasons.append("\(allTutors) tutorů: oficiálně neomezené, ale běžně se bere jako aspoň Bracket 3")
+    }
     if !landDenial.isEmpty {
         minimum = max(minimum, 4)
         reasons.append("Ničení zemí ve velkém je až od Bracketu 4")

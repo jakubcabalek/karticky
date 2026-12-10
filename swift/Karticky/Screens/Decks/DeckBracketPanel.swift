@@ -21,6 +21,7 @@ struct DeckBracketPanel: View {
                 .foregroundStyle(Color.kartickyHeading)
             header(verdict)
             summary(assessment, simulated: simulated, verdict: verdict)
+            powerSection(deckPower(deck, assessment: assessment))
             rules(assessment)
             simulationSection(simulated)
         }
@@ -85,6 +86,66 @@ struct DeckBracketPanel: View {
             .font(.footnote)
             .foregroundStyle(warning ? Color.kartickyWarning : Color.kartickyMuted)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: - Síla a co chybí
+
+    private func powerSection(_ power: DeckPower) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Ornament("Síla balíčku")
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: "\(power.rating)/10")
+                    .font(.title2.weight(.bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.kartickyPrice)
+                Text(verbatim: power.playstyle.czech)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.kartickyHeading)
+                Spacer()
+                Text(verbatim: String(format: "průměr many %.1f", power.averageManaValue))
+                    .font(.caption)
+                    .foregroundStyle(Color.kartickyMuted)
+            }
+            .accessibilityElement(children: .combine)
+            roleRow("Ramp", power.ramp)
+            roleRow("Lízání karet", power.draw)
+            roleRow("Odstraňování a interakce", power.removal)
+            if !power.fastMana.isEmpty {
+                Text(verbatim: "Rychlá mana: \(power.fastMana.joined(separator: ", "))")
+                    .font(.footnote)
+                    .foregroundStyle(Color.kartickyLore)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(power.advice, id: \.self) { advice in
+                Label {
+                    Text(verbatim: advice).fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "lightbulb.fill").foregroundStyle(Color.kartickyWarning)
+                }
+                .font(.footnote)
+            }
+            Text("Síla se počítá z karet: křivka, rychlá mana, tutory, Game Changery, kombinace, ramp, lízání a odstraňování.")
+                .font(.caption)
+                .foregroundStyle(Color.kartickyMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func roleRow(_ title: LocalizedStringKey, _ role: DeckRoleCount) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: role.isShort ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(role.isShort ? Color.kartickyWarning : Color.kartickyPositive)
+            }
+            Spacer()
+            Text(verbatim: "\(role.count) z ~\(role.recommended)")
+                .monospacedDigit()
+                .foregroundStyle(role.isShort ? Color.kartickyWarning : Color.kartickyMuted)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Pravidla
@@ -191,7 +252,7 @@ struct DeckBracketPanel: View {
                         .font(.footnote)
                 }
                 DisclosureGroup("Jak simulace počítá", isExpanded: $showsDetails) {
-                    Text("Odhad, ne celá pravidla. Tvůj balíček se odehraje sám: mulligan, jedna země za tah, mana ze zemí a zdrojů, kouzla od zdrojů many a pak od nejdražšího, útok všemi bytostmi (velitel i do 21 commander damage), lízání a ztráta životů z kouzel, kombinace dvou karet. Vyhrává v tahu, kdy srazí tři soupeře na nulu. Soupeři dohrají v délce hry, kterou jejich bracket slibuje (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6), a interakce u stolu každému hru o 0–2 tahy protáhne. Tokeny, posilování a efekty bytostí se nepočítají, takže balíčky na tokeny vyjdou slabší, než jsou.")
+                    Text("Odhad, ne celá pravidla. Tvůj balíček se odehraje sám: mulligan, jedna země za tah, mana ze zemí a zdrojů, kouzla od zdrojů many a pak od nejdražšího, útok všemi bytostmi (velitel i do 21 commander damage), lízání a ztráta životů z kouzel, kombinace dvou karet. Vyhrává v tahu, kdy srazí tři soupeře na nulu. Soupeři dohrají v délce hry, kterou jejich bracket slibuje (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6), a interakce u stolu každému hru o 0–2 tahy protáhne. Číslo ± je 95% interval: se 200 hrami na bracket se výsledek může o tolik lišit. Tokeny, posilování a efekty bytostí se nepočítají, takže balíčky na tokeny vyjdou slabší, než jsou.")
                         .font(.caption)
                         .foregroundStyle(Color.kartickyMuted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -220,7 +281,7 @@ struct DeckBracketPanel: View {
                 Text(rate, format: .percent.precision(.fractionLength(0)))
                     .monospacedDigit()
                     .foregroundStyle(tint)
-                Text(verbatim: "(\(matchup.wins)/\(matchup.games))")
+                Text(verbatim: "±\(Int(((matchup.confidence.upperBound - matchup.confidence.lowerBound) * 50).rounded())) %")
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(Color.kartickyMuted)

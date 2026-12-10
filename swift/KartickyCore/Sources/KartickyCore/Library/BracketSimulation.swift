@@ -36,6 +36,15 @@ public struct BracketMatchup: Hashable, Sendable {
     public var wins: Int
     public var winRate: Double { games > 0 ? Double(wins) / Double(games) : 0 }
 
+    /// 95% interval spolehlivosti (Wilsonův): kde skutečný podíl výher nejspíš leží.
+    public var confidence: ClosedRange<Double> {
+        guard games > 0 else { return 0...1 }
+        let n = Double(games), p = winRate, z = 1.96
+        let center = (p + z * z / (2 * n)) / (1 + z * z / n)
+        let margin = z * ((p * (1 - p) / n + z * z / (4 * n * n)).squareRoot()) / (1 + z * z / n)
+        return max(0, center - margin)...min(1, center + margin)
+    }
+
     public init(bracket: Int, games: Int, wins: Int) {
         self.bracket = bracket
         self.games = games
