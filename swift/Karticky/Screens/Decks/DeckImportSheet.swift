@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 
 /// Nový balíček (jméno, formát, volitelně vložený seznam karet), nebo vložení seznamu do
 /// existujícího balíčku. Seznam umí export z Moxfieldu, Archidektu, MTG Areny a MTGO; ze souboru
-/// i CSV (Moxfield, Archidekt, ManaBox …), MTGO .dek a Forge .dck (`readDeckFile`).
+/// i CSV (Moxfield, Archidekt, ManaBox …), MTGO .dek a Forge .dck (`readDeckFile`). Místo exportu
+/// stačí odkaz na veřejný balíček na Archidektu nebo Moxfieldu (`DeckLink`, `DeckLinkClient`).
 struct DeckImportSheet: View {
     enum Mode: Equatable {
         case new
@@ -26,6 +27,9 @@ struct DeckImportSheet: View {
     @State private var createdId: String?
     @State private var pickingFile = false
     @State private var loadedFile: String?
+    @State private var link = ""
+    @State private var loadingLink = false
+    @State private var loadedLink: DeckLink?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -57,6 +61,7 @@ struct DeckImportSheet: View {
                              : "Balíček, který máš fyzicky doma. Nejrychleji ho založíš skenováním.")
                     }
                 }
+                linkSection
                 Section {
                     TextEditor(text: $text)
                         .font(.footnote.monospaced())
@@ -66,6 +71,13 @@ struct DeckImportSheet: View {
                         .textInputAutocapitalization(.never)
                         .disabled(done)
                         .kartickyRow()
+                        .onChange(of: text) { old, new in
+                            // Do seznamu vložený jen odkaz: přesunout do pole odkazu a načíst.
+                            if new.count - old.count > 1, DeckLink.isOnlyLink(new) {
+                                link = new.trimmingCharacters(in: .whitespacesAndNewlines)
+                                text = ""
+                            }
+                        }
                     // Systémové tlačítko Vložit: iOS se pak neptá „Povolit vložení?“
                     // a funguje, i když schránku obsah teprve dostane.
                     PasteButton(payloadType: String.self) { strings in
@@ -120,9 +132,10 @@ struct DeckImportSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     if working {
                         ProgressView()
-                    } else if notFound.isEmpty {
+                    } else if notFound.isEmpty && !loadingLink {
                         Button(mode == .new ? "Založit" : "Vložit") { Task { await save() } }
-                            .disabled(mode != .new && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(mode != .new && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                      && DeckLink.find(in: link) == nil)
                     }
                 }
             }
@@ -183,6 +196,7 @@ struct DeckImportSheet: View {
     }
 
     private func save() async {
+        guard await loadPendingLink() else { return }
         let list = text.trimmingCharacters(in: .whitespacesAndNewlines)
         failure = nil
         var boards: [DeckBoard: [CardEntry]] = [:]
@@ -220,6 +234,73 @@ struct DeckImportSheet: View {
         }
         notFound = missing
         if missing.isEmpty { finish() }
+    }
+}
+
+// MARK: - Odkaz na Archidekt / Moxfield
+
+extension DeckImportSheet {
+    private var linkSection: some View {
+        Section {
+            HStack {
+                TextField("archidekt.com/decks/…", text: $link)
+                    .keyboardType(.URL)
+                    .textContentType(.URL)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .submitLabel(.go)
+                    .onSubmit { Task { await loadLink() } }
+                if loadingLink {
+                    ProgressView()
+                } else if link.isEmpty {
+                    PasteButton(payloadType: String.self) { strings in
+                        if let pasted = strings.first { link = pasted.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(Color.kartickyAccent)
+                } else if DeckLink.find(in: link) != nil && DeckLink.find(in: link) != loadedLink {
+                    Button("Načíst") { Task { await loadLink() } }
+                }
+            }
+            .disabled(done || working)
+            .kartickyRow()
+            .onChange(of: link) { old, new in
+                // Vložený odkaz se načte hned, ručně psaný až po Načíst / Enter (ať se nenačítá půlka čísla).
+                if let found = DeckLink.find(in: new), found != loadedLink, new.count - old.count > 1 {
+                    Task { await loadLink() }
+                }
+            }
+        } header: {
+            Ornament("Odkaz na balíček")
+        } footer: {
+            Text("Veřejný balíček z Archidektu nebo Moxfieldu: vlož odkaz a seznam se načte sám.")
+        }
+    }
+
+    /// Stáhne balíček z odkazu do pole seznamu (a jméno a formát, když ještě nejsou). Uloží se až Založit/Vložit.
+    private func loadLink() async {
+        guard !loadingLink, let found = DeckLink.find(in: link) else { return }
+        loadingLink = true
+        defer { loadingLink = false }
+        failure = nil
+        do {
+            let deck = try await DeckLinkClient.shared.deck(found)
+            loadedLink = found
+            text = deck.text
+            if name.trimmingCharacters(in: .whitespaces).isEmpty, !deck.name.isEmpty { name = deck.name }
+            if mode == .new, let deckFormat = deck.format { format = deckFormat }
+            loadedFile = String(localized: "\(found.site.label): \(cardsWord(deck.cardCount))")
+        } catch {
+            failure = error.localizedDescription
+        }
+    }
+
+    /// Odkaz vyplněný, ale nenačtený (Založit hned po napsání): nejdřív načíst. False, když načtení selhalo.
+    private func loadPendingLink() async -> Bool {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let found = DeckLink.find(in: link), found != loadedLink else { return true }
+        await loadLink()
+        return failure == nil
     }
 }
 
