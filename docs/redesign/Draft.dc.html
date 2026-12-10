@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Draft – výběr</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Cormorant+Garamond:ital,wght@1,500;1,600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0F0D0B}
+a{color:#D9A653;text-decoration:none}a:hover{color:#F0CF8A}
+h1,h2{font-family:'Cinzel',Georgia,serif;letter-spacing:0.4px}
+.lore{font-family:'Cormorant Garamond',Georgia,serif;font-style:italic}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;min-width:56px;padding:6px 0;text-decoration:none}
+.k{position:relative;aspect-ratio:63/88;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(217,166,83,0.45),0 8px 20px rgba(0,0,0,0.55)}
+.k i{position:absolute;left:7%;right:7%;top:12%;height:46%;border-radius:3px;background:rgba(0,0,0,0.18);font-style:normal}
+.k b{position:absolute;left:7%;right:7%;top:62%;bottom:8%;border-radius:3px;background:rgba(255,250,240,0.16)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:#1C1610;color:#EDE2CC;font-size:14px;font-weight:600;white-space:nowrap;border:1px solid rgba(217,166,83,0.3)}
+.orn{display:flex;align-items:center;gap:8px;color:#D9A653}.orn::before,.orn::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(217,166,83,0.6),transparent)}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: radial-gradient(120% 55% at 50% -8%, #2E2014, #0D0A08 62%); color: #F3EEE7; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+<div style="padding: 54px 16px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<a href="Main.dc.html" style="height: 36px; padding: 0 14px; border-radius: 18px; background: #1C1610; border: 1px solid rgba(217,166,83,0.3); display: flex; align-items: center; font-size: 15px; color: #F0CF8A">Zavřít</a>
+<span style="font-size: 13px; color: #BFA67A; font-weight: 600">Bloomburrow · 8 hráčů</span>
+<span style="width: 70px"></span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #F3E6C8">Booster 1 · výběr 4</h1>
+<span class="lore" style="font-size: 16px; color: #BFA67A">Posíláš doleva · tvoje barvy</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 14px; height: 14px; border-radius: 7px; background: #5E9B4C; box-shadow: 0 0 0 2px #0D0A08, 0 0 0 3px rgba(217,166,83,0.5)"></span>
+<span style="width: 14px; height: 14px; border-radius: 7px; background: #5C9BD1; box-shadow: 0 0 0 2px #0D0A08, 0 0 0 3px rgba(217,166,83,0.5)"></span>
+<span style="font-size: 12px; color: #A89E92">3 vybrané · 2 bytosti · 1 kouzlo</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{pack}}" as="c" hint-placeholder-count="9">
+<button type="button" onClick="{{c.pick}}" aria-label="{{c.name}}" style="padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; gap: 4px; transform: {{c.lift}}">
+<div class="k" style="width: 100%; background: {{c.bg}}; box-shadow: {{c.ring}}"><i></i><b></b></div>
+<span style="font-size: 11px; color: {{c.labelColor}}; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 26px; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 24px; background: rgba(22,16,11,0.92); border: 1px solid rgba(217,166,83,0.4)">
+<a href="#" style="width: 58px; height: 50px; flex: none; border-radius: 14px; background: #1C1610; border: 1px solid rgba(217,166,83,0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #F3E6C8"><span style="font-family: Cinzel, serif; font-size: 18px; font-weight: 700; line-height: 1">3</span><span style="font-size: 10px; color: #BFA67A">karty</span></a>
+<button type="button" style="flex: 1; height: 50px; border-radius: 14px; border: 0; font: inherit; font-size: 15px; font-weight: 700; background: {{btnBg}}; color: {{btnFg}}">{{btnText}}</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const on = '#D9A653', off = '#9C8E78';
+const t = '0';
+return { c1: t === '1' ? on : off, c2: t === '2' ? on : off, c3: t === '3' ? on : off, c4: t === '4' ? on : off , ...(() => {
+const sel = this.state && this.state.sel;
+const cols = ['#8FC0E8,#2D5778','#9CC870,#3F6328','#F49A5C,#8A2E14','#7D6E8A,#2A2230','#F4EBCF,#A8966C','#9CC870,#3F6328','#8FC0E8,#2D5778','#F2C14E,#8A5E18','#B8AE9C,#5E554A'];
+const names = ['Strážce rybníka','Mechový bard','Jiskrná lasice','Stín v rákosí','Bílá volavka','Šeptající kořen','Proud mlhy','Zlatý žalud','Kamenný val'];
+const pack = names.map((n, i) => ({ name: n, bg: 'linear-gradient(160deg,#' + cols[i].replace(',', ',#') + ')',
+lift: sel === i ? 'translateY(-6px)' : 'none',
+ring: sel === i ? '0 0 0 2px #F0CF8A, 0 0 22px rgba(240,207,138,0.55)' : '0 0 0 1px rgba(217,166,83,0.45), 0 8px 20px rgba(0,0,0,0.55)',
+labelColor: sel === i ? '#F0CF8A' : '#D8CFC3',
+pick: () => this.setState({ sel: i }) }));
+const has = typeof sel === 'number';
+return { pack: pack, btnText: has ? 'Vzít ' + names[sel] : 'Ťukni na kartu, kterou chceš',
+btnBg: has ? 'linear-gradient(180deg, #EBC57E, #B9873C)' : '#1C1610', btnFg: has ? '#241708' : '#BFA67A' };
+})() };
+}
+
+}
+</script>
+</body>
+</html>
