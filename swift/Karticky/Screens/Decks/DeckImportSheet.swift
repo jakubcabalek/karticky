@@ -149,6 +149,97 @@ struct DeckImportSheet: View {
         }
     }
 
+    /// Textové soubory všeho druhu (.txt, .csv, .dek, .dck …); neznámé přípony jako data.
+    static let fileTypes: [UTType] = [.plainText, .commaSeparatedText, .tabSeparatedText, .xml, .text, .data]
+
+    /// Načte soubor do pole seznamu (a jméno balíčku, když ještě žádné není). Uloží se až Založit/Vložit.
+    private func load(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), data.count < 5_000_000 else {
+            failure = String(localized: "Soubor nejde otevřít.")
+            return
+        }
+        // Export z Windows bývá ve Windows-1250; Latin-1 přečte jakékoli bajty.
+        let content = String(bytes: data, encoding: .utf8)
+            ?? String(bytes: data, encoding: .windowsCP1250)
+            ?? String(bytes: data, encoding: .isoLatin1) ?? ""
+        let file = readDeckFile(content, fileName: url.lastPathComponent)
+        let lines = parseDecklist(file.text, commander: format == .commander).lines
+        guard !lines.isEmpty else {
+            failure = String(localized: "V souboru jsme nenašli žádné karty.")
+            return
+        }
+        failure = nil
+        text = file.text
+        if name.trimmingCharacters(in: .whitespaces).isEmpty, let suggested = file.name { name = suggested }
+        if mode == .new, lines.contains(where: { $0.board == .commander }) { format = .commander }
+        let count = lines.reduce(0) { $0 + $1.quantity }
+        loadedFile = String(localized: "\(url.lastPathComponent): \(cardsWord(count))")
+    }
+
+    /// Po založení nebo vložení se už needituje: výsledek je hotový, zbývá Zavřít.
+    private var done: Bool { createdId != nil || !notFound.isEmpty }
+
+    private func notFoundHeader(_ count: Int) -> LocalizedStringKey {
+        switch count {
+        case 1: "Nenašli jsme 1 řádek"
+        case 2...4: "Nenašli jsme \(count) řádky"
+        default: "Nenašli jsme \(count) řádků"
+        }
+    }
+
+    private func finish() {
+        let id = createdId
+        dismiss()
+        if let id { onCreated(id) }
+    }
+
+    private func save() async {
+        guard await loadPendingLink() else { return }
+        let list = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        failure = nil
+        var boards: [DeckBoard: [CardEntry]] = [:]
+        var missing: [String] = []
+        if !list.isEmpty {
+            working = true
+            defer { working = false }
+            let commander: Bool
+            switch mode {
+            case .new: commander = format == .commander
+            case .into(let id): commander = model.deck(id)?.deckFormat == .commander
+            }
+            do {
+                (boards, missing) = try await importDecklist(list, commander: commander, now: model.now) { identifiers in
+                    try await ScryfallClient.shared.collection(identifiers).found
+                }
+            } catch {
+                failure = error.localizedDescription
+                return
+            }
+        }
+        switch mode {
+        case .new:
+            createdId = model.createDeck(named: name, format: format, kind: kind, boards: boards)
+        case .into(let id):
+            let now = model.now
+            model.updateDeck(id) { deck in
+                for (board, entries) in boards {
+                    for entry in entries {
+                        deck[board] = addCard(deck[board], entry.card, quantity: entry.quantity, finish: entry.finish, now: now)
+                    }
+                }
+            }
+            createdId = id
+        }
+        notFound = missing
+        if missing.isEmpty { finish() }
+    }
+}
+
+// MARK: - Odkaz na Archidekt / Moxfield
+
+extension DeckImportSheet {
     private var linkSection: some View {
         Section {
             HStack {
@@ -204,96 +295,12 @@ struct DeckImportSheet: View {
         }
     }
 
-    /// Textové soubory všeho druhu (.txt, .csv, .dek, .dck …); neznámé přípony jako data.
-    static let fileTypes: [UTType] = [.plainText, .commaSeparatedText, .tabSeparatedText, .xml, .text, .data]
-
-    /// Načte soubor do pole seznamu (a jméno balíčku, když ještě žádné není). Uloží se až Založit/Vložit.
-    private func load(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), data.count < 5_000_000 else {
-            failure = String(localized: "Soubor nejde otevřít.")
-            return
-        }
-        // Export z Windows bývá ve Windows-1250; Latin-1 přečte jakékoli bajty.
-        let content = String(bytes: data, encoding: .utf8)
-            ?? String(bytes: data, encoding: .windowsCP1250)
-            ?? String(bytes: data, encoding: .isoLatin1) ?? ""
-        let file = readDeckFile(content, fileName: url.lastPathComponent)
-        let lines = parseDecklist(file.text, commander: format == .commander).lines
-        guard !lines.isEmpty else {
-            failure = String(localized: "V souboru jsme nenašli žádné karty.")
-            return
-        }
-        failure = nil
-        text = file.text
-        if name.trimmingCharacters(in: .whitespaces).isEmpty, let suggested = file.name { name = suggested }
-        if mode == .new, lines.contains(where: { $0.board == .commander }) { format = .commander }
-        let count = lines.reduce(0) { $0 + $1.quantity }
-        loadedFile = String(localized: "\(url.lastPathComponent): \(cardsWord(count))")
-    }
-
-    /// Po založení nebo vložení se už needituje: výsledek je hotový, zbývá Zavřít.
-    private var done: Bool { createdId != nil || !notFound.isEmpty }
-
-    private func notFoundHeader(_ count: Int) -> LocalizedStringKey {
-        switch count {
-        case 1: "Nenašli jsme 1 řádek"
-        case 2...4: "Nenašli jsme \(count) řádky"
-        default: "Nenašli jsme \(count) řádků"
-        }
-    }
-
-    private func finish() {
-        let id = createdId
-        dismiss()
-        if let id { onCreated(id) }
-    }
-
-    private func save() async {
-        // Odkaz vyplněný, ale nenačtený (Založit hned po napsání): nejdřív načíst.
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           let found = DeckLink.find(in: link), found != loadedLink {
-            await loadLink()
-            if failure != nil { return }
-        }
-        let list = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        failure = nil
-        var boards: [DeckBoard: [CardEntry]] = [:]
-        var missing: [String] = []
-        if !list.isEmpty {
-            working = true
-            defer { working = false }
-            let commander: Bool
-            switch mode {
-            case .new: commander = format == .commander
-            case .into(let id): commander = model.deck(id)?.deckFormat == .commander
-            }
-            do {
-                (boards, missing) = try await importDecklist(list, commander: commander, now: model.now) { identifiers in
-                    try await ScryfallClient.shared.collection(identifiers).found
-                }
-            } catch {
-                failure = error.localizedDescription
-                return
-            }
-        }
-        switch mode {
-        case .new:
-            createdId = model.createDeck(named: name, format: format, kind: kind, boards: boards)
-        case .into(let id):
-            let now = model.now
-            model.updateDeck(id) { deck in
-                for (board, entries) in boards {
-                    for entry in entries {
-                        deck[board] = addCard(deck[board], entry.card, quantity: entry.quantity, finish: entry.finish, now: now)
-                    }
-                }
-            }
-            createdId = id
-        }
-        notFound = missing
-        if missing.isEmpty { finish() }
+    /// Odkaz vyplněný, ale nenačtený (Založit hned po napsání): nejdřív načíst. False, když načtení selhalo.
+    private func loadPendingLink() async -> Bool {
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let found = DeckLink.find(in: link), found != loadedLink else { return true }
+        await loadLink()
+        return failure == nil
     }
 }
 
