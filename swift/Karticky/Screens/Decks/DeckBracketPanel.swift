@@ -185,38 +185,46 @@ extension DeckBracketPanel {
                 "Kombinace dvou karet", value: "\(assessment.combos.count)",
                 ok: assessment.combos.isEmpty,
                 cards: assessment.combos.map { "\($0.cards.joined(separator: " + ")): \($0.result)" },
-                hint: "V Bracketu 1–2 žádné záměrné, ve 3 ne v brzké fázi hry, od 4 bez omezení. "
-                    + "Za brzkou appka bere kombinaci, jejíž karty stojí dohromady nejvýš 5 many."
+                hint: """
+                    V Bracketu 1–2 žádné záměrné, ve 3 ne v brzké fázi hry, od 4 bez omezení. \
+                    Za brzkou appka bere kombinaci, jejíž karty stojí dohromady nejvýš 5 many.
+                    """
             )
-            HStack(alignment: .firstTextBaseline) {
-                Text("Tutory")
-                Spacer()
-                Text(verbatim: "\(assessment.tutors.count)")
-                    .monospacedDigit()
-                    .foregroundStyle(Color.kartickyMuted)
-            }
-            .font(.subheadline)
-            Text("Tutory brackety od 21. 10. 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
-                .font(.caption)
-                .foregroundStyle(Color.kartickyMuted)
-            Text("""
-                Brackety jsou vodítko pro domluvu před hrou, ne přísná pravidla: rozhoduje, jak balíček opravdu hraje. \
-                Precon nemá bracket automaticky (od 21. 10. 2025 už Bracket 2 není „úroveň preconů“), \
-                hodnotí se stejně jako každý jiný balíček.
-                """)
-                .font(.caption)
-                .foregroundStyle(Color.kartickyMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(verbatim: "Seznam Game Changerů (53 karet) podle Wizards of the Coast, stav \(gameChangersUpdated).")
-                .font(.caption)
-                .foregroundStyle(Color.kartickyMuted)
-            Link("Pravidla bracketů (Wizards, 21. 10. 2025)", destination: bracketRulesSource)
-                .font(.caption.weight(.semibold))
-                .tint(Color.kartickyAccent)
-            Link("Poslední změna Game Changerů (Wizards, 9. 2. 2026)", destination: gameChangersSource)
-                .font(.caption.weight(.semibold))
-                .tint(Color.kartickyAccent)
+            rulesFooter(assessment)
         }
+    }
+
+    /// Tutory (bez omezení), poznámka k bracketům a zdroje u Wizards.
+    @ViewBuilder
+    private func rulesFooter(_ assessment: BracketAssessment) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Tutory")
+            Spacer()
+            Text(verbatim: "\(assessment.tutors.count)")
+                .monospacedDigit()
+                .foregroundStyle(Color.kartickyMuted)
+        }
+        .font(.subheadline)
+        Text("Tutory brackety od 21. 10. 2025 neomezují; ty nejsilnější jsou mezi Game Changery.")
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+        Text("""
+            Brackety jsou vodítko pro domluvu před hrou, ne přísná pravidla: rozhoduje, jak balíček opravdu hraje. \
+            Precon nemá bracket automaticky (od 21. 10. 2025 už Bracket 2 není „úroveň preconů“), \
+            hodnotí se stejně jako každý jiný balíček.
+            """)
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+            .fixedSize(horizontal: false, vertical: true)
+        Text(verbatim: "Seznam Game Changerů (53 karet) podle Wizards of the Coast, stav \(gameChangersUpdated).")
+            .font(.caption)
+            .foregroundStyle(Color.kartickyMuted)
+        Link("Pravidla bracketů (Wizards, 21. 10. 2025)", destination: bracketRulesSource)
+            .font(.caption.weight(.semibold))
+            .tint(Color.kartickyAccent)
+        Link("Poslední změna Game Changerů (Wizards, 9. 2. 2026)", destination: gameChangersSource)
+            .font(.caption.weight(.semibold))
+            .tint(Color.kartickyAccent)
     }
 
     private func ruleRow(_ title: LocalizedStringKey, value: String, ok: Bool, cards: [String], hint: LocalizedStringKey) -> some View {
