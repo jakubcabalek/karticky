@@ -142,7 +142,7 @@ extension DuelSimulation {
                 DuelMatchup(id: "d", name: "Azorius Control", isOwn: false, games: 40, wins: 21),
                 DuelMatchup(id: "e", name: "Dimir Rogue", isOwn: false, games: 40, wins: 24),
                 DuelMatchup(id: "f", name: "Gruul Stompy", isOwn: false, games: 40, wins: 26),
-                DuelMatchup(id: "g", name: "Vehicle Rush", isOwn: false, games: 40, wins: 31),
+                DuelMatchup(id: "g", name: "Vehicle Rush", isOwn: false, games: 40, wins: 31)
             ],
             typicalWinTurn: 8,
             unreadCards: [SimulationCardNote(name: "Mirage Mirror", support: .none)]

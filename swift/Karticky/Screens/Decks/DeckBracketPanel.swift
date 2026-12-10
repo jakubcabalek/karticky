@@ -250,26 +250,7 @@ extension DeckBracketPanel {
                         .foregroundStyle(Color.kartickyPrice)
                 }
                 .font(.subheadline.weight(.semibold))
-                Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze 4.")
-                    .font(.footnote)
-                if let turn = simulated.typicalFinishTurn {
-                    Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
-                        .font(.footnote)
-                } else {
-                    Text("V simulaci nevyhrál ani jednou.")
-                        .font(.footnote)
-                }
-                if simulated.manaPerTurn > 0 {
-                    Text(verbatim: "Za tah utratí \(decimal(simulated.manaPerTurn)) many (soupeři "
-                        + "\(decimal(simulated.opponentManaPerTurn))) a lízne \(decimal(simulated.cardsPerTurn)) karty "
-                        + "(soupeři \(decimal(simulated.opponentCardsPerTurn))).")
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if simulated.comboWins > 0 {
-                    Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
-                        .font(.footnote)
-                }
+                simulationStats(simulated)
                 if !simulated.games.isEmpty {
                     Button("Projít odehrané hry") { showsGames = true }
                         .buttonStyle(.gold)
@@ -285,6 +266,30 @@ extension DeckBracketPanel {
                         .foregroundStyle(Color.kartickyMuted)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func simulationStats(_ simulated: BracketSimulation) -> some View {
+        Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze 4.")
+            .font(.footnote)
+        if let turn = simulated.typicalFinishTurn {
+            Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
+                .font(.footnote)
+        } else {
+            Text("V simulaci nevyhrál ani jednou.")
+                .font(.footnote)
+        }
+        if simulated.manaPerTurn > 0 {
+            Text(verbatim: "Za tah utratí \(decimal(simulated.manaPerTurn)) many (soupeři "
+                + "\(decimal(simulated.opponentManaPerTurn))) a lízne \(decimal(simulated.cardsPerTurn)) karty "
+                + "(soupeři \(decimal(simulated.opponentCardsPerTurn))).")
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if simulated.comboWins > 0 {
+            Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
+                .font(.footnote)
         }
     }
 

@@ -192,18 +192,18 @@ extension GameReplay {
                 GameLogTurn(id: 0, number: 1, seat: 0, lives: [40, 40, 40, 40], events: [
                     GameLogEvent(seat: 0, text: "země Command Tower"),
                     GameLogEvent(seat: 0, text: "sesílá Sol Ring"),
-                    GameLogEvent(seat: 0, text: "na bojiště přichází Sol Ring"),
+                    GameLogEvent(seat: 0, text: "na bojiště přichází Sol Ring")
                 ]),
                 GameLogTurn(id: 1, number: 1, seat: 1, lives: [40, 40, 40, 40], events: [
-                    GameLogEvent(seat: 1, text: "země Plains"),
+                    GameLogEvent(seat: 1, text: "země Plains")
                 ]),
                 GameLogTurn(id: 2, number: 6, seat: 0, lives: [34, 31, 40, 22], events: [
                     GameLogEvent(seat: 0, text: "sesílá Atraxa, Praetors' Voice"),
                     GameLogEvent(seat: 2, text: "sesílá Counterspell"),
                     GameLogEvent(seat: 0, text: "kouzlo Atraxa, Praetors' Voice je zrušeno"),
                     GameLogEvent(seat: 0, text: "útočí: Deepglow Skate na Draconic Dissent"),
-                    GameLogEvent(seat: 3, text: "vypadává ze hry (zranění v boji)"),
-                ]),
+                    GameLogEvent(seat: 3, text: "vypadává ze hry (zranění v boji)")
+                ])
             ],
             winner: 0, finalLives: [34, 0, 0, 0]
         )
@@ -217,7 +217,7 @@ extension SimulatedGameEntry {
             SimulatedGame(id: 0, seed: 1, opponents: opponents, won: true, draw: false, place: 1, turns: 11, loss: nil),
             SimulatedGame(id: 1, seed: 2, opponents: opponents, won: false, draw: false, place: 3, turns: 13, loss: .combat),
             SimulatedGame(id: 2, seed: 3, opponents: opponents, won: false, draw: false, place: 2, turns: 15, loss: .commanderDamage),
-            SimulatedGame(id: 3, seed: 4, opponents: opponents, won: false, draw: true, place: 1, turns: 25, loss: nil),
+            SimulatedGame(id: 3, seed: 4, opponents: opponents, won: false, draw: true, place: 1, turns: 25, loss: nil)
         ]
         return games.map { game in SimulatedGameEntry(id: "\(game.id)", game: game) { .preview } }
     }
