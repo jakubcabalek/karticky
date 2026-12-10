@@ -92,18 +92,23 @@ struct MonthlyChart: View {
 struct GroupResultRow: View {
     let group: GroupResult
     var showsColors = true
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Při velkém písmu tečky, název a procento pod sebou, ať se jméno velitele nezkracuje.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            layout {
                 if showsColors, !group.colors.isEmpty {
                     ManaDots(colors: ManaColor.from(group.colors), size: 11)
                 }
                 Text(verbatim: group.label)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.kartickyHeading)
-                    .lineLimit(2)
-                Spacer(minLength: 8)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 Text(verbatim: percent(group.record.winRate))
                     .font(.cinzel(16, relativeTo: .headline))
                     .monospacedDigit()
@@ -123,9 +128,12 @@ struct GroupResultRow: View {
 /// Barvy many vedle sebe: tečka barvy a procento výher pod ní.
 struct ColorResultsStrip: View {
     let groups: [GroupResult]
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        // Při velkém písmu se pět barev vedle sebe nevejde: dvě na řádek.
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: typeSize.isAccessibilitySize ? 2 : max(groups.count, 1))
+        LazyVGrid(columns: columns, spacing: 12) {
             ForEach(groups) { group in
                 VStack(spacing: 4) {
                     ManaDots(colors: ManaColor.from([group.key]), size: 22)
@@ -149,9 +157,14 @@ struct ColorResultsStrip: View {
 /// Můj balíček proti soupeřovu: jeho balíček, kdo s ním hrál, skóre.
 struct MatchupRow: View {
     let matchup: MatchupResult
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        // Při velkém písmu skóre pod jménem balíčku.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        layout {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     ManaDots(colors: ManaColor.from(matchup.deck.colors), size: 10)
@@ -159,12 +172,14 @@ struct MatchupRow: View {
                 }
                 Text(verbatim: matchup.owner).font(.caption).foregroundStyle(Color.kartickyMuted)
             }
-            Spacer(minLength: 8)
-            Text(verbatim: "\(matchup.myWins) : \(matchup.theirWins)")
-                .font(.cinzel(16, relativeTo: .headline))
-                .monospacedDigit()
-                .foregroundStyle(matchup.myWins >= matchup.theirWins ? Color.kartickyPositive : Color.kartickyWarning)
-            Text(verbatim: "· \(gamesCount(matchup.games))").font(.caption).foregroundStyle(Color.kartickyMuted)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: "\(matchup.myWins) : \(matchup.theirWins)")
+                    .font(.cinzel(16, relativeTo: .headline))
+                    .monospacedDigit()
+                    .foregroundStyle(matchup.myWins >= matchup.theirWins ? Color.kartickyPositive : Color.kartickyWarning)
+                Text(verbatim: "· \(gamesCount(matchup.games))").font(.caption).foregroundStyle(Color.kartickyMuted)
+            }
         }
         .padding(12)
         .gildedPanel(cornerRadius: 14)
