@@ -36,12 +36,12 @@ final class ScanController {
         self.lookup = lookup
         self.store = store
         self.clock = clock
-        let startedAt = Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock())
+        let startedAt = isoString(clock())
         self.batch = batch ?? store.load() ?? ScanBatch(target: store.lastTarget ?? .ask, startedAt: startedAt)
         lastItemId = self.batch.items.last?.id
     }
 
-    private var now: String { Date.ISO8601FormatStyle(includingFractionalSeconds: true).format(clock()) }
+    private var now: String { isoString(clock()) }
 
     var lastItem: ScanItem? { batch.items.first { $0.id == lastItemId } }
     /// V režimu „Zeptat se“ čeká karta na výběr cíle; kamera mezitím další kartu nebere.
@@ -82,23 +82,40 @@ final class ScanController {
         if clock().timeIntervalSince(since) > 2 { hint = "Přibliž kartu, ať je jméno čitelné" }
     }
 
-    private func identify(_ lines: [String]) async {
+    /// Rozpozná kartu z přečtených řádků a přidá ji do dávky; `true`, když se přidala.
+    /// `fromPhoto`: stejná karta hned po sobě se nebere jako opakované čtení (na fotce bývá víc kusů).
+    @discardableResult
+    private func identify(_ lines: [String], fromPhoto: Bool = false) async -> Bool {
         isIdentifying = true
         defer { isIdentifying = false }
         let result = await identifyScan(lines: lines, preferredLanguages: batch.preferredLanguages, lookup: lookup)
         guard result.status != .notFound, let card = result.printing else {
-            hint = "Kartu se nepodařilo najít. Zkus ji natočit k světlu."
+            if !fromPhoto { hint = "Kartu se nepodařilo najít. Zkus ji natočit k světlu." }
             // Ať jde stejnou kartu zkusit hned znovu.
             live.accepted = nil
-            return
+            return false
         }
-        guard !batch.isRepeat(card, at: clock()) else { return }
+        guard fromPhoto || !batch.isRepeat(card, at: clock()) else { return false }
         hint = nil
+        var added = false
         if let item = batch.add(result, id: UUID().uuidString, now: now) {
             lastItemId = item.id
+            added = true
             if batch.target.isQuick { writeQuick(item.id) }
         }
         save()
+        return added
+    }
+
+    /// Karty přečtené z fotek (PhotoScanButton): každá jde do dávky stejně jako z kamery.
+    /// Vrátí, kolik se jich přidalo a kolik se nepodařilo najít.
+    func addFromPhoto(_ frames: [CameraFrame]) async -> (added: Int, missed: Int) {
+        var added = 0
+        for frame in frames {
+            let found = await identify(frame.lines, fromPhoto: true)
+            added += found ? 1 : 0
+        }
+        return (added, frames.count - added)
     }
 
     // MARK: - Úpravy dávky
@@ -249,63 +266,3 @@ extension ScanLookup {
 
 // swiftlint:disable:next force_unwrapping
 private let scryfallAPI = URL(string: "https://api.scryfall.com")!
-
-// MARK: - Uložení dávky
-
-protocol ScanBatchStore: Sendable {
-    func load() -> ScanBatch?
-    func save(_ batch: ScanBatch)
-    func clear()
-    /// Naposledy zvolený režim skenu (přežije dokončení dávky).
-    var lastTarget: ScanTarget? { get nonmutating set }
-}
-
-/// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json`.
-struct FileScanBatchStore: ScanBatchStore {
-    let url: URL
-
-    init(directory: URL? = nil) {
-        let support = directory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        url = support.appending(path: "karticky-scan-batch-v1.json")
-    }
-
-    func load() -> ScanBatch? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(ScanBatch.self, from: data)
-    }
-
-    func save(_ batch: ScanBatch) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? JSONEncoder().encode(batch).write(to: url, options: .atomic)
-    }
-
-    func clear() {
-        try? FileManager.default.removeItem(at: url)
-    }
-
-    var lastTarget: ScanTarget? {
-        get {
-            UserDefaults.standard.data(forKey: "karticky-scan-target").flatMap { try? JSONDecoder().decode(ScanTarget.self, from: $0) }
-        }
-        nonmutating set {
-            UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "karticky-scan-target")
-        }
-    }
-}
-
-/// Dávka jen v paměti: náhledy a testy.
-final class MemoryScanBatchStore: ScanBatchStore, @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: ScanBatch?
-    private var target: ScanTarget?
-
-    init(_ batch: ScanBatch? = nil) { stored = batch }
-
-    func load() -> ScanBatch? { lock.withLock { stored } }
-    func save(_ batch: ScanBatch) { lock.withLock { stored = batch } }
-    func clear() { lock.withLock { stored = nil } }
-    var lastTarget: ScanTarget? {
-        get { lock.withLock { target } }
-        set { lock.withLock { target = newValue } }
-    }
-}

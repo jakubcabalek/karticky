@@ -154,20 +154,12 @@ struct CardTile: View {
     }
 }
 
-/// „1 karta“, „3 karty“, „5 karet“.
+/// „1 karta“, „3 karty“, „5 karet“ (`cardsWord` z KartickyCore).
 func cardCount(_ count: Int) -> String {
-    switch count {
-    case 1: "1 karta"
-    case 2...4: "\(count) karty"
-    default: "\(count) karet"
-    }
+    cardsWord(count)
 }
 
 /// „1 zlevnila“, „3 zlevnily“, „5 zlevnilo“.
 func droppedLabel(_ count: Int) -> String {
-    switch count {
-    case 1: "1 zlevnila"
-    case 2...4: "\(count) zlevnily"
-    default: "\(count) zlevnilo"
-    }
+    "\(count) " + czechPlural(count, "zlevnila", "zlevnily", "zlevnilo")
 }
