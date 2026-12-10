@@ -50,8 +50,7 @@ struct DeckDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(deck.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: deck.name)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
         .sheet(item: $sheet) { sheetView($0, deck: deck) }
@@ -109,6 +108,9 @@ struct DeckDetailScreen: View {
                 }
                 WinBar(record: result.record)
                 FormDots(form: result.form)
+                DeckMatchHistory(
+                    playerKey: matchStats.profile.playerKey, deckKey: result.deck.key, matches: matchStats.data.matches
+                )
             }
         }
     }

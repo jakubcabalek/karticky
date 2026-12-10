@@ -10,12 +10,14 @@ struct BindersScreen: View {
     var body: some View {
         let summaries = binderSummaries(model.library.collection, .eur)
         List {
+            ScreenHeader("Šanony", lore: "Tvé šanony a krabice", compact: true)
+                .kartickyHeaderRow()
             Section {
                 ForEach(summaries) { summary in
                     NavigationLink(value: CollectionRoute.binder(summary.name)) {
                         BinderRow(summary: summary)
                     }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
             } footer: {
                 Text(
@@ -24,10 +26,8 @@ struct BindersScreen: View {
                 )
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Šanony")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Šanony")
     }
 }
 
@@ -71,6 +71,7 @@ struct BinderDetailScreen: View {
         let cards = entries(model.library.collection, inBinder: binder)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(verbatim: binder ?? String(localized: "Bez šanonu"), compact: true)
                 TreasureCard(collection: cards, showsHistory: false)
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(cards) { entry in
@@ -89,8 +90,7 @@ struct BinderDetailScreen: View {
                     .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle(binder ?? String(localized: "Bez šanonu"))
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: binder ?? String(localized: "Bez šanonu"))
         .toolbar {
             if let binder {
                 Menu {

@@ -21,6 +21,13 @@ struct SearchScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Hledat", lore: "Celý multivesmír karet")
+                    NavigationLink {
+                        RulesScreen()
+                    } label: {
+                        Label("Pravidla a encyklopedie", systemImage: "book.closed")
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    }
+                    .buttonStyle(.bordered)
                     field
                     filters
                     results

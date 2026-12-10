@@ -30,11 +30,10 @@ struct DeckCardSearchSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Picker("Hledat v", selection: $source) {
-                    Text("Všechny karty").tag(Source.scryfall)
-                    Text("Moje sbírka").tag(Source.collection)
-                }
-                .pickerStyle(.segmented)
+                ScreenHeader("Přidat kartu", compact: true)
+                    .kartickyHeaderRow()
+                KartickySegmented(selection: $source, options: [(.scryfall, "Všechny karty"), (.collection, "Moje sbírka")])
+                    .accessibilityLabel("Hledat v")
                 .listRowBackground(Color.clear)
                 if let deck = model.deck(deckId), deck.deckFormat == .commander, !deck.commander.isEmpty {
                     Toggle(isOn: $onlyIdentity) {
@@ -47,8 +46,7 @@ struct DeckCardSearchSheet: View {
             }
             .listStyle(.plain)
             .kartickyScreenBackground()
-            .navigationTitle("Přidat kartu")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Přidat kartu")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno, typ nebo text karty"))
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)

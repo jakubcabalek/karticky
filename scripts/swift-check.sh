@@ -8,15 +8,21 @@
 #   scripts/swift-check.sh --core     jen KartickyCore (swift test)
 #   scripts/swift-check.sh --record   přenahraje referenční snímky (KARTICKY_RECORD_SNAPSHOTS=1)
 #
-# Simulátor: KARTICKY_SIM (výchozí „iPhone 18 Pro“). Když simulátor s tím jménem
-# neexistuje, vytvoří se z typu iPhone 18 Pro (CI používá vlastní „Karticky CI“,
-# aby se nepletl agentům).
+# Simulátor: KARTICKY_SIM (výchozí pevný simulátor projektu „Karticky iPhone 18 Pro“), KARTICKY_SIM_OS
+# (výchozí 27.2, verze iOS v -destination). Když simulátor s tím jménem neexistuje, vytvoří se z typu
+# iPhone 18 Pro na iOS 27.2 (CI používá vlastní „Karticky CI“, aby se nepletl agentům).
+# Souběh: všechny checkouty sdílejí jeden simulátor, takže testy drží zámek
+# ~/Library/Caches/karticky-check-<simulátor>.lock (lockf) a druhá kontrola počká; jádro zámek uvolní
+# samo, i když běh spadne. Další simulátory nevznikají (každý naroste na několik GB); opravdu souběžný
+# běh: KARTICKY_SIM="Karticky tmp <téma> <RRRR-MM-DD>", simulátor pak smazat.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SWIFT="$ROOT/swift"
 LOGS="$SWIFT/build/check"
-SIM="${KARTICKY_SIM:-iPhone 18 Pro}"
+SIM="${KARTICKY_SIM:-Karticky iPhone 18 Pro}"
+SIM_OS="${KARTICKY_SIM_OS:-27.2}"
+SIM_LOCK="$HOME/Library/Caches/karticky-check-${SIM// /-}.lock"
 MODE="full"
 RECORD=""
 for arg in "$@"; do
@@ -74,16 +80,22 @@ fi
 
 if [ "$MODE" != "core" ]; then
   if ! xcrun simctl list devices available | grep -q "    $SIM ("; then
-    xcrun simctl create "$SIM" "iPhone 18 Pro" >/dev/null 2>&1 || { echo "Simulátor „$SIM“ nejde vytvořit (chybí iPhone 18 Pro v Xcode?)"; exit 1; }
+    xcrun simctl create "$SIM" "iPhone 18 Pro" "com.apple.CoreSimulator.SimRuntime.iOS-${SIM_OS//./-}" >/dev/null 2>&1 \
+      || { echo "Simulátor „$SIM“ nejde vytvořit (chybí iPhone 18 Pro nebo iOS $SIM_OS v Xcode?)"; exit 1; }
   fi
   SKIP=()
   # (UI testy zatím nejsou; --fast se liší jen tím, že se dá přidat později)
   RESULT="$LOGS/app.xcresult"
   rm -rf "$RESULT"
   step "Aplikace (xcodebuild test)"
-  if TEST_RUNNER_KARTICKY_RECORD_SNAPSHOTS="$RECORD" xcodebuild test \
+  lockf -s -k -t 0 "$SIM_LOCK" true \
+    || echo "  čekám na simulátor (běží jiná kontrola z $(cat "$SIM_LOCK.owner" 2>/dev/null || echo '?'))"
+  # Testy drží zámek simulátoru; do .owner se zapíše, který checkout ho má.
+  # shellcheck disable=SC2016
+  if TEST_RUNNER_KARTICKY_RECORD_SNAPSHOTS="$RECORD" lockf -k "$SIM_LOCK" \
+      /bin/sh -c 'printf "%s\n" "$1" >"$2.owner"; shift 2; exec "$@"' _ "$ROOT" "$SIM_LOCK" xcodebuild test \
       -project Karticky.xcodeproj -scheme Karticky \
-      -destination "platform=iOS Simulator,name=$SIM" \
+      -destination "platform=iOS Simulator,OS=$SIM_OS,name=$SIM" \
       -resultBundlePath "$RESULT" ${SKIP[@]+"${SKIP[@]}"} -quiet >"$LOGS/app.log" 2>&1; then
     PASSED=$(xcrun xcresulttool get test-results summary --path "$RESULT" 2>/dev/null \
       | python3 -c 'import json, sys; print(json.load(sys.stdin).get("passedTests", "?"))' 2>/dev/null || echo "?")

@@ -98,6 +98,7 @@ struct CardZoomView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    ScreenHeader(verbatim: card.printedName ?? card.name, compact: true)
                     image
                     keywordsRow
                     if let text = card.oracleText, !text.isEmpty {
@@ -120,8 +121,7 @@ struct CardZoomView: View {
             }
             .scrollDisabled(scale > 1)
             .kartickyScreenBackground()
-            .navigationTitle(card.printedName ?? card.name)
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle(verbatim: card.printedName ?? card.name)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
@@ -187,6 +187,7 @@ struct LoadingCardZoomView: View {
             NavigationStack {
                 ScrollView {
                     VStack(spacing: 16) {
+                        ScreenHeader(verbatim: name, compact: true)
                         CardImage(url: imageURL, name: name)
                             .frame(maxWidth: .infinity)
                             .accessibilityLabel(name)
@@ -202,8 +203,7 @@ struct LoadingCardZoomView: View {
                     .padding(16)
                 }
                 .kartickyScreenBackground()
-                .navigationTitle(name)
-                .navigationBarTitleDisplayMode(.inline)
+                .kartickyNavigationTitle(verbatim: name)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Hotovo") { dismiss() }

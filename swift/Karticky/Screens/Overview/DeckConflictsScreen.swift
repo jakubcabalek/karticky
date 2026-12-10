@@ -12,6 +12,8 @@ struct DeckConflictsScreen: View {
         let conflicts = model.deckConflicts
         let toWish = conflicts.reduce(0) { $0 + max(0, $1.shortfall - copiesOf(model.library.wishlist, $1.card)) }
         List {
+            ScreenHeader("Kolize", lore: "Karty, o které se balíčky přetahují", compact: true)
+                .kartickyHeaderRow()
             if conflicts.isEmpty {
                 ContentUnavailableView(
                     "Žádné kolize", systemImage: "checkmark.seal",
@@ -58,8 +60,7 @@ struct DeckConflictsScreen: View {
         }
         .listStyle(.plain)
         .kartickyScreenBackground()
-        .navigationTitle("Kolize")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Kolize")
         .sensoryFeedback(.success, trigger: wished)
     }
 

@@ -32,6 +32,7 @@ final class ScreenSnapshots: XCTestCase {
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
+    func testRules() { verify { NavigationStack { RulesScreen() } } }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
@@ -54,7 +55,16 @@ final class ScreenSnapshots: XCTestCase {
     func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
     func testDraftPick() { verify { DraftScreen(model: .preview()) } }
     func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
+    func testDraftResume() throws {
+        let store = JSONFileStore<DraftModel.Saved>(fileName: "draft-snapshot.json", directory: FileManager.default.temporaryDirectory)
+        let draft = try XCTUnwrap(DraftModel.preview().draft)
+        try store.write(DraftModel.Saved(draft: draft, deck: DraftDeck(), rivals: []))
+        verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets, store: store)) }
+    }
     func testStats() { verify { NavigationStack { StatsScreen() } } }
+    func testStatsBreakdowns() {
+        verify { ScrollView { StatsBreakdowns(playerKey: "id:kuba", matches: StatsModel.preview().data.matches).padding(20) } }
+    }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     // MARK: - Ceny
