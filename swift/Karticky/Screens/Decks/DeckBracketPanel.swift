@@ -10,6 +10,9 @@ struct DeckBracketPanel: View {
     var precomputed: BracketSimulation?
     @State private var simulation: BracketSimulation?
     @State private var showsDetails = false
+    @State private var showsGames = false
+    /// Stůl čtyř hráčů (4), nebo duel 1 na 1 (2). Volba se pamatuje.
+    @AppStorage("bracketSimulationPlayers") private var players = 4
 
     var body: some View {
         let assessment = assessBracket(deck)
@@ -28,11 +31,12 @@ struct DeckBracketPanel: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .gildedPanel()
-        .task(id: deck) {
+        .task(id: SimulationKey(deck: deck, players: players)) {
             guard precomputed == nil else { return }
             simulation = nil
             let deck = deck
-            simulation = await Task.detached(priority: .utility) { simulateBrackets(deck) }.value
+            let players = players
+            simulation = await Task.detached(priority: .utility) { simulateBrackets(deck, players: players) }.value
         }
     }
 
@@ -228,19 +232,28 @@ extension DeckBracketPanel {
 
     // MARK: - Simulace
 
+    private var modePicker: some View {
+        Picker("Jak hrát", selection: $players) {
+            Text("Stůl čtyř").tag(4)
+            Text("Duel 1 na 1").tag(2)
+        }
+        .pickerStyle(.segmented)
+    }
+
     @ViewBuilder
     private func simulationSection(_ simulated: BracketSimulation?) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Ornament("Simulace her")
+            if precomputed == nil { modePicker }
             if let simulated {
-                Text(verbatim: "\(simulated.totalGames) her u stolu čtyř hráčů proti \(simulated.opponentDecks) oficiálním "
-                    + "preconům (ty jsou stavěné na Bracket 2). Všechny hráče hraje stejná AI podle pravidel. "
-                    + "Vyrovnaný stůl je kolem 25 % výher.")
+                Text(verbatim: "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
+                    + "\(simulated.opponentDecks) oficiálním preconům (ty jsou stavěné na Bracket 2). Všechny hráče hraje stejná AI "
+                    + "podle pravidel. Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(simulated.matchups, id: \.bracket) { matchup in
-                    matchupRow(matchup)
+                    matchupRow(matchup, fair: simulated.fairWinRate)
                 }
                 HStack(alignment: .firstTextBaseline) {
                     Text("Hraje jako")
@@ -249,25 +262,11 @@ extension DeckBracketPanel {
                         .foregroundStyle(Color.kartickyPrice)
                 }
                 .font(.subheadline.weight(.semibold))
-                Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze 4.")
-                    .font(.footnote)
-                if let turn = simulated.typicalFinishTurn {
-                    Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
-                        .font(.footnote)
-                } else {
-                    Text("V simulaci nevyhrál ani jednou.")
-                        .font(.footnote)
-                }
-                if simulated.manaPerTurn > 0 {
-                    Text(verbatim: "Za tah utratí \(decimal(simulated.manaPerTurn)) many (soupeři "
-                        + "\(decimal(simulated.opponentManaPerTurn))) a lízne \(decimal(simulated.cardsPerTurn)) karty "
-                        + "(soupeři \(decimal(simulated.opponentCardsPerTurn))).")
-                        .font(.footnote)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if simulated.comboWins > 0 {
-                    Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
-                        .font(.footnote)
+                simulationStats(simulated)
+                if !simulated.games.isEmpty {
+                    Button("Projít odehrané hry") { showsGames = true }
+                        .buttonStyle(.gold)
+                        .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(simulated)) }
                 }
                 unreadCards(simulated.unreadCards)
                 howItWorks
@@ -282,10 +281,36 @@ extension DeckBracketPanel {
         }
     }
 
+    @ViewBuilder
+    private func simulationStats(_ simulated: BracketSimulation) -> some View {
+        if simulated.players > 2 {
+            Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze \(simulated.players).")
+                .font(.footnote)
+        }
+        if let turn = simulated.typicalFinishTurn {
+            Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
+                .font(.footnote)
+        } else {
+            Text("V simulaci nevyhrál ani jednou.")
+                .font(.footnote)
+        }
+        if simulated.manaPerTurn > 0 {
+            Text(verbatim: "Za tah utratí \(decimal(simulated.manaPerTurn)) many (soupeři "
+                + "\(decimal(simulated.opponentManaPerTurn))) a lízne \(decimal(simulated.cardsPerTurn)) karty "
+                + "(soupeři \(decimal(simulated.opponentCardsPerTurn))).")
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if simulated.comboWins > 0 {
+            Text(verbatim: "Kombinací dvou karet vyhrál \(simulated.comboWins)× z \(simulated.totalGames) her.")
+                .font(.footnote)
+        }
+    }
+
     private var howItWorks: some View {
         DisclosureGroup("Jak simulace počítá", isExpanded: $showsDetails) {
             Text("""
-                Herní engine odehraje celé hry čtyř hráčů: tahy, země a mana v barvách, velitel s daní, zásobník s protikouzly, \
+                Herní engine odehraje celé hry čtyř nebo dvou hráčů: tahy, země a mana v barvách, velitel s daní, zásobník s protikouzly, \
                 spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
                 od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
                 hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, ruší důležitá kouzla, útočí, když je to \
@@ -300,6 +325,19 @@ extension DeckBracketPanel {
         }
         .font(.footnote.weight(.semibold))
         .tint(Color.kartickyAccent)
+    }
+
+    private func gameEntries(_ simulated: BracketSimulation) -> [SimulatedGameEntry] {
+        let deck = deck
+        let players = simulated.players
+        return simulated.games.map { game in
+            SimulatedGameEntry(id: "\(game.id)", game: game) { replayBracketGame(deck, game: game, players: players) }
+        }
+    }
+
+    private struct SimulationKey: Hashable {
+        let deck: Deck
+        let players: Int
     }
 
     private func decimal(_ value: Double) -> String {
@@ -327,10 +365,11 @@ extension DeckBracketPanel {
         }
     }
 
-    private func matchupRow(_ matchup: BracketMatchup) -> some View {
+    private func matchupRow(_ matchup: BracketMatchup, fair: Double) -> some View {
         let rate = matchup.winRate
         let title = matchup.bracket == 2 ? "Proti preconům (Bracket 2)" : "Proti Bracketu \(matchup.bracket)"
-        let tint: Color = rate > 0.4 ? .kartickyWarning : rate < 0.12 ? .kartickyMuted : .kartickyPositive
+        // Barva podle vyrovnaného podílu: 25 % ve čtyřech, 50 % v duelu.
+        let tint: Color = rate > fair * 1.6 ? .kartickyWarning : rate < fair * 0.5 ? .kartickyMuted : .kartickyPositive
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
                 Text(verbatim: title)
@@ -348,11 +387,11 @@ extension DeckBracketPanel {
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.kartickyChip)
                     Capsule().fill(tint).frame(width: max(2, proxy.size.width * rate))
-                    // Značka vyrovnaných 25 %.
+                    // Značka vyrovnaného podílu výher.
                     Rectangle()
                         .fill(Color.kartickyHeading.opacity(0.6))
                         .frame(width: 1.5)
-                        .offset(x: proxy.size.width * fairWinRate)
+                        .offset(x: proxy.size.width * fair)
                 }
             }
             .frame(height: 6)

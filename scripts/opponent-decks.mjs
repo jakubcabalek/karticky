@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-// Soupeři pro simulaci her: oficiální Commander precony z MTGJSON (https://mtgjson.com, decklisty
-// a texty karet). Výstup je jeden zhuštěný JSON přibalený do KartickyCore, takže simulace běží
-// v telefonu bez sítě a bez serveru.
+// Soupeři pro simulaci her z MTGJSON (https://mtgjson.com, decklisty a texty karet):
+//   OpponentDecks.json  oficiální Commander precony,
+//   DuelDecks.json      oficiální turnajové balíčky na 60 karet (Challenger Decky pro Standard a Pioneer,
+//                       Modern Event Deck) pro souboje ve Standardu, Pioneeru a Modernu.
+// Oba jsou zhuštěné JSONy přibalené do KartickyCore, takže simulace běží v telefonu bez sítě a bez serveru.
 //
 //   node scripts/opponent-decks.mjs                 stáhne a přepíše OpponentDecks.json
 //   node scripts/opponent-decks.mjs --since 2022    jen balíčky vydané od daného roku (výchozí 2020)
 //
 // Tvar výstupu (krátké klíče kvůli velikosti):
 //   cards: [{ n jméno, m náklad, t typ, o text, p síla, h odolnost, l loajalita, k schopnosti, i identita, v cmc }]
-//   decks: [{ id, name, set, released, commander: [index karty], main: [[index karty, počet]] }]
+//   decks: [{ id, name, set, released, commander: [index karty], main: [[index karty, počet]], format? }]
 // Spouští se ručně, když vyjdou nové precony (pár dotazů, 150 ms mezi nimi).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -16,7 +18,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(ROOT, 'swift/KartickyCore/Sources/KartickyCore/Resources/OpponentDecks.json');
+const RESOURCES = resolve(ROOT, 'swift/KartickyCore/Sources/KartickyCore/Resources');
+const OUT = resolve(RESOURCES, 'OpponentDecks.json');
+const DUEL_OUT = resolve(RESOURCES, 'DuelDecks.json');
+/** Typ balíčku v MTGJSON → formát, ve kterém se hrál. */
+const DUEL_TYPES = { 'Challenger Deck': 'standard', 'Pioneer Challenger Deck': 'pioneer', 'Modern Event Deck': 'modern' };
 const API = 'https://mtgjson.com/api/v5';
 const args = process.argv.slice(2);
 const sinceIndex = args.indexOf('--since');
@@ -65,13 +71,14 @@ function board(cards) {
   return rows;
 }
 
-const list = (await get('DeckList.json')).data
+const deckList = (await get('DeckList.json')).data;
+const list = deckList
   .filter((deck) => deck.type === 'Commander Deck' && deck.releaseDate >= since && deck.releaseDate <= today)
   .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.name.localeCompare(b.name));
 console.log(`Commander precony od ${since}: ${list.length}`);
 
-const cards = [];
-const cardIndex = new Map();
+let cards = [];
+let cardIndex = new Map();
 const decks = [];
 const seen = new Set();
 const skipped = [];
@@ -121,3 +128,38 @@ const output = {
 writeFileSync(OUT, `${JSON.stringify(output)}\n`);
 console.log(`Balíčků ${decks.length}, různých karet ${cards.length}, ${(JSON.stringify(output).length / 1024).toFixed(0)} kB → ${OUT}`);
 if (skipped.length) console.log(`Přeskočeno ${skipped.length}:\n  ${skipped.join('\n  ')}`);
+
+// Turnajové balíčky na 60 karet (bez sideboardu: engine hraje jednu hru, ne zápas na tři).
+cards = [];
+cardIndex = new Map();
+const duelDecks = [];
+const duelList = deckList
+  .filter((deck) => DUEL_TYPES[deck.type] && deck.releaseDate <= today)
+  .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate) || a.name.localeCompare(b.name));
+for (const item of duelList) {
+  const deck = (await get(`decks/${encodeURIComponent(item.fileName)}.json`)).data;
+  await sleep(150);
+  const main = board(deck.mainBoard);
+  const total = [...main.values()].reduce((sum, row) => sum + row.count, 0);
+  if (total < 60) {
+    console.log(`Přeskočeno ${item.name} (${item.code}): karet ${total}`);
+    continue;
+  }
+  duelDecks.push({
+    id: item.fileName,
+    name: item.name,
+    set: item.code,
+    released: item.releaseDate,
+    format: DUEL_TYPES[item.type],
+    commander: [],
+    main: [...main.values()].map((row) => [indexOf(row.card), row.count]),
+  });
+}
+const duelOutput = {
+  source: 'MTGJSON v5 (mtgjson.com): Challenger Decky a Modern Event Deck',
+  generated: today,
+  cards,
+  decks: duelDecks,
+};
+writeFileSync(DUEL_OUT, `${JSON.stringify(duelOutput)}\n`);
+console.log(`Balíčků na 60 karet ${duelDecks.length}, různých karet ${cards.length}, ${(JSON.stringify(duelOutput).length / 1024).toFixed(0)} kB → ${DUEL_OUT}`);

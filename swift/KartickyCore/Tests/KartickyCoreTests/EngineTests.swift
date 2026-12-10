@@ -225,6 +225,14 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     game.cards.append(EngineCard(counterspell))
     game.players[0].hand = [dragonIndex]
     game.players[1].hand = [game.cards.count - 1]
+    // Na malou bytost si protikouzlo šetří, i když na něj má manu.
+    let small = card("Small Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2")
+    game.cards.append(EngineCard(small))
+    game.players[0].hand.append(game.cards.count - 1)
+    #expect(game.cast(0, card: game.cards.count - 1, handIndex: 1, commanderSlot: nil))
+    #expect(game.battlefield.contains { $0.card == game.cards.count - 1 })
+    #expect(game.players[1].hand.count == 1)
+    for index in game.battlefield.indices where game.battlefield[index].controller == 0 { game.battlefield[index].tapped = false }
     #expect(game.cast(0, card: dragonIndex, handIndex: 0, commanderSlot: nil))
     #expect(!game.battlefield.contains { $0.card == dragonIndex })
     #expect(game.players[0].graveyard == [dragonIndex])
@@ -337,6 +345,66 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     let summary = simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1)
     #expect(summary.winRate > 0.7)
     #expect(summary == simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1))
+}
+
+@Test func duelSimulationRanksOpponents() {
+    func sixty(_ name: String, lands: Int) -> Deck {
+        Deck(id: name, name: name, format: "standard", main: [entry(forest, lands), entry(bear, 60 - lands)], createdAt: "", updatedAt: "")
+    }
+    let mine = sixty("Mine", lands: 24)
+    let opponents = [sixty("Flood", lands: 50), sixty("Mirror", lands: 24)].map { (id: $0.id, name: $0.name, own: true, deck: $0) }
+    let result = simulateDuels(mine, opponents: opponents, gamesEach: 30, seed: 2)
+    #expect(result.games == 60)
+    #expect(result.matchups.map(\.name) == ["Mirror", "Flood"])
+    #expect(result.matchups[1].winRate > 0.7)
+    #expect((0.2...0.8).contains(result.matchups[0].winRate))
+    #expect(result.typicalWinTurn != nil)
+    #expect(result == simulateDuels(mine, opponents: opponents, gamesEach: 30, seed: 2))
+    // Vlastní soupeři: jen jiné balíčky bez velitele s aspoň 40 kartami.
+    let own = ownDuelOpponents(for: mine, in: [mine, bearDeck, sixty("Other", lands: 20)])
+    #expect(own.map(\.name) == ["Other"])
+}
+
+@Test func duelDecksAreSixtyCardDecks() {
+    let all = OpponentDecks.duel
+    #expect(all.count >= 25)
+    for deck in all {
+        #expect(deck.deck.commander.isEmpty, "\(deck.name)")
+        #expect(deck.deck.main.reduce(0) { $0 + $1.quantity } >= 60, "\(deck.name)")
+        #expect(["standard", "pioneer", "modern"].contains(deck.deck.format), "\(deck.name)")
+    }
+    #expect(duelOpponents(for: .standard).count >= 20)
+    #expect(duelOpponents(for: .standard).allSatisfy { $0.deck.format == "standard" })
+    #expect(duelOpponents(for: .modern).count == all.count)
+}
+
+// MARK: - Záznam hry
+
+@Test func replayRepeatsTheSimulatedGame() {
+    let field = [EngineDeck(bearDeck)]
+    let hero = EngineDeck(deck("Hero", main: [(forest, 38), (bear, 61)]))
+    var games: [SimulatedGame] = []
+    playPod(hero: hero, field: field, games: 6, seed: 21) { games.append($0.game) }
+    #expect(games.map(\.id) == Array(0..<6))
+    for game in games {
+        let replay = replayPodGame(hero: hero, field: field, gameSeed: game.seed)
+        #expect(replay.players.first == "Hero")
+        #expect(Array(replay.players.dropFirst()) == game.opponents)
+        #expect((replay.winner == 0) == game.won)
+        #expect((replay.winner == nil) == game.draw)
+        #expect(!replay.turns.isEmpty)
+        #expect(replay.turns[0].lives == [40, 40])
+        #expect(replay.turns.contains { turn in turn.events.contains { $0.text.hasPrefix("útočí") } })
+    }
+    // Souboj: záznam najde soupeře podle matchupu.
+    let sixty = Deck(id: "S", name: "Sixty", format: "standard", main: [entry(forest, 24), entry(bear, 36)], createdAt: "", updatedAt: "")
+    let other = Deck(id: "O", name: "Other", format: "standard", main: [entry(forest, 30), entry(bear, 30)], createdAt: "", updatedAt: "")
+    let duel = simulateDuels(sixty, opponents: [(id: "O", name: "Other", own: true, deck: other)], gamesEach: 4, seed: 3)
+    let first = duel.matchups[0].played[0]
+    let replay = replayDuelGame(sixty, matchup: duel.matchups[0], own: [other], game: first)
+    #expect(replay?.players == ["Sixty", "Other"])
+    #expect((replay?.winner == 0) == first.won)
+    #expect(replayDuelGame(sixty, matchup: duel.matchups[0], own: [], game: first) == nil)
 }
 
 // MARK: - Tune
