@@ -849,7 +849,9 @@ final class EngineGame {
                 refreshStatics()
             }
         case .tokens(let amount, let power, let toughness, let keywords, let subtype):
-            let count = min(12, value(amount))
+            // Strop na žetony: nekonečné smyčky spouštěčů nesmí zahltit stůl.
+            let room = 60 - battlefield.filter { $0.controller == controller }.count
+            let count = min(12, value(amount), room)
             guard count > 0 else { break }
             cards.append(.token(power: power, toughness: toughness, keywords: keywords, subtype: subtype))
             let model = cards.count - 1
