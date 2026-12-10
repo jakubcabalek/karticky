@@ -148,22 +148,6 @@ struct DeckDetailScreen: View {
         .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
     }
 
-    private var edhrecLink: some View {
-        Button { sheet = .edhrec } label: {
-            // Na úzkém displeji (SE) se celý název nevejde: kratší „K veliteli“ místo useknutého textu.
-            ViewThatFits(in: .horizontal) {
-                Label("Doporučení k veliteli", systemImage: "sparkles").fixedSize()
-                Label("K veliteli", systemImage: "sparkles").fixedSize()
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
-        .accessibilityLabel("Doporučení k veliteli")
-        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
-    }
-
     private var credit: some View {
         Text("Data o kartách: Scryfall")
             .font(.footnote)
@@ -290,6 +274,21 @@ struct DeckDetailScreen: View {
 // MARK: - Záložky
 
 extension DeckDetailScreen {
+    private var edhrecLink: some View {
+        Button { sheet = .edhrec } label: {
+            // Na úzkém displeji (SE) se celý název nevejde: kratší „K veliteli“ místo useknutého textu.
+            ViewThatFits(in: .horizontal) {
+                Label("Doporučení k veliteli", systemImage: "sparkles").fixedSize()
+                Label("K veliteli", systemImage: "sparkles").fixedSize()
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
+        .accessibilityLabel("Doporučení k veliteli")
+        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
+    }
 
     private var tabPicker: some View {
         Picker("Část balíčku", selection: $tab) {
