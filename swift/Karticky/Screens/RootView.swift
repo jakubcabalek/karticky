@@ -51,9 +51,9 @@ struct RootView: View {
                 SearchScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
         }
-        // Lišta leží přes obsah. `safeAreaInset` na samotném TabView se do záložek nepropíše
-        // (každá záložka má vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly
-        // pod lištou; místo pro ni si proto drží každá záložka sama (`appTabBarClearance`).
+        // Lišta leží přes obsah. `safeAreaInset` na TabView se do záložek nepropíše (každá má
+        // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
+        // si proto drží každá záložka sama (`appTabBarClearance`).
         .overlay(alignment: .bottom) {
             // Hra má celou obrazovku pro panely hráčů; zpět vede křížek v kapsli uprostřed.
             if tab != .game {
@@ -70,10 +70,10 @@ struct RootView: View {
 
 extension View {
     /// Místo pro spodní lištu: obsah záložky (i obrazovky otevřené v ní) se dá doscrollovat nad lištu.
+    /// `safeAreaInset` by se do ScrollView pod NavigationStackem nedostal (ověřeno v simulátoru:
+    /// spodní inset zůstal 34 pt, jen home indicator); okraj obsahu přes prostředí ano.
     func appTabBarClearance() -> some View {
-        safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: AppTabBar.height).allowsHitTesting(false)
-        }
+        contentMargins(.bottom, AppTabBar.height, for: .scrollContent)
     }
 }
 
