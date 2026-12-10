@@ -1,3 +1,4 @@
+import KartickyUI
 import SwiftUI
 import UIKit
 
@@ -23,6 +24,32 @@ extension View {
     func kartickyDismissesKeyboard() -> some View {
         scrollDismissesKeyboard(.interactively)
             .kartickyKeyboardDone()
+    }
+}
+
+extension View {
+    /// Pole hledání na obrazovce bez navigační lišty (Hledat, Sbírka): tam se položky `.keyboard`
+    /// nezobrazí, takže „Hotovo“ je vedle pole jako „Zrušit“ u systémového hledání, jen když se píše.
+    func searchFieldDone(focused: FocusState<Bool>.Binding) -> some View {
+        modifier(SearchFieldDone(focused: focused))
+    }
+}
+
+private struct SearchFieldDone: ViewModifier {
+    var focused: FocusState<Bool>.Binding
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 12) {
+            content
+            if focused.wrappedValue {
+                Button("Hotovo") { focused.wrappedValue = false }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(Color.kartickyAccent)
+                    .frame(minHeight: 44)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: focused.wrappedValue)
     }
 }
 

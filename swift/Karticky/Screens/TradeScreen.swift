@@ -31,6 +31,7 @@ struct TradeScreen: View {
                     Spacer()
                     TextField("0", text: $cashText)
                         .keyboardType(.numbersAndPunctuation)
+                        .autocorrectionDisabled()
                         .submitLabel(.done)
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 120)
@@ -48,7 +49,8 @@ struct TradeScreen: View {
             }
         }
         .kartickyList()
-        .kartickyDismissesKeyboard()
+        // Bez „Hotovo“ nad klávesnicí: v iOS 27 plave vpravo a zakrylo by částku; klávesnice má vlastní ✓.
+        .scrollDismissesKeyboard(.interactively)
         .kartickyNavigationTitle("Výměna")
         .toolbar {
             if !trade.mine.isEmpty || !trade.theirs.isEmpty {

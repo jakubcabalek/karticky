@@ -97,7 +97,12 @@ struct PriceWatchSheet: View {
         .onAppear {
             // Pole se předvyplní v korunách až s kurzem z prostředí (init ho ještě nezná).
             if let target = entry.targetPrice { text = targetFieldText(target, rates) }
-            if entry.targetPrice == nil { focused = true }
+        }
+        .task {
+            // Pole zaměřit až po dojetí listu: zaměření hned v onAppear přišlo o „Hotovo“ nad klávesnicí.
+            guard entry.targetPrice == nil else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            focused = true
         }
     }
 
