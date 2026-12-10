@@ -15,7 +15,7 @@ private func entry(
     return CardEntry(key: entryKey(card.id, finish), card: card, quantity: 1, finish: finish, addedAt: added)
 }
 
-private let price: (CardEntry) -> Double? = { entryPrice($0, .eur) }
+private func price(_ entry: CardEntry) -> Double? { entryPrice(entry, .eur) }
 
 private let sample = [
     entry("Sol Ring", type: "Artifact", set: "c21", eur: 1.5, added: "2026-12-01"),

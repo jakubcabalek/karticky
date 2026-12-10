@@ -48,7 +48,9 @@ struct CollectionAddSheet: View {
         case .idle:
             ContentUnavailableView(
                 "Najdi kartu", systemImage: "sparkle.magnifyingglass",
-                description: Text("Hledáme ve všech kartách na Scryfallu, i v těch, které ještě nemáš. Napiš jméno anglicky, nebo „t:dragon“, „o:draw“.")
+                description: Text(
+                    "Hledáme ve všech kartách na Scryfallu, i v těch, které ještě nemáš. Napiš jméno anglicky, nebo „t:dragon“, „o:draw“."
+                )
             )
             .foregroundStyle(Color.kartickyLore)
             .listRowBackground(Color.clear)
@@ -165,7 +167,9 @@ struct PrintingPickerScreen: View {
     private var languages: [String] {
         var seen = Set<String>()
         let codes = printings.map(\.lang).filter { seen.insert($0).inserted }
-        return codes.sorted { lhs, rhs in lhs == "en" ? rhs != "en" : rhs == "en" ? false : czechLanguageName(lhs) < czechLanguageName(rhs) }
+        return codes.sorted { lhs, rhs in
+            lhs == "en" ? rhs != "en" : rhs == "en" ? false : czechLanguageName(lhs) < czechLanguageName(rhs)
+        }
     }
 
     private var shown: [CardPrinting] {
