@@ -68,6 +68,7 @@ struct CollectionScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollDismissesKeyboard(.interactively)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showsSettings) { SettingsScreen() }
@@ -120,7 +121,9 @@ struct CollectionScreen: View {
     private var tools: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle("Nástroje")
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 150), spacing: 10)], spacing: 10) {
+            // Dva stejně široké sloupce (při velkém písmu jeden), dlaždice jako řádky přehledu v Balíčcích.
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: typeSize.isAccessibilitySize ? 1 : 2)
+            LazyVGrid(columns: columns, spacing: 10) {
                 toolLink(.binders, "Šanony", "books.vertical")
                 toolLink(.sets, "Edice", "square.stack.3d.up")
                 toolLink(.trade, "Výměna", "arrow.left.arrow.right")
@@ -131,8 +134,27 @@ struct CollectionScreen: View {
 
     private func toolLink(_ route: CollectionRoute, _ title: LocalizedStringKey, _ image: String) -> some View {
         NavigationLink(value: route) {
-            KartickyChip(Text(title), leading: { Image(systemName: image) }, badge: { EmptyView() })
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 10) {
+                Image(systemName: image)
+                    .foregroundStyle(Color.kartickyAccent)
+                    .frame(width: 22)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.kartickyHeading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(Color.kartickyMuted)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }

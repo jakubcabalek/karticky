@@ -56,6 +56,7 @@ Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat*
 - Řádky `List`/`Form` mají `.kartickyRow()` (barva zlaceného panelu, zlatá linka 13 % mezi řádky), souhrny a panely uvnitř seznamu `.kartickyClearRow()`. Okraj kolem celé sekce systémový seznam neumí; kde na něm záleží (krátké přehledy), je obsah ve `ScrollView` s `GildedPanel`.
 - Nadpisy sekcí jsou `Ornament`, ne systémový šedý nadpis.
 - Přepínače období a zobrazení `KartickySegmented` (zlatá segmentová kapsle), ne systémový `.segmented`.
+- **Klávesnice:** obrazovka s poli má `.kartickyDismissesKeyboard()` (potažení obsahu dolů klávesnici zavře, nad klávesnicí „Hotovo“; jednou na obrazovku, ne na každé pole), seznam s `.searchable` aspoň `.scrollDismissesKeyboard(.interactively)`. Jména: Return skočí na další pole (`.submitLabel(.next)`), u posledního `.done`. Spodní lišta se při psaní schová (`RootView`).
 - Jedno hlavní tlačítko na obrazovku `.buttonStyle(.gold)`, akcent jen `Color.kartickyAccent`, čísla v Cinzelu, ceny přes `PriceText`, „máš“ `kartickyPositive`, „chybí“ `kartickyWarning`.
 
 ## Snapshoty

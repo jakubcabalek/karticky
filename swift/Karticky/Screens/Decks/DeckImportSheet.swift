@@ -43,6 +43,7 @@ struct DeckImportSheet: View {
                 if mode == .new {
                     Section {
                         TextField("Název balíčku", text: $name)
+                            .submitLabel(.done)
                             .font(.cinzel(18, relativeTo: .headline))
                         Picker("Formát", selection: $format) {
                             ForEach(DeckFormat.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
@@ -124,6 +125,7 @@ struct DeckImportSheet: View {
                 }
             }
             .kartickyScreenBackground()
+            .kartickyDismissesKeyboard()
             .kartickyNavigationTitle(mode == .new ? "Nový balíček" : "Vložit seznam")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

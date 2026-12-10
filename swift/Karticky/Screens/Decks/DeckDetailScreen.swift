@@ -138,7 +138,10 @@ struct DeckDetailScreen: View {
     private var suggestionsLink: some View {
         Button { sheet = .suggestions } label: {
             Label("Návrhy", systemImage: "wand.and.sparkles")
-                .frame(maxWidth: .infinity)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
         .tint(Color.kartickyAccent)
@@ -148,7 +151,10 @@ struct DeckDetailScreen: View {
     private var edhrecLink: some View {
         Button { sheet = .edhrec } label: {
             Label("Doporučení k veliteli", systemImage: "sparkles")
-                .frame(maxWidth: .infinity)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
         .tint(Color.kartickyAccent)

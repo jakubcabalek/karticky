@@ -100,6 +100,9 @@ struct DeckShareCard: View {
             LinearGradient(colors: [Color(hex: 0xFBF4E3), Color(hex: 0xF1E4C6)], startPoint: .top, endPoint: .bottom)
         )
         .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Color(hex: 0xD9A653, opacity: 0.6), lineWidth: 3))
+        // Obrázek je vždy pergamen: barvy textu bere ze světlého režimu i v tmavé aplikaci
+        // (jinak by světlé nadpisy tmavého režimu na pergamenu zmizely).
+        .environment(\.colorScheme, .light)
     }
 
     private var header: some View {
