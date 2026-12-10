@@ -131,6 +131,8 @@ struct CommanderDamagePage: View {
                 .font(.caption2.weight(.heavy))
                 .tracking(1.5)
                 .opacity(0.75)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             HStack(spacing: 6) {
                 if let dealer {
                     Circle().fill(dealer.color.swatch).frame(width: 10, height: 10)
