@@ -339,6 +339,37 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(summary == simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1))
 }
 
+@Test func duelSimulationRanksOpponents() {
+    func sixty(_ name: String, lands: Int) -> Deck {
+        Deck(id: name, name: name, format: "standard", main: [entry(forest, lands), entry(bear, 60 - lands)], createdAt: "", updatedAt: "")
+    }
+    let mine = sixty("Mine", lands: 24)
+    let opponents = [sixty("Flood", lands: 50), sixty("Mirror", lands: 24)].map { (id: $0.id, name: $0.name, own: true, deck: $0) }
+    let result = simulateDuels(mine, opponents: opponents, gamesEach: 30, seed: 2)
+    #expect(result.games == 60)
+    #expect(result.matchups.map(\.name) == ["Mirror", "Flood"])
+    #expect(result.matchups[1].winRate > 0.7)
+    #expect((0.2...0.8).contains(result.matchups[0].winRate))
+    #expect(result.typicalWinTurn != nil)
+    #expect(result == simulateDuels(mine, opponents: opponents, gamesEach: 30, seed: 2))
+    // Vlastní soupeři: jen jiné balíčky bez velitele s aspoň 40 kartami.
+    let own = ownDuelOpponents(for: mine, in: [mine, bearDeck, sixty("Other", lands: 20)])
+    #expect(own.map(\.name) == ["Other"])
+}
+
+@Test func duelDecksAreSixtyCardDecks() {
+    let all = OpponentDecks.duel
+    #expect(all.count >= 25)
+    for deck in all {
+        #expect(deck.deck.commander.isEmpty, "\(deck.name)")
+        #expect(deck.deck.main.reduce(0) { $0 + $1.quantity } >= 60, "\(deck.name)")
+        #expect(["standard", "pioneer", "modern"].contains(deck.deck.format), "\(deck.name)")
+    }
+    #expect(duelOpponents(for: .standard).count >= 20)
+    #expect(duelOpponents(for: .standard).allSatisfy { $0.deck.format == "standard" })
+    #expect(duelOpponents(for: .modern).count == all.count)
+}
+
 // MARK: - Tune
 
 @Test func tuneFindsTheBetterCard() {
