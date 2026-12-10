@@ -258,8 +258,12 @@ struct ScanScreen: View {
                 }
             }
             .overlay {
-                if let item = scan.batch.items.last, item.id == confirmedId {
-                    ScanConfirmation(item: item, destination: item.destination.map(destinationTitle))
+                if let item = scan.batch.items.last, scan.waitingForChoice == nil,
+                   item.id == confirmedId || (scan.waitingForRemoval && item.id == scan.lastItemId) {
+                    ScanConfirmation(
+                        item: item, destination: item.destination.map(destinationTitle),
+                        saved: scan.batch.target.isQuick, removeCard: scan.waitingForRemoval
+                    )
                         .transition(.scale(scale: 0.85).combined(with: .opacity))
                 }
             }
@@ -294,6 +298,7 @@ extension ScanScreen {
                 LastCardPanel(
                     item: item, destination: item.destination.map(destinationTitle),
                     onFoil: { scan.toggleFoil(item.id) }, onReplace: { scan.replace(item.id, with: $0) },
+                    onLoadAlternatives: { try await scan.loadAlternatives(item.id) },
                     onUndo: { scan.remove(item.id) }
                 )
             } else {
@@ -389,6 +394,7 @@ private struct LastCardPanel: View {
     let destination: String?
     let onFoil: () -> Void
     let onReplace: (CardPrinting) -> Void
+    let onLoadAlternatives: @MainActor () async throws -> Int
     let onUndo: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -417,7 +423,7 @@ private struct LastCardPanel: View {
                     Label("Foil", systemImage: item.finish == .foil ? "sparkles" : "circle.dashed")
                 }
                 .buttonStyle(ScanChipStyle(selected: item.finish == .foil))
-                AlternativesMenu(item: item, onReplace: onReplace)
+                AlternativesMenu(item: item, onReplace: onReplace, onLoad: onLoadAlternatives)
                 Button("Vrátit", systemImage: "arrow.uturn.backward", action: onUndo)
                     .buttonStyle(ScanChipStyle())
             }

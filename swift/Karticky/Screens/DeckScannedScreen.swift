@@ -152,7 +152,11 @@ struct DeckScannedScreen: View {
                     HStack(spacing: 8) {
                         Button("Ano", systemImage: "checkmark") { scan.confirm(item.id) }
                             .buttonStyle(ScanChipStyle(selected: true))
-                        AlternativesMenu(item: item) { scan.replace(item.id, with: $0) }
+                        AlternativesMenu(
+                            item: item,
+                            onReplace: { scan.replace(item.id, with: $0) },
+                            onLoad: { try await scan.loadAlternatives(item.id) }
+                        )
                         Button("Vyřadit", systemImage: "trash") { scan.remove(item.id) }
                             .buttonStyle(ScanChipStyle())
                     }

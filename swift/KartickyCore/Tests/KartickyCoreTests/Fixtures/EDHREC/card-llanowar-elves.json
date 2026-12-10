@@ -1,0 +1,289 @@
+{
+ "header": "Llanowar Elves (Card)",
+ "container": {
+  "json_dict": {
+   "card": {
+    "name": "Llanowar Elves",
+    "num_decks": 1085636,
+    "potential_decks": 4946304,
+    "color_identity": [
+     "G"
+    ],
+    "type": "Creature — Elf Druid",
+    "id": "6a0b230b-d391-4998-a3f7-7b158a0ec2cd"
+   },
+   "cardlists": [
+    {
+     "header": "New Commanders",
+     "tag": "newcommanders",
+     "cardviews": [
+      {
+       "id": "9c2239e5-cdbd-4d3d-81a1-5e18174f1209",
+       "name": "Blor the Impervious",
+       "sanitized": "blor-the-impervious",
+       "num_decks": 2075,
+       "potential_decks": 2905
+      },
+      {
+       "id": "96a12028-cf12-4d3d-af5f-a161cb2b7d97",
+       "name": "Elda, Conjurer of Spectacle",
+       "sanitized": "elda-conjurer-of-spectacle",
+       "num_decks": 1705,
+       "potential_decks": 3285
+      }
+     ]
+    },
+    {
+     "header": "Top Commanders",
+     "tag": "topcommanders",
+     "cardviews": [
+      {
+       "id": "8d4e5480-a287-4a25-b855-a26dae555b1c",
+       "name": "Lathril, Blade of the Elves",
+       "sanitized": "lathril-blade-of-the-elves",
+       "num_decks": 31765,
+       "potential_decks": 36497
+      },
+      {
+       "id": "63cda4a0-0dff-4edb-ae67-a2b7e2971350",
+       "name": "Kinnan, Bonder Prodigy",
+       "sanitized": "kinnan-bonder-prodigy",
+       "num_decks": 21268,
+       "potential_decks": 23401
+      }
+     ]
+    },
+    {
+     "header": "High Lift Cards",
+     "tag": "highliftcards",
+     "cardviews": [
+      {
+       "id": "62142655-dec2-4f0a-8254-20938083e1d6",
+       "name": "Druid of the Anima",
+       "sanitized": "druid-of-the-anima",
+       "lift": 9.122220088512448,
+       "num_decks": 12731,
+       "potential_decks": 93921
+      },
+      {
+       "id": "63ce03ee-279b-4955-98e3-9ce1990f8b7b",
+       "name": "Obyra, Dreaming Duelist",
+       "sanitized": "obyra-dreaming-duelist",
+       "lift": 8.67561555877835,
+       "num_decks": 9931,
+       "potential_decks": 101683
+      },
+      {
+       "id": "1d8521bf-d026-4d26-831e-a2f253307c93",
+       "name": "Urborg Elf",
+       "sanitized": "urborg-elf",
+       "lift": 8.670771816804521,
+       "num_decks": 9567,
+       "potential_decks": 101683
+      },
+      {
+       "id": "79ba5c35-6e5c-406a-b95f-844d5ec296ab",
+       "name": "Alela, Cunning Conqueror",
+       "sanitized": "alela-cunning-conqueror",
+       "lift": 8.50608390011687,
+       "num_decks": 9481,
+       "potential_decks": 101683
+      },
+      {
+       "id": "03fab911-7bd4-45fa-ba07-cd0e51b0cd95",
+       "name": "Tegwyll, Duke of Splendor",
+       "sanitized": "tegwyll-duke-of-splendor",
+       "lift": 8.423921865375414,
+       "num_decks": 7559,
+       "potential_decks": 101683
+      }
+     ]
+    },
+    {
+     "header": "Creatures",
+     "tag": "creatures",
+     "cardviews": [
+      {
+       "id": "450744cf-7eba-491b-97b0-ca80c6368bbb",
+       "name": "Fyndhorn Elves",
+       "sanitized": "fyndhorn-elves",
+       "lift": 4.138189537980589,
+       "num_decks": 443369,
+       "potential_decks": 1085636
+      },
+      {
+       "id": "6040ba5e-7042-4095-9000-89bcb8ce1ea6",
+       "name": "Elves of Deep Shadow",
+       "sanitized": "elves-of-deep-shadow",
+       "lift": 4.217610264875861,
+       "num_decks": 132943,
+       "potential_decks": 360856
+      },
+      {
+       "id": "633a3423-501d-4b22-95a6-743233be521e",
+       "name": "Goblin Anarchomancer",
+       "sanitized": "goblin-anarchomancer",
+       "lift": 2.6243621581012753,
+       "num_decks": 93410,
+       "potential_decks": 326169
+      },
+      {
+       "id": "c9f88a40-a6ed-4c1f-a309-011aca1acddd",
+       "name": "Kutzil, Malamet Exemplar",
+       "sanitized": "kutzil-malamet-exemplar",
+       "lift": 1.8268948795951907,
+       "num_decks": 72991,
+       "potential_decks": 285198
+      },
+      {
+       "id": "daf4bcd2-3ae4-4803-9ea1-3bcc3de5ca59",
+       "name": "Beast Whisperer",
+       "sanitized": "beast-whisperer",
+       "lift": 2.515419628390092,
+       "num_decks": 268777,
+       "potential_decks": 1085636
+      }
+     ]
+    },
+    {
+     "header": "Instants",
+     "tag": "instants",
+     "cardviews": [
+      {
+       "id": "2ed6abbe-3ec0-48a9-94ad-e62660a63de0",
+       "name": "Heroic Intervention",
+       "sanitized": "heroic-intervention",
+       "lift": 1.1889384776394163,
+       "num_decks": 409817,
+       "potential_decks": 1085636
+      },
+      {
+       "id": "a829747f-cf9b-4d81-ba66-9f0630ed4565",
+       "name": "An Offer You Can't Refuse",
+       "sanitized": "an-offer-you-cant-refuse",
+       "lift": 1.5849256543116212,
+       "num_decks": 109834,
+       "potential_decks": 334660
+      },
+      {
+       "id": "fb8d8106-b9bd-405c-886e-72fc301c65e1",
+       "name": "Chaos Warp",
+       "sanitized": "chaos-warp",
+       "lift": 1.4705207036423387,
+       "num_decks": 97418,
+       "potential_decks": 326169
+      },
+      {
+       "id": "83d0b761-d694-4232-9f40-5bd8c82a05f1",
+       "name": "Swan Song",
+       "sanitized": "swan-song",
+       "lift": 1.706441509013957,
+       "num_decks": 90871,
+       "potential_decks": 334660
+      },
+      {
+       "id": "c3f9b454-97e9-4c77-b37a-e974221ae385",
+       "name": "Generous Gift",
+       "sanitized": "generous-gift",
+       "lift": 1.485974560550424,
+       "num_decks": 69546,
+       "potential_decks": 285198
+      }
+     ]
+    },
+    {
+     "header": "Mana Artifacts",
+     "tag": "manaartifacts",
+     "cardviews": [
+      {
+       "id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+       "name": "Sol Ring",
+       "sanitized": "sol-ring",
+       "lift": 1.0168426284802268,
+       "num_decks": 877355,
+       "potential_decks": 1085636
+      },
+      {
+       "id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+       "name": "Arcane Signet",
+       "sanitized": "arcane-signet",
+       "lift": 0.909244844130513,
+       "num_decks": 645698,
+       "potential_decks": 1085636
+      },
+      {
+       "id": "8388c4e8-bda1-47e5-8df2-ddec5babcaf9",
+       "name": "Talisman of Curiosity",
+       "sanitized": "talisman-of-curiosity",
+       "lift": 1.8350174469571445,
+       "num_decks": 71619,
+       "potential_decks": 334660
+      },
+      {
+       "id": "bf222c78-f12e-4857-93da-fade99c740b8",
+       "name": "Simic Signet",
+       "sanitized": "simic-signet",
+       "lift": 1.8919269195767723,
+       "num_decks": 58041,
+       "potential_decks": 334660
+      },
+      {
+       "id": "eff598b0-0b32-41d0-b980-584576e58626",
+       "name": "Talisman of Resilience",
+       "sanitized": "talisman-of-resilience",
+       "lift": 1.4664297311950794,
+       "num_decks": 62572,
+       "potential_decks": 360856
+      }
+     ]
+    },
+    {
+     "header": "Lands",
+     "tag": "lands",
+     "cardviews": [
+      {
+       "id": "a73297d2-580c-4174-a427-265f6916d09f",
+       "name": "Command Tower",
+       "sanitized": "command-tower",
+       "lift": 0.8950563921146047,
+       "num_decks": 799356,
+       "potential_decks": 1085636
+      },
+      {
+       "id": "63e4dc07-c742-41bd-8301-861637908fd1",
+       "name": "Breeding Pool",
+       "sanitized": "breeding-pool",
+       "lift": 1.237990725376122,
+       "num_decks": 181211,
+       "potential_decks": 334660
+      },
+      {
+       "id": "ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd",
+       "name": "Overgrown Tomb",
+       "sanitized": "overgrown-tomb",
+       "lift": 1.241930543988168,
+       "num_decks": 191999,
+       "potential_decks": 360856
+      },
+      {
+       "id": "1ee8255a-44f6-4faa-9843-15432bf751ea",
+       "name": "Stomping Ground",
+       "sanitized": "stomping-ground",
+       "lift": 1.2262892364863076,
+       "num_decks": 170965,
+       "potential_decks": 326169
+      },
+      {
+       "id": "4d6f6c96-f813-4864-b4e1-b2a0aa8be1e8",
+       "name": "Woodland Cemetery",
+       "sanitized": "woodland-cemetery",
+       "lift": 1.5186114260287056,
+       "num_decks": 185800,
+       "potential_decks": 360856
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

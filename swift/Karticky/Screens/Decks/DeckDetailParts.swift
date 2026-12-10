@@ -13,7 +13,7 @@ func bestPrice(_ card: CardPrinting) -> Double? {
 }
 
 enum DeckSheet: Identifiable {
-    case search, missing, hand, paste, edhrec, share
+    case search, missing, hand, paste, edhrec, suggestions, share
     case card(CardEntry)
 
     var id: String {
@@ -23,6 +23,7 @@ enum DeckSheet: Identifiable {
         case .hand: "hand"
         case .paste: "paste"
         case .edhrec: "edhrec"
+        case .suggestions: "suggestions"
         case .share: "share"
         case .card(let entry): "card-\(entry.key)"
         }
