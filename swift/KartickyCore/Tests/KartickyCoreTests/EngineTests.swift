@@ -513,3 +513,31 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(first.places == logged.places)
     #expect(first.turns == logged.turns)
 }
+
+// MARK: - Souboj dvou balíčků z knihovny
+
+@Test func headToHeadPlaysTwoOwnDecks() {
+    func sixty(_ name: String, lands: Int) -> Deck {
+        Deck(id: name, name: name, format: "standard", main: [entry(forest, lands), entry(bear, 60 - lands)], createdAt: "", updatedAt: "")
+    }
+    let mine = sixty("Mine", lands: 24)
+    let flood = sixty("Flood", lands: 50)
+    #expect(headToHeadOpponents(for: mine, in: [mine, bearDeck, flood]).map(\.name) == ["Flood"])
+    let result = simulateHeadToHead(mine, against: flood, games: 30, seed: 2)
+    #expect(result.games == 30)
+    #expect(!result.commander)
+    #expect(result.winRate > 0.7)
+    #expect(result.played.count == 30)
+    #expect(result == simulateHeadToHead(mine, against: flood, games: 30, seed: 2))
+    let first = result.played[0]
+    let replay = replayHeadToHeadGame(mine, against: flood, game: first)
+    #expect((replay.winner == 0) == first.won)
+
+    // Dva commander balíčky hrají Commander jeden na jednoho se 40 životy.
+    let precons = OpponentDecks.all.prefix(2).map(\.deck)
+    let commander = simulateHeadToHead(precons[0], against: precons[1], games: 4, seed: 1)
+    #expect(commander.commander)
+    #expect(commander.games == 4)
+    let game = replayHeadToHeadGame(precons[0], against: precons[1], game: commander.played[0])
+    #expect(game.turns.first?.lives == [40, 40])
+}
