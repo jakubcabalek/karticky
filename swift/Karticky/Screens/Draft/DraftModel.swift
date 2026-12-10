@@ -25,6 +25,8 @@ final class DraftModel {
     var deck = DraftDeck()
     /// Počet výběrů (pro haptiku).
     private(set) var pickCount = 0
+    /// Síla balíčků botů, spočítaná jednou po draftu (pořadí u stolu).
+    private(set) var rivals: [Int] = []
 
     @ObservationIgnored private let source: Source
 
@@ -34,7 +36,10 @@ final class DraftModel {
         if let draft {
             self.draft = draft
             phase = draft.isFinished ? .building : .picking
-            if draft.isFinished { deck = suggestDeck(draft.myPicks, pool: draft.pool) }
+            if draft.isFinished {
+                deck = suggestDeck(draft.myPicks, pool: draft.pool)
+                rivals = draft.rivalPowers
+            }
         }
     }
 
@@ -73,6 +78,7 @@ final class DraftModel {
         pickCount += 1
         if current.isFinished {
             deck = suggestDeck(current.myPicks, pool: current.pool)
+            rivals = current.rivalPowers
             phase = .building
         }
     }
@@ -106,6 +112,12 @@ final class DraftModel {
     var mainCards: [DraftCard] { sorted(draft?.myPicks.filter { deck.main.contains($0.id) } ?? []) }
     var sideboardCards: [DraftCard] { sorted(draft?.myPicks.filter { !deck.main.contains($0.id) } ?? []) }
     var deckSize: Int { deck.main.count + deck.landCount }
+
+    /// Známka a rozbor balíčku, jak ho máš teď postavený.
+    var grade: DraftGrade? {
+        guard let draft else { return nil }
+        return gradeDeck(mainCards.map(\.card), landCount: deck.landCount, pool: draft.pool, rivals: rivals)
+    }
     var deckColors: [String] {
         let colors = Set(mainCards.flatMap(\.card.colors))
         return manaOrder.filter { colors.contains($0) }

@@ -8,6 +8,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | --- | --- | --- | --- |
 | Codex | `codex/pravidla` | Pravidla a encyklopedie Magicu (#51) | PR otevřený |
 | Claude Code | `claude/co-koupit` | Co koupit: chybějící karty na všechny balíčky (#61) | PR otevřený, kontrola zelená |
+| Claude Code | `claude/draft-hodnoceni` | Draft: chytřejší boti (povaha, signály, křivka), rada „Poradit“, známka balíčku 1–5, pořadí u stolu, rozbor výběrů | PR otevřený |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 
