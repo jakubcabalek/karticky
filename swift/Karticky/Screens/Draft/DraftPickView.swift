@@ -26,7 +26,7 @@ struct DraftPickView: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
             }
-            .kartickyNavigationTitle(verbatim: draft.pool.name)
+            .navigationTitle(Text(verbatim: draft.pool.name))
             .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar(draft) }
             .sensoryFeedback(.impact(weight: .medium), trigger: model.pickCount)
             .sensoryFeedback(.selection, trigger: selected)
@@ -191,7 +191,8 @@ struct DraftPicksSheet: View {
                 }
             }
             .kartickyScreenBackground()
-            .kartickyNavigationTitle("Tvoje karty · \(cards.count)")
+            .navigationTitle(Text("Tvoje karty · \(cards.count)"))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
