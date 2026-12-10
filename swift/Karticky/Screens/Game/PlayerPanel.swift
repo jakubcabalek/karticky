@@ -68,7 +68,7 @@ struct PlayerPanel: View {
                         .transition(.opacity)
                 case .counter(let kind):
                     PanelBackground(color: player.color, art: player.commanderArtURL, dimmed: false)
-                        .overlay(kind.tint.opacity(0.55).blendMode(.multiply))
+                        .overlay { Rectangle().fill(kind.tint).opacity(0.55).blendMode(.multiply) }
                         .transition(.opacity)
                 case .life:
                     PanelBackground(color: player.color, art: player.commanderArtURL, dimmed: status.defeat != nil)

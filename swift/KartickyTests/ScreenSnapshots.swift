@@ -95,14 +95,17 @@ final class ScreenSnapshots: XCTestCase {
         let players = model.game.players
         verify {
             VStack(spacing: 8) {
-                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {})
-                PlayerPanel(player: players[2], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: .commander(CommanderDamageSource(playerId: "p1")))
-                PlayerPanel(player: players[1], status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: .counter(.poison))
+                panel(players[2], page: .life)
+                panel(players[2], page: .commander(CommanderDamageSource(playerId: "p1")))
+                panel(players[1], page: .counter(.poison))
             }
             .padding(8)
             .background(Color.black)
             .environment(model)
         }
+    }
+    private func panel(_ player: LifePlayer, page: PanelPage) -> PlayerPanel {
+        PlayerPanel(player: player, status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: page)
     }
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
