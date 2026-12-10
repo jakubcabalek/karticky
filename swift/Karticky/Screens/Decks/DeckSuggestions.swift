@@ -207,6 +207,8 @@ struct DeckSuggestionsSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                ScreenHeader("Hodí se k balíčku", lore: "Karty k tomu, co v balíčku už máš", compact: true)
+                    .kartickyHeaderRow()
                 DeckSuggestionsContent(deckId: deckId, suggestions: suggestions) {
                     ContentUnavailableView(
                         "Zatím není z čeho vybírat", systemImage: "sparkles",
@@ -218,8 +220,7 @@ struct DeckSuggestionsSheet: View {
             }
             .listStyle(.plain)
             .kartickyScreenBackground()
-            .navigationTitle("Hodí se k balíčku")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Hodí se k balíčku")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
