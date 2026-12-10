@@ -168,6 +168,64 @@ struct CardZoomView: View {
     }
 }
 
+/// Zvětšená karta, kterou ještě nemáme celou (doporučení z EDHREC): obrázek je vidět hned,
+/// text a klíčová slova se mezitím dotáhnou ze Scryfallu. Když to nejde, zůstane aspoň obrázek.
+struct LoadingCardZoomView: View {
+    let id: String
+    let name: String
+    let imageURL: URL?
+    /// Vlastní výtisk ze sbírky: ukáže se hned bez sítě.
+    var known: CardPrinting?
+    @Environment(\.dismiss) private var dismiss
+    @State private var card: CardPrinting?
+    @State private var failed = false
+
+    var body: some View {
+        if let card = card ?? known {
+            CardZoomView(card: card)
+        } else {
+            NavigationStack {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        CardImage(url: imageURL, name: name)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityLabel(name)
+                        if failed {
+                            Label("Text karty se nepodařilo načíst. Zkontroluj internet.", systemImage: "wifi.slash")
+                                .font(.footnote)
+                                .foregroundStyle(Color.kartickyMuted)
+                            Button("Zkusit znovu") { Task { await load() } }.buttonStyle(.gold)
+                        } else {
+                            ProgressView("Načítám text karty…")
+                        }
+                    }
+                    .padding(16)
+                }
+                .kartickyScreenBackground()
+                .navigationTitle(name)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Hotovo") { dismiss() }
+                    }
+                }
+            }
+            .task { await load() }
+        }
+    }
+
+    private func load() async {
+        guard known == nil, card == nil else { return }
+        failed = false
+        do {
+            card = try await ScryfallClient.shared.card(id: id)
+            failed = card == nil
+        } catch {
+            failed = true
+        }
+    }
+}
+
 extension View {
     /// Ťuknutím otevře kartu zvětšenou přes celou obrazovku.
     func cardZoom(_ card: CardPrinting?, isPresented: Binding<Bool>) -> some View {
