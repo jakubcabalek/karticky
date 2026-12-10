@@ -591,6 +591,8 @@ extension EngineCard {
         if types.contains(.instant) || types.contains(.sorcery) {
             // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
             if Patterns.trigger.matches(text) { return text.hasPrefix("when you cycle") }
+            // „… instead …“ (threshold, kicker): vylepšená verze téhož efektu, základ už engine má.
+            if !modes.isEmpty && text.contains(" instead") { return true }
             if text.contains("counter target") { readCounter(text) }
             let effects = parseEffects(text)
             if !effects.isEmpty {
