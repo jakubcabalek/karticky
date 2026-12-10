@@ -19,6 +19,23 @@ struct DeckModelTests {
         AppModel(store: MemoryLibraryStore(), library: Library(), clock: { Date(timeIntervalSince1970: 1_794_916_800) })
     }
 
+    /// Změna edice karty v balíčku: počet zůstane, do sbírky se nic nepřidá (ani u fyzického balíčku).
+    @Test func changeDeckPrinting() throws {
+        let model = model()
+        let id = model.createDeck(named: "Doma", kind: .physical)
+        model.addToDeck(card("bolt"), deckId: id, quantity: 3)
+        let collectionBefore = model.library.collection
+        let marvel = CardPrinting(json: card("bolt").json.merging(["id": .string("bolt-marvel"), "set": .string("spm")]) { $1 })
+        model.changeDeckPrinting("bolt:nonfoil", in: .main, of: id, to: marvel, finish: .foil)
+        let entry = try #require(model.deck(id)?.main.first)
+        #expect(model.deck(id)?.main.count == 1)
+        #expect(entry.card.id == "bolt-marvel")
+        #expect(entry.finish == .foil)
+        #expect(entry.quantity == 3)
+        #expect(entry.key == entryKey("bolt-marvel", .foil))
+        #expect(model.library.collection == collectionBefore)
+    }
+
     @Test func createAddAndCommander() throws {
         let model = model()
         let id = model.createDeck(named: "  Atraxa  ")

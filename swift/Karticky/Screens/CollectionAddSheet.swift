@@ -121,7 +121,8 @@ struct CollectionAddSheet: View {
 
 /// Tisky jedné karty (všechny edice a jazyky ze Scryfallu). Nahoře jazyk a provedení.
 /// Při přidávání „+“ u tisku uloží jeden kus do Sbírky (další ťuknutí přidá další kus).
-/// Se `current` (detail karty ze Sbírky) „Vybrat“ zavolá `onPick` a uložený kus se jen změní.
+/// Se `current` (detail karty ze Sbírky nebo z balíčku) „Vybrat“ zavolá `onPick` a uložený kus se jen změní.
+/// Tisky jdou ukázat jako seznam, nebo jako mřížka velkých obrázků (edice se pozná podle obrázku).
 struct PrintingPickerScreen: View {
     let card: CardPrinting
     /// Řádek Sbírky, kterému se mění tisk; `nil` = přidávání nových kusů.
@@ -135,10 +136,18 @@ struct PrintingPickerScreen: View {
     @State private var finish: Finish
     @State private var added = 0
     @State private var zoomed: CardPrinting?
+    @AppStorage("printingPickerLayout") private var layout = CardLayout.grid
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Tisky pro náhledy a testy (bez sítě).
+    private let preloaded: [CardPrinting]?
 
-    init(card: CardPrinting, current: CardEntry? = nil, onPick: ((CardPrinting, Finish) -> Void)? = nil) {
+    init(
+        card: CardPrinting, current: CardEntry? = nil, preloaded: [CardPrinting]? = nil,
+        onPick: ((CardPrinting, Finish) -> Void)? = nil
+    ) {
         self.card = card
         self.current = current
+        self.preloaded = preloaded
         self.onPick = onPick
         _language = State(initialValue: current?.card.lang ?? "en")
         _finish = State(initialValue: current?.finish ?? .nonfoil)
@@ -149,31 +158,104 @@ struct PrintingPickerScreen: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                Picker("Provedení", selection: $finish) {
-                    Text("Bez foilu").tag(Finish.nonfoil)
-                    Text("Foil").tag(Finish.foil)
+        Group {
+            if layout == .grid, state == .loaded {
+                gridBody
+            } else {
+                List {
+                    Section { controls }
+                        .listRowBackground(Color.clear)
+                    content
                 }
-                .pickerStyle(.segmented)
-                if languages.count > 1 {
-                    Picker("Jazyk", selection: $language) {
-                        ForEach(languages, id: \.self) { code in
-                            Text(verbatim: czechLanguageName(code)).tag(code)
-                        }
-                    }
-                }
+                .listStyle(.plain)
             }
-            .listRowBackground(Color.clear)
-            content
         }
-        .listStyle(.plain)
         .kartickyScreenBackground()
         .navigationTitle(card.printedName ?? card.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { CardLayoutToolbarButton(layout: $layout) }
+        }
         .task { await load() }
         .sensoryFeedback(.success, trigger: added)
         .cardZoom(zoomed, isPresented: Binding(get: { zoomed != nil }, set: { if !$0 { zoomed = nil } }))
+    }
+
+    @ViewBuilder private var controls: some View {
+        Picker("Provedení", selection: $finish) {
+            Text("Bez foilu").tag(Finish.nonfoil)
+            Text("Foil").tag(Finish.foil)
+        }
+        .pickerStyle(.segmented)
+        if languages.count > 1 {
+            Picker("Jazyk", selection: $language) {
+                ForEach(languages, id: \.self) { code in
+                    Text(verbatim: czechLanguageName(code)).tag(code)
+                }
+            }
+        }
+    }
+
+    // MARK: - Mřížka velkých obrázků
+
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
+
+    private var gridBody: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                controls
+                if current != nil, Set(printings.map(\.id)).count <= 1 { onlyPrintingNote }
+                Text(verbatim: tiskyLabel(shown.count))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.kartickyMuted)
+                LazyVGrid(columns: gridColumns, spacing: 20) {
+                    ForEach(shown, id: \.id) { printing in tile(printing) }
+                }
+                Text("Data o kartách: Scryfall")
+                    .font(.footnote)
+                    .foregroundStyle(Color.kartickyMuted)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private func tile(_ printing: CardPrinting) -> some View {
+        let info = info(printing)
+        return VStack(alignment: .leading, spacing: 6) {
+            Button { zoomed = printing } label: {
+                CardImage(info.summary)
+                    .foilShine(finish == .foil)
+                    .shadow(color: .black.opacity(0.4), radius: 6, y: 4)
+                    .overlay(alignment: .topTrailing) {
+                        if isCurrent(printing) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.title2)
+                                .foregroundStyle(.white, Color.kartickyPositive)
+                                .padding(6)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Zvětšit kartu")
+            Text(verbatim: printing.setName.isEmpty ? printing.set.uppercased() : printing.setName)
+                .font(.subheadline.weight(.semibold))
+                .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+            HStack(spacing: 6) {
+                Text(verbatim: "\(printing.set.uppercased()) · \(printing.collectorNumber)")
+                    .foregroundStyle(Color.kartickyMuted)
+                Spacer(minLength: 4)
+                PriceText(info.summary.price, currency: info.currency, showsChange: false)
+            }
+            .font(.caption)
+            if info.owned > 0 {
+                Text("máš \(info.owned)×").font(.caption2.weight(.bold)).foregroundStyle(Color.kartickyPositive)
+            }
+            action(printing).frame(maxWidth: .infinity)
+        }
     }
 
     private var languages: [String] {
@@ -203,10 +285,7 @@ struct PrintingPickerScreen: View {
             .listRowBackground(Color.clear)
         case .loaded:
             if current != nil, Set(printings.map(\.id)).count <= 1 {
-                Text("Karta nemá jiný tisk. Změnit jde jen provedení (foil / bez foilu).")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .listRowBackground(Color.clear)
+                onlyPrintingNote.listRowBackground(Color.clear)
             }
             Section {
                 ForEach(shown, id: \.id) { printing in
@@ -220,12 +299,28 @@ struct PrintingPickerScreen: View {
         }
     }
 
-    private func row(_ printing: CardPrinting) -> some View {
+    private var onlyPrintingNote: some View {
+        Text("Karta nemá jiný tisk. Změnit jde jen provedení (foil / bez foilu).")
+            .font(.footnote)
+            .foregroundStyle(Color.kartickyMuted)
+    }
+
+    private func isCurrent(_ printing: CardPrinting) -> Bool {
+        guard let current else { return false }
+        return printing.id == current.card.id && finish == current.finish
+    }
+
+    /// Co se u tisku ukazuje: obrázek a cena v měně uživatele, kolik kusů je ve Sbírce.
+    private func info(_ printing: CardPrinting) -> (summary: CardSummary, currency: PriceCurrency, owned: Int) {
         let key = entryKey(printing.id, finish)
         let owned = model.library.collection.first { $0.key == key }?.quantity ?? 0
         let currency = (priceDisplay ?? PriceDisplay()).currency
         let entry = CardEntry(key: key, card: printing, quantity: 1, finish: finish, addedAt: nil)
-        let summary = CardSummary(entry: entry, currency: currency)
+        return (CardSummary(entry: entry, currency: currency), currency, owned)
+    }
+
+    private func row(_ printing: CardPrinting) -> some View {
+        let (summary, currency, owned) = info(printing)
         return HStack(spacing: 12) {
             Button { zoomed = printing } label: {
                 CardImage(summary).foilShine(finish == .foil).frame(width: 52)
@@ -253,8 +348,8 @@ struct PrintingPickerScreen: View {
     }
 
     @ViewBuilder private func action(_ printing: CardPrinting) -> some View {
-        if let current, let onPick {
-            if printing.id == current.card.id && finish == current.finish {
+        if current != nil, let onPick {
+            if isCurrent(printing) {
                 Label("Uložený kus", systemImage: "checkmark.circle.fill")
                     .labelStyle(.iconOnly)
                     .font(.title2)
@@ -282,6 +377,12 @@ struct PrintingPickerScreen: View {
     }
 
     private func load() async {
+        if let preloaded {
+            printings = preloaded
+            if !printings.contains(where: { $0.lang == language }) { language = printings.first?.lang ?? card.lang }
+            state = .loaded
+            return
+        }
         state = .loading
         guard let oracleId = card.oracleId, !oracleId.isEmpty else {
             printings = [card]

@@ -16,6 +16,7 @@ struct DeckDetailScreen: View {
     @State var tab: DeckDetailTab = .cards
     /// Záložky, které už byly vidět: zůstanou načtené (třeba spočítaná simulace), jen schované.
     @State private var visitedTabs: Set<DeckDetailTab> = []
+    @AppStorage("deckCardsLayout") private var cardsLayout = DeckCardLayout.list
     @Environment(AppModel.self) private var model
     @Environment(StatsModel.self) private var matchStats
     @Environment(\.dismiss) private var dismiss
@@ -93,7 +94,7 @@ struct DeckDetailScreen: View {
         case .edhrec: EdhrecSheet(deckId: deckId)
         case .suggestions: DeckSuggestionsSheet(deckId: deckId)
         case .share: DeckShareSheet(deck: deck)
-        case .card(let entry): DeckCardDetailSheet(entry: entry)
+        case .card(let entry, let board): DeckCardDetailSheet(entry: entry, deckId: deckId, board: board)
         }
     }
 
@@ -309,6 +310,9 @@ extension DeckDetailScreen {
     private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
         if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
         edhrecButton(deck)
+        if !(deck.commander.isEmpty && deck.main.isEmpty && deck.sideboard.isEmpty) {
+            DeckCardLayoutMenu(layout: $cardsLayout)
+        }
         cards(deck)
     }
 
@@ -485,22 +489,48 @@ extension DeckDetailScreen {
         let count = entries.reduce(0) { $0 + $1.quantity }
         return VStack(alignment: .leading, spacing: 0) {
             Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
-            ForEach(entries) { entry in
-                DeckCardRow(
-                    // Fyzický balíček máš celý doma, nic v něm nechybí.
-                    entry: entry,
-                    owned: model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card),
-                    isCommander: board == .commander
-                )
-                .onTapGesture { sheet = .card(entry) }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint("Ukáže kartu a její text")
-                .contextMenu { menu(entry, board: board) }
-                if entry.id != entries.last?.id {
-                    Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
+            if cardsLayout == .images {
+                LazyVGrid(columns: gridColumns, spacing: 14) {
+                    ForEach(entries) { entry in
+                        DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
+                            .modifier(actions(entry, board: board))
+                    }
+                }
+                .padding(.vertical, 6)
+            } else {
+                LazyVStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
+                    ForEach(entries) { entry in
+                        row(entry, board: board).modifier(actions(entry, board: board))
+                        if cardsLayout == .list, entry.id != entries.last?.id {
+                            Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
+                        }
+                    }
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func row(_ entry: CardEntry, board: DeckBoard) -> some View {
+        switch cardsLayout {
+        case .art: DeckCardArtRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
+        case .text: DeckCardTextRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
+        case .list, .images: DeckCardRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
+        }
+    }
+
+    private func actions(_ entry: CardEntry, board: DeckBoard) -> DeckCardActions<some View> {
+        DeckCardActions(open: { sheet = .card(entry, board) }) { menu(entry, board: board) }
+    }
+
+    /// Dva velké obrázky vedle sebe, při velkém písmu jeden.
+    private var gridColumns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
+
+    /// Fyzický balíček máš celý doma, nic v něm nechybí.
+    private func owned(_ entry: CardEntry) -> Int {
+        model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card)
     }
 
     @ViewBuilder
