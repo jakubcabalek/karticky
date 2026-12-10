@@ -41,6 +41,8 @@ struct CollectionAddSheet: View {
             }
             .task(id: query) { await search() }
         }
+        // Sheet dědí ze záložky místo pro spodní lištu (appTabBarClearance), ale lištu nemá.
+        .contentMargins(.bottom, 0, for: .scrollContent)
     }
 
     @ViewBuilder private var content: some View {

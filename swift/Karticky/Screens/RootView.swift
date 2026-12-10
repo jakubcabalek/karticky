@@ -39,19 +39,22 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab(AppTab.collection.title, systemImage: AppTab.collection.systemImage, value: AppTab.collection) {
-                CollectionScreen().toolbar(.hidden, for: .tabBar)
+                CollectionScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
             Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
-                DecksScreen().toolbar(.hidden, for: .tabBar)
+                DecksScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
             Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
                 LifeScreen { withAnimation(.snappy) { tab = .collection } }.toolbar(.hidden, for: .tabBar)
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
-                SearchScreen().toolbar(.hidden, for: .tabBar)
+                SearchScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // Lišta leží přes obsah. `safeAreaInset` na TabView se do záložek nepropíše (každá má
+        // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
+        // si proto drží každá záložka sama (`appTabBarClearance`).
+        .overlay(alignment: .bottom) {
             // Hra má celou obrazovku pro panely hráčů; zpět vede křížek v kapsli uprostřed.
             if tab != .game {
                 AppTabBar(selection: $tab) { scanning = true }
@@ -65,13 +68,27 @@ struct RootView: View {
     }
 }
 
+extension View {
+    /// Místo pro spodní lištu: obsah záložky (i obrazovky otevřené v ní) se dá doscrollovat nad lištu.
+    /// `safeAreaInset` by se do ScrollView pod NavigationStackem nedostal (ověřeno v simulátoru:
+    /// spodní inset zůstal 34 pt, jen home indicator); okraj obsahu přes prostředí ano.
+    func appTabBarClearance() -> some View {
+        contentMargins(.bottom, AppTabBar.height, for: .scrollContent)
+    }
+}
+
 /// Spodní lišta: zlacená kapsle záložek + drahokam Skenovat. Pod lištou obsah mizí do pozadí.
 struct AppTabBar: View {
     @Binding var selection: AppTab
     let scan: () -> Void
     @Environment(\.colorScheme) private var scheme
     /// Pevná velikost jako systémová lišta (ta s písmem také neroste).
-    private let barHeight: CGFloat = 62
+    private static let barHeight: CGFloat = 62
+    private static let topPadding: CGFloat = 8
+    private static let bottomPadding: CGFloat = 4
+    /// Celá výška lišty nad spodní bezpečnou oblastí (kapsle + odsazení).
+    static let height = barHeight + topPadding + bottomPadding
+    private var barHeight: CGFloat { Self.barHeight }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -100,8 +117,8 @@ struct AppTabBar: View {
             .accessibilityLabel("Skenovat kartu")
         }
         .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .padding(.top, Self.topPadding)
+        .padding(.bottom, Self.bottomPadding)
         .background {
             // Obsah pod lištou mizí do pozadí (jako v návrhu).
             LinearGradient(
