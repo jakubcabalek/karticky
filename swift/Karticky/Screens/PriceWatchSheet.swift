@@ -46,7 +46,7 @@ struct PriceWatchSheet: View {
                         priceTrend(points)
                     }
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 Section {
                     HStack {
@@ -63,18 +63,16 @@ struct PriceWatchSheet: View {
                         }
                     }
                 } header: {
-                    Text("Cílová cena")
+                    Ornament("Cílová cena")
                 } footer: {
                     footer(input)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
 
                 ShopOffersSection(entry: entry)
             }
-            .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
-            .navigationTitle("Hlídat cenu")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Hlídat cenu")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Zrušit") { dismiss() }

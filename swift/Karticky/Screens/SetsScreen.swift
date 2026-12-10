@@ -21,13 +21,12 @@ struct SetsScreen: View {
                 NavigationLink(value: CollectionRoute.set(item.cardSet.code)) {
                     SetProgressRow(progress: item)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
             }
             Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
                 .listRowBackground(Color.clear)
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .overlay {
             if progress.isEmpty {
                 ContentUnavailableView("Zatím žádné edice", systemImage: "square.stack.3d.up",
@@ -35,8 +34,7 @@ struct SetsScreen: View {
                     .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle("Edice")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Edice")
         .task {
             guard sets.isEmpty else { return }
             do { sets = try await SetCatalog.shared.sets() } catch { failed = true }

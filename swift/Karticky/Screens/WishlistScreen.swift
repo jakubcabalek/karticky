@@ -27,8 +27,7 @@ struct WishlistScreen: View {
                 if !alerts.isEmpty { Ornament("Ostatní") }
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .overlay {
             if wishlist.isEmpty {
                 ContentUnavailableView(
@@ -38,11 +37,7 @@ struct WishlistScreen: View {
                 .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle("Chci")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { ToolbarTitle("Chci") }
-        }
+        .kartickyNavigationTitle("Chci")
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)
         }
@@ -55,7 +50,7 @@ struct WishlistScreen: View {
             WishlistRow(entry: entry, dropped: dropped)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
         .swipeActions(edge: .trailing) {
             Button("Smazat", systemImage: "trash", role: .destructive) { model.remove(entry.key, from: .wishlist) }
         }

@@ -15,7 +15,7 @@ struct BindersScreen: View {
                     NavigationLink(value: CollectionRoute.binder(summary.name)) {
                         BinderRow(summary: summary)
                     }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
             } footer: {
                 Text(
@@ -24,10 +24,8 @@ struct BindersScreen: View {
                 )
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Šanony")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Šanony")
     }
 }
 

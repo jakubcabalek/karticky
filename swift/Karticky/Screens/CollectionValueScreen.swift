@@ -54,7 +54,7 @@ struct CollectionValueScreen: View {
                 }
                 .padding(.vertical, 6)
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
 
             if let change, !change.moves.isEmpty {
                 let up = change.moves.filter { $0.change > 0 }.prefix(5)
@@ -63,13 +63,13 @@ struct CollectionValueScreen: View {
                     Section {
                         ForEach(Array(up), id: \.entry.key) { MoveRow(move: $0) }
                     } header: { Ornament("Zdražilo") }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
                 if !down.isEmpty {
                     Section {
                         ForEach(Array(down), id: \.entry.key) { MoveRow(move: $0) }
                     } header: { Ornament("Zlevnilo") }
-                    .listRowBackground(Color.kartickyChip)
+                    .kartickyRow()
                 }
             }
 
@@ -100,16 +100,11 @@ struct CollectionValueScreen: View {
                         + "Změna za týden počítá jen pohyb cen, ne nově přidané karty. Data o kartách: Scryfall"
                 )
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .refreshable { await tracker.refresh(model, force: true) }
-        .navigationTitle("Hodnota pokladu")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { ToolbarTitle("Hodnota pokladu") }
-        }
+        .kartickyNavigationTitle("Hodnota pokladu")
     }
 
     private var rateText: String {

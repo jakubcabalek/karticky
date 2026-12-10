@@ -30,7 +30,9 @@ struct ImportExportScreen: View {
                 } label: {
                     Label("Načíst soubor", systemImage: "square.and.arrow.down")
                 }
+                .kartickyRow()
                 phaseView
+                    .kartickyRow()
             } header: {
                 Ornament("Import")
             } footer: {
@@ -43,6 +45,7 @@ struct ImportExportScreen: View {
                         Label(file.title, systemImage: file.systemImage)
                     }
                 }
+                .kartickyRow()
             } header: {
                 Ornament("Export")
             } footer: {
@@ -50,12 +53,11 @@ struct ImportExportScreen: View {
             }
             Section {
                 Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
+                    .kartickyClearRow()
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Import a export")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Import a export")
         .fileImporter(
             isPresented: $picking,
             allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText, .json, .data]
