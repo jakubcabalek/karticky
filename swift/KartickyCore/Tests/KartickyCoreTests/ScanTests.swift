@@ -169,6 +169,82 @@ private func lookup(
     #expect(liveStep(lineState, key: line.key, strength: .high, now: 0.3).accept)
 }
 
+/// Jeden snímek kamery: klíč z textu (nebo nic) a jestli je v rámečku vidět obdélník karty.
+private func frames(_ state: inout LiveScanState, _ steps: [(TimeInterval, String?, Bool)]) -> Int {
+    var accepted = 0
+    for (now, key, cardInFrame) in steps {
+        let strength: ScanStrength = key == nil ? .low : (key?.hasPrefix("line:") == true ? .high : .medium)
+        let step = liveStep(state, key: key, strength: strength, now: now, cardInFrame: cardInFrame)
+        state = step.state
+        accepted += step.accept ? 1 : 0
+    }
+    return accepted
+}
+
+@Test func cardLeftInFrameIsReadOnce() {
+    // Gray Merchant of Asphodel (UNF 75) leží v rámečku 8 s a trochu se hýbe: OCR čte střídavě
+    // řádek se sběratelským číslem a jméno, občas nic (odlesk) nebo jen obdélník karty.
+    let line = "line:unf:75:en"
+    let name = "name:gray merchant of asphodel"
+    var state = LiveScanState()
+    var steps: [(TimeInterval, String?, Bool)] = []
+    for tick in 0..<80 {
+        let now = Double(tick) / 10
+        let key: String? = switch tick % 7 {
+        case 0, 1, 4: line
+        case 2, 5: name
+        case 3: "name:gray rnerchant of asph0del"
+        default: nil
+        }
+        steps.append((now, key, tick % 7 != 6 || tick % 3 != 0))
+    }
+    // Výpadek OCR na 1,2 s (karta pořád v rámečku, ale nic nejde přečíst ani poznat obdélník).
+    steps += (0..<12).map { (8 + Double($0) / 10, nil, false) }
+    steps += [(9.3, name, true), (9.4, line, true), (9.5, line, true)]
+    #expect(frames(&state, steps) == 1)
+    #expect(state.waitingForRemoval)
+}
+
+@Test func secondCopyAfterRemovalIsReadAgain() {
+    let line = "line:unf:75:en"
+    var state = LiveScanState()
+    #expect(frames(&state, [(0, line, true), (0.1, line, true), (0.2, line, true), (2, line, true)]) == 1)
+    // Karta je pryč: prázdný rámeček 1,6 s odemkne skener.
+    #expect(frames(&state, (0..<17).map { (2.1 + Double($0) / 10, nil, false) }) == 0)
+    #expect(!state.waitingForRemoval)
+    // Druhý kus stejného tisku se zapíše jako další kus.
+    #expect(frames(&state, [(4, line, true), (4.1, line, true)]) == 1)
+    #expect(state.waitingForRemoval)
+}
+
+@Test func otherPrintingReplacesSavedCopyWithoutAddingOne() {
+    let unf = card("gm-unf", "Gray Merchant of Asphodel", set: "unf", number: "75", oracle: "gm")
+    let ths = card("gm-ths", "Gray Merchant of Asphodel", set: "ths", number: "89", oracle: "gm")
+    var batch = ScanBatch(target: .quick(.collection), startedAt: "t")
+    let result = ScanIdentification(status: .found, method: .collectorLine, printing: unf, foil: true)
+    guard let item = batch.add(result, id: "1", now: "t") else { Issue.record("karta se nepřidala"); return }
+    #expect(item.finish == .foil)
+    var library = applyScanItem(emptyLibrary(), item, now: "t")
+    #expect(library.collection.map(\.key) == ["gm-unf:foil"])
+
+    // „Jiná edice“ v rychlém režimu: zápis se vezme zpět a zapíše znovu s jiným tiskem.
+    library = unapplyScanItem(library, batch.items[0], now: "t")
+    batch.replace("1", with: ths)
+    library = applyScanItem(library, batch.items[0], now: "t")
+    #expect(library.collection.map(\.key) == ["gm-ths:foil"])
+    #expect(library.collection.reduce(0) { $0 + $1.quantity } == 1)
+    #expect(batch.items[0].alternatives.map(\.id) == ["gm-unf"])
+}
+
+@Test func alternativesAreSamePrintingsOtherThanCurrent() {
+    let unf = card("gm-unf", "Gray Merchant of Asphodel", set: "unf", number: "75", oracle: "gm")
+    let ths = card("gm-ths", "Gray Merchant of Asphodel", set: "ths", number: "89", oracle: "gm")
+    let thsDE = card("gm-ths-de", "Gray Merchant of Asphodel", lang: "de", set: "ths", number: "89", oracle: "gm")
+    let other = card("x", "Gray Ogre", oracle: "x")
+    #expect(sortedAlternatives([thsDE, unf, other, ths, ths], like: unf).map(\.id) == ["gm-ths", "gm-ths-de"])
+    #expect(sortedAlternatives([unf], like: unf).isEmpty)
+}
+
 // MARK: - Dávka
 
 @Test func batchSummaryAndCommander() {
