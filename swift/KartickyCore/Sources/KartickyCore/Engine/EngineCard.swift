@@ -44,6 +44,8 @@ struct Abilities: OptionSet, Hashable, Sendable {
     static let flash = Abilities(rawValue: 1 << 14)
     static let infect = Abilities(rawValue: 1 << 15)
     static let unblockable = Abilities(rawValue: 1 << 16)
+    /// „Creatures with power less than ~'s power can't block it.“
+    static let smallCantBlock = Abilities(rawValue: 1 << 17)
 
     static let names: [(String, Abilities)] = [
         ("flying", .flying), ("reach", .reach), ("first strike", .firstStrike), ("double strike", .doubleStrike),
@@ -335,6 +337,11 @@ struct EngineCard: Sendable {
     var firebreathing: EngineCost?
     /// Urabrask, Authority of the Consuls: bytosti soupeřů přicházejí klepnuté.
     var opponentsEnterTapped = false
+    /// Fierce Guardianship, Deflecting Swat …: zdarma, když má hráč na stole svého velitele.
+    var freeWithCommander = false
+    /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
+    var landsFromGraveyard = false
+    var landsFromLibrary = false
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full

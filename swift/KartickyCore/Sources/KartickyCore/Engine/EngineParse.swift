@@ -533,6 +533,7 @@ private func isHarmless(_ text: String) -> Bool {
         "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
         "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
         "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
+        "play with the top card of your library revealed",
     ]
     return phrases.contains { text.contains($0) }
 }
@@ -778,6 +779,20 @@ extension EngineCard {
             return true
         }
         if isKeywordLine(text) { return true }
+        if text.hasPrefix("if you control a commander,") && text.contains("without paying its mana cost") {
+            freeWithCommander = true
+            return true
+        }
+        // Kouzlo, které se po vyhodnocení samo vyhostí (Reconstruct History, Finale of Revelation).
+        if text == "exile ~." || text == "split second" { return true }
+        if text.hasPrefix("play lands from your graveyard") || text.hasPrefix("play lands from the top of your library") {
+            if text.contains("graveyard") { landsFromGraveyard = true } else { landsFromLibrary = true }
+            return true
+        }
+        if text.hasPrefix("creatures with power less than ~'s power can't block it") {
+            keywords.insert(.smallCantBlock)
+            return true
+        }
         if types.contains(.instant) || types.contains(.sorcery) {
             // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
             if Patterns.trigger.matches(text) { return text.hasPrefix("when you cycle") }

@@ -716,6 +716,9 @@ final class EngineGame {
     /// Náklad kouzla po slevách z permanentů hráče (snižuje se jen obecná mana).
     func spellCost(_ seat: Int, _ card: Int, fromHand: Bool) -> EngineCost {
         var cost = cards[card].cost
+        if cards[card].freeWithCommander, battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) {
+            return EngineCost()
+        }
         guard cost.generic > 0 else { return cost }
         for permanent in battlefield where permanent.controller == seat {
             for reduction in cards[permanent.card].costReductions where reduction.applies(to: cards[card], fromHand: fromHand) {

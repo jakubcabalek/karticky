@@ -810,3 +810,32 @@ private let sauron = card(
     fresh.attack(0, [(id: dragon, defender: 1)])
     #expect(fresh.players[1].life == before - 7)
 }
+
+@Test func freeSpellsLandsFromGraveyardAndBigAttackers() {
+    let swat = model("Instant", "{2}{R}", "If you control a commander, you may cast this spell without paying its mana cost.\nYou may choose new targets for target spell or ability.")
+    #expect(swat.freeWithCommander)
+    let rollick = card("Rollick", "Instant", "{3}{B}", text: "If you control a commander, you may cast this spell without paying its mana cost.\nExile target creature.")
+    #expect(EngineCard(rollick).unread.isEmpty)
+    #expect(model("Sorcery", "{1}{U}", "Draw three cards.\nExile this spell.").unread.isEmpty)
+    #expect(model("Artifact", "{3}", "You may play lands from your graveyard.").landsFromGraveyard)
+    let courser = model("Creature — Centaur", "{1}{G}{G}", "Play with the top card of your library revealed.\nYou may look at the top card of your library any time.\nYou may play lands from the top of your library.", power: "2", toughness: "4")
+    #expect(courser.landsFromLibrary)
+    #expect(courser.unread.isEmpty)
+    let bully = model("Creature — Beast", "{4}{G}", "Creatures with power less than this creature's power can't block it.", power: "5", toughness: "5")
+    #expect(bully.keywords.contains(.smallCantBlock))
+
+    let game = table()
+    game.cards.append(EngineCard(rollick))
+    let spell = game.cards.count - 1
+    #expect(game.spellCost(0, spell, fromHand: true).total == 4)
+    let boss = game.cards.firstIndex { $0.name == "Big Boss" }!
+    game.enter(boss, controller: 0, commanderSlot: 0)
+    #expect(game.spellCost(0, spell, fromHand: true).total == 0)
+
+    // Malý medvěd nesmí blokovat velkou bestii.
+    let beast = put(game, card("Beast", "Creature — Beast", "{4}{G}", text: "Creatures with power less than this creature's power can't block it.", power: "5", toughness: "5"), seat: 0)
+    put(game, bear, seat: 1)
+    let before = game.players[1].life
+    game.attack(0, [(id: beast, defender: 1)])
+    #expect(game.players[1].life == before - 5)
+}

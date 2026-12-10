@@ -258,7 +258,10 @@ extension EngineGame {
         while players[seat].landsPlayed < allowed, players[seat].alive {
             let hand = players[seat].hand
             let lands = hand.indices.filter { cards[hand[$0]].isLand }
-            guard !lands.isEmpty else { return }
+            guard !lands.isEmpty else {
+                guard playLandElsewhere(seat) else { return }
+                continue
+            }
             // Odklepnutá země, když je za ni hned co seslat; jinak napřed ta, co přijde klepnutá.
             let untapped = lands.filter { !cards[hand[$0]].entersTapped }
             let tapped = lands.filter { cards[hand[$0]].entersTapped }
@@ -270,6 +273,26 @@ extension EngineGame {
             enter(card, controller: seat)
             resolveStack()
         }
+    }
+
+    /// Země z vršku knihovny (Courser of Kruphix) nebo ze hřbitova (Crucible of Worlds), když v ruce žádná není.
+    private func playLandElsewhere(_ seat: Int) -> Bool {
+        let sources = battlefield.filter { $0.controller == seat }.map { cards[$0.card] }
+        let card: Int
+        if sources.contains(where: \.landsFromLibrary), let top = players[seat].library.last, cards[top].isLand {
+            card = players[seat].library.removeLast()
+            note(seat, "hraje zemi z vršku knihovny")
+        } else if sources.contains(where: \.landsFromGraveyard),
+                  let position = players[seat].graveyard.lastIndex(where: { cards[$0].isLand }) {
+            card = players[seat].graveyard.remove(at: position)
+            note(seat, "hraje zemi ze hřbitova")
+        } else {
+            return false
+        }
+        players[seat].landsPlayed += 1
+        enter(card, controller: seat)
+        resolveStack()
+        return true
     }
 
     private struct Play {
@@ -640,6 +663,7 @@ extension EngineGame {
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
         if isRingBearer(attacker), blocker.power > attacker.power { return false }
+        if attacker.has(.smallCantBlock), blocker.power < attacker.power { return false }
         return true
     }
 
