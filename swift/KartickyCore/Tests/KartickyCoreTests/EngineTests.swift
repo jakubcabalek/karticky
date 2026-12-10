@@ -294,9 +294,11 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
 // MARK: - Celé hry
 
 @Test func engineGameIsDeterministicAndFinishes() {
+    // Základní pravidla bez plánování: čtyři stejné stoly medvědů s plánováním opatrně stojí
+    // (nikomu se nevyplatí měnit bytosti, když se dívají další dva), tak se tu hraje bez něj.
     let decks = [bearDeck, bearDeck, bearDeck, bearDeck].map { EngineDeck($0) }
-    let first = EngineGame(decks: decks, seed: 42).run()
-    let again = EngineGame(decks: decks, seed: 42).run()
+    let first = EngineGame(decks: decks, seed: 42, planning: false).run()
+    let again = EngineGame(decks: decks, seed: 42, planning: false).run()
     #expect(first.winner == again.winner)
     #expect(first.places == again.places)
     #expect(first.manaSpent == again.manaSpent)
@@ -481,4 +483,33 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     let cards = field.flatMap(\.cards).filter { !$0.basic }
     let unread = cards.filter { $0.support == .none }.count
     #expect(Double(unread) / Double(cards.count) < 0.12)
+}
+
+// MARK: - Plánování dopředu
+
+@Test func planningPlayerWinsMoreThanTheSameDeckWithoutIt() {
+    let all = OpponentDecks.all
+    let field = stride(from: 0, to: all.count, by: 9).map { EngineDeck(all[$0].deck) }
+    var planned = 0
+    var plain = 0
+    for game in 0..<24 {
+        let table = (0..<4).map { field[(game * 3 + $0 * 5) % field.count] }
+        let thinking = EngineGame(decks: table, seed: UInt64(game + 1))
+        thinking.planners = [0]
+        if thinking.run().winner == 0 { planned += 1 }
+        if EngineGame(decks: table, seed: UInt64(game + 1), planning: false).run().winner == 0 { plain += 1 }
+    }
+    #expect(planned > plain + 2, "plánování \(planned), bez \(plain)")
+}
+
+@Test func planningDoesNotChangeTheOriginalGame() {
+    // Zkušební kopie nesmí sáhnout do rozehrané hry: stejné semínko = stejná hra, se záznamem i bez.
+    let decks = [bearDeck, bearDeck, bearDeck, bearDeck].map { EngineDeck($0) }
+    let first = EngineGame(decks: decks, seed: 21).run()
+    let again = EngineGame(decks: decks, seed: 21).run()
+    let logged = EngineGame(decks: decks, seed: 21, log: true).run()
+    #expect(first.manaSpent == again.manaSpent)
+    #expect(first.winner == logged.winner)
+    #expect(first.places == logged.places)
+    #expect(first.turns == logged.turns)
 }

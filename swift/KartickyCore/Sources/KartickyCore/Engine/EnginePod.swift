@@ -134,18 +134,38 @@ func playPod(
     hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3,
     each: ((game: SimulatedGame, result: EngineGameResult)) -> Void
 ) {
-    guard !field.isEmpty else { return }
+    guard !field.isEmpty, games > 0 else { return }
     var random = SeededRandom(seed: seed)
-    for index in 0..<games {
-        let gameSeed = random.next()
+    let seeds = (0..<games).map { _ in random.next() }
+    // Hry jsou na sobě nezávislé: běží na všech jádrech najednou, výsledky se předají v pořadí.
+    let results = PodResults(count: games)
+    DispatchQueue.concurrentPerform(iterations: games) { index in
+        let gameSeed = seeds[index]
         let table = podTable(hero: hero, field: field, gameSeed: gameSeed, opponents: opponents)
         let result = EngineGame(decks: table, seed: gameSeed).run()
         let game = SimulatedGame(
             id: index, seed: gameSeed, opponents: table.dropFirst().map(\.name), won: result.winner == 0,
             draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0]
         )
-        each((game, result))
+        results.set(index, (game, result))
     }
+    for entry in results.all { each(entry) }
+}
+
+/// Výsledky her z více vláken najednou (každé vlákno píše jen do svého políčka).
+private final class PodResults: @unchecked Sendable {
+    private var slots: [(game: SimulatedGame, result: EngineGameResult)?]
+    private let lock = NSLock()
+
+    init(count: Int) { slots = Array(repeating: nil, count: count) }
+
+    func set(_ index: Int, _ value: (game: SimulatedGame, result: EngineGameResult)) {
+        lock.lock()
+        slots[index] = value
+        lock.unlock()
+    }
+
+    var all: [(game: SimulatedGame, result: EngineGameResult)] { slots.compactMap(\.self) }
 }
 
 /// Přehraje jednu hru série znovu se záznamem: stejné semínko dá stejnou hru.

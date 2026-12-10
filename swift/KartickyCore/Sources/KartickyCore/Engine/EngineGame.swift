@@ -181,6 +181,8 @@ struct EnginePlayer {
     var manaSpent = 0
     var cardsDrawn = 0
     var spellsCast = 0
+    /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
+    var plannedTurn = -1
 }
 
 struct StackItem {
@@ -235,7 +237,15 @@ final class EngineGame {
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
     let maxTurns: Int
     private var stackGuard = 0
-    private var turnCount = 0
+    private(set) var turnCount = 0
+    /// Hráči si před důležitými rozhodnutími (co seslat, kým a na koho útočit) zkusmo dohrají
+    /// každou možnost až do svého dalšího tahu a vyberou tu, po které stojí nejlíp. Ve zkušebních
+    /// kopiích je vypnuté, takže se nevětví donekonečna.
+    var planning = true
+    /// Jen pro testy: plánují jen tato sedadla (`nil` = všichni).
+    var planners: Set<Int>?
+
+    func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
     /// Souboj dvou balíčků bez velitele (Standard, Modern a další formáty na 60 karet): 20 životů,
     /// začínající hráč si v prvním tahu nelíže a mulligan stojí kartu.
@@ -244,7 +254,10 @@ final class EngineGame {
     let twoPlayer: Bool
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
-    init(decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false) {
+    init(
+        decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false, planning: Bool = true
+    ) {
+        self.planning = planning
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
         twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
@@ -292,6 +305,29 @@ final class EngineGame {
             player.hand = hand.map { $0 + offset }
             players.append(player)
         }
+    }
+
+    /// Kopie rozehrané hry pro zkušební dohrání tahů: bez záznamu a bez dalšího plánování.
+    init(copying other: EngineGame) {
+        cards = other.cards
+        players = other.players
+        battlefield = other.battlefield
+        stack = other.stack
+        nextId = other.nextId
+        active = other.active
+        monarch = other.monarch
+        finished = other.finished
+        winner = other.winner
+        comboWin = other.comboWin
+        random = other.random
+        log = nil
+        names = other.names
+        maxTurns = other.maxTurns
+        stackGuard = other.stackGuard
+        turnCount = other.turnCount
+        duel = other.duel
+        twoPlayer = other.twoPlayer
+        planning = false
     }
 
     func note(_ seat: Int?, _ text: @autoclosure () -> String) {
@@ -371,17 +407,46 @@ final class EngineGame {
         resolveStack()
         checkState()
         guard !finished, players[seat].alive else { return endTurn() }
-        mainPhase(seat, precombat: true)
+        finishTurn(seat, from: .precombatMain)
+    }
+
+    enum TurnStep: Int, Comparable {
+        case precombatMain, combat, postcombatMain
+
+        static func < (lhs: TurnStep, rhs: TurnStep) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
+    /// Zbytek tahu od dané fáze (i ve zkušební kopii uprostřed tahu).
+    func finishTurn(_ seat: Int, from step: TurnStep) {
+        func going() -> Bool { !finished && players[seat].alive }
+        if step <= .precombatMain, going() {
+            mainPhase(seat, precombat: true)
+            clearFloating()
+        }
+        if step <= .combat, going() { combat(seat) }
         clearFloating()
-        if !finished && players[seat].alive { combat(seat) }
-        clearFloating()
-        if !finished && players[seat].alive { mainPhase(seat, precombat: false) }
-        if !finished && players[seat].alive {
+        if going() { mainPhase(seat, precombat: false) }
+        if going() {
             trigger(.endStep, of: seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
         }
         endTurn()
+    }
+
+    /// Hraje další tahy, dokud není znovu na tahu `seat` (nebo hra neskončí).
+    func playOn(until seat: Int) {
+        var safety = 0
+        while !finished && safety < players.count * 2 {
+            safety += 1
+            if players[active].alive && players[active].extraTurns > 0 {
+                players[active].extraTurns -= 1
+            } else {
+                active = nextAlive(after: active)
+            }
+            if active == seat || players[active].turns >= maxTurns { return }
+            takeTurn(active)
+        }
     }
 
     /// Ságy: v každém dalším tahu další kapitola, po poslední se obětují.

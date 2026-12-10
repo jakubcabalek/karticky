@@ -318,7 +318,10 @@ extension DeckBracketPanel {
                 spouštěné schopnosti, boj s blokováním (flying, first strike, trample, deathtouch, lifelink …), 21 zranění \
                 od velitele, žetony, vybavení a kombinace dvou karet. Karty čte z jejich anglického textu. Všechny hráče \
                 hraje stejná AI: hraje po křivce, odstraňuje největší hrozby, šetří protikouzla na silná kouzla, útočí, když je to \
-                bezpečné nebo smrtící, a blokuje, aby přežila. Není to profesionální hráč a neplánuje víc tahů dopředu. \
+                bezpečné nebo smrtící, a blokuje, aby přežila. Před důležitými rozhodnutími (které kouzlo zahrát, kým a na koho \
+                útočit) si každou možnost zkusmo dohraje až do svého dalšího tahu, včetně odpovědí a protiútoků soupeřů, a vybere \
+                tu, po které je na tom nejlíp. Cizí ruce a pořadí knihoven přitom nezná, jen odhaduje. Není to profesionální hráč \
+                a neblafuje. \
                 Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky, takže silnější soupeře \
                 (třeba cEDH) přidáš tak, že si je uložíš jako balíček. Číslo ± je 95% interval. Kartám ze seznamu níž \
                 engine nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.

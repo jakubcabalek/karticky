@@ -3,7 +3,8 @@ import Foundation
 // AI hráčů: stejná pro všechny u stolu, takže se balíčky porovnávají férově. Je to solidní,
 // ale ne profesionální hráč: hraje země a kouzla po křivce (ramp a lízání napřed), odstraňuje
 // největší hrozby, ruší důležitá kouzla, útočí, když je útok bezpečný nebo smrtící, a blokuje
-// výhodně nebo aby přežil. Neblafuje a neplánuje víc tahů dopředu.
+// výhodně nebo aby přežil. Před důležitými rozhodnutími si zkusmo dohraje možnosti dopředu
+// (EngineLookahead.swift). Neblafuje.
 
 extension EngineGame {
     /// Od jaké hodnoty hrozby stojí permanent za odstranění.
@@ -259,7 +260,7 @@ extension EngineGame {
         let available = availableMana(seat).count
         guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && cards[$0].cost.total == 0 }) else { return false }
         let reserve = reserve(seat, available: available)
-        var best: Play?
+        var plays: [Play] = []
         var seen = Set<Int>()
         func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?) {
             let model = cards[card]
@@ -278,7 +279,7 @@ extension EngineGame {
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
             guard canPay(seat, model.cost, extra: tax + x) else { return }
-            if best == nil || play.score > best!.score { best = play }
+            plays.append(play)
         }
         for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
             seen.insert(card)
@@ -287,7 +288,26 @@ extension EngineGame {
         for (slot, card) in players[seat].commanders.enumerated() where players[seat].inCommandZone[slot] {
             consider(card, handIndex: nil, commanderSlot: slot)
         }
-        guard let play = best else { return false }
+        // Stabilní pořadí: při stejném skóre vyhrává karta, která přišla dřív (jako dřív).
+        plays = plays.enumerated().sorted { lhs, rhs in
+            lhs.element.score != rhs.element.score ? lhs.element.score > rhs.element.score : lhs.offset < rhs.offset
+        }.map(\.element)
+        guard var play = plays.first else { return false }
+        // Plánování: mezi nejlepšími kandidáty rozhodne zkušební dohrání (kombinace se hraje vždy).
+        // Kvůli rychlosti jen u prvního kouzla v tahu před bojem, kde je volba nejdůležitější.
+        if plans(seat), precombat, players[seat].plannedTurn != players[seat].turns, plays.count > 1, play.score < 500 {
+            players[seat].plannedTurn = players[seat].turns
+            let candidates = Array(plays.prefix(Self.planningCandidates))
+            let pick = bestOption(seat, count: candidates.count) { game, index in
+                let option = candidates[index]
+                game.cast(
+                    seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
+                    x: option.x, mode: option.mode
+                )
+                game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
+            }
+            play = candidates[pick]
+        }
         return cast(seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode)
     }
 
@@ -672,6 +692,40 @@ extension EngineGame {
                 }
             }
         }
+        // Plánování: zkusmo dohrát útok podle odhadu, žádný útok, jen bezpečné útoky a všechno na jednoho.
+        if plans(seat) && lethal == nil {
+            assignment = chooseAttack(seat, heuristic: assignment, ready: ready)
+        }
+        attack(seat, assignment)
+    }
+
+    /// Kandidáti na útok mimo odhad: žádný útok, jen bezpečné útoky a všichni na hlavního soupeře.
+    private func chooseAttack(_ seat: Int, heuristic: [(id: Int, defender: Int)], ready: [Permanent]) -> [(id: Int, defender: Int)] {
+        // Soupeři bez bytostí nemůžou blokovat ani vracet úder: útok všemi je jasná volba.
+        let rivalsCreatures = battlefield.contains { $0.isCreature && $0.controller != seat && players[$0.controller].alive }
+        if !rivalsCreatures && heuristic.count == ready.count { return heuristic }
+        var options = [heuristic]
+        func add(_ option: [(id: Int, defender: Int)]) {
+            let key = Set(option.map { "\($0.id)>\($0.defender)" })
+            if !options.contains(where: { Set($0.map { "\($0.id)>\($0.defender)" }) == key }) { options.append(option) }
+        }
+        add([])
+        add(heuristic.filter { entry in
+            ready.first { $0.id == entry.id }.map { safeAttack($0, on: entry.defender) } ?? false
+        })
+        if let target = preferredOpponent(seat) { add(ready.map { ($0.id, target) }) }
+        guard options.count > 1 else { return heuristic }
+        let pick = bestOption(seat, count: options.count) { game, index in
+            game.attack(seat, options[index])
+            game.finishTurn(seat, from: .postcombatMain)
+        }
+        return options[pick]
+    }
+
+    /// Vyhlásí útok, nechá zablokovat a rozdá zranění.
+    func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)]) {
+        var assignment = chosen
+        let others = opponents(of: seat)
         // Propaganda a spol.: za každého útočníka na chráněného hráče se platí; na koho nezbyde mana, neútočí.
         for other in others {
             let tax = battlefield.filter { $0.controller == other }.reduce(0) { $0 + cards[$1.card].attackTax }
