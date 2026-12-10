@@ -8,7 +8,7 @@ import Foundation
 // MARK: - Edice
 
 /// Edice, kterou jde draftovat (ze Scryfallu `/sets`).
-public struct DraftableSet: Hashable, Sendable, Identifiable {
+public struct DraftableSet: Hashable, Sendable, Identifiable, Codable {
     public let code: String
     public let name: String
     /// „2026-11-14“.
@@ -49,7 +49,7 @@ public let manaOrder = ["W", "U", "B", "R", "G"]
 public let basicLandNames = ["W": "Plains", "U": "Island", "B": "Swamp", "R": "Mountain", "G": "Forest"]
 
 /// Karty edice rozdělené podle vzácnosti, připravené na otevírání boosterů.
-public struct DraftPool: Sendable {
+public struct DraftPool: Sendable, Codable {
     public let code: String
     public let name: String
     public let commons: [CardPrinting]
@@ -130,7 +130,7 @@ func isRemoval(_ text: String) -> Bool {
 // MARK: - Booster
 
 /// Karta v draftu. `id` je jedinečné v celém draftu (stejná karta ve dvou boosterech má dvě id).
-public struct DraftCard: Identifiable, Hashable, Sendable {
+public struct DraftCard: Identifiable, Hashable, Sendable, Codable {
     public let id: Int
     public let card: CardPrinting
 
@@ -166,7 +166,7 @@ public func leaningColors(_ picked: [CardPrinting], pool: DraftPool) -> [String]
 
 /// Co bot ví o stolu: k jakým barvám ho táhne povaha a které barvy k němu tečou
 /// (silné karty, které mu sousedé nechali). Obojí se přičítá k barvám, ke kterým se kloní.
-public struct BotTable: Hashable, Sendable {
+public struct BotTable: Hashable, Sendable, Codable {
     /// Oblíbené barvy bota (0…0,4 na barvu), aby boti nebyli všichni stejní.
     public var bias: [String: Double]
     /// Síla karet v každé barvě, které bot viděl v balíčcích (signál, co je otevřené).
@@ -239,7 +239,7 @@ func frontTypeLine(_ card: CardPrinting) -> String {
 }
 
 /// Jeden tvůj výběr pro rozbor po draftu: co sis vzal a co by na tvém místě vzal bot.
-public struct DraftPickRecord: Hashable, Sendable {
+public struct DraftPickRecord: Hashable, Sendable, Codable {
     public let round: Int
     public let pick: Int
     public let taken: DraftCard
@@ -252,7 +252,7 @@ public struct DraftPickRecord: Hashable, Sendable {
 // MARK: - Draft
 
 /// Celý draft u stolu. Hráč sedí na místě 0, boti na 1…7. Doleva = k místu s vyšším číslem.
-public struct Draft: Sendable {
+public struct Draft: Sendable, Codable {
     public static let seats = 8
     public static let rounds = 3
 
@@ -366,7 +366,7 @@ public struct Draft: Sendable {
 // MARK: - Balíček z draftu
 
 /// Balíček na 40 karet: karty z draftu a základní země podle barvy.
-public struct DraftDeck: Hashable, Sendable {
+public struct DraftDeck: Hashable, Sendable, Codable {
     /// Id karet z draftu, které jsou v balíčku (zbytek je sideboard).
     public var main: Set<Int>
     /// Základní země („W“ → 7).
