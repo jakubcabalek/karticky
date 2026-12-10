@@ -50,13 +50,8 @@ struct GoldfishScreen: View {
         .safeAreaInset(edge: .bottom) { actions }
         .sensoryFeedback(.impact(weight: .light), trigger: played)
         .sensoryFeedback(.warning, trigger: refused)
-        .sheet(item: $zoomed) { card in
-            CardImage(CardSummary(entry: card.entry))
-                .padding(24)
-                .presentationDetents([.large])
-                .presentationBackground(.ultraThinMaterial)
-                .onTapGesture { zoomed = nil }
-        }
+        // Stejné zvětšení jako v detailu karty: celá obrazovka, přiblížení prsty, text karty.
+        .cardZoom(item: $zoomed) { $0.entry.card }
     }
 
     // MARK: - Hlavička: tah, země, mana
@@ -167,6 +162,7 @@ struct GoldfishScreen: View {
                                 Button("Zpět do ruky", systemImage: "hand.raised") {
                                     withAnimation(.snappy) { game.returnToHand(card.id) }
                                 }
+                                Button("Zvětšit", systemImage: "plus.magnifyingglass") { zoomed = card }
                             }
                     }
                 }

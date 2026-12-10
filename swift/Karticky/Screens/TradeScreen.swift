@@ -175,7 +175,7 @@ struct TradeItemRow: View {
     var body: some View {
         let entry = CardEntry(key: item.id, card: item.card, quantity: item.quantity, finish: item.finish, addedAt: nil)
         HStack(spacing: 10) {
-            CardImage(CardSummary(entry: entry)).frame(width: 36)
+            ZoomableCardImage(card: item.card, finish: item.finish, width: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.card.printedName ?? item.card.name).lineLimit(1)
                 Text(verbatim: "\(item.quantity)× · \(item.card.set.uppercased())" + (item.finish == .foil ? " · foil" : ""))

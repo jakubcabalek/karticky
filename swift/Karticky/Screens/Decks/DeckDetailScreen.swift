@@ -150,14 +150,17 @@ struct DeckDetailScreen: View {
 
     private var edhrecLink: some View {
         Button { sheet = .edhrec } label: {
-            Label("Doporučení k veliteli", systemImage: "sparkles")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 36)
+            // Na úzkém displeji (SE) se celý název nevejde: kratší „K veliteli“ místo useknutého textu.
+            ViewThatFits(in: .horizontal) {
+                Label("Doporučení k veliteli", systemImage: "sparkles").fixedSize()
+                Label("K veliteli", systemImage: "sparkles").fixedSize()
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
         .tint(Color.kartickyAccent)
+        .accessibilityLabel("Doporučení k veliteli")
         .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
     }
 

@@ -19,6 +19,9 @@ struct ScanScreen: View {
     @State private var confirmClose = false
     /// Karta, jejíž potvrzení je právě vidět přes rámeček.
     @State private var confirmedId: String?
+    /// Nízký displej (iPhone SE, mini): bez lore řádku a pásu posledních karet, ať rámeček
+    /// pro přiložení karty nesplaskne na pár bodů.
+    @State private var shortScreen = false
 
     init(scan: ScanController = ScanController()) {
         _scan = State(initialValue: scan)
@@ -64,6 +67,7 @@ struct ScanScreen: View {
                 }
             }
             .background(Color(hex: 0x0B0908))
+            .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { shortScreen = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $reviewing) {
                 DeckScannedScreen(scan: scan) { dismiss() }
@@ -113,10 +117,12 @@ struct ScanScreen: View {
                     torch.toggle()
                 }
             }
-            Text(loreText)
-                .font(.lore(16))
-                .foregroundStyle(Color(hex: 0xD8C49C))
-                .multilineTextAlignment(.center)
+            if !shortScreen || typeSize.isAccessibilitySize {
+                Text(loreText)
+                    .font(.lore(16))
+                    .foregroundStyle(Color(hex: 0xD8C49C))
+                    .multilineTextAlignment(.center)
+            }
             // „Z fotek“ (PhotoScanButton) v řádku, když se vejde bez lámání (i jen jako ikona); jinak pod ním.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
@@ -307,7 +313,7 @@ extension ScanScreen {
                     .foregroundStyle(Color(hex: 0xB9AE9F))
             }
             if !scan.batch.items.isEmpty {
-                if !typeSize.isAccessibilitySize, scan.waitingForChoice == nil { recentStrip }
+                if !typeSize.isAccessibilitySize, !shortScreen, scan.waitingForChoice == nil { recentStrip }
                 footer
             }
         }
