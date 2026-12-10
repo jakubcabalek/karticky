@@ -8,12 +8,14 @@ struct DeckOverviewLinks: View {
     @Environment(AppModel.self) private var model
     @State private var showsConflicts = false
     @State private var showsShopping = false
+    @State private var showsBuild = false
 
     var body: some View {
         let shopping = model.shoppingList
         let conflicts = model.deckConflicts
         // Bez obsahu nic (ani prázdný VStack, ten by v Balíčcích přidal mezeru).
-        if !shopping.items.isEmpty || !conflicts.isEmpty {
+        let canBuild = !model.library.collection.isEmpty
+        if !shopping.items.isEmpty || !conflicts.isEmpty || canBuild {
             VStack(spacing: 8) {
                 if !shopping.items.isEmpty {
                     OverviewRow(
@@ -26,9 +28,16 @@ struct DeckOverviewLinks: View {
                         tint: Color.kartickyWarning
                     ) { showsConflicts = true }
                 }
+                if canBuild {
+                    OverviewRow(
+                        title: "Co poskládám ze sbírky", detail: String(localized: "Balíčky z karet, které máš"),
+                        systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent
+                    ) { showsBuild = true }
+                }
             }
             .navigationDestination(isPresented: $showsConflicts) { DeckConflictsScreen() }
             .navigationDestination(isPresented: $showsShopping) { ShoppingListScreen() }
+            .navigationDestination(isPresented: $showsBuild) { BuildFromCollectionScreen() }
         }
     }
 

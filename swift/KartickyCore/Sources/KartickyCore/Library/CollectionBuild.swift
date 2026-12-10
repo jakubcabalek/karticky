@@ -22,6 +22,11 @@ public struct CommanderCandidate: Hashable, Sendable, Identifiable {
     /// Kolik různých karet ze sbírky (bez zemí) se vejde do jeho barev.
     public var fitting: Int
     public var id: String { card.id }
+
+    public init(card: CardPrinting, fitting: Int) {
+        self.card = card
+        self.fitting = fitting
+    }
 }
 
 /// Plán balíčku k veliteli podle EDHREC: co z doporučených karet mám a co chybí.
@@ -35,6 +40,13 @@ public struct CommanderPlan: Hashable, Sendable {
     public var missing: [EdhrecCard]
 
     public var ownedCount: Int { owned.count }
+
+    public init(commander: String, size: Int, owned: [EdhrecCard], missing: [EdhrecCard]) {
+        self.commander = commander
+        self.size = size
+        self.owned = owned
+        self.missing = missing
+    }
 }
 
 /// Téma pro 60karetní balíček z toho, co mám (kmen tvorů nebo artefakty).
