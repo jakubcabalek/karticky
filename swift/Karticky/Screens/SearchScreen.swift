@@ -108,12 +108,7 @@ struct SearchScreen: View {
         .frame(minHeight: 48)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(light: 0xFBF4E3, dark: 0x221D19)))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Hotovo") { focused = false }
-            }
-        }
+        .searchFieldDone(focused: $focused)
     }
 
     private var filters: some View {

@@ -48,6 +48,7 @@ struct DeckCardSearchSheet: View {
             .kartickyScreenBackground()
             .kartickyNavigationTitle("Přidat kartu")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno, typ nebo text karty"))
+            .scrollDismissesKeyboard(.interactively)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .toolbar {

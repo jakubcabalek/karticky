@@ -10,6 +10,7 @@ struct CollectionAddSheet: View {
     @State private var query: String
     @State private var results: [CardPrinting] = []
     @State private var state = SearchState.idle
+    @FocusState private var searchFocused: Bool
 
     enum SearchState: Equatable {
         case idle, searching, done, failed(String)
@@ -29,8 +30,16 @@ struct CollectionAddSheet: View {
             .navigationTitle("Přidat kartu")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno, typ nebo text karty"))
+            .searchFocused($searchFocused)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
+            .scrollDismissesKeyboard(.interactively)
+            .task {
+                // Přidat kartu = psát jméno: klávesnice vyjede sama, až list dojede nahoru.
+                guard query.isEmpty else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                searchFocused = true
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
