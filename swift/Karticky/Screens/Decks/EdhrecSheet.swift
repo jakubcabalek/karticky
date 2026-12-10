@@ -88,6 +88,7 @@ struct EdhrecSheet: View {
                     ScreenHeader(title: Text("Doporučení"), lore: Text(verbatim: page.commander), compact: true) {
                         EmptyView()
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     if let decks = page.decks {
                         Text("Podle \(decks.formatted()) balíčků na EDHREC. Nahoře v každé skupině karty, které máš.")
                             .font(.footnote).foregroundStyle(Color.kartickyLore)
