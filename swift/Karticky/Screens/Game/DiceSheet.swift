@@ -34,8 +34,7 @@ struct DiceSheet: View {
                 .padding(.bottom, 24)
             }
             .kartickyScreenBackground()
-            .navigationTitle("Kostky")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Kostky")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }

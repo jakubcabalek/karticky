@@ -25,8 +25,7 @@ struct GameSetupSheet: View {
                 historySection
             }
             .kartickyScreenBackground()
-            .navigationTitle("Nastavení hry")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Nastavení hry")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { saveNames(); dismiss() } }
             }
@@ -77,8 +76,9 @@ struct GameSetupSheet: View {
                     if let current = format, current.commanderDamage != on { format = nil }
                 }
         } header: {
-            Text("Nová hra")
+            Ornament("Nová hra")
         }
+        .kartickyRow()
         Section {
             Button {
                 saveNames()
@@ -120,12 +120,13 @@ struct GameSetupSheet: View {
                 .padding(.vertical, 4)
             }
         } header: {
-            Text("Hráči")
+            Ornament("Hráči")
         } footer: {
             Text("Vyber, u kterého panelu sedíš ty a s jakým balíčkem hraješ. Na konci hry se výsledek zapíše do Statistik.")
                 + Text(" Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
                 + Text(" Jeho ilustrace je pozadím panelu a barva panelu se řídí jeho barvami.")
         }
+        .kartickyRow()
     }
 
     /// Kdo sedí u panelu (pro statistiky): mění se hned ve hře.
@@ -242,6 +243,7 @@ struct GameSetupSheet: View {
             Text("Den a noc ukáže slunce nebo měsíc v ovládání hry, ťuknutím se přepíná.")
                 + Text(" Jakmile je jednou den nebo noc, hra se už nevrátí k „ani jedno“.")
         }
+        .kartickyRow()
     }
 
     private var dayNightBinding: Binding<DayNight?> {
@@ -267,12 +269,13 @@ struct GameSetupSheet: View {
                 .font(.subheadline)
             }
         } header: {
-            Text("Historie")
+            Ornament("Historie")
         } footer: {
             if let start = parseISODate(game.startedAt) {
                 Text("Hra začala \(start, format: .dateTime.day().month().hour().minute()).")
             }
         }
+        .kartickyRow()
     }
 }
 
