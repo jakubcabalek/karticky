@@ -87,12 +87,7 @@ struct DraftSetList: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Draft")
-                        .font(.cinzel(30, relativeTo: .largeTitle))
-                        .foregroundStyle(Color.kartickyHeading)
-                    Text("Osm hráčů u stolu, tři boostery")
-                        .font(.lore())
-                        .foregroundStyle(Color.kartickyLore)
+                    ScreenHeader("Draft", lore: "Osm hráčů u stolu, tři boostery")
                     Text("Ty a sedm botů. Z každého boosteru si vezmeš kartu a zbytek pošleš dál. Na konci postavíš balíček na 40 karet.")
                         .font(.subheadline)
                         .foregroundStyle(Color.kartickyMuted)
@@ -108,8 +103,10 @@ struct DraftSetList: View {
                             Button("Zkusit znovu") { Task { await model.loadSets() } }
                                 .buttonStyle(.gold)
                         }
+                        .kartickyRow()
                     } else {
                         ProgressView().frame(maxWidth: .infinity).tint(.kartickyAccent)
+                            .kartickyRow()
                     }
                 }
                 ForEach(filtered) { set in
@@ -120,6 +117,7 @@ struct DraftSetList: View {
                     }
                     .buttonStyle(.plain)
                 }
+                .kartickyRow()
             } header: {
                 Ornament("Vyber edici")
             } footer: {

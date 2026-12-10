@@ -44,7 +44,7 @@ struct DraftBuildView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
         }
-        .navigationTitle(Text(verbatim: model.draft?.pool.name ?? ""))
+        .kartickyNavigationTitle(verbatim: model.draft?.pool.name ?? "")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button(action: save) {
                 Label("Uložit do Balíčků", systemImage: "tray.and.arrow.down")
