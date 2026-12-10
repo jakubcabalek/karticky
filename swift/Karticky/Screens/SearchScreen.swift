@@ -248,7 +248,13 @@ extension SearchScreen {
         guard !Task.isCancelled else { return }
         onlineState = .searching
         do {
-            let found = try await ScryfallClient.shared.search(text, unique: .cards, multilingual: true)
+            // Nejdřív anglická jména (s cenou), cizojazyčné tisky jen když anglicky nic není
+            // (jinak by nahoře byly italské a španělské tisky bez ceny místo hledané karty).
+            var found = try await ScryfallClient.shared.search(text, unique: .cards)
+            if found.isEmpty {
+                guard !Task.isCancelled else { return }
+                found = try await ScryfallClient.shared.search(text, unique: .cards, multilingual: true)
+            }
             guard !Task.isCancelled else { return }
             online = Array(found.prefix(40))
             onlineState = .done
