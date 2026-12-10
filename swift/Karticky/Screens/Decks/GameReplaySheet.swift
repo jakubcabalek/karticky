@@ -40,6 +40,10 @@ struct SimulatedGamesSheet: View {
         NavigationStack {
             List {
                 Section {
+                    Text("Odehrané hry")
+                        .font(.cinzel(20, relativeTo: .title3))
+                        .foregroundStyle(Color.kartickyHeading)
+                        .listRowBackground(Color.clear)
                     Picker("Které hry", selection: $filter) {
                         ForEach(GameFilter.allCases) { Text($0.label).tag($0) }
                     }
@@ -129,6 +133,10 @@ struct GameReplayScreen: View {
     private func log(_ replay: GameReplay) -> some View {
         List {
             Section {
+                Text(verbatim: "Hra \(entry.game.id + 1)")
+                    .font(.cinzel(20, relativeTo: .title3))
+                    .foregroundStyle(Color.kartickyHeading)
+                    .listRowBackground(Color.clear)
                 Text(verbatim: result(replay))
                     .font(.subheadline.weight(.semibold))
                     .listRowBackground(Color.clear)

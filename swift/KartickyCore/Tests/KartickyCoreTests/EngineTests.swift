@@ -225,6 +225,14 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     game.cards.append(EngineCard(counterspell))
     game.players[0].hand = [dragonIndex]
     game.players[1].hand = [game.cards.count - 1]
+    // Na malou bytost si protikouzlo šetří, i když na něj má manu.
+    let small = card("Small Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2")
+    game.cards.append(EngineCard(small))
+    game.players[0].hand.append(game.cards.count - 1)
+    #expect(game.cast(0, card: game.cards.count - 1, handIndex: 1, commanderSlot: nil))
+    #expect(game.battlefield.contains { $0.card == game.cards.count - 1 })
+    #expect(game.players[1].hand.count == 1)
+    for index in game.battlefield.indices where game.battlefield[index].controller == 0 { game.battlefield[index].tapped = false }
     #expect(game.cast(0, card: dragonIndex, handIndex: 0, commanderSlot: nil))
     #expect(!game.battlefield.contains { $0.card == dragonIndex })
     #expect(game.players[0].graveyard == [dragonIndex])

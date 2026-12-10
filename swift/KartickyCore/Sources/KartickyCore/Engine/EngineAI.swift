@@ -189,7 +189,25 @@ extension EngineGame {
             default: break
             }
         }
-        return value >= 6.5
+        return value >= counterThreshold(seat, caster: item.controller)
+    }
+
+    /// Jak silné kouzlo musí být, aby si na něj hráč protikouzlo nešetřil. Protikouzlo je vzácné:
+    /// drží se na bomby, kombinace, plošné ničení a velitele, ne na první kouzlo, na které je mana.
+    func counterThreshold(_ seat: Int, caster: Int) -> Double {
+        var threshold = 6.5
+        // Víc protikouzel v ruce: jedno si může dovolit utratit dřív.
+        let counters = players[seat].hand.filter { cards[$0].counter != nil }.count
+        threshold -= 1.0 * Double(min(2, max(0, counters - 1)))
+        // U stolu víc hráčů: kouzlo hráče, který není největší hrozbou, nechá řešit ostatní.
+        let rivals = opponents(of: seat)
+        if rivals.count > 1, let leader = rivals.max(by: { playerThreat($0) < playerThreat($1) }), leader != caster,
+           playerThreat(leader) > playerThreat(caster) + 4 {
+            threshold += 1.5
+        }
+        // Málo životů: každá hrozba je vážnější.
+        if players[seat].life <= 10 { threshold -= 1.5 }
+        return threshold
     }
 
     // MARK: - Hlavní fáze

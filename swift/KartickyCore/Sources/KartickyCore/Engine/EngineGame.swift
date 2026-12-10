@@ -228,10 +228,13 @@ final class EngineGame {
     /// Souboj dvou balíčků bez velitele (Standard, Modern a další formáty na 60 karet): 20 životů,
     /// začínající hráč si v prvním tahu nelíže a mulligan stojí kartu.
     let duel: Bool
+    /// Hra dvou hráčů (i Commander 1 na 1): začínající hráč si v prvním tahu nelíže.
+    let twoPlayer: Bool
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
     init(decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false) {
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
+        twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
         cards = []
         players = []
@@ -345,7 +348,7 @@ final class EngineGame {
         }
         trigger(.upkeep, of: seat)
         resolveStack()
-        if !(duel && turnCount == 0) { draw(seat, 1) }
+        if !(twoPlayer && turnCount == 0) { draw(seat, 1) }
         turnCount += 1
         advanceSagas(seat)
         resolveStack()
