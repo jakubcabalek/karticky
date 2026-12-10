@@ -11,6 +11,8 @@ struct DeckShareSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
+                ScreenHeader("Sdílet balíček", lore: "Ukaž armádu přátelům", compact: true)
+                    .padding(.horizontal)
                 Group {
                     if let image {
                         Image(uiImage: image)
@@ -27,8 +29,8 @@ struct DeckShareSheet: View {
                 .padding()
             }
             .safeAreaInset(edge: .bottom) { buttons.padding() }
-            .navigationTitle("Sdílet balíček")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyScreenBackground()
+            .kartickyNavigationTitle("Sdílet balíček")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } }
             }

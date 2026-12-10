@@ -8,10 +8,10 @@ struct DraftScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
     @State private var model: DraftModel
-    @State private var confirmingClose = false
+    @Environment(\.scenePhase) private var scenePhase
     var onSaved: (String) -> Void = { _ in }
 
-    init(model: DraftModel = DraftModel(), onSaved: @escaping (String) -> Void = { _ in }) {
+    init(model: DraftModel = DraftModel(store: .draft), onSaved: @escaping (String) -> Void = { _ in }) {
         _model = State(initialValue: model)
         self.onSaved = onSaved
     }
@@ -23,19 +23,19 @@ struct DraftScreen: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
+                        // Rozehraný draft se uloží, příště půjde pokračovat.
                         Button("Zavřít") {
-                            if model.draft == nil { dismiss() } else { confirmingClose = true }
+                            model.saveNow()
+                            dismiss()
                         }
                     }
-                }
-                .confirmationDialog("Ukončit draft?", isPresented: $confirmingClose, titleVisibility: .visible) {
-                    Button("Ukončit bez uložení", role: .destructive) { dismiss() }
-                } message: {
-                    Text("Vybrané karty se neuloží.")
                 }
         }
         .interactiveDismissDisabled(model.draft != nil)
         .task { await model.loadSets() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { model.saveNow() }
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -87,18 +87,21 @@ struct DraftSetList: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Draft")
-                        .font(.cinzel(30, relativeTo: .largeTitle))
-                        .foregroundStyle(Color.kartickyHeading)
-                    Text("Osm hráčů u stolu, tři boostery")
-                        .font(.lore())
-                        .foregroundStyle(Color.kartickyLore)
+                    ScreenHeader("Draft", lore: "Osm hráčů u stolu, tři boostery")
                     Text("Ty a sedm botů. Z každého boosteru si vezmeš kartu a zbytek pošleš dál. Na konci postavíš balíček na 40 karet.")
                         .font(.subheadline)
                         .foregroundStyle(Color.kartickyMuted)
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 8, trailing: 4))
+            }
+            if let saved = model.saved {
+                Section {
+                    DraftResumeRow(saved: saved, resume: { model.resume() }, discard: { model.discardSaved() })
+                        .kartickyRow()
+                } header: {
+                    Ornament("Rozehraný draft")
+                }
             }
             Section {
                 if model.sets.isEmpty {
@@ -108,8 +111,10 @@ struct DraftSetList: View {
                             Button("Zkusit znovu") { Task { await model.loadSets() } }
                                 .buttonStyle(.gold)
                         }
+                        .kartickyRow()
                     } else {
                         ProgressView().frame(maxWidth: .infinity).tint(.kartickyAccent)
+                            .kartickyRow()
                     }
                 }
                 ForEach(filtered) { set in
@@ -120,6 +125,7 @@ struct DraftSetList: View {
                     }
                     .buttonStyle(.plain)
                 }
+                .kartickyRow()
             } header: {
                 Ornament("Vyber edici")
             } footer: {
@@ -127,6 +133,46 @@ struct DraftSetList: View {
             }
         }
         .searchable(text: $query, prompt: Text("Edice nebo kód"))
+    }
+}
+
+/// Uložený rozehraný draft: edice, kde jsi skončil, Pokračovat a Zahodit.
+struct DraftResumeRow: View {
+    let saved: DraftModel.Saved
+    let resume: () -> Void
+    let discard: () -> Void
+
+    private var progress: Text {
+        let draft = saved.draft
+        return draft.isFinished
+            ? Text("Draft hotový, balíček čeká na uložení")
+            : Text("Booster \(draft.round + 1) ze 3 · výběr \(draft.pick + 1) · \(draft.myPicks.count) karet")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: saved.draft.pool.name)
+                    .font(.headline)
+                    .foregroundStyle(Color.kartickyHeading)
+                progress
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Color.kartickyMuted)
+                    .monospacedDigit()
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { buttons }
+                VStack(alignment: .leading, spacing: 8) { buttons }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button("Pokračovat", systemImage: "play.fill", action: resume)
+            .buttonStyle(.gold)
+        Button("Zahodit", systemImage: "trash", role: .destructive, action: discard)
+            .buttonStyle(.borderless)
     }
 }
 

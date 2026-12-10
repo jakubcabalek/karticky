@@ -47,7 +47,16 @@ Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat*
 
 ## Komponenty (`KartickyUI`)
 
-`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder, tenký zlatý okraj), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`, `GildedPanel` (zlacený panel), `Ornament` (nadpis sekce s linkou), `LanguageBadge` (štítek jazyka karty), `GoldButtonStyle`. Obrazovky si je nekreslí samy.
+`CardImage` (obrázek ze Scryfallu s cache, zaoblení podle poměru karty, placeholder, tenký zlatý okraj), `FoilShine` (modifikátor lesku), `ManaDots`, `PriceText`, `ColorIdentityGradient`, `LifePanel`, `ScanFrame`, `GildedPanel` (zlacený panel), `Ornament` (nadpis sekce s linkou), `LanguageBadge` (štítek jazyka karty), `GoldButtonStyle`, `StatTile`, `ScreenHeader` (titulek v Cinzelu + lore na hlavních obrazovkách), `ToolbarTitle`. Obrazovky si je nekreslí samy.
+
+**Jednotný povrch obrazovek** (10. 12. 2026, pravidla v `docs/redesign/README.md`, „Společná pravidla“):
+
+- Každá obrazovka má pozadí se září: `.kartickyScreenBackground()`; seznam se sekcemi `.kartickyList()` (insetGrouped + pozadí).
+- **Jeden titulek v obsahu:** hlavní záložky `ScreenHeader` (32 pt), podobrazovky a listy `ScreenHeader(…, compact: true)` (28 pt) s jedním lore řádkem; v seznamu jako první řádek s `.kartickyHeaderRow()`. Navigační lišta má jen tlačítka: `.kartickyNavigationTitle("…")` nechá název pro tlačítko Zpět, ale v liště ho neukáže.
+- Řádky `List`/`Form` mají `.kartickyRow()` (barva zlaceného panelu, zlatá linka 13 % mezi řádky), souhrny a panely uvnitř seznamu `.kartickyClearRow()`. Okraj kolem celé sekce systémový seznam neumí; kde na něm záleží (krátké přehledy), je obsah ve `ScrollView` s `GildedPanel`.
+- Nadpisy sekcí jsou `Ornament`, ne systémový šedý nadpis.
+- Přepínače období a zobrazení `KartickySegmented` (zlatá segmentová kapsle), ne systémový `.segmented`.
+- Jedno hlavní tlačítko na obrazovku `.buttonStyle(.gold)`, akcent jen `Color.kartickyAccent`, čísla v Cinzelu, ceny přes `PriceText`, „máš“ `kartickyPositive`, „chybí“ `kartickyWarning`.
 
 ## Snapshoty
 

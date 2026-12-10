@@ -1,0 +1,289 @@
+{
+ "header": "Elvish Archdruid (Card)",
+ "container": {
+  "json_dict": {
+   "card": {
+    "name": "Elvish Archdruid",
+    "num_decks": 175591,
+    "potential_decks": 4946304,
+    "color_identity": [
+     "G"
+    ],
+    "type": "Creature — Elf Druid",
+    "id": "006ff5a3-355b-4a7d-b402-bb3c8d32a585"
+   },
+   "cardlists": [
+    {
+     "header": "New Commanders",
+     "tag": "newcommanders",
+     "cardviews": [
+      {
+       "id": "0d2ca6c6-f94f-4a2a-b9df-d67f9c8aae76",
+       "name": "Nephilim Epochal",
+       "sanitized": "nephilim-epochal",
+       "num_decks": 96,
+       "potential_decks": 2022
+      },
+      {
+       "id": "96a12028-cf12-4d3d-af5f-a161cb2b7d97",
+       "name": "Elda, Conjurer of Spectacle",
+       "sanitized": "elda-conjurer-of-spectacle",
+       "num_decks": 38,
+       "potential_decks": 3285
+      }
+     ]
+    },
+    {
+     "header": "Top Commanders",
+     "tag": "topcommanders",
+     "cardviews": [
+      {
+       "id": "8d4e5480-a287-4a25-b855-a26dae555b1c",
+       "name": "Lathril, Blade of the Elves",
+       "sanitized": "lathril-blade-of-the-elves",
+       "num_decks": 34041,
+       "potential_decks": 36497
+      },
+      {
+       "id": "dfe7b8bf-c150-4be0-aef4-e8bb6f09787a",
+       "name": "High Perfect Morcant",
+       "sanitized": "high-perfect-morcant",
+       "num_decks": 16548,
+       "potential_decks": 19349
+      }
+     ]
+    },
+    {
+     "header": "High Lift Cards",
+     "tag": "highliftcards",
+     "cardviews": [
+      {
+       "id": "36cb119b-dd15-40d2-8f75-c92f5d41d1e1",
+       "name": "Volatile Claws",
+       "sanitized": "volatile-claws",
+       "lift": 52.266948854583866,
+       "num_decks": 1164,
+       "potential_decks": 24457
+      },
+      {
+       "id": "f7fce047-49f1-40ae-8410-6501cb0f8201",
+       "name": "Tolsimir, Friend to Wolves",
+       "sanitized": "tolsimir-friend-to-wolves",
+       "lift": 43.46603232834161,
+       "num_decks": 7190,
+       "potential_decks": 34484
+      },
+      {
+       "id": "08d22402-c41d-43d7-be1f-42be1e300726",
+       "name": "Tolsimir, Midnight's Light",
+       "sanitized": "tolsimir-midnights-light",
+       "lift": 42.81549208718721,
+       "num_decks": 7278,
+       "potential_decks": 34484
+      },
+      {
+       "id": "62142655-dec2-4f0a-8254-20938083e1d6",
+       "name": "Druid of the Anima",
+       "sanitized": "druid-of-the-anima",
+       "lift": 35.431449385821566,
+       "num_decks": 9352,
+       "potential_decks": 17763
+      },
+      {
+       "id": "79075361-e6ee-4cc9-990b-88fef27bbb1c",
+       "name": "Fanning the Flames",
+       "sanitized": "fanning-the-flames",
+       "lift": 34.18212102897999,
+       "num_decks": 1002,
+       "potential_decks": 24457
+      }
+     ]
+    },
+    {
+     "header": "Creatures",
+     "tag": "creatures",
+     "cardviews": [
+      {
+       "id": "450744cf-7eba-491b-97b0-ca80c6368bbb",
+       "name": "Fyndhorn Elves",
+       "sanitized": "fyndhorn-elves",
+       "lift": 5.592020339161636,
+       "num_decks": 96904,
+       "potential_decks": 175591
+      },
+      {
+       "id": "58da074a-a776-4e3f-be04-9e7f18320ae1",
+       "name": "Elvish Warmaster",
+       "sanitized": "elvish-warmaster",
+       "lift": 25.911091623397397,
+       "num_decks": 96250,
+       "potential_decks": 175591
+      },
+      {
+       "id": "481870ee-d1f7-421b-86e1-570ea933bbbc",
+       "name": "Thranduil, Sindarin Liege",
+       "sanitized": "thranduil-sindarin-liege",
+       "lift": 18.636077399819765,
+       "num_decks": 12024,
+       "potential_decks": 24441
+      },
+      {
+       "id": "236bd163-baee-4971-8678-49db750ed294",
+       "name": "Leaf-Crowned Visionary",
+       "sanitized": "leaf-crowned-visionary",
+       "lift": 26.216921892017627,
+       "num_decks": 82590,
+       "potential_decks": 175591
+      },
+      {
+       "id": "8d4e5480-a287-4a25-b855-a26dae555b1c",
+       "name": "Lathril, Blade of the Elves",
+       "sanitized": "lathril-blade-of-the-elves",
+       "lift": 20.075940421643136,
+       "num_decks": 38900,
+       "potential_decks": 87681
+      }
+     ]
+    },
+    {
+     "header": "Instants",
+     "tag": "instants",
+     "cardviews": [
+      {
+       "id": "cba7cf86-a9e7-4022-bb46-d9b0f136f3ca",
+       "name": "Path to Exile",
+       "sanitized": "path-to-exile",
+       "lift": 1.2923263811279018,
+       "num_decks": 19583,
+       "potential_decks": 34484
+      },
+      {
+       "id": "2ed6abbe-3ec0-48a9-94ad-e62660a63de0",
+       "name": "Heroic Intervention",
+       "sanitized": "heroic-intervention",
+       "lift": 1.5943360763726893,
+       "num_decks": 88885,
+       "potential_decks": 175591
+      },
+      {
+       "id": "aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03",
+       "name": "Assassin's Trophy",
+       "sanitized": "assassins-trophy",
+       "lift": 1.5210747615551403,
+       "num_decks": 43293,
+       "potential_decks": 87681
+      },
+      {
+       "id": "1929cf4b-0d18-4f7d-a631-621a378ff015",
+       "name": "Beast Within",
+       "sanitized": "beast-within",
+       "lift": 1.3670718888244597,
+       "num_decks": 78218,
+       "potential_decks": 175591
+      },
+      {
+       "id": "4f616706-ec97-4923-bb1e-11a69fbaa1f8",
+       "name": "Counterspell",
+       "sanitized": "counterspell",
+       "lift": 1.2862338661557036,
+       "num_decks": 23429,
+       "potential_decks": 54153
+      }
+     ]
+    },
+    {
+     "header": "Mana Artifacts",
+     "tag": "manaartifacts",
+     "cardviews": [
+      {
+       "id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+       "name": "Sol Ring",
+       "sanitized": "sol-ring",
+       "lift": 0.9645286063601095,
+       "num_decks": 134603,
+       "potential_decks": 175591
+      },
+      {
+       "id": "795df2ee-fbfc-4961-852c-e3ec50cc52da",
+       "name": "Arcane Signet",
+       "sanitized": "arcane-signet",
+       "lift": 0.7939444744856176,
+       "num_decks": 91192,
+       "potential_decks": 175591
+      },
+      {
+       "id": "eff598b0-0b32-41d0-b980-584576e58626",
+       "name": "Talisman of Resilience",
+       "sanitized": "talisman-of-resilience",
+       "lift": 0.7222299476921816,
+       "num_decks": 7488,
+       "potential_decks": 87681
+      },
+      {
+       "id": "537ea7e7-e8e8-4736-bdd9-1085f1a7c259",
+       "name": "Patchwork Banner",
+       "sanitized": "patchwork-banner",
+       "lift": 1.987458234466868,
+       "num_decks": 14734,
+       "potential_decks": 175591
+      },
+      {
+       "id": "95103b4c-d0c0-40fa-9ddd-c7416455ca0c",
+       "name": "Golgari Signet",
+       "sanitized": "golgari-signet",
+       "lift": 0.9732865209174102,
+       "num_decks": 7316,
+       "potential_decks": 87681
+      }
+     ]
+    },
+    {
+     "header": "Lands",
+     "tag": "lands",
+     "cardviews": [
+      {
+       "id": "a73297d2-580c-4174-a427-265f6916d09f",
+       "name": "Command Tower",
+       "sanitized": "command-tower",
+       "lift": 0.889012565590418,
+       "num_decks": 128415,
+       "potential_decks": 175591
+      },
+      {
+       "id": "be99af65-ca51-48f4-a004-baf21e267cc8",
+       "name": "Hinterland Harbor",
+       "sanitized": "hinterland-harbor",
+       "lift": 1.6305057669588376,
+       "num_decks": 31059,
+       "potential_decks": 54153
+      },
+      {
+       "id": "4d6f6c96-f813-4864-b4e1-b2a0aa8be1e8",
+       "name": "Woodland Cemetery",
+       "sanitized": "woodland-cemetery",
+       "lift": 1.6740593538898538,
+       "num_decks": 49767,
+       "potential_decks": 87681
+      },
+      {
+       "id": "ad7e18e2-c033-4b6c-86e8-d0e5cc824cfd",
+       "name": "Overgrown Tomb",
+       "sanitized": "overgrown-tomb",
+       "lift": 1.2401727952349102,
+       "num_decks": 46586,
+       "potential_decks": 87681
+      },
+      {
+       "id": "ec93087a-5728-40e8-8625-a1d175d5252c",
+       "name": "Cinder Glade",
+       "sanitized": "cinder-glade",
+       "lift": 1.3413922260634084,
+       "num_decks": 12381,
+       "potential_decks": 24457
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

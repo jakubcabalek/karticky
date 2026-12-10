@@ -27,6 +27,8 @@ struct RecordMatchSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                ScreenHeader("Zapsat hru", lore: "Jak bitva dopadla", compact: true)
+                    .kartickyHeaderRow()
                 Section {
                     DatePicker("Kdy", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
                     Picker("Formát", selection: $format) {
@@ -35,6 +37,7 @@ struct RecordMatchSheet: View {
                         }
                     }
                 }
+                .kartickyRow()
                 ForEach($seats) { $seat in
                     Section {
                         if seat.profileId == nil {
@@ -44,8 +47,7 @@ struct RecordMatchSheet: View {
                         Toggle("Vyhrál", isOn: Binding(get: { winner == seat.id }, set: { if $0 { winner = seat.id } }))
                     } header: {
                         HStack {
-                            Text(verbatim: seat.name.isEmpty ? String(localized: "Hráč") : seat.name)
-                            Spacer()
+                            Ornament(verbatim: seat.name.isEmpty ? String(localized: "Hráč") : seat.name)
                             if seats.count > 2 {
                                 Button("Odebrat", role: .destructive) { remove(seat.id) }
                                     .font(.caption)
@@ -53,15 +55,16 @@ struct RecordMatchSheet: View {
                             }
                         }
                     }
+                    .kartickyRow()
                 }
                 Section {
                     Button("Přidat hráče", systemImage: "person.badge.plus") { seats.append(SeatDraft()) }
                         .disabled(seats.count >= LifeGame.maxPlayers)
                 }
+                .kartickyRow()
             }
             .kartickyScreenBackground()
-            .navigationTitle("Zapsat hru")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Zapsat hru")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Zrušit") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

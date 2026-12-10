@@ -115,7 +115,7 @@ iPad, Android, web, widgety, push upozornění na zlevnění (jen v aplikaci jak
 
 ## 9. Build, kontroly, TestFlight
 
-- `scripts/swift-check.sh` (`--fast`, `--core`, `--record`): XcodeGen, SwiftLint, `swift test` v `KartickyCore`, testy aplikace na simulátoru „iPhone 18 Pro“. Krátký výstup, celé výpisy ve `swift/build/check/`.
+- `scripts/swift-check.sh` (`--fast`, `--core`, `--record`): XcodeGen, SwiftLint, `swift test` v `KartickyCore`, testy aplikace na pevném simulátoru projektu „Karticky iPhone 18 Pro“ (iOS 27.2, zámek proti souběžným běhům; jiné simulátory nevytvářej, opravdu souběžný běh jen přes dočasný `KARTICKY_SIM="Karticky tmp <téma> <RRRR-MM-DD>"`, který pak smažeš). Krátký výstup, celé výpisy ve `swift/build/check/`.
 - `scripts/testflight.sh [číslo]`: build z `origin/main` do App Store Connect, malý PR s novým číslem. Podepisuje tým `NL96UW5HVB` přihlášený v Xcode (ověřit při prvním buildu, že aplikace Kartičky v App Store Connect patří stejnému týmu).
 - Workflow „Swift checks (Jakubův Mac)“ běží na self-hosted runneru u PR do `main`, když je proměnná `MAC_RUNNER=true` (návod v `docs/lokalne.md`).
 

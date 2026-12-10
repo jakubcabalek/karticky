@@ -21,6 +21,9 @@ struct DraftBuildView: View {
                         .font(.lore())
                         .foregroundStyle(Color.kartickyLore)
                 }
+                if let grade = model.grade {
+                    DraftGradePanel(grade: grade)
+                }
                 summary
                 Button("Navrhnout znovu", systemImage: "wand.and.stars") {
                     withAnimation(.snappy) { model.suggest() }
@@ -36,6 +39,11 @@ struct DraftBuildView: View {
 
                 Ornament(verbatim: String(localized: "Sideboard · \(model.sideboardCards.count)"))
                 grid(model.sideboardCards, inDeck: false)
+
+                if let draft = model.draft, !draft.missedPicks().isEmpty {
+                    Ornament("Rozbor výběrů")
+                    DraftPickReview(draft: draft)
+                }
 
                 if let bots = model.draft?.botColors, !bots.isEmpty {
                     botSummary(bots)

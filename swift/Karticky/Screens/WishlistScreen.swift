@@ -14,6 +14,8 @@ struct WishlistScreen: View {
         let wishlist = model.library.wishlist
         let alerts = Set(priceAlerts(wishlist).map(\.entry.key))
         List {
+            ScreenHeader("Chci", lore: "Karty, po kterých toužíš", compact: true)
+                .kartickyHeaderRow()
             if !alerts.isEmpty {
                 Section {
                     ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
@@ -27,8 +29,7 @@ struct WishlistScreen: View {
                 if !alerts.isEmpty { Ornament("Ostatní") }
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
+        .kartickyList()
         .overlay {
             if wishlist.isEmpty {
                 ContentUnavailableView(
@@ -38,11 +39,7 @@ struct WishlistScreen: View {
                 .foregroundStyle(Color.kartickyLore)
             }
         }
-        .navigationTitle("Chci")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) { ToolbarTitle("Chci") }
-        }
+        .kartickyNavigationTitle("Chci")
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)
         }
@@ -55,7 +52,7 @@ struct WishlistScreen: View {
             WishlistRow(entry: entry, dropped: dropped)
         }
         .buttonStyle(.plain)
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
         .swipeActions(edge: .trailing) {
             Button("Smazat", systemImage: "trash", role: .destructive) { model.remove(entry.key, from: .wishlist) }
         }
