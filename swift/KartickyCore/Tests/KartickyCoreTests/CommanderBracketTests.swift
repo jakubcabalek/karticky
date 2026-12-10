@@ -108,7 +108,12 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     let again = simulateBrackets(slow, games: 60)
     #expect(first == again)
     #expect(first.totalGames == 60)
-    #expect(first.matchups.map(\.bracket) == [2])
+    // Precony mají bracket podle obsahu: ve vzorku jsou i Bracket 3 a 4 (Game Changery, ničení zemí).
+    #expect(first.matchups.map(\.bracket).first == 2)
+    #expect(first.matchups.count > 1)
+    #expect(first.matchups.reduce(0) { $0 + $1.games } == 60)
+    #expect(OpponentField.standard.contains { $0.bracket >= 3 })
+    #expect(first.games.allSatisfy { (2...4).contains($0.tableBracket) })
     #expect(first.opponentDecks >= 12)
     #expect((1.0...4.0).contains(first.averagePlace))
     #expect(first.manaPerTurn > 0 && first.opponentManaPerTurn > 0)

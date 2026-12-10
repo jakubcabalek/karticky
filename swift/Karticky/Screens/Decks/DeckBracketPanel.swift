@@ -249,9 +249,11 @@ extension DeckBracketPanel {
             if precomputed == nil { modePicker }
             if let simulated {
                 Text(verbatim: "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
-                    + "\(simulated.opponentDecks - simulated.ownDecks) oficiálním preconům (ty jsou stavěné na Bracket 2)"
+                    + "\(simulated.opponentDecks - simulated.ownDecks) oficiálním preconům"
                     + (simulated.ownDecks > 0 ? " a \(simulated.ownDecks) tvým commander balíčkům" : "")
-                    + ". Všechny hráče hraje stejná AI podle pravidel. "
+                    + ". Každý soupeř má bracket podle svého obsahu: precony nejsou automaticky Bracket 2, některé mají "
+                    + "Game Changery nebo ničení zemí. Výsledky jsou podle nejsilnějšího soupeře u stolu. "
+                    + "Všechny hráče hraje stejná AI podle pravidel. "
                     + "Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
@@ -322,7 +324,9 @@ extension DeckBracketPanel {
                 útočit) si každou možnost zkusmo dohraje až do svého dalšího tahu, včetně odpovědí a protiútoků soupeřů, a vybere \
                 tu, po které je na tom nejlíp. Cizí ruce a pořadí knihoven přitom nezná, jen odhaduje. Není to profesionální hráč \
                 a neblafuje. \
-                Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky, takže silnější soupeře \
+                Soupeři jsou skutečné precony (decklisty z MTGJSON) a tvoje další commander balíčky. Každý má bracket podle \
+                svého obsahu (Game Changery, ničení zemí, extra tahy, kombinace), protože od října 2025 nejsou precony \
+                automaticky Bracket 2. „Hraje jako“ se měří proti stolům čistě z Bracketu 2. Silnější soupeře \
                 (třeba cEDH) přidáš tak, že si je uložíš jako balíček. Číslo ± je 95% interval. Kartám ze seznamu níž \
                 engine nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
                 """)
@@ -376,7 +380,7 @@ extension DeckBracketPanel {
 
     private func matchupRow(_ matchup: BracketMatchup, fair: Double) -> some View {
         let rate = matchup.winRate
-        let title = matchup.bracket == 2 ? "Proti preconům (Bracket 2)" : "Proti Bracketu \(matchup.bracket)"
+        let title = matchup.bracket <= 2 ? "Stoly jen s Bracketem 2" : "Stoly s Bracketem \(matchup.bracket)"
         // Barva podle vyrovnaného podílu: 25 % ve čtyřech, 50 % v duelu.
         let tint: Color = rate > fair * 1.6 ? .kartickyWarning : rate < fair * 0.5 ? .kartickyMuted : .kartickyPositive
         return VStack(alignment: .leading, spacing: 4) {
@@ -415,7 +419,8 @@ extension DeckBracketPanel {
 extension BracketSimulation {
     /// Pevný výsledek pro náhledy a snímky (simulace sama běží na pozadí).
     static let preview = BracketSimulation(
-        matchups: [BracketMatchup(bracket: 2, games: 400, wins: 112)],
+        matchups: [BracketMatchup(bracket: 2, games: 210, wins: 61), BracketMatchup(bracket: 3, games: 150, wins: 38),
+                   BracketMatchup(bracket: 4, games: 40, wins: 6)],
         typicalFinishTurn: 12, unfinished: 2, comboWins: 0, playsLike: 2, averagePlace: 2.4, opponentDecks: 24,
         unreadCards: [
             SimulationCardNote(name: "Mirage Mirror", support: .none),
