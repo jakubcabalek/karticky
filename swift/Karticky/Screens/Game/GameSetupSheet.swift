@@ -24,6 +24,7 @@ struct GameSetupSheet: View {
                 newGameSection
                 playersSection
                 tableSection
+                rulesSection
                 historySection
             }
             .kartickyScreenBackground()
@@ -276,6 +277,27 @@ struct GameSetupSheet: View {
             if let start = parseISODate(game.startedAt) {
                 Text("Hra začala \(start, format: .dateTime.day().month().hour().minute()).")
             }
+        }
+        .kartickyRow()
+    }
+}
+
+extension GameSetupSheet {
+    /// Spor u stolu: jak se vyhodnotí dvě karty, encyklopedie pojmů.
+    var rulesSection: some View {
+        Section {
+            NavigationLink {
+                CardInteractionScreen()
+            } label: {
+                Label("Jak se potkají dvě karty", systemImage: "arrow.left.arrow.right")
+            }
+            NavigationLink {
+                RulesScreen()
+            } label: {
+                Label("Pravidla a encyklopedie", systemImage: "book.closed")
+            }
+        } header: {
+            Ornament("Pravidla")
         }
         .kartickyRow()
     }

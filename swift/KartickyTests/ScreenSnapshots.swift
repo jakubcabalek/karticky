@@ -65,6 +65,13 @@ final class ScreenSnapshots: XCTestCase {
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testRules() { verify { NavigationStack { RulesScreen() } } }
+    func testCardInteraction() {
+        verify {
+            NavigationStack {
+                CardInteractionScreen(mine: .interactionSample("Murder"), theirs: .interactionSample("Darksteel Colossus"), loadsRulings: false)
+            }
+        }
+    }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
