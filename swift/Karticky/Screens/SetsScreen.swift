@@ -13,6 +13,8 @@ struct SetsScreen: View {
         let progress = setProgress(model.library.collection, sets: sets)
             .filter { sets.isEmpty || collectibleSetTypes.contains($0.cardSet.setType) || $0.cardSet.cardCount == 0 }
         List {
+            ScreenHeader("Edice", lore: "Kolik máš z každé edice", compact: true)
+                .kartickyHeaderRow()
             if failed {
                 Label("Seznam edic se nepodařilo načíst, počty karet v edicích chybí.", systemImage: "wifi.exclamationmark")
                     .foregroundStyle(Color.kartickyWarning)
@@ -80,6 +82,7 @@ struct SetDetailScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(verbatim: cards?.first?.setName ?? code.uppercased(), compact: true)
                 if let cards {
                     let missing = missingFromSet(cards, model.library.collection)
                     let wished = Set(model.library.wishlist.map(\.card.id))

@@ -10,6 +10,8 @@ struct BindersScreen: View {
     var body: some View {
         let summaries = binderSummaries(model.library.collection, .eur)
         List {
+            ScreenHeader("Šanony", lore: "Tvé šanony a krabice", compact: true)
+                .kartickyHeaderRow()
             Section {
                 ForEach(summaries) { summary in
                     NavigationLink(value: CollectionRoute.binder(summary.name)) {
@@ -69,6 +71,7 @@ struct BinderDetailScreen: View {
         let cards = entries(model.library.collection, inBinder: binder)
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ScreenHeader(verbatim: binder ?? String(localized: "Bez šanonu"), compact: true)
                 TreasureCard(collection: cards, showsHistory: false)
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(cards) { entry in

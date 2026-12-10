@@ -23,6 +23,8 @@ struct PriceWatchSheet: View {
         let input = targetFromField(text, rates)
         NavigationStack {
             Form {
+                ScreenHeader("Hlídat cenu", lore: "Dám vědět, až zlevní", compact: true)
+                    .kartickyHeaderRow()
                 Section {
                     HStack(spacing: 14) {
                         CardImage(CardSummary(entry: entry)).frame(width: 64)

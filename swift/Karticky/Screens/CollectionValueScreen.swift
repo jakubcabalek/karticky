@@ -34,14 +34,14 @@ struct CollectionValueScreen: View {
         let change = tracker.weeklyChange(collection, currency: display.currency)
         let points = tracker.points(days: period.rawValue, currency: display.currency)
         List {
+            ScreenHeader("Hodnota pokladu", lore: "Jak tvůj poklad roste", compact: true)
+                .kartickyHeaderRow()
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     TreasureAmount(display.format(value.total), size: 34)
                     if let change { ChangeLabel(change: change) }
-                    Picker("Období", selection: $period) {
-                        ForEach(Period.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    KartickySegmented(selection: $period, options: Period.allCases.map { ($0, $0.label) })
+                        .accessibilityLabel("Období")
                     if points.count >= 2 {
                         ValueChart(points: points, display: display)
                             .frame(height: 180)

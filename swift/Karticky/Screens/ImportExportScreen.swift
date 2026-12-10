@@ -24,6 +24,8 @@ struct ImportExportScreen: View {
 
     var body: some View {
         List {
+            ScreenHeader("Import a export", lore: "Přenes sbírku odjinud i jinam", compact: true)
+                .kartickyHeaderRow()
             Section {
                 Button {
                     picking = true

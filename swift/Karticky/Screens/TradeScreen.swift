@@ -16,6 +16,8 @@ struct TradeScreen: View {
     var body: some View {
         let balance = tradeBalance(trade, .eur)
         List {
+            ScreenHeader("Výměna", lore: "Férový obchod u stolu", compact: true)
+                .kartickyHeaderRow()
             Section {
                 BalancePanel(balance: balance)
                     .listRowBackground(Color.clear)
@@ -181,6 +183,8 @@ struct PickFromCollection: View {
         let forTrade = all.filter { $0.binder == tradeBinder }
         let rest = all.filter { $0.binder != tradeBinder }
         List {
+            ScreenHeader("Dávám", compact: true)
+                .kartickyHeaderRow()
             if !forTrade.isEmpty {
                 Section { rows(forTrade) } header: { Ornament(verbatim: tradeBinder) }
             }
@@ -217,6 +221,8 @@ struct PickFromScryfall: View {
 
     var body: some View {
         List {
+            ScreenHeader("Dostávám", compact: true)
+                .kartickyHeaderRow()
             Toggle("Foil", isOn: $foil)
                 .kartickyRow()
             ForEach(results, id: \.id) { card in

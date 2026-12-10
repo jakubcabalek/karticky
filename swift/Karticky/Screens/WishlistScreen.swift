@@ -14,6 +14,8 @@ struct WishlistScreen: View {
         let wishlist = model.library.wishlist
         let alerts = Set(priceAlerts(wishlist).map(\.entry.key))
         List {
+            ScreenHeader("Chci", lore: "Karty, po kterých toužíš", compact: true)
+                .kartickyHeaderRow()
             if !alerts.isEmpty {
                 Section {
                     ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
