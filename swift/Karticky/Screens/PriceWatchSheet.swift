@@ -72,6 +72,13 @@ struct PriceWatchSheet: View {
                 .kartickyRow()
 
                 ShopOffersSection(entry: entry)
+
+                Section {
+                    BoosterOddsSection(card: entry.card, compact: true)
+                } header: {
+                    Ornament("Vytáhnout z boosteru")
+                }
+                .kartickyRow()
             }
             .kartickyScreenBackground()
             .kartickyNavigationTitle("Hlídat cenu")
