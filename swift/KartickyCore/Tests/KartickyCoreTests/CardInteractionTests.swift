@@ -80,6 +80,8 @@ private func texts(_ mine: CardPrinting, _ theirs: CardPrinting) -> String {
 
 @Test func counterspellAndUncounterable() {
     #expect(titles(counterspell, thrun).contains("Thrun, the Last Troll nejde zrušit"))
+    // Protikouzlo cílí kouzlo na zásobníku; hexproof chrání jen na bojišti, takže o něm nic neříká.
+    #expect(!titles(counterspell, thrun).contains("Necílí, takže ochrana nepomůže"))
     let ulamogText = texts(counterspell, ulamog)
     #expect(ulamogText.contains("Counterspell zruší Ulamog, the Infinite Gyre"))
     #expect(ulamogText.contains("„When you cast“ proběhne i tak"))

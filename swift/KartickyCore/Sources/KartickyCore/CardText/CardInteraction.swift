@@ -453,6 +453,7 @@ private func alternativeMatches(_ alternative: String, _ card: InteractionCard) 
 func effectNotes(from source: InteractionCard, on target: InteractionCard) -> [InteractionNote] {
     var notes: [InteractionNote] = []
     for effect in cardEffects(source) {
+        // Protikouzla míří na kouzlo na zásobníku; hexproof, shroud a ward chrání jen permanenty na bojišti (702.11, 702.18, 702.21).
         let hit: Applies
         switch effect.kind {
         case .counterSpell:
@@ -469,7 +470,7 @@ func effectNotes(from source: InteractionCard, on target: InteractionCard) -> [I
            let blocked = targetingNote(source, target, condition: condition) {
             notes.append(blocked)
             if blocked.kind == .outcome, blocked.topics.contains("can't be the target") { continue }
-        } else if !effect.targeted, effect.kind != .counterAbility, target.has("hexproof") || target.has("shroud") || target.has("ward") {
+        } else if !effect.targeted, effect.kind != .counterSpell, effect.kind != .counterAbility, target.has("hexproof") || target.has("shroud") || target.has("ward") {
             notes.append(InteractionNote(
                 kind: .outcome, title: "Necílí, takže ochrana nepomůže",
                 text: "\(source.name) nic necílí (zasáhne všechno, co odpovídá popisu, nebo si vybírá hráč), "
