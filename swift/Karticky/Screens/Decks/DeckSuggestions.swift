@@ -232,7 +232,7 @@ struct DeckSuggestionsSheet: View {
 
 #if DEBUG
 extension DeckSuggestionsModel {
-    /// Návrhy k ukázkovému balíčku Atraxa (bez sítě): jedna karta ze sbírky, ostatní ne,
+    /// Návrhy k ukázkovému balíčku Atraxa (bez sítě): Cyclonic Rift je v Chci, ostatní ne,
     /// Dockside je mimo barvy velitele a neukáže se.
     static var sample: DeckSuggestionsModel {
         func card(_ name: String, _ type: String, _ identity: [String], _ eur: Double) -> CardPrinting {
@@ -243,7 +243,8 @@ extension DeckSuggestionsModel {
             ])
         }
         let library = Library.sample
-        let owned = library.collection.map(\.card).filter { ["Cyclonic Rift", "Dockside Extortionist"].contains($0.name) }
+        let names = ["Cyclonic Rift", "Dockside Extortionist"]
+        let owned = (library.collection + library.wishlist).map(\.card).filter { names.contains($0.name) }
         let cards = owned + [
             card("Doubling Season", "Enchantment", ["G"], 42.5),
             card("Evolution Sage", "Creature — Elf Druid", ["G"], 0.4),
