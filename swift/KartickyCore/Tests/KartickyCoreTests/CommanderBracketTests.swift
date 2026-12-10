@@ -226,3 +226,23 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(fast.playstyle == .combo)
     #expect(fast.rating > plain.rating)
 }
+
+@Test func higherBracketWinRateIsExplained() {
+    var simulation = BracketSimulation(
+        matchups: [BracketMatchup(bracket: 2, games: 280, wins: 70), BracketMatchup(bracket: 3, games: 120, wins: 36)],
+        typicalFinishTurn: 9, unfinished: 0, comboWins: 0, playsLike: 2
+    )
+    simulation.opponentStrength = [BracketMatchup(bracket: 2, games: 800, wins: 210), BracketMatchup(bracket: 3, games: 400, wins: 76)]
+    let note = simulation.matchupNote ?? ""
+    #expect(note.contains("v rámci náhody"))
+    #expect(note.contains("19 %"))
+    // Proti B3 hůř než proti B2: nic vysvětlovat netřeba.
+    simulation.matchups[1].wins = 20
+    #expect(simulation.matchupNote == nil)
+}
+
+@Test func standardFieldHasEveryHigherBracketPrecon() {
+    let higher = OpponentDecks.all.filter { assessBracket($0.deck).minimum >= 3 }.map(\.name)
+    let field = Set(OpponentField.standard.map(\.name))
+    #expect(higher.allSatisfy(field.contains))
+}

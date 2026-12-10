@@ -941,6 +941,24 @@ extension EngineGame {
         }
     }
 
+    /// Pořadí blokařů pro zranění: napřed ti nejcennější, které útočník opravdu zabije, pak ostatní.
+    private func damageOrder(_ attacker: Permanent, _ blockers: [Permanent]) -> [Permanent] {
+        guard blockers.count > 1 else { return blockers }
+        var budget = attacker.power
+        var killed: [Permanent] = []
+        var rest: [Permanent] = []
+        for blocker in blockers.sorted(by: { threat($0) > threat($1) }) {
+            let need = attacker.has(.deathtouch) ? 1 : max(1, blocker.toughness - blocker.damage)
+            if need <= budget && !blocker.has(.indestructible) {
+                killed.append(blocker)
+                budget -= need
+            } else {
+                rest.append(blocker)
+            }
+        }
+        return killed + rest
+    }
+
     private func groupMatches(_ filter: String?, _ creature: Permanent) -> Bool {
         guard let filter else { return true }
         let model = cards[creature.card]
@@ -1026,6 +1044,34 @@ extension EngineGame {
                 block(attacker, with: pick)
             }
         }
+        // 1b. Dvojblok: dvě bytosti společně zabijí silného útočníka a ztratí méně, než on stojí (i proti menace).
+        for attacker in attackers where battlefield.first(where: { $0.id == attacker.id })?.blockedBy.isEmpty ?? false {
+            guard !attacker.has(.indestructible), !attacker.has(.firstStrike), !attacker.has(.doubleStrike) else { continue }
+            let candidates = free(for: attacker)
+            guard candidates.count >= 2 else { continue }
+            var best: (Permanent, Permanent, Double)?
+            for (index, first) in candidates.enumerated() {
+                for second in candidates[(index + 1)...] {
+                    let pair = [first, second]
+                    let deadly = pair.contains { $0.has(.deathtouch) } || pair.reduce(0) { $0 + max(0, $1.power) } >= attacker.toughness - attacker.damage
+                    guard deadly else { continue }
+                    // Útočník rozdělí zranění tak, aby zabil co nejcennější blokaře (jako v `combatDamage`).
+                    var left = attacker.has(.deathtouch) ? Int.max / 4 : attacker.power
+                    var loss = 0.0
+                    for blocker in pair.sorted(by: { threat($0) > threat($1) }) {
+                        let need = attacker.has(.deathtouch) ? 1 : max(1, blocker.toughness - blocker.damage)
+                        guard left >= need, !blocker.has(.indestructible) else { continue }
+                        left -= need
+                        loss += threat(blocker)
+                    }
+                    if threat(attacker) > loss + 0.5, best == nil || loss < best!.2 { best = (first, second, loss) }
+                }
+            }
+            if let best {
+                block(attacker, with: best.0)
+                block(attacker, with: best.1)
+            }
+        }
         // 2. Přežít: dokud je útok smrtící (životy, jed nebo 21 od velitele), házet do cesty nejlevnější bytosti.
         var rounds = 0
         while rounds < 30 {
@@ -1072,7 +1118,8 @@ extension EngineGame {
         var hits: [Hit] = []
         for attacker in battlefield {
             guard let defender = attacker.attacking else { continue }
-            let blockers = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
+            // Útočník řadí blokaře tak, aby zabil ty nejcennější.
+            let blockers = damageOrder(attacker, attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } })
             if strikes(attacker) && attacker.power > 0 {
                 if !attacker.blocked {
                     hits.append(Hit(source: attacker.id, player: defender, amount: attacker.power))

@@ -902,3 +902,15 @@ private let sauron = card(
     #expect(EngineGame.worstCard([land, land, land, land, bear, dragon]) == 3)
     #expect(EngineGame.worstCard([land, land, bear, dragon, bear]) == 3)
 }
+
+@Test func twoBlockersGangUpOnABigAttacker() {
+    let game = table()
+    let giant = put(game, card("Giant", "Creature — Giant", "{4}{R}", power: "5", toughness: "5"), seat: 0)
+    let soldier = card("Soldier", "Creature — Human Soldier", "{2}{W}", power: "3", toughness: "3")
+    put(game, soldier, seat: 1)
+    put(game, soldier, seat: 1)
+    game.attack(0, [(id: giant, defender: 1)])
+    // Dva vojáci obra společně zabijí a padne jen jeden z nich.
+    #expect(game.battlefield.first { $0.id == giant } == nil)
+    #expect(game.battlefield.filter { $0.controller == 1 && $0.isCreature }.count == 1)
+}

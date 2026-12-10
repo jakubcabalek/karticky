@@ -284,6 +284,12 @@ extension DeckBracketPanel {
                 ForEach(simulated.matchups, id: \.bracket) { matchup in
                     matchupRow(matchup, fair: simulated.fairWinRate)
                 }
+                if let note = simulated.matchupNote {
+                    Text(verbatim: note)
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(alignment: .firstTextBaseline) {
                     Text("Hraje jako")
                     Spacer()
