@@ -282,6 +282,8 @@ struct DeckCardArtRow: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        // Pozadí je vždy tmavá ilustrace: cena a „nemáš“ v barvách tmavého režimu, ať jsou čitelné i ve světlém.
+        .environment(\.colorScheme, .dark)
         .background {
             ZStack {
                 LinearGradient(colors: placeholderColors(card.colors), startPoint: .topLeading, endPoint: .bottomTrailing)
