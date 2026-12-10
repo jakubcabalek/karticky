@@ -83,65 +83,6 @@ struct DeckDetailScreen: View {
         }
     }
 
-    // MARK: - Záložky
-
-    private var tabPicker: some View {
-        Picker("Část balíčku", selection: $tab) {
-            ForEach(DeckDetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
-        }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
-    }
-
-    /// Stránka záložky: načte se až při prvním zobrazení, pak jen schovává.
-    @ViewBuilder
-    private func tabPage<Page: View>(_ page: DeckDetailTab, @ViewBuilder content: () -> Page) -> some View {
-        let visible = tab == page
-        if visible || visitedTabs.contains(page) {
-            VStack(alignment: .leading, spacing: 18) { content() }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: visible ? nil : 0, alignment: .top)
-                .clipped()
-                .opacity(visible ? 1 : 0)
-                .allowsHitTesting(visible)
-                .accessibilityHidden(!visible)
-                .onAppear { visitedTabs.insert(page) }
-        }
-    }
-
-    @ViewBuilder
-    private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
-        if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
-        edhrecButton(deck)
-        cards(deck)
-    }
-
-    @ViewBuilder
-    private func analysisTab(_ deck: Deck, stats: DeckStats) -> some View {
-        curve(deck, stats: stats)
-        DeckAnalysisPanel(deck: deck)
-        if !stats.types.isEmpty { types(stats) }
-    }
-
-    @ViewBuilder
-    private func playTab(_ deck: Deck) -> some View {
-        let hasResults = matchStats.myStats.deck(MatchDeck(deck: deck).key) != nil
-        let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
-        let canDuel = deck.deckFormat != .commander && deck.main.reduce(0, { $0 + $1.quantity }) >= 40
-        results(deck)
-        if canSimulate { DeckBracketPanel(deck: deck) }
-        if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
-        if canDuel { DeckDuelPanel(deck: deck) }
-        if !hasResults, !canSimulate, !canDuel {
-            ContentUnavailableView {
-                Label("Zatím žádné hry", systemImage: "trophy")
-            } description: {
-                Text("Odehrané hry s balíčkem se ukážou tady. Simulace her se objeví, až bude mít balíček aspoň 40 karet.")
-            }
-            .foregroundStyle(Color.kartickyLore)
-        }
-    }
-
     @ViewBuilder
     private func sheetView(_ sheet: DeckSheet, deck: Deck) -> some View {
         switch sheet {
@@ -332,6 +273,68 @@ struct DeckDetailScreen: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Ukáže, co chybí ve sbírce, a přidá to do Chci")
+        }
+    }
+}
+
+// MARK: - Záložky
+
+extension DeckDetailScreen {
+
+    private var tabPicker: some View {
+        Picker("Část balíčku", selection: $tab) {
+            ForEach(DeckDetailTab.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+    }
+
+    /// Stránka záložky: načte se až při prvním zobrazení, pak jen schovává.
+    @ViewBuilder
+    private func tabPage<Page: View>(_ page: DeckDetailTab, @ViewBuilder content: () -> Page) -> some View {
+        let visible = tab == page
+        if visible || visitedTabs.contains(page) {
+            VStack(alignment: .leading, spacing: 18) { content() }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: visible ? nil : 0, alignment: .top)
+                .clipped()
+                .opacity(visible ? 1 : 0)
+                .allowsHitTesting(visible)
+                .accessibilityHidden(!visible)
+                .onAppear { visitedTabs.insert(page) }
+        }
+    }
+
+    @ViewBuilder
+    private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
+        if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
+        edhrecButton(deck)
+        cards(deck)
+    }
+
+    @ViewBuilder
+    private func analysisTab(_ deck: Deck, stats: DeckStats) -> some View {
+        curve(deck, stats: stats)
+        DeckAnalysisPanel(deck: deck)
+        if !stats.types.isEmpty { types(stats) }
+    }
+
+    @ViewBuilder
+    private func playTab(_ deck: Deck) -> some View {
+        let hasResults = matchStats.myStats.deck(MatchDeck(deck: deck).key) != nil
+        let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
+        let canDuel = deck.deckFormat != .commander && deck.main.reduce(0, { $0 + $1.quantity }) >= 40
+        results(deck)
+        if canSimulate { DeckBracketPanel(deck: deck) }
+        if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
+        if canDuel { DeckDuelPanel(deck: deck) }
+        if !hasResults, !canSimulate, !canDuel {
+            ContentUnavailableView {
+                Label("Zatím žádné hry", systemImage: "trophy")
+            } description: {
+                Text("Odehrané hry s balíčkem se ukážou tady. Simulace her se objeví, až bude mít balíček aspoň 40 karet.")
+            }
+            .foregroundStyle(Color.kartickyLore)
         }
     }
 }
