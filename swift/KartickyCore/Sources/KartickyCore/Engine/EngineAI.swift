@@ -884,6 +884,16 @@ extension EngineGame {
         }
     }
 
+    private func groupMatches(_ filter: String?, _ creature: Permanent) -> Bool {
+        guard let filter else { return true }
+        let model = cards[creature.card]
+        switch filter {
+        case "artifact": return creature.types.contains(.artifact)
+        case "colorless": return model.cost.colored.isEmpty
+        default: return model.subtypes.contains(filter)
+        }
+    }
+
     private func endCombat() {
         // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
         var sacrificed: [Int] = []
@@ -1046,6 +1056,17 @@ extension EngineGame {
                 damagedPlayers.append((source, player))
             }
             if source.has(.lifelink) { gainLife(source.controller, hit.amount) }
+        }
+        // „One or more … deal combat damage to a player“: jednou za každého zraněného hráče.
+        var groupHits = Set<[Int]>()
+        for entry in damagedPlayers where players[entry.source.controller].alive {
+            let owner = entry.source.controller
+            for permanent in battlefield where permanent.controller == owner {
+                let model = cards[permanent.card]
+                guard let effects = model.triggers[.groupCombatDamage], groupMatches(model.groupDamageFilter, entry.source),
+                      groupHits.insert([permanent.id, entry.player]).inserted else { continue }
+                push(effects, controller: owner, source: permanent.id)
+            }
         }
         for entry in damagedPlayers where players[entry.source.controller].alive {
             let owner = entry.source.controller

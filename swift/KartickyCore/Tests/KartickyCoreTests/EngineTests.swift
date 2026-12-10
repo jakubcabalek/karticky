@@ -839,3 +839,19 @@ private let sauron = card(
     game.attack(0, [(id: beast, defender: 1)])
     #expect(game.players[1].life == before - 5)
 }
+
+@Test func oneOrMoreCombatDamageTriggersOncePerPlayer() {
+    let network = model("Enchantment", "{3}{U}{U}", "At the beginning of your upkeep, if you control an artifact, create a 1/1 colorless Thopter artifact creature token with flying.\nWhenever one or more artifact creatures you control deal combat damage to a player, draw a card.")
+    #expect(network.groupDamageFilter == "artifact")
+    #expect(network.triggers[.groupCombatDamage] == [.draw(.fixed(1))])
+    let faeries = model("Creature — Faerie", "{1}{U}", "Flying\nWhenever one or more Faeries you control deal combat damage to a player, draw a card.", power: "1", toughness: "1")
+    #expect(faeries.groupDamageFilter == "faerie")
+
+    let game = table()
+    put(game, card("Scholar", "Creature — Horror", "{1}{U}", text: "Whenever one or more creatures you control deal combat damage to a player, draw a card.", power: "0", toughness: "1"), seat: 0)
+    let first = put(game, bear, seat: 0)
+    let second = put(game, bear, seat: 0)
+    let hand = game.players[0].hand.count
+    game.attack(0, [(id: first, defender: 1), (id: second, defender: 1)])
+    #expect(game.players[0].hand.count == hand + 1)
+}

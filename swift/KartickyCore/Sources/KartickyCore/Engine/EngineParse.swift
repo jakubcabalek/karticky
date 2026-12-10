@@ -142,6 +142,7 @@ private enum Patterns {
     static let clone = Rx(
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
+    static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
     static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
@@ -489,15 +490,17 @@ func readScaling(_ text: String) -> Scaling? {
     return nil
 }
 
+/// Jednotné číslo podtypu („elves“ → „elf“, „faeries“ → „faerie“).
+private func singular(_ word: String) -> String {
+    let irregular = ["elves": "elf", "dwarves": "dwarf", "wolves": "wolf", "faeries": "faerie", "zombies": "zombie", "mice": "mouse"]
+    if let base = irregular[word] { return base }
+    if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+    return word.hasSuffix("s") ? String(word.dropLast()) : word
+}
+
 /// „lands you control“, „cards in your hand“, „creature card in your graveyard“, „elves you control“ …
 func countPhrase(_ phrase: String) -> Count? {
     let text = phrase.trimmingCharacters(in: .whitespaces)
-    func singular(_ word: String) -> String {
-        if word == "elves" { return "elf" }
-        if word == "dwarves" { return "dwarf" }
-        if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
-        return word.hasSuffix("s") ? String(word.dropLast()) : word
-    }
     switch text {
     case "lands you control", "land you control": return .lands
     case "cards in your hand", "card in your hand": return .hand
@@ -980,8 +983,16 @@ extension EngineCard {
             add(.hostAttacks)
         } else if starts("whenever equipped creature dies", "when enchanted creature dies", "whenever enchanted creature dies") {
             add(.hostDies)
-        } else if starts("whenever a creature you control deals combat damage to a player", "whenever one or more creatures you control deal combat damage to a player",
-                         "whenever a creature you control deals combat damage to an opponent", "whenever one or more creatures you control deal combat damage to one or more") {
+        } else if starts("whenever one or more creatures you control deal combat damage to a player",
+                         "whenever one or more creatures you control deal combat damage to one or more") {
+            add(.groupCombatDamage)
+        } else if let match = Patterns.groupDamage.first(head) {
+            let word = singular(match[1].replacingOccurrences(of: " creatures", with: "").replacingOccurrences(of: " creature", with: ""))
+            guard !colorWords.contains(word) || word == "artifact" || word == "colorless" else { return false }
+            groupDamageFilter = word
+            add(.groupCombatDamage)
+        } else if starts("whenever a creature you control deals combat damage to a player",
+                         "whenever a creature you control deals combat damage to an opponent") {
             add(.teamCombatDamage)
         } else if starts("whenever a land enters under your control", "whenever a land you control enters") {
             add(.landfall)

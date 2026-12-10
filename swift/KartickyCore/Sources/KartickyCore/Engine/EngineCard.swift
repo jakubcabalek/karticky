@@ -282,6 +282,8 @@ enum TriggerEvent: Hashable, Sendable {
     case hostAttacks, hostCombatDamage, hostDies
     /// Prsten tě svádí; tvoje armáda udělí bojové zranění hráči.
     case ringTempts, armyCombatDamage
+    /// „Whenever one or more [Faeries / artifact creatures] you control deal combat damage to a player“: jednou za zraněného hráče.
+    case groupCombatDamage
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -339,6 +341,8 @@ struct EngineCard: Sendable {
     var opponentsEnterTapped = false
     /// Fierce Guardianship, Deflecting Swat …: zdarma, když má hráč na stole svého velitele.
     var freeWithCommander = false
+    /// Filtr pro `.groupCombatDamage`: podtyp („faerie“), „artifact“ nebo „colorless“; `nil` = všechny bytosti.
+    var groupDamageFilter: String?
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
     var landsFromGraveyard = false
     var landsFromLibrary = false
