@@ -31,7 +31,10 @@ struct DeckImportSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                ScreenHeader(mode == .new ? "Nový balíček" : "Vložit seznam", lore: mode == .new ? "Založ novou armádu" : nil, compact: true)
+                ScreenHeader(
+                    mode == .new ? "Nový balíček" : "Vložit seznam",
+                    lore: mode == .new ? "Založ novou armádu" : nil, compact: true
+                )
                     .kartickyHeaderRow()
                 if mode == .new {
                     Section {
