@@ -13,7 +13,7 @@ struct DeckTunePanel: View {
     @State private var state = TuneState.idle
 
     static let candidateCount = 10
-    static let games = 200
+    nonisolated static let games = 200
 
     private enum TuneState: Equatable {
         case idle, loading, simulating(Int), unknown, failed
@@ -167,7 +167,7 @@ extension TuneReport {
             TuneSwap(cut: "Hedron Archive", add: "Smothering Tithe", games: 200, wins: 71, gained: 22, lost: 7),
             TuneSwap(cut: "Hedron Archive", add: "Rhystic Study", games: 200, wins: 64, gained: 17, lost: 9),
             TuneSwap(cut: "Hedron Archive", add: "Swords to Plowshares", games: 200, wins: 57, gained: 9, lost: 8),
-            TuneSwap(cut: "Hedron Archive", add: "Farseek", games: 200, wins: 49, gained: 5, lost: 12),
+            TuneSwap(cut: "Hedron Archive", add: "Farseek", games: 200, wins: 49, gained: 5, lost: 12)
         ])
     }
 }
