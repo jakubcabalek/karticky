@@ -26,17 +26,17 @@ struct AccountSection: View {
         Section {
             LabeledContent("Přihlášen", value: account.email ?? String(localized: "Apple ID"))
             LabeledContent("Synchronizace") {
-                Text(verbatim: statusText(account)).foregroundStyle(account.syncState == .error ? Color.orange : .secondary)
+                Text(verbatim: statusText(account)).foregroundStyle(account.syncState == .error ? Color.kartickyWarning : .secondary)
             }
             Button("Synchronizovat teď") { Task { await account.pull() } }
                 .disabled(account.syncState == .syncing)
             Button("Odhlásit", role: .destructive) { Task { await account.signOut() } }
         } header: {
-            Text("Účet")
+            Ornament("Účet")
         } footer: {
             Text("Sbírka, Chci a balíčky jsou stejné na všech zařízeních s tímhle účtem. Po odhlášení zůstanou i v telefonu.")
         }
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
     }
 
     private func signedOut(_ account: AccountModel) -> some View {
@@ -64,14 +64,14 @@ struct AccountSection: View {
                     .disabled(email.isEmpty || isSending)
             }
             if let error = account.errorText {
-                Text(verbatim: error).font(.footnote).foregroundStyle(Color.orange)
+                Text(verbatim: error).font(.footnote).foregroundStyle(Color.kartickyWarning)
             }
         } header: {
-            Text("Účet")
+            Ornament("Účet")
         } footer: {
             Text("S účtem máš sbírku, Chci a balíčky stejné na všech zařízeních. Bez účtu zůstává všechno jen v telefonu.")
         }
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
     }
 
     private func sendLink() {
