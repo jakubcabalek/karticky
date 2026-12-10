@@ -1,0 +1,858 @@
+import Foundation
+
+// Čtení Oracle textu karty do efektů enginu. Text se rozdělí na odstavce (jedna schopnost na řádek),
+// u každého se pozná spouštěč („When ~ enters“, „Whenever ~ attacks“ …) a ve zbytku se hledají
+// známé věty. Čemu engine nerozumí, to přeskočí a kartě sníží `support`.
+
+/// Regulární výraz se skupinami (NSRegularExpression je po vytvoření bezpečný mezi vlákny).
+final class Rx: @unchecked Sendable {
+    private let regex: NSRegularExpression
+
+    init(_ pattern: String) {
+        // Vzory jsou konstanty v tomhle souboru; chybný vzor je chyba programu.
+        // swiftlint:disable:next force_try
+        regex = try! NSRegularExpression(pattern: pattern)
+    }
+
+    /// Skupiny prvního výskytu (index 0 celý výskyt, chybějící skupina je „“).
+    func first(_ text: String) -> [String]? {
+        guard let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) else { return nil }
+        return groups(match, text)
+    }
+
+    func all(_ text: String) -> [[String]] {
+        regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).map { groups($0, text) }
+    }
+
+    func matches(_ text: String) -> Bool {
+        regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+    }
+
+    private func groups(_ match: NSTextCheckingResult, _ text: String) -> [String] {
+        (0..<match.numberOfRanges).map { index in
+            Range(match.range(at: index), in: text).map { String(text[$0]) } ?? ""
+        }
+    }
+}
+
+private let numberWords: [String: Int] = [
+    "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
+    "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fifteen": 15, "twenty": 20,
+]
+private let numberPattern = #"an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|x|\d+"#
+
+private func amount(_ word: String) -> Amount {
+    let trimmed = word.trimmingCharacters(in: .whitespaces)
+    if trimmed == "x" { return .x }
+    return .fixed(numberWords[trimmed] ?? Int(trimmed) ?? 1)
+}
+
+private func number(_ word: String) -> Int {
+    let trimmed = word.trimmingCharacters(in: .whitespaces)
+    return numberWords[trimmed] ?? Int(trimmed) ?? 1
+}
+
+private enum Patterns {
+    static let reminder = Rx(#"\([^)]*\)"#)
+    static let counterSpell = Rx(#"counter target ([a-z, ]*?)spell"#)
+    static let unlessPays = Rx(#"unless (?:its controller|that player|they) pays? \{(\d+|x)\}"#)
+    static let destroyAll = Rx(#"(destroy|exile) (?:all|each) (?:other )?([^.]*?)(?:\.|$)"#)
+    static let destroyTarget = Rx(
+        "(destroy|exile) ((?:up to )?(?:\(numberPattern)) )?(?:another )?(?:other )?target ([^.,]*?)(?:\\.|,|$| and | unless | if | at | or )"
+    )
+    static let tuck = Rx(
+        #"(?:put|shuffle) (?:up to one )?target ([^.]*?) (?:on top of|on the bottom of|into|on the top or bottom of) (?:its|their) owner's library"#
+    )
+    static let ownerTucks = Rx(#"the owner of target ([^.]*?) (?:shuffles|puts) it"#)
+    static let bite = Rx(#"deals damage equal to (?:its|~'s|that creature's|their) power to (?:another |up to one )?(?:other )?target ([^.]*?)(?:\.|$)"#)
+    static let damage = Rx(#"deals? (x|\d+) damage to ([^.]*?)(?:\.|$)"#)
+    static let targetStat = Rx(
+        #"target creature[^.]*? gets? ([+-])(\d+|x)/([+-])(\d+|x)(?: and gains? ([^.]*?))? until end of turn"#
+    )
+    static let teamStat = Rx(
+        #"(creatures you control|each creature you control|other creatures you control|creatures your opponents control|creatures you don't control|all creatures|each creature|each other creature|all other creatures)[^.]*? gets? ([+-])(\d+|x)/([+-])(\d+|x)(?: and (?:gains?|have|has) ([^.]*?))? until end of turn"#
+    )
+    static let targetGains = Rx(#"target creature[^.]*? gains? ([^.]*?) until end of turn"#)
+    static let teamGains = Rx(#"creatures you control gain ([^.]*?) until end of turn"#)
+    static let anthem = Rx(
+        #"^(other )?((?:[a-z]+ )?)creatures you control get \+(\d+)/\+(\d+)(?: and have ([^.]*))?\.?$"#
+    )
+    static let anthemKeywords = Rx(#"^(other )?((?:[a-z]+ )?)creatures you control have ([^.]*)\.?$"#)
+    static let bounce = Rx("return ((?:up to )?(?:\(numberPattern)) )?(?:another )?target ([^.]*?) to (?:its|their) owner's hand")
+    static let bounceAll = Rx(#"return (?:all|each) ([^.]*?) to (?:its|their) owner'?s'? hands?"#)
+    static let edict = Rx(
+        #"(each opponent|target opponent|target player|each player|each other player) sacrifices (a|an|one|two|three) ([^.]*?)(?:\.|$)"#
+    )
+    static let steal = Rx(#"gain control of target ([^.]*?)(?:\.|$| until| for as long)"#)
+    static let draw = Rx(
+        "(you |each player |target player |each opponent |that player |its controller |they |target opponent )?"
+            + "draws? (\(numberPattern)|that many) (?:additional )?cards?"
+    )
+    static let opponentsDiscard = Rx(
+        "(?:each opponent|target opponent|target player|each player|each other player) discards (\(numberPattern)|their hand)"
+    )
+    static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
+    static let opponentsLose = Rx(#"each (?:opponent|other player) loses (x|\d+) life"#)
+    static let targetLoses = Rx(#"target (?:player|opponent) loses (x|\d+) life"#)
+    static let gain = Rx(#"you gain (x|\d+) life"#)
+    static let selfLoses = Rx(#"you lose (\d+) life"#)
+    static let tokens = Rx(
+        "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
+            + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached)"#
+    )
+    static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
+    static let searchLand = Rx(
+        "search your library for (?:(up to )?(\(numberPattern)) )?(?:basic |snow )?"
+            + "(?:land|forest|plains|island|swamp|mountain|gate|desert|cave)"
+    )
+    static let search = Rx(#"search your library for (?:a|an|up to (?:one|two|three)|two|three) ([^.,]*?)cards?"#)
+    static let landFromHand = Rx("put (?:(up to )?(\(numberPattern)) )?land cards? from your hand onto the battlefield")
+    static let extraLand = Rx(#"(?:you may )?play (an|one|two|three) additional lands? on each of your turns"#)
+    static let plusCounters = Rx(
+        "put (\(numberPattern)) \\+1/\\+1 counters? on "
+            + "(target creature|each (?:other )?(?:[a-z]+ )?creature you control|~|it|that creature|"
+            + "up to (?:one|two) target creatures?|another target creature|each of up to (?:one|two|three) target creatures)"
+    )
+    static let enterCounters = Rx("enters with (\(numberPattern)) \\+1/\\+1 counters? on it")
+    static let raise = Rx(
+        #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
+    )
+    static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
+    static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
+    static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
+    static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
+    static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
+    static let power = Rx(#"power (\d+) or (greater|less)"#)
+    static let manaValue = Rx(#"mana value (\d+) or less"#)
+    static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
+    static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
+    static let chapter = Rx(#"^((?:i|ii|iii|iv|v|vi)(?:, (?:i|ii|iii|iv|v|vi))*) — (.+)$"#)
+    static let equip = Rx(#"^equip (\{[^—]*\})"#)
+    static let attachStat = Rx(#"(?:equipped|enchanted) creature gets ([+-])(\d+)/([+-])(\d+)(?: and has ([^.]*))?"#)
+    static let attachHas = Rx(#"(?:equipped|enchanted) creature has ([^.]*)"#)
+    static let castTrigger = Rx(#"^whenever you cast (?:or copy )?(?:a |an |your (?:first|second) )?([^,]*?)spells?[^,]*, (.+)$"#)
+    static let trigger = Rx(#"^(when|whenever|at) ([^,]+), (.+)$"#)
+}
+
+private let colorWords: Set<String> = ["white", "blue", "black", "red", "green", "colorless", "and", "artifact", "enchantment", "legendary", "snow"]
+
+/// Typy permanentů, na které věta míří („artifact or enchantment“, „nonland permanent“).
+private func permFilter(_ text: String) -> PermFilter? {
+    var types: CardTypes = []
+    if text.contains("permanent") {
+        types = .permanents
+        if text.contains("nonland") { types.remove(.land) }
+        if text.contains("noncreature") { types.remove(.creature) }
+        if text.contains("nonartifact") { types.remove(.artifact) }
+    } else {
+        if text.contains("creature") && !text.contains("noncreature") { types.insert(.creature) }
+        if text.contains("artifact") || text.contains("equipment") || text.contains("vehicle") { types.insert(.artifact) }
+        if text.contains("enchantment") || text.contains("aura") { types.insert(.enchantment) }
+        if text.contains("planeswalker") { types.insert(.planeswalker) }
+        if containsWord(text, "land") || containsWord(text, "lands") { types.insert(.land) }
+        if text.contains("battle") && !text.contains("battlefield") { types.insert(.battle) }
+    }
+    guard !types.isEmpty else { return nil }
+    var filter = PermFilter(types: types)
+    filter.flyingOnly = text.contains("with flying")
+    filter.noFlying = text.contains("without flying")
+    filter.tappedOnly = containsWord(text, "tapped") || text.contains("attacking") || text.contains("blocking")
+    if let match = Patterns.power.first(text), let value = Int(match[1]) {
+        if match[2] == "greater" { filter.minPower = value } else { filter.maxPower = value }
+    }
+    if let match = Patterns.manaValue.first(text) { filter.maxValue = Int(match[1]) }
+    return filter
+}
+
+/// Typy karet v knihovně nebo hřbitově („creature card“, „instant or sorcery card“; „card“ = jakákoli).
+private func cardTypes(_ text: String) -> CardTypes {
+    var types: CardTypes = []
+    if text.contains("permanent") { types.formUnion(.permanents) }
+    if text.contains("creature") { types.insert(.creature) }
+    if text.contains("artifact") || text.contains("equipment") { types.insert(.artifact) }
+    if text.contains("enchantment") || text.contains("aura") { types.insert(.enchantment) }
+    if text.contains("planeswalker") { types.insert(.planeswalker) }
+    if text.contains("instant") { types.insert(.instant) }
+    if text.contains("sorcery") { types.insert(.sorcery) }
+    if containsWord(text, "land") { types.insert(.land) }
+    return types
+}
+
+private func mine(_ text: String) -> Bool {
+    text.contains("you control") && !text.contains("you don't control")
+}
+
+private func oneSided(_ text: String) -> Bool {
+    text.contains("you don't control") || text.contains("opponents control") || text.contains("opponent controls")
+}
+
+/// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
+func parseEffects(_ text: String) -> [Effect] {
+    var effects: [Effect] = []
+
+    if text.contains("destroy") || text.contains("exile") {
+        if let match = Patterns.destroyAll.first(text), !match[2].contains("card"), !match[2].contains("spell"),
+           !mine(match[2]), let filter = permFilter(match[2]) {
+            effects.append(.destroyAll(filter, exile: match[1] == "exile", oneSided: oneSided(match[2])))
+        }
+        for match in Patterns.destroyTarget.all(text) {
+            let what = match[3]
+            guard !what.contains("card"), !what.contains("spell"), !mine(what), let filter = permFilter(what) else { continue }
+            let count = match[2].isEmpty ? 1 : number(match[2].replacingOccurrences(of: "up to ", with: ""))
+            // „Exile target creature you control, then return it“ (flicker) není odstranění.
+            if match[1] == "exile" && text.contains("return") && (text.contains("to the battlefield") || text.contains("under")) {
+                continue
+            }
+            effects.append(.destroy(filter, exile: match[1] == "exile", count: count))
+        }
+    }
+    if text.contains("owner's library") || text.contains("the owner of target") {
+        if let match = Patterns.tuck.first(text) ?? Patterns.ownerTucks.first(text),
+           !match[1].contains("card"), !mine(match[1]), let filter = permFilter(match[1]) {
+            effects.append(.destroy(filter, exile: true, count: 1))
+        }
+    }
+    if text.contains("damage") {
+        if let match = Patterns.bite.first(text), match[1].contains("creature") || match[1].contains("permanent") {
+            effects.append(.bite(fight: false))
+        }
+        for match in Patterns.damage.all(text) {
+            let value = amount(match[1])
+            let whom = match[2]
+            if whom.hasPrefix("any target") || whom.contains("targets") || whom.contains("any number of") {
+                effects.append(.damage(value, .any))
+            } else if whom.hasPrefix("each opponent") || whom.hasPrefix("each player") || whom.hasPrefix("each other player") {
+                effects.append(.damageOpponents(value))
+            } else if whom.hasPrefix("each creature") || whom.hasPrefix("each other creature") || whom.hasPrefix("each attacking creature") {
+                effects.append(.damageAllCreatures(value, permFilter(whom) ?? .creature, oneSided: oneSided(whom)))
+                if whom.contains("each player") || whom.contains("each opponent") { effects.append(.damageOpponents(value)) }
+            } else if whom.contains("target creature") || whom.contains("creature or planeswalker") || whom.contains("target attacking")
+                        || whom.contains("target blocking") || (whom.contains("target") && whom.contains("creature")) {
+                effects.append(mine(whom) ? .draw(.fixed(0)) : .damage(value, .creature(permFilter(whom) ?? .creature)))
+            } else if whom.hasPrefix("target player") || whom.hasPrefix("target opponent") || whom.hasPrefix("that player")
+                        || whom.hasPrefix("target player or planeswalker") {
+                effects.append(.damage(value, .player))
+            }
+        }
+        effects.removeAll { $0 == .draw(.fixed(0)) }
+    }
+    if containsWord(text, "fights") || containsWord(text, "fight") {
+        effects.append(.bite(fight: true))
+    }
+    if text.contains("until end of turn") {
+        if let match = Patterns.teamStat.first(text) {
+            let whose = match[1]
+            let grant = Abilities.parse(match[6])
+            if match[2] == "-" || match[4] == "-" {
+                effects.append(.weakenAll(amount(match[5]), oneSided: whose.contains("opponents") || whose.contains("don't")))
+            } else if whose.contains("you control") {
+                effects.append(.pumpTeam(power: amount(match[3]), toughness: amount(match[5]), keywords: grant))
+            }
+        } else if let match = Patterns.targetStat.first(text) {
+            if match[3] == "-" {
+                effects.append(.weaken(amount(match[4])))
+            } else if match[1] == "+" {
+                effects.append(.pump(power: amount(match[2]), toughness: amount(match[4]), keywords: Abilities.parse(match[5])))
+            }
+        } else if let match = Patterns.teamGains.first(text), !Abilities.parse(match[1]).isEmpty {
+            effects.append(.pumpTeam(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
+        } else if let match = Patterns.targetGains.first(text), !Abilities.parse(match[1]).isEmpty {
+            effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
+        }
+    }
+    if text.contains("target creature can't be blocked this turn") || text.contains("target creature you control can't be blocked this turn") {
+        effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
+    }
+    if text.contains("of your library") && text.contains("into your hand") && !text.contains("search") && !text.contains("draw") {
+        // „Look at the top N cards, put K of them into your hand“ jako líznutí K karet.
+        if let match = Patterns.dig.first(text) {
+            effects.append(.draw(.fixed(number(match[1]))))
+        } else if text.contains("pile into your hand") {
+            effects.append(.draw(.fixed(3)))
+        } else if text.contains("top") {
+            effects.append(.draw(.fixed(1)))
+        }
+    }
+    if text.contains("owner's hand") || text.contains("owners' hand") {
+        let text = text.replacingOccurrences(of: "owners' hand", with: "owner's hand")
+        for match in Patterns.bounce.all(text) where !match[2].contains("card") && !mine(match[2]) {
+            guard let filter = permFilter(match[2]) else { continue }
+            let count = match[1].isEmpty ? 1 : number(match[1].replacingOccurrences(of: "up to ", with: ""))
+            for _ in 0..<min(count, 6) { effects.append(.bounce(filter)) }
+        }
+        if let match = Patterns.bounceAll.first(text), !match[1].contains("card"), !mine(match[1]), let filter = permFilter(match[1]) {
+            effects.append(.bounceAll(filter, oneSided: oneSided(match[1])))
+        }
+    }
+    if text.contains("sacrifices"), let match = Patterns.edict.first(text), match[3].contains("creature") {
+        effects.append(.edict(number(match[2])))
+    }
+    if text.contains("gain control of target"), !text.contains("until end of turn"),
+       let match = Patterns.steal.first(text), let filter = permFilter(match[1]) {
+        effects.append(.steal(filter))
+    }
+    if text.contains("draw") {
+        for match in Patterns.draw.all(text) {
+            var value: Amount = match[2] == "that many" ? .fixed(2) : amount(match[2])
+            if text.contains("card for each creature you control") { value = .perCreature }
+            switch match[1] {
+            case "", "you ", "target player ": effects.append(.draw(value))
+            case "each player ": effects.append(.eachPlayerDraws(value))
+            default: break
+            }
+        }
+        if text.contains("draw cards equal to") || text.contains("draws cards equal to") { effects.append(.draw(.fixed(2))) }
+    }
+    if text.contains("discard") {
+        if let match = Patterns.opponentsDiscard.first(text) {
+            effects.append(.opponentsDiscard(match[1] == "their hand" ? 7 : number(match[1])))
+        } else if let match = Patterns.selfDiscard.first(text) {
+            effects.append(.discardSelf(number(match[1])))
+        }
+    }
+    if text.contains("life") {
+        if let match = Patterns.opponentsLose.first(text) { effects.append(.loseLifeOpponents(amount(match[1]))) }
+        if let match = Patterns.targetLoses.first(text) { effects.append(.loseLifeTarget(amount(match[1]))) }
+        if let match = Patterns.gain.first(text) {
+            effects.append(.gainLife(amount(match[1])))
+        } else if text.contains("you gain life equal to") || text.contains("you gain that much life") {
+            effects.append(.gainLife(.fixed(3)))
+        }
+        if let match = Patterns.selfLoses.first(text) { effects.append(.loseLifeSelf(number(match[1]))) }
+    }
+    if text.contains("token") {
+        for match in Patterns.tokens.all(text) {
+            let words = match[4].split(separator: " ").map(String.init).filter { !colorWords.contains($0) }
+            var count = amount(match[1])
+            if text.contains("for each creature you control") { count = .perCreature }
+            effects.append(.tokens(
+                count, power: Int(match[2]) ?? 1, toughness: Int(match[3]) ?? 1,
+                keywords: Abilities.parse(match[5]), subtype: words.joined(separator: " ")
+            ))
+        }
+        if let match = Patterns.treasure.first(text) { effects.append(.treasure(amount(match[1]))) }
+    }
+    if text.contains("search your library for") {
+        if let match = Patterns.searchLand.first(text) {
+            let count = match[2].isEmpty ? 1 : number(match[2])
+            if text.contains("onto the battlefield") {
+                if text.contains("the other into your hand") || text.contains("the other in your hand") {
+                    effects.append(.rampLand(count: 1, tapped: text.contains("tapped")))
+                    effects.append(.landToHand(1))
+                } else {
+                    effects.append(.rampLand(count: min(count, 3), tapped: text.contains("tapped")))
+                }
+            } else if text.contains("your hand") {
+                effects.append(.landToHand(min(count, 3)))
+            }
+        } else if let match = Patterns.search.first(text) {
+            if text.contains("onto the battlefield") {
+                effects.append(.tutor(cardTypes(match[1]), toBattlefield: true))
+            } else if text.contains("into your hand") || text.contains("on top") {
+                effects.append(.tutor(cardTypes(match[1]), toBattlefield: false))
+            }
+        }
+    }
+    if text.contains("from your hand onto the battlefield"), let match = Patterns.landFromHand.first(text) {
+        effects.append(.landFromHand(match[2].isEmpty ? 1 : number(match[2])))
+    }
+    if text.contains("play an additional land this turn") || text.contains("play two additional lands this turn") {
+        effects.append(.landFromHand(text.contains("two additional") ? 2 : 1))
+    }
+    if text.contains("-1/-1 counter"), let match = Patterns.minusCounters.first(text) {
+        if match[2].hasPrefix("each") {
+            effects.append(.weakenAll(amount(match[1]), oneSided: oneSided(match[2])))
+        } else if !mine(match[2]) {
+            effects.append(.weaken(amount(match[1])))
+        }
+    }
+    if text.contains("deals damage equal to its power to any target") { effects.append(.damage(.fixed(3), .any)) }
+    if text.contains("of your library"), text.contains("you may play") || text.contains("you may cast"),
+       let match = Patterns.impulse.first(text) {
+        effects.append(.draw(.fixed(match[1].isEmpty ? 1 : number(match[1]))))
+    }
+    if text.contains("+1/+1 counter") {
+        for match in Patterns.plusCounters.all(text) {
+            let target: CounterTarget
+            switch match[2] {
+            case "~", "it", "that creature": target = .own
+            case let whom where whom.hasPrefix("each ") && whom.hasSuffix("creature you control"): target = .team
+            default: target = .target
+            }
+            effects.append(.counters(amount(match[1]), target))
+        }
+    }
+    if text.contains("graveyard") {
+        if let match = Patterns.raise.first(text) {
+            effects.append(.raise(
+                cardTypes(match[1]), toBattlefield: match[3] == "the battlefield", anyGraveyard: match[2] != "your"
+            ))
+        } else if let match = Patterns.reanimate.first(text) {
+            effects.append(.raise(cardTypes(match[1]), toBattlefield: true, anyGraveyard: match[2] != "your"))
+        } else if text.contains("return all creature cards from your graveyard to the battlefield") {
+            effects.append(.massReanimate)
+        }
+    }
+    if text.contains("mill"), let match = Patterns.mill.first(text) {
+        effects.append(.mill(match[2] == "x" ? .x : .fixed(numberWords[match[2]] ?? Int(match[2]) ?? 3)))
+    }
+    if text.contains("extra turn after this one") { effects.append(.extraTurn) }
+    if text.contains("you become the monarch") { effects.append(.monarch) }
+    return effects
+}
+
+/// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
+private func isHarmless(_ text: String) -> Bool {
+    let phrases = [
+        "scry", "surveil", "investigate", "food token", "clue token", "blood token", "map token", "untap ~",
+        "you may look at", "shuffle", "can't be countered", "partner", "choose a background", "friends forever",
+        "doctor's companion", "companion", "eminence", "commander ninjutsu", "no maximum hand size", "can be your commander",
+        "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
+        "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
+        "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
+    ]
+    return phrases.contains { text.contains($0) }
+}
+
+/// Schopnosti ze slovníku, které engine umí (zbytek je jen jméno na kartě).
+private let playedKeywords: Set<String> = [
+    "flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
+    "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect",
+]
+
+/// Schopnosti, které hru mění málo nebo jen dávají možnost navíc (cycling, flashback …).
+private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
+    "cycling", "flashback", "kicker", "multikicker", "buyback", "ward", "protection", "foretell", "escape",
+    "embalm", "eternalize", "unearth", "encore", "disturb", "plot", "adventure", "landcycling", "basic landcycling",
+    "typecycling", "morph", "megamorph", "disguise", "bestow", "evoke", "overload", "entwine",
+    "replicate", "retrace", "jump-start", "aftermath", "madness", "miracle", "suspend", "rebound", "convoke",
+    "delve", "improvise", "affinity", "emerge", "spectacle", "surge", "prowl", "dash", "blitz", "mutate",
+    "reconfigure", "crew", "saddle", "station", "level up", "outlast", "monstrosity", "bloodthirst",
+    "undying", "persist", "modular", "riot", "afterlife", "exalted", "battle cry", "melee", "myriad", "mentor",
+    "training", "evolve", "renown", "partner", "partner with", "skulk", "fear", "intimidate",
+    "shadow", "horsemanship", "flanking", "bushido", "rampage", "banding", "phasing", "cumulative upkeep",
+    "echo", "fading", "vanishing", "storm", "cascade", "annihilator", "toxic", "wither", "prowess", "extort",
+    "dredge", "transmute", "ninjutsu", "exploit", "devour", "changeling", "landwalk", "islandwalk", "swampwalk",
+    "forestwalk", "mountainwalk", "plainswalk", "enlist", "ravenous", "backup", "bargain", "craft",
+    "offspring", "impending", "gift", "freerunning", "squad", "casualty", "hideaway", "read ahead",
+    "prototype", "unleash", "living weapon", "for mirrodin!", "totem armor", "umbra armor", "champion",
+    "soulbond", "cipher", "fuse", "tribute", "inspired", "heroic", "constellation", "raid", "ferocious",
+    "landfall", "magecraft", "alliance", "morbid", "threshold", "delirium", "metalcraft", "revolt", "domain",
+    "start your engines!", "max speed", "exhaust", "harmonize", "mobilize", "flurry", "renew", "endure", "warp",
+    "void", "double team", "demonstrate", "decayed", "cleave", "disturb", "daybound", "nightbound", "boast",
+    "compleated", "more than meets the eye", "ascend", "assist", "jump-start", "mentor", "afflict", "eternalize",
+    "aftermath", "improvise", "crew", "undaunted", "partner", "skulk", "ingest", "awaken", "devoid", "surge",
+    "myriad", "menace", "prowess", "dethrone", "hidden agenda", "strive", "inspired", "tribute", "outlast",
+    "spree", "saddle", "plot", "disguise",
+    "celebration", "bargain", "backup", "corrupted", "toxic",
+    "read ahead", "enlist", "unearth", "prototype", "kicker", "domain", "blitz",
+    "casualty", "hideaway", "alliance", "compleated", "reconfigure", "ninjutsu",
+    "channel", "training", "cleave", "exploit", "daybound", "disturb", "coven", "flashback", "ward", "magecraft", "foretell", "boast", "landfall", "kicker", "mutate",
+    "companion", "cycling", "escape", "constellation", "adamant", "adventure", "afterlife", "riot", "spectacle", "addendum", "undergrowth",
+    "convoke", "jump-start", "mentor", "kicker", "enrage", "raid",
+    "eternalize", "afflict", "embalm", "aftermath", "cycling", "revolt", "improvise", "emerge", "escalate", "skulk", "madness", "delirium",
+])
+
+extension EngineCard {
+    /// Karta z dat (`CardPrinting`): čte přední stranu.
+    init(_ card: CardPrinting, commanderIdentity: Set<String> = []) {
+        let front = card.typeLine.components(separatedBy: " // ")[0]
+        let shortName = card.name.components(separatedBy: " // ")[0]
+        self.init(name: card.name)
+        cost = EngineCost(card.manaCost)
+        manaValue = cost.total
+        let halves = front.components(separatedBy: " — ")
+        let typeWords = halves[0]
+        for (word, type) in [
+            ("Land", CardTypes.land), ("Creature", .creature), ("Artifact", .artifact), ("Enchantment", .enchantment),
+            ("Planeswalker", .planeswalker), ("Instant", .instant), ("Sorcery", .sorcery), ("Battle", .battle),
+        ] where containsWord(typeWords, word) {
+            types.insert(type)
+        }
+        legendary = containsWord(typeWords, "Legendary")
+        basic = containsWord(typeWords, "Basic")
+        subtypes = halves.count > 1 ? halves[1].lowercased().split(separator: " ").map(String.init) : []
+        // „*“ (síla podle počtu něčeho) engine nepočítá: bere se jako 3.
+        power = Int(card.power ?? "") ?? (card.power != nil ? 3 : 0)
+        toughness = Int(card.toughness ?? "") ?? (card.toughness != nil ? 3 : 0)
+        loyalty = Int(card.json["loyalty"]?.stringValue ?? "") ?? (types.contains(.planeswalker) ? 3 : 0)
+        entersTapped = KartickyCore.entersTapped(card)
+        mana = manaProduction(card, commanderIdentity: commanderIdentity).map { ManaBit.mask($0) }
+        for keyword in card.keywords {
+            keywords.formUnion(Abilities.parse(keyword.lowercased()))
+        }
+
+        let raw = (card.oracleText ?? "").components(separatedBy: "\n//\n")[0]
+        var text = Patterns.reminder.regex(raw).lowercased()
+        for name in [shortName.lowercased(), shortName.components(separatedBy: ",")[0].lowercased()] where name.count > 2 {
+            text = text.replacingOccurrences(of: name, with: "~")
+        }
+        for alias in ["this creature", "this artifact", "this enchantment", "this land", "this permanent", "this vehicle",
+                      "this equipment", "this aura", "this planeswalker", "this saga", "this spell", "this card"] {
+            text = text.replacingOccurrences(of: alias, with: "~")
+        }
+        text = text.replacingOccurrences(of: "enters the battlefield", with: "enters")
+        if text.contains("can't be blocked") && !text.contains("can't be blocked by") && !text.contains("can't be blocked except")
+            && !text.contains("target") && isCreature {
+            keywords.insert(.unblockable)
+        }
+
+        var known = 0
+        var unknown = 0
+        var paragraphs = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        // „Choose one —“ a odrážky: režimy jako samostatné odstavce za hlavičkou.
+        var index = 0
+        while index < paragraphs.count {
+            let paragraph = paragraphs[index]
+            var bullets: [String] = []
+            while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•") {
+                bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
+                paragraphs.remove(at: index + 1)
+            }
+            if read(paragraph, bullets: bullets) {
+                known += 1
+            } else {
+                unknown += 1
+                unread.append(paragraph)
+            }
+            index += 1
+        }
+        if types.contains(.instant) || types.contains(.sorcery) {
+            modes.removeAll { $0.isEmpty }
+            if modes.isEmpty && counter == nil {
+                support = .none
+            } else if unknown > 0 {
+                support = .partial
+            }
+        } else if unknown > 0 {
+            let plays = isCreature || isLand || !mana.isEmpty || known > 0
+            support = plays ? .partial : .none
+        }
+        let abilities = triggers.count + activated.count + (chapters.isEmpty ? 0 : 1)
+        value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
+    }
+
+    private init(name: String) {
+        self.name = name
+    }
+
+    /// Žeton bytosti.
+    static func token(power: Int, toughness: Int, keywords: Abilities, subtype: String) -> EngineCard {
+        var card = EngineCard(name: subtype.isEmpty ? "Token" : subtype)
+        card.types = .creature
+        card.power = power
+        card.toughness = toughness
+        card.keywords = keywords
+        card.subtypes = subtype.split(separator: " ").map(String.init)
+        return card
+    }
+
+    /// Přečte jeden odstavec. `false` = engine mu nerozumí.
+    private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
+        var text = paragraph
+        if !bullets.isEmpty {
+            // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
+            let parsed = bullets.map(parseEffects).filter { !$0.isEmpty }
+            if types.contains(.instant) || types.contains(.sorcery) {
+                modes += parsed
+                if bullets.contains(where: { $0.contains("counter target") }) { readCounter(bullets.joined(separator: " ")) }
+                return !parsed.isEmpty
+            }
+            guard let chosen = parsed.first else { return false }
+            return store(trigger: text, effects: chosen)
+        }
+        if let match = Patterns.chapter.first(text) {
+            let effects = parseEffects(match[2].replacingOccurrences(of: "you may ", with: ""))
+            for _ in match[1].split(separator: ",") { chapters.append(effects) }
+            return !effects.isEmpty || isHarmless(match[2])
+        }
+        // Slova schopností („Landfall — …“, „Magecraft — …“) jsou jen nadpis.
+        if let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
+           !text.hasPrefix("equip"), !text.hasPrefix("choose") {
+            text = String(text[dash.upperBound...])
+        }
+        text = text.replacingOccurrences(of: "you may ", with: "")
+        if text.hasPrefix("~ enters tapped") || text.hasPrefix("as ~ enters") || text.hasPrefix("~ can't be blocked")
+            || text.hasPrefix("~ can't block") {
+            return true
+        }
+
+        if let match = Patterns.equip.first(text) {
+            if attach == nil { attach = Attach() }
+            attach?.equip = EngineCost(match[1])
+            return true
+        }
+        if text.contains("less to cast for each") {
+            // Blasphemous Act a spol.: sleva podle stolu, zjednodušeně o čtyři.
+            cost.generic = max(0, cost.generic - 4)
+            return true
+        }
+        if isKeywordLine(text) { return true }
+        if types.contains(.instant) || types.contains(.sorcery) {
+            // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
+            if Patterns.trigger.matches(text) { return text.hasPrefix("when you cycle") }
+            // „… instead …“ (threshold, kicker): vylepšená verze téhož efektu, základ už engine má.
+            if !modes.isEmpty && text.contains(" instead") { return true }
+            if text.contains("counter target") { readCounter(text) }
+            let effects = parseEffects(text)
+            if !effects.isEmpty {
+                if modes.isEmpty { modes = [effects] } else { modes[0] += effects }
+                return true
+            }
+            return text.contains("counter target") && counter != nil || isHarmless(text)
+        }
+
+        if text.hasPrefix("enchant ") {
+            isAura = true
+            if attach == nil { attach = Attach() }
+            return true
+        }
+        if text.contains("equipped creature") || text.contains("enchanted creature") {
+            var bonus = attach ?? Attach()
+            var understood = false
+            if let match = Patterns.attachStat.first(text) {
+                let power = (Int(match[2]) ?? 0) * (match[1] == "-" ? -1 : 1)
+                let toughness = (Int(match[4]) ?? 0) * (match[3] == "-" ? -1 : 1)
+                bonus.power += power
+                bonus.toughness += toughness
+                bonus.keywords.formUnion(Abilities.parse(match[5]))
+                if text.contains("enchanted") && (power < 0 || (toughness < 0 && power <= 0)) { bonus.hostile = true }
+                understood = true
+            } else if let match = Patterns.attachHas.first(text), !Abilities.parse(match[1]).isEmpty {
+                bonus.keywords.formUnion(Abilities.parse(match[1]))
+                understood = true
+            }
+            if text.contains("can't attack") || text.contains("can't block") || text.contains("doesn't untap") {
+                bonus.hostile = true
+                bonus.pacify = true
+                understood = true
+            }
+            attach = bonus
+            if understood { return true }
+        }
+        if text.contains("enchanted land") && text.contains("additional") {
+            // Wild Growth a spol.: jako zdroj jedné many navíc.
+            mana = [ManaBit.anyColor]
+            return true
+        }
+        if let match = Patterns.enterCounters.first(text) {
+            enterCounters = amount(match[1])
+            return true
+        }
+        if let match = Patterns.extraLand.first(text) {
+            extraLands += number(match[1])
+            return true
+        }
+        if text.hasPrefix("creatures can't attack you unless their controller pays") {
+            attackTax += Int(manaSymbols(text).first ?? "") ?? 2
+            return true
+        }
+        if !text.contains("until end of turn") {
+            let text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
+                .replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
+                .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
+            if let match = Patterns.anthem.first(text), let anthem = anthem(match[1], match[2], keywords: match[5]) {
+                var anthem = anthem
+                anthem.power = Int(match[3]) ?? 0
+                anthem.toughness = Int(match[4]) ?? 0
+                anthems.append(anthem)
+                return true
+            }
+            if let match = Patterns.anthemKeywords.first(text), let anthem = anthem(match[1], match[2], keywords: match[3]),
+               !anthem.keywords.isEmpty {
+                anthems.append(anthem)
+                return true
+            }
+        }
+        if let match = Patterns.loyaltyAbility.first(text), types.contains(.planeswalker) {
+            let effects = parseEffects(match[2])
+            let delta = Int(match[1].replacingOccurrences(of: "−", with: "-").replacingOccurrences(of: "+", with: "")) ?? 0
+            activated.append(Activated(loyalty: delta, effects: effects))
+            return !effects.isEmpty || isHarmless(match[2])
+        }
+        if let match = Patterns.activatedCost.first(text) {
+            let costText = match[1]
+            if match[2].hasPrefix("add ") { return !mana.isEmpty || costText.contains("{t}") }
+            let effects = parseEffects(match[2])
+            guard !effects.isEmpty, !costText.contains("pay") else { return isHarmless(match[2]) }
+            var ability = Activated(effects: effects)
+            ability.cost = EngineCost(costText.replacingOccurrences(of: "{t}", with: ""))
+            ability.tap = costText.contains("{t}")
+            ability.sacrifice = costText.contains("sacrifice ~")
+            activated.append(ability)
+            return true
+        }
+        if let match = Patterns.castTrigger.first(text) {
+            let what = match[1].trimmingCharacters(in: .whitespaces)
+            let effects = parseEffects(match[2])
+            guard !effects.isEmpty else { return false }
+            switch what {
+            case "": break
+            case "creature": castOnly = .creature
+            case "noncreature": castExcept = .creature
+            case "instant or sorcery": castOnly = [.instant, .sorcery]
+            case "artifact": castOnly = .artifact
+            case "enchantment": castOnly = .enchantment
+            default: return false
+            }
+            triggers[.cast, default: []] += effects
+            return true
+        }
+        if Patterns.trigger.matches(text) {
+            let effects = parseEffects(text)
+            guard !effects.isEmpty else { return isHarmless(text) }
+            return store(trigger: text, effects: effects)
+        }
+        return isHarmless(text)
+    }
+
+    private func anthem(_ other: String, _ kind: String, keywords: String) -> Anthem? {
+        let word = kind.trimmingCharacters(in: .whitespaces)
+        var anthem = Anthem(keywords: Abilities.parse(keywords), othersOnly: !other.isEmpty)
+        if ["attacking", "blocking", "tapped", "untapped", "enchanted", "equipped"].contains(word) { return nil }
+        if !word.isEmpty && !colorWords.contains(word) && !["token", "nontoken", "other"].contains(word) {
+            anthem.subtype = word
+        }
+        if word == "other" { anthem.othersOnly = true }
+        if word == "token" { anthem.tokensOnly = true }
+        return anthem
+    }
+
+    /// Uloží efekty pod spouštěč podle začátku věty. `false` = spouštěč engine nezná.
+    private mutating func store(trigger text: String, effects: [Effect]) -> Bool {
+        guard let comma = text.firstIndex(of: ",") else { return false }
+        let head = String(text[..<comma])
+        func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
+        func starts(_ prefixes: String...) -> Bool { prefixes.contains { head.hasPrefix($0) } }
+        if starts("when ~ enters", "whenever ~ enters") {
+            add(.etb)
+            if head.contains("or attacks") { add(.attack) }
+            if head.contains("or dies") || head.contains("or leaves") { add(.dies) }
+        } else if starts("whenever ~ attacks", "whenever ~ and at least") {
+            add(.attack)
+        } else if starts("when ~ dies", "whenever ~ dies", "when ~ leaves the battlefield", "when ~ is put into a graveyard from the battlefield") {
+            add(.dies)
+        } else if starts("at the beginning of your upkeep", "at the beginning of combat on your turn", "at the beginning of your precombat main phase",
+                         "at the beginning of your draw step", "at the beginning of each upkeep", "at the beginning of each combat",
+                         "at the beginning of your first main phase") {
+            add(.upkeep)
+        } else if starts("at the beginning of your end step", "at the beginning of each end step", "at the beginning of the end step",
+                         "at the beginning of your second main phase", "at the beginning of your postcombat main phase") {
+            add(.endStep)
+        } else if starts("whenever ~ deals combat damage to a player", "whenever ~ deals combat damage to an opponent",
+                         "whenever ~ deals combat damage to one or more", "whenever ~ deals damage to a player", "whenever ~ deals damage to an opponent") {
+            add(.combatDamage)
+        } else if starts("whenever equipped creature deals combat damage to a player", "whenever enchanted creature deals combat damage to a player",
+                         "whenever equipped creature deals combat damage to an opponent", "whenever enchanted creature deals damage to a player") {
+            add(.hostCombatDamage)
+        } else if starts("whenever equipped creature attacks", "whenever enchanted creature attacks") {
+            add(.hostAttacks)
+        } else if starts("whenever equipped creature dies", "when enchanted creature dies", "whenever enchanted creature dies") {
+            add(.hostDies)
+        } else if starts("whenever a creature you control deals combat damage to a player", "whenever one or more creatures you control deal combat damage to a player",
+                         "whenever a creature you control deals combat damage to an opponent", "whenever one or more creatures you control deal combat damage to one or more") {
+            add(.teamCombatDamage)
+        } else if starts("whenever a land enters under your control", "whenever a land you control enters") {
+            add(.landfall)
+        } else if starts("whenever another creature enters under your control", "whenever a creature enters under your control",
+                         "whenever another creature you control enters", "whenever a creature you control enters", "whenever one or more creatures enter under your control",
+                         "whenever a nontoken creature enters under your control", "whenever another nontoken creature you control enters",
+                         "whenever a nontoken creature you control enters", "whenever one or more other creatures you control enter",
+                         "whenever a creature you control with power", "whenever another creature you control with power",
+                         "whenever one or more creatures you control enter", "whenever ~ or another creature you control enters",
+                         "whenever ~ or another creature enters under your control") {
+            add(.creatureEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever an artifact you control enters", "whenever another artifact you control enters", "whenever an artifact enters under your control",
+                         "whenever one or more artifacts you control enter", "whenever ~ or another artifact you control enters") {
+            add(.artifactEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever an enchantment you control enters", "whenever another enchantment you control enters",
+                         "whenever an enchantment enters under your control", "whenever ~ or another enchantment you control enters") {
+            add(.enchantmentEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever another creature you control dies", "whenever a creature you control dies", "whenever another creature dies",
+                         "whenever a creature dies", "whenever ~ or another creature you control dies", "whenever ~ or another creature dies",
+                         "whenever a nontoken creature you control dies", "whenever another nontoken creature you control dies",
+                         "whenever one or more creatures you control die", "whenever one or more other creatures you control die",
+                         "whenever one or more other creatures die", "whenever one or more creatures die") {
+            add(.creatureDies)
+            if head.hasPrefix("whenever ~ or another") { add(.dies) }
+        } else if starts("whenever you attack") {
+            add(.youAttack)
+        } else if starts("whenever you gain life") {
+            add(.gainLife)
+        } else if starts("whenever you draw a card", "whenever you draw your second card") {
+            add(.drawCard)
+        } else if starts("whenever an opponent casts a spell", "whenever an opponent casts an instant or sorcery spell",
+                         "whenever an opponent casts a noncreature spell", "whenever a player casts a spell") {
+            add(.opponentCasts)
+            if head.hasPrefix("whenever a player") { add(.cast) }
+        } else {
+            return false
+        }
+        return true
+    }
+
+    private mutating func readCounter(_ text: String) {
+        guard let match = Patterns.counterSpell.first(text) else { return }
+        var spec = CounterSpec()
+        let what = match[1]
+        if what.contains("noncreature") {
+            spec.except = .creature
+        } else if what.contains("creature") {
+            spec.only = .creature
+        } else if what.contains("instant") || what.contains("sorcery") {
+            spec.only = [.instant, .sorcery]
+        } else if what.contains("artifact") || what.contains("enchantment") {
+            spec.only = cardTypes(what)
+        }
+        if let pays = Patterns.unlessPays.first(text) { spec.unlessPays = Int(pays[1]) ?? 3 }
+        counter = spec
+    }
+
+    /// Řádek jen ze schopností ze slovníku („Flying, vigilance“, „Ward {2}“, „Cycling {2}“).
+    private mutating func isKeywordLine(_ text: String) -> Bool {
+        // Schopnost s nákladem nebo parametrem („cycling {2}“, „flashback—{1}{u}, pay 3 life“, „ward {2}“).
+        let head = text.split(whereSeparator: { $0 == " " || $0 == "—" || $0 == "." }).prefix(2).map(String.init)
+        if let first = head.first {
+            let two = head.joined(separator: " ")
+            let listed = minorKeywords.contains(first) || minorKeywords.contains(two) || first.hasSuffix("cycling") || first.hasSuffix("walk")
+            if listed && (text.count <= 40 || text.contains("{") && text.count <= 90 || text.contains("—") && text.count <= 90) { return true }
+        }
+        let parts = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        guard !parts.isEmpty else { return false }
+        var found: Abilities = []
+        for part in parts {
+            let cleaned = part.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            let words = cleaned.split(separator: " ").map(String.init)
+            guard let first = words.first, words.count <= 4 else { return false }
+            let two = words.prefix(2).joined(separator: " ")
+            if playedKeywords.contains(cleaned) || playedKeywords.contains(two) || playedKeywords.contains(first) {
+                found.formUnion(Abilities.parse(cleaned))
+            } else if !(minorKeywords.contains(cleaned) || minorKeywords.contains(two) || minorKeywords.contains(first)) {
+                return false
+            }
+        }
+        keywords.formUnion(found)
+        return true
+    }
+}
+
+private extension Rx {
+    /// Text bez výskytů vzoru (připomínky v závorkách).
+    func regex(_ text: String) -> String {
+        var result = text
+        while let match = first(result), !match[0].isEmpty, let range = result.range(of: match[0]) {
+            result.removeSubrange(range)
+        }
+        return result
+    }
+}
+
+private extension Set where Element == String {
+    /// Seznam se smí opakovat (literál množiny s duplicitou by spadl).
+    init(arrayLiteralWithDuplicates items: [String]) {
+        self.init(items)
+    }
+}

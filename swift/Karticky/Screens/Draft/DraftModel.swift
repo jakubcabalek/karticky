@@ -25,16 +25,36 @@ final class DraftModel {
     var deck = DraftDeck()
     /// Počet výběrů (pro haptiku).
     private(set) var pickCount = 0
+    /// Síla balíčků botů, spočítaná jednou po draftu (pořadí u stolu).
+    private(set) var rivals: [Int] = []
+
+    /// Rozehraný draft na disku (přežije zavření aplikace). Na výběru edice se nabídne Pokračovat.
+    struct Saved: Codable, Sendable {
+        var draft: Draft
+        var deck: DraftDeck
+        var rivals: [Int]
+    }
+
+    /// Uložený rozehraný draft, dokud ho nevezmeš zpátky nebo nezahodíš.
+    private(set) var saved: Saved?
 
     @ObservationIgnored private let source: Source
+    @ObservationIgnored private let store: JSONFileStore<Saved>?
+    @ObservationIgnored private let saver = SaveDebouncer()
 
-    init(source: Source = .scryfall, sets: [DraftableSet] = [], draft: Draft? = nil) {
+    /// `store` = kam se ukládá rozehraný draft (`nil` v náhledech a snapshotech).
+    init(source: Source = .scryfall, sets: [DraftableSet] = [], draft: Draft? = nil, store: JSONFileStore<Saved>? = nil) {
         self.source = source
         self.sets = sets
+        self.store = store
+        if draft == nil { saved = store?.read() }
         if let draft {
             self.draft = draft
             phase = draft.isFinished ? .building : .picking
-            if draft.isFinished { deck = suggestDeck(draft.myPicks, pool: draft.pool) }
+            if draft.isFinished {
+                deck = suggestDeck(draft.myPicks, pool: draft.pool)
+                rivals = draft.rivalPowers
+            }
         }
     }
 
@@ -59,8 +79,11 @@ final class DraftModel {
             var generator = SystemRandomNumberGenerator()
             draft = Draft(pool: pool, using: &generator)
             deck = DraftDeck()
+            rivals = []
             pickCount = 0
+            saved = nil
             phase = .picking
+            persist()
         } catch {
             phase = .failed(String(localized: "Karty se nepodařilo stáhnout ze Scryfallu. Zkontroluj připojení a zkus to znovu."))
         }
@@ -73,8 +96,10 @@ final class DraftModel {
         pickCount += 1
         if current.isFinished {
             deck = suggestDeck(current.myPicks, pool: current.pool)
+            rivals = current.rivalPowers
             phase = .building
         }
+        persist()
     }
 
     /// Zpátky na výběr edice (zahodí rozdraftované karty).
@@ -82,6 +107,44 @@ final class DraftModel {
         draft = nil
         deck = DraftDeck()
         phase = .sets
+        discardSaved()
+    }
+
+    // MARK: - Uložení rozehraného draftu
+
+    /// Pokračovat v uloženém draftu.
+    func resume() {
+        guard let saved else { return }
+        draft = saved.draft
+        deck = saved.deck
+        rivals = saved.rivals
+        pickCount = 0
+        phase = saved.draft.isFinished ? .building : .picking
+        self.saved = nil
+    }
+
+    /// Zahodí uložený draft (i soubor).
+    func discardSaved() {
+        saved = nil
+        saver.cancel()
+        guard let store else { return }
+        Task.detached { try? FileManager.default.removeItem(at: store.url) }
+    }
+
+    /// Zapíše draft s krátkým odkladem (při rychlém ťukání jednou), mimo hlavní vlákno.
+    private func persist() {
+        guard let store, let draft else { return }
+        let value = Saved(draft: draft, deck: deck, rivals: rivals)
+        saver.schedule(after: .milliseconds(300)) {
+            await Task.detached { try? store.write(value) }.value
+        }
+    }
+
+    /// Okamžitý zápis (zavření obrazovky, aplikace jde do pozadí).
+    func saveNow() {
+        saver.cancel()
+        guard let store, let draft else { return }
+        try? store.write(Saved(draft: draft, deck: deck, rivals: rivals))
     }
 
     // MARK: - Stavba balíčku
@@ -89,6 +152,7 @@ final class DraftModel {
     func suggest() {
         guard let draft else { return }
         deck = suggestDeck(draft.myPicks, pool: draft.pool)
+        persist()
     }
 
     func toggle(_ cardId: Int) {
@@ -97,15 +161,23 @@ final class DraftModel {
         } else {
             deck.main.insert(cardId)
         }
+        persist()
     }
 
     func setLands(_ color: String, to count: Int) {
         deck.lands[color] = max(0, min(count, 30))
+        persist()
     }
 
     var mainCards: [DraftCard] { sorted(draft?.myPicks.filter { deck.main.contains($0.id) } ?? []) }
     var sideboardCards: [DraftCard] { sorted(draft?.myPicks.filter { !deck.main.contains($0.id) } ?? []) }
     var deckSize: Int { deck.main.count + deck.landCount }
+
+    /// Známka a rozbor balíčku, jak ho máš teď postavený.
+    var grade: DraftGrade? {
+        guard let draft else { return nil }
+        return gradeDeck(mainCards.map(\.card), landCount: deck.landCount, pool: draft.pool, rivals: rivals)
+    }
     var deckColors: [String] {
         let colors = Set(mainCards.flatMap(\.card.colors))
         return manaOrder.filter { colors.contains($0) }
@@ -135,11 +207,20 @@ final class DraftModel {
             }
         }
         for card in sideboardCards { sideboard = addCard(sideboard, card.card, now: now) }
-        return app.createDeck(
+        let id = app.createDeck(
             named: String(localized: "Draft · \(draft.pool.name)"), format: .casual, kind: .online,
             boards: [.main: main, .sideboard: sideboard]
         )
+        // Balíček je v Balíčcích: rozehraný draft už není potřeba.
+        self.draft = nil
+        discardSaved()
+        return id
     }
+}
+
+extension JSONFileStore where Value == DraftModel.Saved {
+    /// Rozehraný draft v `Application Support/karticky-draft-v1.json`.
+    static var draft: JSONFileStore<DraftModel.Saved> { JSONFileStore(fileName: "karticky-draft-v1.json", sortedKeys: false) }
 }
 
 extension DraftModel.Source {

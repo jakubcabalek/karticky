@@ -35,6 +35,7 @@ struct StatsScreen: View {
                     insights(mine)
                     decks(mine)
                     opponents(mine)
+                    StatsBreakdowns(playerKey: stats.profile.playerKey, matches: stats.data.matches)
                 }
                 party
                 history
@@ -43,8 +44,7 @@ struct StatsScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle("Statistiky")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Statistiky")
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -106,7 +106,7 @@ struct StatsScreen: View {
     }
 
     private func insights(_ mine: PlayerStats) -> some View {
-        let insights = mine.insights
+        let insights = mine.insights + mine.breakdownInsights(matches: stats.data.matches)
         return Group {
             if !insights.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {

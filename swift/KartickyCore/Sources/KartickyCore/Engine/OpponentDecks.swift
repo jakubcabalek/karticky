@@ -1,0 +1,97 @@
+import Foundation
+
+// Soupeři v simulaci: oficiální Commander precony (decklisty a texty karet z MTGJSON),
+// přibalené v `Resources/OpponentDecks.json`. Soubor píše `scripts/opponent-decks.mjs`.
+
+/// Jeden precon jako soupeř.
+public struct OpponentDeck: Sendable, Identifiable, Hashable {
+    public var id: String
+    public var name: String
+    /// Kód edice („OTC“).
+    public var set: String
+    /// Datum vydání `RRRR-MM-DD`.
+    public var released: String
+    public var deck: Deck
+
+    public var commanderNames: [String] { deck.commander.map(\.card.name) }
+}
+
+public enum OpponentDecks {
+    /// Všechny přibalené precony od nejstaršího. Čte se jednou, pak z paměti.
+    public static let all: [OpponentDeck] = load()
+
+    /// Odkud data jsou (ukazuje se u výsledků simulace).
+    public static let source = "MTGJSON"
+
+    private struct File: Decodable {
+        struct Card: Decodable {
+            var n: String
+            var t: String
+            var m: String?
+            var o: String?
+            var p: String?
+            var h: String?
+            var l: String?
+            var k: [String]?
+            var i: String?
+            var v: Double?
+        }
+
+        struct Deck: Decodable {
+            var id: String
+            var name: String
+            var set: String
+            var released: String
+            var commander: [Int]
+            var main: [[Int]]
+        }
+
+        var cards: [Card]
+        var decks: [Deck]
+    }
+
+    private static func load() -> [OpponentDeck] {
+        guard let url = Bundle.module.url(forResource: "OpponentDecks", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let file = try? JSONDecoder().decode(File.self, from: data)
+        else { return [] }
+        return decks(from: file)
+    }
+
+    /// Z dat ve tvaru souboru (pro testy s menším vzorkem).
+    static func parse(_ data: Data) -> [OpponentDeck] {
+        (try? JSONDecoder().decode(File.self, from: data)).map(decks) ?? []
+    }
+
+    private static func decks(from file: File) -> [OpponentDeck] {
+        let cards = file.cards.map { card -> CardPrinting in
+            var json: [String: JSONValue] = [
+                "id": .string("precon:" + card.n), "name": .string(card.n), "typeLine": .string(card.t),
+                "manaCost": .string(card.m ?? ""), "lang": .string("en"),
+                "colorIdentity": .array((card.i ?? "").map { .string(String($0)) }),
+                "keywords": .array((card.k ?? []).map(JSONValue.string)),
+            ]
+            if let text = card.o { json["oracleText"] = .string(text) }
+            if let power = card.p { json["power"] = .string(power) }
+            if let toughness = card.h { json["toughness"] = .string(toughness) }
+            if let loyalty = card.l { json["loyalty"] = .string(loyalty) }
+            if let value = card.v { json["cmc"] = .number(value) }
+            return CardPrinting(json: json)
+        }
+        func entry(_ index: Int, _ quantity: Int) -> CardEntry? {
+            guard cards.indices.contains(index), quantity > 0 else { return nil }
+            return CardEntry(key: entryKey(cards[index].id, .nonfoil), card: cards[index], quantity: quantity, finish: .nonfoil, addedAt: nil)
+        }
+        return file.decks.map { deck in
+            OpponentDeck(
+                id: deck.id, name: deck.name, set: deck.set, released: deck.released,
+                deck: Deck(
+                    id: "precon:" + deck.id, name: deck.name, format: "commander",
+                    commander: deck.commander.compactMap { entry($0, 1) },
+                    main: deck.main.compactMap { $0.count == 2 ? entry($0[0], $0[1]) : nil },
+                    createdAt: deck.released, updatedAt: deck.released
+                )
+            )
+        }
+    }
+}

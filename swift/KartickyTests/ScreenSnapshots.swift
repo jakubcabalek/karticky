@@ -32,7 +32,12 @@ final class ScreenSnapshots: XCTestCase {
     }
     func testShoppingList() { verify { tabbed(.decks) { NavigationStack { ShoppingListScreen() } } } }
     func testDeckConflicts() { verify { tabbed(.decks) { NavigationStack { DeckConflictsScreen() } } } }
+    func testBuildFromCollection() { verify { tabbed(.decks) { NavigationStack { BuildFromCollectionScreen(build: .sample(.sample)) } } } }
     func testEdhrec() { verify { EdhrecSheet(deckId: "atraxa", preloaded: .sample) } }
+    func testDeckBracket() {
+        verify { ScrollView { DeckBracketPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
+    }
+    func testDeckSuggestions() { verify { DeckSuggestionsSheet(deckId: "atraxa", suggestions: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
@@ -43,6 +48,7 @@ final class ScreenSnapshots: XCTestCase {
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
+    func testRules() { verify { NavigationStack { RulesScreen() } } }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
@@ -65,7 +71,16 @@ final class ScreenSnapshots: XCTestCase {
     func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
     func testDraftPick() { verify { DraftScreen(model: .preview()) } }
     func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
+    func testDraftResume() throws {
+        let store = JSONFileStore<DraftModel.Saved>(fileName: "draft-snapshot.json", directory: FileManager.default.temporaryDirectory)
+        let draft = try XCTUnwrap(DraftModel.preview().draft)
+        try store.write(DraftModel.Saved(draft: draft, deck: DraftDeck(), rivals: []))
+        verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets, store: store)) }
+    }
     func testStats() { verify { NavigationStack { StatsScreen() } } }
+    func testStatsBreakdowns() {
+        verify { ScrollView { StatsBreakdowns(playerKey: "id:kuba", matches: StatsModel.preview().data.matches).padding(20) } }
+    }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     // MARK: - Ceny

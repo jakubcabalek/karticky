@@ -3,7 +3,8 @@ import KartickyUI
 import SwiftUI
 
 /// Doporučení k veliteli z EDHREC: skupiny jako na EDHREC (česky), v každé nejdřív karty, které máš,
-/// bez karet, které už v balíčku jsou. Karta jde jedním ťuknutím do balíčku nebo do Chci.
+/// bez karet, které už v balíčku jsou. Karta jde jedním ťuknutím do balíčku nebo do Chci,
+/// ťuknutím na obrázek se zvětší přes celou obrazovku.
 struct EdhrecSheet: View {
     let deckId: String
     /// Test a náhledy: stránka bez sítě.
@@ -16,6 +17,7 @@ struct EdhrecSheet: View {
     @State private var adding: Set<String> = []
     @State private var added = 0
     @State private var failure: String?
+    @State private var zoomed: EdhrecCard?
 
     private enum LoadState: Equatable {
         case loading, loaded, unknown, failed
@@ -31,8 +33,7 @@ struct EdhrecSheet: View {
                 }
             }
             .kartickyScreenBackground()
-            .navigationTitle("Doporučení k veliteli")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Doporučení k veliteli")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
@@ -46,6 +47,12 @@ struct EdhrecSheet: View {
             }
         }
         .task { await load() }
+        .fullScreenCover(item: $zoomed) { card in
+            LoadingCardZoomView(
+                id: card.id, name: card.name, imageURL: card.imageURL,
+                known: model.library.collection.first { $0.card.id == card.id }?.card
+            )
+        }
     }
 
     @ViewBuilder
@@ -78,7 +85,10 @@ struct EdhrecSheet: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: page.commander).font(.cinzel(20, relativeTo: .title3)).foregroundStyle(Color.kartickyHeading)
+                    ScreenHeader(title: Text("Doporučení"), lore: Text(verbatim: page.commander), compact: true) {
+                        EmptyView()
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
                     if let decks = page.decks {
                         Text("Podle \(decks.formatted()) balíčků na EDHREC. Nahoře v každé skupině karty, které máš.")
                             .font(.footnote).foregroundStyle(Color.kartickyLore)
@@ -110,7 +120,11 @@ struct EdhrecSheet: View {
         let wished = ownsCard(named: card.name, in: model.library.wishlist)
         let busy = adding.contains(card.id)
         return HStack(spacing: 12) {
-            CardImage(url: card.imageURL, name: card.name).frame(width: typeSize.isAccessibilitySize ? 56 : 40)
+            Button { zoomed = card } label: {
+                CardImage(url: card.imageURL, name: card.name).frame(width: typeSize.isAccessibilitySize ? 56 : 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Zvětšit \(card.name)"))
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: card.name)
                     .font(.body.weight(.semibold))

@@ -41,6 +41,7 @@ struct DeckDetailScreen: View {
                 results(deck)
                 curve(deck, stats: stats)
                 DeckAnalysisPanel(deck: deck)
+                if deck.deckFormat == .commander, !deck.main.isEmpty { DeckBracketPanel(deck: deck) }
                 edhrecButton(deck)
                 if !stats.types.isEmpty { types(stats) }
                 cards(deck)
@@ -50,8 +51,7 @@ struct DeckDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(deck.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: deck.name)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
         .sheet(item: $sheet) { sheetView($0, deck: deck) }
@@ -85,6 +85,7 @@ struct DeckDetailScreen: View {
         case .hand: SampleHandSheet(deck: deck)
         case .paste: DeckImportSheet(mode: .into(deckId))
         case .edhrec: EdhrecSheet(deckId: deckId)
+        case .suggestions: DeckSuggestionsSheet(deckId: deckId)
         case .share: DeckShareSheet(deck: deck)
         case .card(let entry): DeckCardDetailSheet(entry: entry)
         }
@@ -108,16 +109,33 @@ struct DeckDetailScreen: View {
                 }
                 WinBar(record: result.record)
                 FormDots(form: result.form)
+                DeckMatchHistory(
+                    playerKey: matchStats.profile.playerKey, deckKey: result.deck.key, matches: matchStats.data.matches
+                )
             }
         }
     }
 
-    /// Doporučení k veliteli z EDHREC (jen balíček s velitelem).
+    /// Doporučení k veliteli z EDHREC (jen balíček s velitelem) a Návrhy podle karet v balíčku (vždy).
     @ViewBuilder
     private func edhrecButton(_ deck: Deck) -> some View {
         if !deck.commander.isEmpty {
-            edhrecLink
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            layout { edhrecLink; suggestionsLink }
+        } else {
+            suggestionsLink
         }
+    }
+
+    private var suggestionsLink: some View {
+        Button { sheet = .suggestions } label: {
+            Label("Návrhy", systemImage: "wand.and.sparkles")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
+        .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
     }
 
     private var edhrecLink: some View {
@@ -151,6 +169,7 @@ struct DeckDetailScreen: View {
                 if !deck.commander.isEmpty {
                     Button("Doporučení k veliteli", systemImage: "sparkles") { sheet = .edhrec }
                 }
+                Button("Hodí se k balíčku", systemImage: "wand.and.sparkles") { sheet = .suggestions }
                 Button("Zkopírovat seznam", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = deckToText(deck)
                     copies += 1
