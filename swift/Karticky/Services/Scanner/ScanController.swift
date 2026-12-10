@@ -82,23 +82,40 @@ final class ScanController {
         if clock().timeIntervalSince(since) > 2 { hint = "Přibliž kartu, ať je jméno čitelné" }
     }
 
-    private func identify(_ lines: [String]) async {
+    /// Rozpozná kartu z přečtených řádků a přidá ji do dávky; `true`, když se přidala.
+    /// `fromPhoto`: stejná karta hned po sobě se nebere jako opakované čtení (na fotce bývá víc kusů).
+    @discardableResult
+    private func identify(_ lines: [String], fromPhoto: Bool = false) async -> Bool {
         isIdentifying = true
         defer { isIdentifying = false }
         let result = await identifyScan(lines: lines, preferredLanguages: batch.preferredLanguages, lookup: lookup)
         guard result.status != .notFound, let card = result.printing else {
-            hint = "Kartu se nepodařilo najít. Zkus ji natočit k světlu."
+            if !fromPhoto { hint = "Kartu se nepodařilo najít. Zkus ji natočit k světlu." }
             // Ať jde stejnou kartu zkusit hned znovu.
             live.accepted = nil
-            return
+            return false
         }
-        guard !batch.isRepeat(card, at: clock()) else { return }
+        guard fromPhoto || !batch.isRepeat(card, at: clock()) else { return false }
         hint = nil
+        var added = false
         if let item = batch.add(result, id: UUID().uuidString, now: now) {
             lastItemId = item.id
+            added = true
             if batch.target.isQuick { writeQuick(item.id) }
         }
         save()
+        return added
+    }
+
+    /// Karty přečtené z fotek (PhotoScanButton): každá jde do dávky stejně jako z kamery.
+    /// Vrátí, kolik se jich přidalo a kolik se nepodařilo najít.
+    func addFromPhoto(_ frames: [CameraFrame]) async -> (added: Int, missed: Int) {
+        var added = 0
+        for frame in frames {
+            let found = await identify(frame.lines, fromPhoto: true)
+            added += found ? 1 : 0
+        }
+        return (added, frames.count - added)
     }
 
     // MARK: - Úpravy dávky
