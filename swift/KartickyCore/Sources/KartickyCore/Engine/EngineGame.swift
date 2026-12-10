@@ -134,6 +134,8 @@ struct Permanent {
     var sacForMana = false
     var isToken = false
     var commanderSlot: Int?
+    /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
+    var printed: Int?
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -522,7 +524,14 @@ final class EngineGame {
 
     func gainLife(_ seat: Int, _ amount: Int) {
         guard amount > 0, players[seat].alive else { return }
-        players[seat].life += amount
+        var amount = amount
+        for permanent in battlefield where permanent.controller == seat {
+            amount += cards[permanent.card].lifeBonus
+        }
+        for permanent in battlefield where permanent.controller == seat && cards[permanent.card].lifeDoubler {
+            amount *= 2
+        }
+        players[seat].life += min(amount, 1000)
         trigger(.gainLife, of: seat)
     }
 
@@ -573,6 +582,17 @@ final class EngineGame {
         _ card: Int, controller: Int, owner: Int? = nil, tapped: Bool = false, commanderSlot: Int? = nil,
         token: Bool = false, x: Int = 0, attachTo: Int? = nil
     ) -> Int {
+        var card = card
+        let printed = card
+        if let source = cards[card].clone {
+            // Klon: kopie nejsilnějšího vhodného permanentu; bez něj přijde jako 0/0 a hned umře.
+            if let copy = cloneTarget(controller, source) {
+                cards.append(cards[copy.card])
+                card = cards.count - 1
+                cards[card].cascade = false
+                cards[card].clone = nil
+            }
+        }
         let model = cards[card]
         var permanent = Permanent(
             id: nextId, card: card, owner: owner ?? controller, controller: controller, types: model.types,
@@ -582,6 +602,10 @@ final class EngineGame {
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
         permanent.tapped = tapped || model.entersTapped
+        if printed != card { permanent.printed = printed }
+        if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
+            permanent.tapped = true
+        }
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
         if let counters = model.enterCounters {
@@ -590,7 +614,11 @@ final class EngineGame {
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
-        note(controller, model.isLand ? "země \(model.name)" : "na bojiště přichází \(model.name)")
+        if printed != card {
+            note(controller, "\(cards[printed].name) přichází jako kopie \(model.name)")
+        } else {
+            note(controller, model.isLand ? "země \(model.name)" : "na bojiště přichází \(model.name)")
+        }
         push(model.effects(.etb), controller: controller, source: id, x: x)
         if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
         if model.isLand { trigger(.landfall, of: controller) }
@@ -620,8 +648,8 @@ final class EngineGame {
                 players[permanent.owner].inCommandZone[slot] = true
             } else {
                 switch destination {
-                case .graveyard: players[permanent.owner].graveyard.append(permanent.card)
-                case .hand: players[permanent.owner].hand.append(permanent.card)
+                case .graveyard: players[permanent.owner].graveyard.append(permanent.printed ?? permanent.card)
+                case .hand: players[permanent.owner].hand.append(permanent.printed ?? permanent.card)
                 case .exile, .nowhere: break
                 }
             }
@@ -649,6 +677,7 @@ final class EngineGame {
                 for index in battlefield.indices where battlefield[index].controller == permanent.controller && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
+                    if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].subtypes.contains(subtype) { continue }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
@@ -682,6 +711,35 @@ final class EngineGame {
             for mask in permanent.mana { units.append(ManaAvailable(mask: mask, source: index)) }
         }
         return units
+    }
+
+    /// Náklad kouzla po slevách z permanentů hráče (snižuje se jen obecná mana).
+    func spellCost(_ seat: Int, _ card: Int, fromHand: Bool) -> EngineCost {
+        var cost = cards[card].cost
+        if cards[card].freeWithCommander, battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) {
+            return EngineCost()
+        }
+        guard cost.generic > 0 else { return cost }
+        for permanent in battlefield where permanent.controller == seat {
+            for reduction in cards[permanent.card].costReductions where reduction.applies(to: cards[card], fromHand: fromHand) {
+                cost.generic = max(0, cost.generic - reduction.amount)
+            }
+        }
+        return cost
+    }
+
+    /// Co klon zkopíruje: nejsilnější vhodný permanent (bez legend vlastního hráče, aby neumřely pravidlem legend).
+    func cloneTarget(_ seat: Int, _ source: CloneSource) -> Permanent? {
+        battlefield.filter { permanent in
+            if cards[permanent.card].legendary && permanent.controller == seat { return false }
+            switch source {
+            case .creature: return permanent.isCreature
+            case .opponentCreature: return permanent.isCreature && permanent.controller != seat
+            case .ownCreature: return permanent.isCreature && permanent.controller == seat
+            case .artifactOrCreature: return permanent.isCreature || permanent.types.contains(.artifact)
+            case .artifact: return permanent.types.contains(.artifact)
+            }
+        }.max { threat($0) < threat($1) }
     }
 
     func canPay(_ seat: Int, _ cost: EngineCost, extra: Int = 0) -> Bool {
@@ -736,7 +794,7 @@ final class EngineGame {
     ) -> Bool {
         let model = cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-        guard free || pay(seat, model.cost, extra: tax + x) else { return false }
+        guard free || pay(seat, spellCost(seat, card, fromHand: handIndex != nil), extra: tax + x) else { return false }
         if let handIndex {
             players[seat].hand.remove(at: handIndex)
         } else if let commanderSlot {

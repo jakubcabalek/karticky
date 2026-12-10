@@ -189,7 +189,7 @@ extension EngineGame {
             guard let spec = cards[card].counter else { continue }
             if !spec.only.isEmpty && spec.only.isDisjoint(with: spell.types) { continue }
             if !spec.except.isDisjoint(with: spell.types) { continue }
-            guard canPay(seat, cards[card].cost) else { continue }
+            guard canPay(seat, spellCost(seat, card, fromHand: true)) else { continue }
             if let price = spec.unlessPays, availableMana(controller).count >= price { continue }
             return index
         }
@@ -258,7 +258,10 @@ extension EngineGame {
         while players[seat].landsPlayed < allowed, players[seat].alive {
             let hand = players[seat].hand
             let lands = hand.indices.filter { cards[hand[$0]].isLand }
-            guard !lands.isEmpty else { return }
+            guard !lands.isEmpty else {
+                guard playLandElsewhere(seat) else { return }
+                continue
+            }
             // Odklepnutá země, když je za ni hned co seslat; jinak napřed ta, co přijde klepnutá.
             let untapped = lands.filter { !cards[hand[$0]].entersTapped }
             let tapped = lands.filter { cards[hand[$0]].entersTapped }
@@ -270,6 +273,26 @@ extension EngineGame {
             enter(card, controller: seat)
             resolveStack()
         }
+    }
+
+    /// Země z vršku knihovny (Courser of Kruphix) nebo ze hřbitova (Crucible of Worlds), když v ruce žádná není.
+    private func playLandElsewhere(_ seat: Int) -> Bool {
+        let sources = battlefield.filter { $0.controller == seat }.map { cards[$0.card] }
+        let card: Int
+        if sources.contains(where: \.landsFromLibrary), let top = players[seat].library.last, cards[top].isLand {
+            card = players[seat].library.removeLast()
+            note(seat, "hraje zemi z vršku knihovny")
+        } else if sources.contains(where: \.landsFromGraveyard),
+                  let position = players[seat].graveyard.lastIndex(where: { cards[$0].isLand }) {
+            card = players[seat].graveyard.remove(at: position)
+            note(seat, "hraje zemi ze hřbitova")
+        } else {
+            return false
+        }
+        players[seat].landsPlayed += 1
+        enter(card, controller: seat)
+        resolveStack()
+        return true
     }
 
     private struct Play {
@@ -284,14 +307,16 @@ extension EngineGame {
     /// Sešle nejlepší kouzlo, na které je mana. `false` = není co hrát.
     private func castBest(_ seat: Int, precombat: Bool) -> Bool {
         let available = availableMana(seat).count
-        guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && cards[$0].cost.total == 0 }) else { return false }
+        guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && spellCost(seat, $0, fromHand: true).total == 0 })
+        else { return false }
         let reserve = reserve(seat, available: available)
         var plays: [Play] = []
         var seen = Set<Int>()
         func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?) {
             let model = cards[card]
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-            let base = model.cost.total + tax
+            let cost = spellCost(seat, card, fromHand: handIndex != nil)
+            let base = cost.total + tax
             guard base <= available else { return }
             var x = 0
             if model.cost.hasX {
@@ -304,7 +329,7 @@ extension EngineGame {
             if commanderSlot != nil { play.score += 25 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
-            guard canPay(seat, model.cost, extra: tax + x) else { return }
+            guard canPay(seat, cost, extra: tax + x) else { return }
             plays.append(play)
         }
         for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
@@ -363,6 +388,11 @@ extension EngineGame {
             }
         }
         if model.isPermanent {
+            if let source = model.clone {
+                // Klon jen když je co kopírovat, a podle toho, jak silné to je.
+                guard let copy = cloneTarget(seat, source) else { return nil }
+                return Play(card: card, score: 30 + 3 * threat(copy))
+            }
             let cost = Double(model.manaValue)
             if let attach = model.attach, model.mana.isEmpty {
                 if attach.hostile {
@@ -633,6 +663,7 @@ extension EngineGame {
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
         if isRingBearer(attacker), blocker.power > attacker.power { return false }
+        if attacker.has(.smallCantBlock), blocker.power < attacker.power { return false }
         return true
     }
 
@@ -822,6 +853,7 @@ extension EngineGame {
         for defender in opponents(of: seat) {
             declareBlocks(defender)
         }
+        breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
         if strikers.contains(where: { $0.has(.firstStrike) || $0.has(.doubleStrike) }) {
@@ -829,6 +861,37 @@ extension EngineGame {
         }
         if !finished { combatDamage(first: false) }
         endCombat()
+    }
+
+    /// Firebreathing po blokování: zbylá mana do síly neblokovaných útočníků (a do zabití jediného blokaře).
+    private func breatheFire(_ seat: Int) {
+        for attacker in battlefield where attacker.controller == seat && attacker.attacking != nil {
+            guard let cost = cards[attacker.card].firebreathing else { continue }
+            var target = Int.max
+            if !attacker.blockedBy.isEmpty && !attacker.has(.trample) {
+                guard attacker.blockedBy.count == 1, let blocker = battlefield.first(where: { $0.id == attacker.blockedBy[0] }),
+                      !attacker.has(.deathtouch) else { continue }
+                target = max(0, blocker.toughness - blocker.damage)
+                // Jen když na zabití blokaře mana opravdu stačí.
+                guard availableMana(seat).count >= (target - attacker.power) * max(1, cost.total) else { continue }
+            }
+            var pumps = 0
+            while pumps < 20, let index = index(of: attacker.id), battlefield[index].power < target, pay(seat, cost) {
+                battlefield[index].tempPower += 1
+                pumps += 1
+            }
+            if pumps > 0 { note(seat, "\(cards[attacker.card].name) +\(pumps)/+0 (firebreathing)") }
+        }
+    }
+
+    private func groupMatches(_ filter: String?, _ creature: Permanent) -> Bool {
+        guard let filter else { return true }
+        let model = cards[creature.card]
+        switch filter {
+        case "artifact": return creature.types.contains(.artifact)
+        case "colorless": return model.cost.colored.isEmpty
+        default: return model.subtypes.contains(filter)
+        }
     }
 
     private func endCombat() {
@@ -993,6 +1056,17 @@ extension EngineGame {
                 damagedPlayers.append((source, player))
             }
             if source.has(.lifelink) { gainLife(source.controller, hit.amount) }
+        }
+        // „One or more … deal combat damage to a player“: jednou za každého zraněného hráče.
+        var groupHits = Set<[Int]>()
+        for entry in damagedPlayers where players[entry.source.controller].alive {
+            let owner = entry.source.controller
+            for permanent in battlefield where permanent.controller == owner {
+                let model = cards[permanent.card]
+                guard let effects = model.triggers[.groupCombatDamage], groupMatches(model.groupDamageFilter, entry.source),
+                      groupHits.insert([permanent.id, entry.player]).inserted else { continue }
+                push(effects, controller: owner, source: permanent.id)
+            }
         }
         for entry in damagedPlayers where players[entry.source.controller].alive {
             let owner = entry.source.controller

@@ -136,6 +136,14 @@ private enum Patterns {
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
+    static let costReduction = Rx(
+        #"^([a-z ]*?)spells? you cast( from anywhere other than your hand)? cost \{(\d)\} less to cast\.?$"#
+    )
+    static let clone = Rx(
+        #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
+    )
+    static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
     static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
     static let chapter = Rx(#"^((?:i|ii|iii|iv|v|vi)(?:, (?:i|ii|iii|iv|v|vi))*) — (.+)$"#)
@@ -482,15 +490,17 @@ func readScaling(_ text: String) -> Scaling? {
     return nil
 }
 
+/// Jednotné číslo podtypu („elves“ → „elf“, „faeries“ → „faerie“).
+private func singular(_ word: String) -> String {
+    let irregular = ["elves": "elf", "dwarves": "dwarf", "wolves": "wolf", "faeries": "faerie", "zombies": "zombie", "mice": "mouse"]
+    if let base = irregular[word] { return base }
+    if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+    return word.hasSuffix("s") ? String(word.dropLast()) : word
+}
+
 /// „lands you control“, „cards in your hand“, „creature card in your graveyard“, „elves you control“ …
 func countPhrase(_ phrase: String) -> Count? {
     let text = phrase.trimmingCharacters(in: .whitespaces)
-    func singular(_ word: String) -> String {
-        if word == "elves" { return "elf" }
-        if word == "dwarves" { return "dwarf" }
-        if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
-        return word.hasSuffix("s") ? String(word.dropLast()) : word
-    }
     switch text {
     case "lands you control", "land you control": return .lands
     case "cards in your hand", "card in your hand": return .hand
@@ -526,6 +536,7 @@ private func isHarmless(_ text: String) -> Bool {
         "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
         "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
         "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
+        "play with the top card of your library revealed",
     ]
     return phrases.contains { text.contains($0) }
 }
@@ -714,6 +725,42 @@ extension EngineCard {
             cost.generic = max(0, cost.generic - 4)
             return true
         }
+        if let match = Patterns.costReduction.first(text), let reduction = costReduction(match[1], notFromHand: !match[2].isEmpty) {
+            var reduction = reduction
+            reduction.amount = Int(match[3]) ?? 1
+            costReductions.append(reduction)
+            return true
+        }
+        if text.hasPrefix("if you would gain life, you gain") {
+            if text.contains("plus 1") { lifeBonus += 1 }
+            if text.contains("twice that much") { lifeDoubler = true }
+            return lifeBonus > 0 || lifeDoubler
+        }
+        if let match = Patterns.clone.first(text) {
+            switch match[1] {
+            case "a creature an opponent controls": clone = .opponentCreature
+            case "a creature you control": clone = .ownCreature
+            case "any artifact or creature": clone = .artifactOrCreature
+            case "any artifact": clone = .artifact
+            default: clone = .creature
+            }
+            return true
+        }
+        if let match = Patterns.firebreathing.first(text), match[2] == "1" {
+            firebreathing = EngineCost(match[1])
+            return true
+        }
+        if text.hasPrefix("creatures your opponents control enter tapped") {
+            opponentsEnterTapped = true
+            return true
+        }
+        if text.hasPrefix("each creature you control with a +1/+1 counter on it has ") {
+            let keywords = Abilities.parse(String(text.dropFirst("each creature you control with a +1/+1 counter on it has ".count)))
+            if !keywords.isEmpty {
+                anthems.append(Anthem(keywords: keywords, countersOnly: true))
+                return true
+            }
+        }
         if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
             || text.contains("counters would be put on a permanent you control") {
             // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
@@ -735,6 +782,20 @@ extension EngineCard {
             return true
         }
         if isKeywordLine(text) { return true }
+        if text.hasPrefix("if you control a commander,") && text.contains("without paying its mana cost") {
+            freeWithCommander = true
+            return true
+        }
+        // Kouzlo, které se po vyhodnocení samo vyhostí (Reconstruct History, Finale of Revelation).
+        if text == "exile ~." || text == "split second" { return true }
+        if text.hasPrefix("play lands from your graveyard") || text.hasPrefix("play lands from the top of your library") {
+            if text.contains("graveyard") { landsFromGraveyard = true } else { landsFromLibrary = true }
+            return true
+        }
+        if text.hasPrefix("creatures with power less than ~'s power can't block it") {
+            keywords.insert(.smallCantBlock)
+            return true
+        }
         if types.contains(.instant) || types.contains(.sorcery) {
             // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
             if Patterns.trigger.matches(text) { return text.hasPrefix("when you cycle") }
@@ -865,6 +926,29 @@ extension EngineCard {
         return anthem
     }
 
+    /// Na co platí sleva z „… spells you cast cost {N} less“; `nil` = druh, který engine nerozezná (barva, zvolený typ).
+    private func costReduction(_ kind: String, notFromHand: Bool) -> CostReduction? {
+        var reduction = CostReduction(notFromHand: notFromHand)
+        let words = kind.replacingOccurrences(of: " spells and ", with: " and ").replacingOccurrences(of: " spells", with: "")
+            .split(separator: " ").map(String.init).filter { $0 != "and" && $0 != "or" }
+        let typeWords: [String: CardTypes] = [
+            "instant": .instant, "sorcery": .sorcery, "artifact": .artifact, "enchantment": .enchantment,
+            "creature": .creature, "planeswalker": .planeswalker,
+        ]
+        for word in words {
+            if let type = typeWords[word] {
+                reduction.types.insert(type)
+            } else if word == "noncreature" {
+                reduction.except.insert(.creature)
+            } else if colorWords.contains(word) || word == "colorless" || word == "multicolored" {
+                return nil
+            } else {
+                reduction.subtypes.append(word)
+            }
+        }
+        return reduction
+    }
+
     /// Uloží efekty pod spouštěč podle začátku věty. `false` = spouštěč engine nezná.
     private mutating func store(trigger text: String, effects: [Effect]) -> Bool {
         guard let comma = text.firstIndex(of: ",") else { return false }
@@ -899,8 +983,16 @@ extension EngineCard {
             add(.hostAttacks)
         } else if starts("whenever equipped creature dies", "when enchanted creature dies", "whenever enchanted creature dies") {
             add(.hostDies)
-        } else if starts("whenever a creature you control deals combat damage to a player", "whenever one or more creatures you control deal combat damage to a player",
-                         "whenever a creature you control deals combat damage to an opponent", "whenever one or more creatures you control deal combat damage to one or more") {
+        } else if starts("whenever one or more creatures you control deal combat damage to a player",
+                         "whenever one or more creatures you control deal combat damage to one or more") {
+            add(.groupCombatDamage)
+        } else if let match = Patterns.groupDamage.first(head) {
+            let word = singular(match[1].replacingOccurrences(of: " creatures", with: "").replacingOccurrences(of: " creature", with: ""))
+            guard !colorWords.contains(word) || word == "artifact" || word == "colorless" else { return false }
+            groupDamageFilter = word
+            add(.groupCombatDamage)
+        } else if starts("whenever a creature you control deals combat damage to a player",
+                         "whenever a creature you control deals combat damage to an opponent") {
             add(.teamCombatDamage)
         } else if starts("whenever a land enters under your control", "whenever a land you control enters") {
             add(.landfall)
