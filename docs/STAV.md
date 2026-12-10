@@ -7,6 +7,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
 | Codex | `codex/pravidla` | Pravidla a encyklopedie Magicu (#51) | PR otevřený |
+| Claude Code | `claude/statistiky-2-1796871308` | Statistiky 2: velitelé, barvy, velikost stolu, souboje balíčků, meta party, grafy vývoje a po měsících | rozpracované |
 | Claude Code | `claude/co-koupit` | Co koupit: chybějící karty na všechny balíčky (#61) | PR otevřený, kontrola zelená |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
