@@ -204,6 +204,14 @@ public enum EngineSupport: String, Sendable, Comparable {
     private var order: Int { self == .full ? 0 : self == .partial ? 1 : 2 }
 }
 
+/// Kdy se spouštěná schopnost spustí.
+enum TriggerEvent: Hashable, Sendable {
+    case etb, attack, dies, upkeep, endStep, combatDamage, teamCombatDamage, landfall, creatureEnters, creatureDies
+    case youAttack, cast, gainLife, drawCard, opponentCasts, artifactEnters, enchantmentEnters
+    /// Bytost, ke které je karta připojená, útočí / udělí bojové zranění hráči.
+    case hostAttacks, hostCombatDamage, hostDies
+}
+
 struct EngineCard: Sendable {
     var name: String
     var cost = EngineCost()
@@ -222,21 +230,13 @@ struct EngineCard: Sendable {
     /// Efekty instantu nebo sorcery; víc režimů u „Choose one“.
     var modes: [[Effect]] = []
     var counter: CounterSpec?
-    var etb: [Effect] = []
-    var attack: [Effect] = []
-    var dies: [Effect] = []
-    var upkeep: [Effect] = []
-    var endStep: [Effect] = []
-    var combatDamage: [Effect] = []
-    var teamCombatDamage: [Effect] = []
-    var landfall: [Effect] = []
-    var creatureEnters: [Effect] = []
-    var creatureDies: [Effect] = []
-    var youAttack: [Effect] = []
-    var castTrigger: [Effect] = []
-    /// Na jaká kouzla `castTrigger` reaguje (prázdné = všechna); `castExcept` = kromě těchhle.
+    /// Spouštěné schopnosti podle události.
+    var triggers: [TriggerEvent: [Effect]] = [:]
+    /// Na jaká kouzla spouštěč `.cast` reaguje (prázdné = všechna); `castExcept` = kromě těchhle.
     var castOnly: CardTypes = []
     var castExcept: CardTypes = []
+    /// Kapitoly ságy (I, II, III …): první při příchodu, další v dalších tazích, po poslední se obětuje.
+    var chapters: [[Effect]] = []
     var anthems: [Anthem] = []
     var extraLands = 0
     var activated: [Activated] = []
@@ -244,8 +244,12 @@ struct EngineCard: Sendable {
     var isAura = false
     var enterCounters: Amount?
     var support: EngineSupport = .full
+    /// Odstavce textu, kterým engine nerozumí (pro ladění a pro přehled v aplikaci).
+    var unread: [String] = []
     /// Hodnota schopností nad rámec těla (pro odhad hrozby).
     var value = 0.0
+
+    func effects(_ event: TriggerEvent) -> [Effect] { triggers[event] ?? [] }
 
     var isLand: Bool { types.contains(.land) }
     var isCreature: Bool { types.contains(.creature) }
@@ -254,8 +258,7 @@ struct EngineCard: Sendable {
     /// Jde seslat kdykoli (instant nebo flash).
     var instantSpeed: Bool { isInstant || keywords.contains(.flash) }
     var allEffects: [Effect] {
-        modes.flatMap { $0 } + etb + attack + dies + upkeep + endStep + combatDamage + teamCombatDamage + landfall
-            + creatureEnters + creatureDies + youAttack + castTrigger + activated.flatMap(\.effects)
+        modes.flatMap { $0 } + triggers.values.flatMap { $0 } + chapters.flatMap { $0 } + activated.flatMap(\.effects)
     }
 
     var isRamp: Bool {

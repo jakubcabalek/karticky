@@ -102,27 +102,29 @@ private enum Patterns {
     )
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
     static let searchLand = Rx(
-        "search(?:es)? (?:your|their) library for (?:(up to )?(\(numberPattern)) )?(?:basic |snow )?"
+        "search your library for (?:(up to )?(\(numberPattern)) )?(?:basic |snow )?"
             + "(?:land|forest|plains|island|swamp|mountain|gate|desert|cave)"
     )
-    static let search = Rx(#"search(?:es)? your library for (?:a|an|up to (?:one|two|three)|two|three) ([^.,]*?)cards?"#)
+    static let search = Rx(#"search your library for (?:a|an|up to (?:one|two|three)|two|three) ([^.,]*?)cards?"#)
     static let landFromHand = Rx("put (?:(up to )?(\(numberPattern)) )?land cards? from your hand onto the battlefield")
-    static let extraLand = Rx(#"you may play (an|one|two|three) additional lands? on each of your turns"#)
+    static let extraLand = Rx(#"(?:you may )?play (an|one|two|three) additional lands? on each of your turns"#)
     static let plusCounters = Rx(
         "put (\(numberPattern)) \\+1/\\+1 counters? on "
-            + "(target creature|each creature you control|each other creature you control|~|it|that creature|"
+            + "(target creature|each (?:other )?(?:[a-z]+ )?creature you control|~|it|that creature|"
             + "up to (?:one|two) target creatures?|another target creature|each of up to (?:one|two|three) target creatures)"
     )
     static let enterCounters = Rx("enters with (\(numberPattern)) \\+1/\\+1 counters? on it")
     static let raise = Rx(
-        #"return (?:up to (?:one|two|three) )?(?:another )?target ([^.]*?) cards? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
+        #"return (?:up to (?:one|two|three) )?(?:another )?target ([^.]*?) cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
     )
-    static let reanimate = Rx(#"put target ([^.]*?) card from (your|a|any) graveyard onto the battlefield"#)
+    static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
     static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
+    static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
     static let activatedCost = Rx(#"^((?:\{[^}]+\}|, |sacrifice ~|pay \d+ life)+): (.+)$"#)
-    static let loyaltyAbility = Rx(#"^([+−-]?\d+): (.+)$"#)
+    static let loyaltyAbility = Rx(#"^\[?([+−-]?\d+)\]?: (.+)$"#)
+    static let chapter = Rx(#"^((?:i|ii|iii|iv|v|vi)(?:, (?:i|ii|iii|iv|v|vi))*) — (.+)$"#)
     static let equip = Rx(#"^equip (\{[^—]*\})"#)
     static let attachStat = Rx(#"(?:equipped|enchanted) creature gets ([+-])(\d+)/([+-])(\d+)(?: and has ([^.]*))?"#)
     static let attachHas = Rx(#"(?:equipped|enchanted) creature has ([^.]*)"#)
@@ -256,6 +258,19 @@ func parseEffects(_ text: String) -> [Effect] {
             effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
         }
     }
+    if text.contains("target creature can't be blocked this turn") || text.contains("target creature you control can't be blocked this turn") {
+        effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
+    }
+    if text.contains("of your library") && text.contains("into your hand") && !text.contains("search") && !text.contains("draw") {
+        // „Look at the top N cards, put K of them into your hand“ jako líznutí K karet.
+        if let match = Patterns.dig.first(text) {
+            effects.append(.draw(.fixed(number(match[1]))))
+        } else if text.contains("pile into your hand") {
+            effects.append(.draw(.fixed(3)))
+        } else if text.contains("top") {
+            effects.append(.draw(.fixed(1)))
+        }
+    }
     if text.contains("owner's hand") || text.contains("owners' hand") {
         for match in Patterns.bounce.all(text) where !match[2].contains("card") && !mine(match[2]) {
             if let filter = permFilter(match[2]) { effects.append(.bounce(filter)) }
@@ -273,7 +288,8 @@ func parseEffects(_ text: String) -> [Effect] {
     }
     if text.contains("draw") {
         for match in Patterns.draw.all(text) {
-            let value: Amount = match[2] == "that many" ? .fixed(2) : amount(match[2])
+            var value: Amount = match[2] == "that many" ? .fixed(2) : amount(match[2])
+            if text.contains("card for each creature you control") { value = .perCreature }
             switch match[1] {
             case "", "you ", "target player ": effects.append(.draw(value))
             case "each player ": effects.append(.eachPlayerDraws(value))
@@ -311,7 +327,7 @@ func parseEffects(_ text: String) -> [Effect] {
         }
         if let match = Patterns.treasure.first(text) { effects.append(.treasure(amount(match[1]))) }
     }
-    if text.contains("library for") {
+    if text.contains("search your library for") {
         if let match = Patterns.searchLand.first(text) {
             let count = match[2].isEmpty ? 1 : number(match[2])
             if text.contains("onto the battlefield") {
@@ -335,12 +351,15 @@ func parseEffects(_ text: String) -> [Effect] {
     if text.contains("from your hand onto the battlefield"), let match = Patterns.landFromHand.first(text) {
         effects.append(.landFromHand(match[2].isEmpty ? 1 : number(match[2])))
     }
+    if text.contains("play an additional land this turn") || text.contains("play two additional lands this turn") {
+        effects.append(.landFromHand(text.contains("two additional") ? 2 : 1))
+    }
     if text.contains("+1/+1 counter") {
         for match in Patterns.plusCounters.all(text) {
             let target: CounterTarget
             switch match[2] {
             case "~", "it", "that creature": target = .own
-            case "each creature you control", "each other creature you control": target = .team
+            case let whom where whom.hasPrefix("each ") && whom.hasSuffix("creature you control"): target = .team
             default: target = .target
             }
             effects.append(.counters(amount(match[1]), target))
@@ -370,7 +389,10 @@ private func isHarmless(_ text: String) -> Bool {
     let phrases = [
         "scry", "surveil", "investigate", "food token", "clue token", "blood token", "map token", "untap ~",
         "you may look at", "shuffle", "can't be countered", "partner", "choose a background", "friends forever",
-        "doctor's companion", "companion", "eminence", "commander ninjutsu",
+        "doctor's companion", "companion", "eminence", "commander ninjutsu", "no maximum hand size", "can be your commander",
+        "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
+        "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
+        "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
     ]
     return phrases.contains { text.contains($0) }
 }
@@ -378,7 +400,7 @@ private func isHarmless(_ text: String) -> Bool {
 /// Schopnosti ze slovníku, které engine umí (zbytek je jen jméno na kartě).
 private let playedKeywords: Set<String> = [
     "flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
-    "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect", "equip", "enchant",
+    "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect",
 ]
 
 /// Schopnosti, které hru mění málo nebo jen dávají možnost navíc (cycling, flashback …).
@@ -472,7 +494,12 @@ extension EngineCard {
                 bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
                 paragraphs.remove(at: index + 1)
             }
-            if read(paragraph, bullets: bullets) { known += 1 } else { unknown += 1 }
+            if read(paragraph, bullets: bullets) {
+                known += 1
+            } else {
+                unknown += 1
+                unread.append(paragraph)
+            }
             index += 1
         }
         if types.contains(.instant) || types.contains(.sorcery) {
@@ -486,8 +513,7 @@ extension EngineCard {
             let plays = isCreature || isLand || !mana.isEmpty || known > 0
             support = plays ? .partial : .none
         }
-        let abilities = [etb, attack, dies, upkeep, endStep, combatDamage, teamCombatDamage, landfall, creatureEnters,
-                         creatureDies, youAttack, castTrigger].filter { !$0.isEmpty }.count + activated.count
+        let abilities = triggers.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
     }
 
@@ -509,7 +535,7 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
-        if text.hasSuffix("—") && !bullets.isEmpty {
+        if !bullets.isEmpty {
             // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
             let parsed = bullets.map(parseEffects).filter { !$0.isEmpty }
             if types.contains(.instant) || types.contains(.sorcery) {
@@ -520,17 +546,36 @@ extension EngineCard {
             guard let chosen = parsed.first else { return false }
             return store(trigger: text, effects: chosen)
         }
+        if let match = Patterns.chapter.first(text) {
+            let effects = parseEffects(match[2].replacingOccurrences(of: "you may ", with: ""))
+            for _ in match[1].split(separator: ",") { chapters.append(effects) }
+            return !effects.isEmpty || isHarmless(match[2])
+        }
         // Slova schopností („Landfall — …“, „Magecraft — …“) jsou jen nadpis.
         if let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
            !text.hasPrefix("equip"), !text.hasPrefix("choose") {
-            let word = String(text[..<dash.lowerBound])
             text = String(text[dash.upperBound...])
-            if word == "landfall" && !text.hasPrefix("when") { text = "whenever a land enters under your control, " + text }
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        if text.hasPrefix("~ enters tapped") || text.hasPrefix("as ~ enters") || text.hasPrefix("~ can't be blocked")
+            || text.hasPrefix("~ can't block") {
+            return true
+        }
 
+        if let match = Patterns.equip.first(text) {
+            if attach == nil { attach = Attach() }
+            attach?.equip = EngineCost(match[1])
+            return true
+        }
+        if text.contains("less to cast for each") {
+            // Blasphemous Act a spol.: sleva podle stolu, zjednodušeně o čtyři.
+            cost.generic = max(0, cost.generic - 4)
+            return true
+        }
         if isKeywordLine(text) { return true }
         if types.contains(.instant) || types.contains(.sorcery) {
+            // „When you cycle ~, …“ a podobné spouštěče na kouzlech engine nehraje (a nesmí je přičíst ke kouzlu).
+            if Patterns.trigger.matches(text) { return text.hasPrefix("when you cycle") }
             if text.contains("counter target") { readCounter(text) }
             let effects = parseEffects(text)
             if !effects.isEmpty {
@@ -545,11 +590,6 @@ extension EngineCard {
             if attach == nil { attach = Attach() }
             return true
         }
-        if let match = Patterns.equip.first(text) {
-            if attach == nil { attach = Attach() }
-            attach?.equip = EngineCost(match[1])
-            return true
-        }
         if text.contains("equipped creature") || text.contains("enchanted creature") {
             var bonus = attach ?? Attach()
             var understood = false
@@ -559,7 +599,7 @@ extension EngineCard {
                 bonus.power += power
                 bonus.toughness += toughness
                 bonus.keywords.formUnion(Abilities.parse(match[5]))
-                if power < 0 || toughness < 0 { bonus.hostile = true }
+                if text.contains("enchanted") && (power < 0 || (toughness < 0 && power <= 0)) { bonus.hostile = true }
                 understood = true
             } else if let match = Patterns.attachHas.first(text), !Abilities.parse(match[1]).isEmpty {
                 bonus.keywords.formUnion(Abilities.parse(match[1]))
@@ -587,6 +627,8 @@ extension EngineCard {
             return true
         }
         if !text.contains("until end of turn") {
+            let text = text.replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
+                .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
             if let match = Patterns.anthem.first(text), let anthem = anthem(match[1], match[2], keywords: match[5]) {
                 var anthem = anthem
                 anthem.power = Int(match[3]) ?? 0
@@ -631,7 +673,7 @@ extension EngineCard {
             case "enchantment": castOnly = .enchantment
             default: return false
             }
-            castTrigger += effects
+            triggers[.cast, default: []] += effects
             return true
         }
         if Patterns.trigger.matches(text) {
@@ -639,7 +681,6 @@ extension EngineCard {
             guard !effects.isEmpty else { return isHarmless(text) }
             return store(trigger: text, effects: effects)
         }
-        if text.hasPrefix("landfall") { return false }
         return isHarmless(text)
     }
 
@@ -658,51 +699,73 @@ extension EngineCard {
     private mutating func store(trigger text: String, effects: [Effect]) -> Bool {
         guard let comma = text.firstIndex(of: ",") else { return false }
         let head = String(text[..<comma])
-        switch true {
-        case head.hasPrefix("when ~ enters") || head.hasPrefix("whenever ~ enters") || head == "when ~ enters or attacks":
-            etb += effects
-            if head.contains("or attacks") { attack += effects }
-            if head.contains("or dies") || head.contains("or leaves") { dies += effects }
-        case head.hasPrefix("whenever ~ attacks") || head.hasPrefix("whenever ~ and at least"):
-            attack += effects
-        case head.hasPrefix("when ~ dies") || head.hasPrefix("whenever ~ dies") || head.hasPrefix("when ~ leaves the battlefield")
-            || head.hasPrefix("when ~ is put into a graveyard from the battlefield"):
-            dies += effects
-        case head.hasPrefix("at the beginning of your upkeep") || head.hasPrefix("at the beginning of combat on your turn")
-            || head.hasPrefix("at the beginning of your precombat main phase") || head.hasPrefix("at the beginning of your draw step")
-            || head.hasPrefix("at the beginning of each upkeep") || head.hasPrefix("at the beginning of each combat")
-            || head.hasPrefix("at the beginning of your first main phase"):
-            upkeep += effects
-        case head.hasPrefix("at the beginning of your end step") || head.hasPrefix("at the beginning of each end step")
-            || head.hasPrefix("at the beginning of the end step") || head.hasPrefix("at the beginning of your second main phase")
-            || head.hasPrefix("at the beginning of your postcombat main phase"):
-            endStep += effects
-        case head.hasPrefix("whenever ~ deals combat damage to a player") || head.hasPrefix("whenever ~ deals combat damage to an opponent")
-            || head.hasPrefix("whenever ~ deals combat damage to one or more") || head.hasPrefix("whenever ~ deals damage to a player")
-            || head.hasPrefix("whenever ~ deals damage to an opponent"):
-            combatDamage += effects
-        case head.hasPrefix("whenever a creature you control deals combat damage to a player")
-            || head.hasPrefix("whenever one or more creatures you control deal combat damage to a player")
-            || head.hasPrefix("whenever a creature you control deals combat damage to an opponent"):
-            teamCombatDamage += effects
-        case head.hasPrefix("whenever a land enters under your control") || head.hasPrefix("whenever a land you control enters"):
-            landfall += effects
-        case head.hasPrefix("whenever another creature enters under your control") || head.hasPrefix("whenever a creature enters under your control")
-            || head.hasPrefix("whenever another creature you control enters") || head.hasPrefix("whenever a creature you control enters")
-            || head.hasPrefix("whenever one or more creatures enter under your control") || head.hasPrefix("whenever a nontoken creature enters under your control")
-            || head.hasPrefix("whenever another nontoken creature you control enters") || head.hasPrefix("whenever a nontoken creature you control enters")
-            || head.hasPrefix("whenever one or more other creatures you control enter") || head.hasPrefix("whenever one or more creatures you control enter"):
-            creatureEnters += effects
-        case head.hasPrefix("whenever another creature you control dies") || head.hasPrefix("whenever a creature you control dies")
-            || head.hasPrefix("whenever another creature dies") || head.hasPrefix("whenever a creature dies")
-            || head.hasPrefix("whenever ~ or another creature you control dies") || head.hasPrefix("whenever ~ or another creature dies")
-            || head.hasPrefix("whenever a nontoken creature you control dies") || head.hasPrefix("whenever another nontoken creature you control dies")
-            || head.hasPrefix("whenever one or more creatures you control die") || head.hasPrefix("whenever one or more other creatures you control die"):
-            creatureDies += effects
-            if head.hasPrefix("whenever ~ or another") { dies += effects }
-        case head.hasPrefix("whenever you attack"):
-            youAttack += effects
-        default:
+        func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
+        func starts(_ prefixes: String...) -> Bool { prefixes.contains { head.hasPrefix($0) } }
+        if starts("when ~ enters", "whenever ~ enters") {
+            add(.etb)
+            if head.contains("or attacks") { add(.attack) }
+            if head.contains("or dies") || head.contains("or leaves") { add(.dies) }
+        } else if starts("whenever ~ attacks", "whenever ~ and at least") {
+            add(.attack)
+        } else if starts("when ~ dies", "whenever ~ dies", "when ~ leaves the battlefield", "when ~ is put into a graveyard from the battlefield") {
+            add(.dies)
+        } else if starts("at the beginning of your upkeep", "at the beginning of combat on your turn", "at the beginning of your precombat main phase",
+                         "at the beginning of your draw step", "at the beginning of each upkeep", "at the beginning of each combat",
+                         "at the beginning of your first main phase") {
+            add(.upkeep)
+        } else if starts("at the beginning of your end step", "at the beginning of each end step", "at the beginning of the end step",
+                         "at the beginning of your second main phase", "at the beginning of your postcombat main phase") {
+            add(.endStep)
+        } else if starts("whenever ~ deals combat damage to a player", "whenever ~ deals combat damage to an opponent",
+                         "whenever ~ deals combat damage to one or more", "whenever ~ deals damage to a player", "whenever ~ deals damage to an opponent") {
+            add(.combatDamage)
+        } else if starts("whenever equipped creature deals combat damage to a player", "whenever enchanted creature deals combat damage to a player",
+                         "whenever equipped creature deals combat damage to an opponent", "whenever enchanted creature deals damage to a player") {
+            add(.hostCombatDamage)
+        } else if starts("whenever equipped creature attacks", "whenever enchanted creature attacks") {
+            add(.hostAttacks)
+        } else if starts("whenever equipped creature dies", "when enchanted creature dies", "whenever enchanted creature dies") {
+            add(.hostDies)
+        } else if starts("whenever a creature you control deals combat damage to a player", "whenever one or more creatures you control deal combat damage to a player",
+                         "whenever a creature you control deals combat damage to an opponent", "whenever one or more creatures you control deal combat damage to one or more") {
+            add(.teamCombatDamage)
+        } else if starts("whenever a land enters under your control", "whenever a land you control enters") {
+            add(.landfall)
+        } else if starts("whenever another creature enters under your control", "whenever a creature enters under your control",
+                         "whenever another creature you control enters", "whenever a creature you control enters", "whenever one or more creatures enter under your control",
+                         "whenever a nontoken creature enters under your control", "whenever another nontoken creature you control enters",
+                         "whenever a nontoken creature you control enters", "whenever one or more other creatures you control enter",
+                         "whenever a creature you control with power", "whenever another creature you control with power",
+                         "whenever one or more creatures you control enter", "whenever ~ or another creature you control enters",
+                         "whenever ~ or another creature enters under your control") {
+            add(.creatureEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever an artifact you control enters", "whenever another artifact you control enters", "whenever an artifact enters under your control",
+                         "whenever one or more artifacts you control enter", "whenever ~ or another artifact you control enters") {
+            add(.artifactEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever an enchantment you control enters", "whenever another enchantment you control enters",
+                         "whenever an enchantment enters under your control", "whenever ~ or another enchantment you control enters") {
+            add(.enchantmentEnters)
+            if head.hasPrefix("whenever ~ or another") { add(.etb) }
+        } else if starts("whenever another creature you control dies", "whenever a creature you control dies", "whenever another creature dies",
+                         "whenever a creature dies", "whenever ~ or another creature you control dies", "whenever ~ or another creature dies",
+                         "whenever a nontoken creature you control dies", "whenever another nontoken creature you control dies",
+                         "whenever one or more creatures you control die", "whenever one or more other creatures you control die",
+                         "whenever one or more other creatures die", "whenever one or more creatures die") {
+            add(.creatureDies)
+            if head.hasPrefix("whenever ~ or another") { add(.dies) }
+        } else if starts("whenever you attack") {
+            add(.youAttack)
+        } else if starts("whenever you gain life") {
+            add(.gainLife)
+        } else if starts("whenever you draw a card", "whenever you draw your second card") {
+            add(.drawCard)
+        } else if starts("whenever an opponent casts a spell", "whenever an opponent casts an instant or sorcery spell",
+                         "whenever an opponent casts a noncreature spell", "whenever a player casts a spell") {
+            add(.opponentCasts)
+            if head.hasPrefix("whenever a player") { add(.cast) }
+        } else {
             return false
         }
         return true
@@ -727,25 +790,28 @@ extension EngineCard {
 
     /// Řádek jen ze schopností ze slovníku („Flying, vigilance“, „Ward {2}“, „Cycling {2}“).
     private mutating func isKeywordLine(_ text: String) -> Bool {
+        // Schopnost s nákladem nebo parametrem („cycling {2}“, „flashback—{1}{u}, pay 3 life“, „ward {2}“).
+        let head = text.split(whereSeparator: { $0 == " " || $0 == "—" || $0 == "." }).prefix(2).map(String.init)
+        if let first = head.first {
+            let two = head.joined(separator: " ")
+            let listed = minorKeywords.contains(first) || minorKeywords.contains(two) || first.hasSuffix("cycling") || first.hasSuffix("walk")
+            if listed && (text.count <= 40 || text.contains("{") && text.count <= 90 || text.contains("—") && text.count <= 90) { return true }
+        }
         let parts = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
         guard !parts.isEmpty else { return false }
-        var minor = false
+        var found: Abilities = []
         for part in parts {
             let cleaned = part.trimmingCharacters(in: CharacterSet(charactersIn: "."))
             let words = cleaned.split(separator: " ").map(String.init)
-            guard let first = words.first else { return false }
+            guard let first = words.first, words.count <= 4 else { return false }
             let two = words.prefix(2).joined(separator: " ")
-            if playedKeywords.contains(cleaned) || playedKeywords.contains(two) || playedKeywords.contains(first) && words.count <= 3 {
-                keywords.formUnion(Abilities.parse(cleaned))
-            } else if minorKeywords.contains(cleaned) || minorKeywords.contains(two) || minorKeywords.contains(first) {
-                // Dlouhá věta, která jen začíná slovem ze slovníku, není řádek schopností.
-                if words.count > 8 && !cleaned.contains("{") && !cleaned.contains("—") { return false }
-                minor = true
-            } else {
+            if playedKeywords.contains(cleaned) || playedKeywords.contains(two) || playedKeywords.contains(first) {
+                found.formUnion(Abilities.parse(cleaned))
+            } else if !(minorKeywords.contains(cleaned) || minorKeywords.contains(two) || minorKeywords.contains(first)) {
                 return false
             }
         }
-        _ = minor
+        keywords.formUnion(found)
         return true
     }
 }

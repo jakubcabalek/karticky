@@ -173,6 +173,7 @@ extension EngineGame {
         }
         if item.counterTarget != nil { return false }
         var value = spell.value + 0.8 * Double(spell.manaValue + item.x)
+        if spell.isCreature { value += 0.2 * Double(spell.power) }
         if players[item.controller].combos.contains(where: { $0.contains(item.card ?? -1) }) { value += 10 }
         if item.commanderSlot != nil { value += 1.5 }
         for effect in item.effects {
@@ -662,11 +663,13 @@ extension EngineGame {
         note("  hráč \(seat) útočí: " + assignment.map { entry in
             "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?")→\(entry.defender)"
         }.joined(separator: ", "))
-        trigger(\.youAttack, of: seat)
+        trigger(.youAttack, of: seat)
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
-            let effects = cards[attacker.card].attack
-            if !effects.isEmpty { push(effects, controller: seat, source: attacker.id) }
+            push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
+            for attached in battlefield where attached.attachedTo == attacker.id && attached.controller == seat {
+                push(cards[attached.card].effects(.hostAttacks), controller: seat, source: attacker.id)
+            }
         }
         resolveStack()
         guard !finished, players[seat].alive else { return endCombat() }
@@ -774,6 +777,12 @@ extension EngineGame {
         }
     }
 
+    /// Pro testy: oba kroky bojového zranění nad ručně postaveným bojem.
+    func testCombatDamage() {
+        combatDamage(first: true)
+        combatDamage(first: false)
+    }
+
     private func combatDamage(first: Bool) {
         struct Hit {
             var source: Int
@@ -827,12 +836,15 @@ extension EngineGame {
                 if monarch == player { monarch = source.controller }
                 damagedPlayers.append((source, player))
             }
-            if source.has(.lifelink) && players[source.controller].alive { players[source.controller].life += hit.amount }
+            if source.has(.lifelink) { gainLife(source.controller, hit.amount) }
         }
         for entry in damagedPlayers where players[entry.source.controller].alive {
-            let model = cards[entry.source.card]
-            if !model.combatDamage.isEmpty { push(model.combatDamage, controller: entry.source.controller, source: entry.source.id) }
-            trigger(\.teamCombatDamage, of: entry.source.controller)
+            let owner = entry.source.controller
+            push(cards[entry.source.card].effects(.combatDamage), controller: owner, source: entry.source.id)
+            for attached in battlefield where attached.attachedTo == entry.source.id && attached.controller == owner {
+                push(cards[attached.card].effects(.hostCombatDamage), controller: owner, source: entry.source.id)
+            }
+            trigger(.teamCombatDamage, of: entry.source.controller)
         }
         checkState()
         resolveStack()

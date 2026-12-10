@@ -177,7 +177,8 @@ final class EngineGame {
     let maxTurns: Int
     private var stackGuard = 0
 
-    init(decks: [EngineDeck], seed: UInt64, maxTurns: Int = 25, log: Bool = false) {
+    /// `life`: 40 v Commanderu, 20 ve formátech na 60 karet (balíčky bez velitele).
+    init(decks: [EngineDeck], seed: UInt64, life: Int = 40, maxTurns: Int = 25, log: Bool = false) {
         cards = []
         players = []
         random = SeededRandom(seed: seed)
@@ -187,6 +188,7 @@ final class EngineGame {
             let offset = cards.count
             cards += deck.cards
             var player = EnginePlayer()
+            player.life = life
             player.commanders = deck.commanders.map { $0 + offset }
             player.inCommandZone = deck.commanders.map { _ in true }
             player.commanderCasts = deck.commanders.map { _ in 0 }
@@ -269,9 +271,11 @@ final class EngineGame {
             battlefield[index].sick = false
             battlefield[index].usedAbility = false
         }
-        trigger(\.upkeep, of: seat)
+        trigger(.upkeep, of: seat)
         resolveStack()
         draw(seat, 1)
+        advanceSagas(seat)
+        resolveStack()
         checkState()
         guard !finished, players[seat].alive else { return endTurn() }
         mainPhase(seat, precombat: true)
@@ -280,11 +284,26 @@ final class EngineGame {
         clearFloating()
         if !finished && players[seat].alive { mainPhase(seat, precombat: false) }
         if !finished && players[seat].alive {
-            trigger(\.endStep, of: seat)
+            trigger(.endStep, of: seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
         }
         endTurn()
+    }
+
+    /// Ságy: v každém dalším tahu další kapitola, po poslední se obětují.
+    private func advanceSagas(_ seat: Int) {
+        var finishedSagas: [Int] = []
+        for index in battlefield.indices where battlefield[index].controller == seat {
+            let chapters = cards[battlefield[index].card].chapters
+            guard !chapters.isEmpty else { continue }
+            battlefield[index].loyalty += 1
+            let chapter = battlefield[index].loyalty
+            if chapter < chapters.count { push(chapters[chapter], controller: seat, source: battlefield[index].id) }
+            if chapter >= chapters.count - 1 { finishedSagas.append(battlefield[index].id) }
+        }
+        resolveStack()
+        for id in finishedSagas { remove(id, to: .graveyard) }
     }
 
     private func endTurn() {
@@ -319,6 +338,13 @@ final class EngineGame {
             players[seat].hand.append(card)
             players[seat].cardsDrawn += 1
         }
+        if count > 0 { trigger(.drawCard, of: seat) }
+    }
+
+    func gainLife(_ seat: Int, _ amount: Int) {
+        guard amount > 0, players[seat].alive else { return }
+        players[seat].life += amount
+        trigger(.gainLife, of: seat)
     }
 
     /// Zahodí karty, které hráč potřebuje nejmíň: přebytečné země, jinak nejdražší kartu.
@@ -361,7 +387,7 @@ final class EngineGame {
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
         permanent.tapped = tapped || model.entersTapped
-        permanent.loyalty = model.loyalty
+        permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
         if let counters = model.enterCounters {
             permanent.counters = amountValue(counters, x: x, controller: controller)
@@ -370,9 +396,12 @@ final class EngineGame {
         let id = permanent.id
         refreshStatics()
         note("  hráč \(controller): na bojiště \(model.name)")
-        if !model.etb.isEmpty { push(model.etb, controller: controller, source: id, x: x) }
-        if model.isLand { trigger(\.landfall, of: controller) }
-        if model.isCreature { trigger(\.creatureEnters, of: controller, except: id) }
+        push(model.effects(.etb), controller: controller, source: id, x: x)
+        if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
+        if model.isLand { trigger(.landfall, of: controller) }
+        if model.isCreature { trigger(.creatureEnters, of: controller, except: id) }
+        if model.types.contains(.artifact) { trigger(.artifactEnters, of: controller, except: id) }
+        if model.types.contains(.enchantment) { trigger(.enchantmentEnters, of: controller, except: id) }
         checkCombo(controller, resolved: nil)
         return id
     }
@@ -385,6 +414,9 @@ final class EngineGame {
         note("  pryč z bojiště: \(model.name) hráče \(permanent.controller)")
         var orphans: [Int] = []
         for index in battlefield.indices where battlefield[index].attachedTo == id {
+            if destination == .graveyard && permanent.isCreature {
+                push(cards[battlefield[index].card].effects(.hostDies), controller: battlefield[index].controller, source: battlefield[index].id)
+            }
             battlefield[index].attachedTo = nil
             if cards[battlefield[index].card].isAura { orphans.append(battlefield[index].id) }
         }
@@ -400,8 +432,8 @@ final class EngineGame {
             }
         }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
-            if !model.dies.isEmpty { push(model.dies, controller: permanent.controller, source: nil) }
-            trigger(\.creatureDies, of: permanent.controller)
+            push(model.effects(.dies), controller: permanent.controller, source: nil)
+            trigger(.creatureDies, of: permanent.controller)
         }
         for orphan in orphans { remove(orphan, to: .graveyard) }
         refreshStatics()
@@ -490,10 +522,9 @@ final class EngineGame {
     }
 
     /// Spouštěče daného druhu na všech permanentech hráče.
-    func trigger(_ kind: KeyPath<EngineCard, [Effect]>, of seat: Int, except: Int? = nil) {
+    func trigger(_ event: TriggerEvent, of seat: Int, except: Int? = nil) {
         for permanent in battlefield where permanent.controller == seat && permanent.id != except {
-            let effects = cards[permanent.card][keyPath: kind]
-            if !effects.isEmpty { push(effects, controller: seat, source: permanent.id) }
+            if let effects = cards[permanent.card].triggers[event] { push(effects, controller: seat, source: permanent.id) }
         }
     }
 
@@ -518,12 +549,16 @@ final class EngineGame {
         ))
         nextId += 1
         note("  hráč \(seat) sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
-        for permanent in battlefield where permanent.controller == seat {
+        for permanent in battlefield {
             let source = cards[permanent.card]
-            guard !source.castTrigger.isEmpty else { continue }
+            if permanent.controller != seat {
+                if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
+                continue
+            }
+            guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
             if !source.castExcept.isDisjoint(with: model.types) { continue }
-            push(source.castTrigger, controller: seat, source: permanent.id)
+            push(effects, controller: seat, source: permanent.id)
         }
         return true
     }
@@ -732,7 +767,7 @@ final class EngineGame {
         case .loseLifeTarget(let amount):
             if let seat = preferredOpponent(controller) { loseLife(seat, value(amount), cause: .lifeLoss) }
         case .gainLife(let amount):
-            players[controller].life += max(0, value(amount))
+            gainLife(controller, value(amount))
         case .loseLifeSelf(let count):
             loseLife(controller, count, cause: .lifeLoss)
         case .damage(let amount, let target):
