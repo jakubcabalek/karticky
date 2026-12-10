@@ -311,6 +311,34 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect((summary.typicalWinTurn ?? 99) <= 6)
 }
 
+// MARK: - Souboj na 60 karet
+
+@Test func engineDuelUsesSixtyCardRules() {
+    // Dva balíčky bez velitele: 20 životů a začínající hráč si v prvním tahu nelíže.
+    let sixty = deck("Sixty", commander: nil, main: [(forest, 24), (bear, 36)])
+    let game = EngineGame(decks: [EngineDeck(sixty), EngineDeck(sixty)], seed: 4)
+    #expect(game.duel)
+    #expect(game.players.allSatisfy { $0.life == 20 })
+    #expect(game.players.allSatisfy { (6...7).contains($0.hand.count) && $0.hand.count + $0.library.count == 60 })
+    let result = game.run()
+    #expect(result.winner != nil)
+    #expect(result.turns < 15)
+    // Oba odehráli skoro stejně tahů, ale začínající má o jedno líznutí míň.
+    let starter = result.cardsDrawn[0] == result.playerTurns[0] - 1 ? 0 : 1
+    #expect(result.cardsDrawn[starter] == result.playerTurns[starter] - 1)
+    #expect(result.cardsDrawn[1 - starter] == result.playerTurns[1 - starter])
+    // Balíček s velitelem u stolu znamená Commander se 40 životy.
+    #expect(!EngineGame(decks: [EngineDeck(sixty), EngineDeck(bearDeck)], seed: 4).duel)
+}
+
+@Test func engineDuelBetterDeckWins() {
+    let sixty = deck("Sixty", commander: nil, main: [(forest, 24), (bear, 36)])
+    let flood = deck("Flood", commander: nil, main: [(forest, 50), (bear, 10)])
+    let summary = simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1)
+    #expect(summary.winRate > 0.7)
+    #expect(summary == simulatePod(hero: EngineDeck(sixty), field: [EngineDeck(flood)], games: 40, seed: 8, opponents: 1))
+}
+
 // MARK: - Precony
 
 @Test func opponentDecksAreCompletePrecons() {

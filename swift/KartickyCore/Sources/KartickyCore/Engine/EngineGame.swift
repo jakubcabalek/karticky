@@ -176,9 +176,16 @@ final class EngineGame {
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
     let maxTurns: Int
     private var stackGuard = 0
+    private var turnCount = 0
 
-    /// `life`: 40 v Commanderu, 20 ve formátech na 60 karet (balíčky bez velitele).
-    init(decks: [EngineDeck], seed: UInt64, life: Int = 40, maxTurns: Int = 25, log: Bool = false) {
+    /// Souboj dvou balíčků bez velitele (Standard, Modern a další formáty na 60 karet): 20 životů,
+    /// začínající hráč si v prvním tahu nelíže a mulligan stojí kartu.
+    let duel: Bool
+
+    /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
+    init(decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false) {
+        duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
+        let life = life ?? (duel ? 20 : 40)
         cards = []
         players = []
         random = SeededRandom(seed: seed)
@@ -203,8 +210,22 @@ final class EngineGame {
                 // Mulligan (první je v Commanderu zdarma): nová sedmička.
                 order = Array(deck.library.indices).shuffled(using: &shuffle)
                 hand = order.suffix(7).map { deck.library[$0] }
+                if duel, hand.count == 7 {
+                    // V souboji mulligan stojí kartu: pod knihovnu jde přebytečná země, jinak nejdražší kouzlo.
+                    let landCount = hand.filter { deck.cards[$0].isLand }.count
+                    let drop = landCount > 3
+                        ? hand.firstIndex { deck.cards[$0].isLand }
+                        : hand.indices.filter { !deck.cards[hand[$0]].isLand }
+                            .max { deck.cards[hand[$0]].cost.total < deck.cards[hand[$1]].cost.total }
+                    if let drop {
+                        let slot = order.count - 7 + drop
+                        order.insert(order.remove(at: slot), at: 0)
+                        hand.remove(at: drop)
+                    }
+                }
             }
-            player.library = order.dropLast(min(7, order.count)).map { deck.library[$0] + offset }
+            let kept = hand.count
+            player.library = order.dropLast(min(kept, order.count)).map { deck.library[$0] + offset }
             player.hand = hand.map { $0 + offset }
             players.append(player)
         }
@@ -273,7 +294,8 @@ final class EngineGame {
         }
         trigger(.upkeep, of: seat)
         resolveStack()
-        draw(seat, 1)
+        if !(duel && turnCount == 0) { draw(seat, 1) }
+        turnCount += 1
         advanceSagas(seat)
         resolveStack()
         checkState()

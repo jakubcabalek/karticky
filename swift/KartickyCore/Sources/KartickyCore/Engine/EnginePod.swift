@@ -58,6 +58,7 @@ public struct PodSummary: Sendable, Hashable {
 }
 
 /// Odehraje `games` her: hrdina na sedadle 0 a tři soupeři vylosovaní z `field` (bez opakování u stolu).
+/// S `opponents: 1` a balíčky bez velitele jde o souboj formátu na 60 karet (20 životů).
 public func simulatePod(
     hero: EngineDeck, field: [EngineDeck], games: Int, seed: UInt64, opponents: Int = 3
 ) -> PodSummary {
