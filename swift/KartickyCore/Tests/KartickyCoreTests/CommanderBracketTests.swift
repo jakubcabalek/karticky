@@ -107,6 +107,9 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(first.matchups.map(\.bracket) == [1, 2, 3])
     // Proti silnějším soupeřům vyhrává míň.
     #expect(first.matchups[0].winRate >= first.matchups[2].winRate)
+    // Obyčejný balíček s medvědy proti Bracketu 3 nevyhrává.
+    #expect(first.matchups[2].winRate < 0.4)
+    #expect(first.playsLike <= 2)
 
     // Rychlá kombinace vyhrává proti Bracketu 3 výrazně víc než medvědi.
     let oracle = card("Thassa's Oracle", type: "Creature — Merfolk Wizard", cost: "{U}{U}", power: "1")

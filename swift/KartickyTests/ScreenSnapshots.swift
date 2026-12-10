@@ -22,10 +22,10 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckConflicts() { verify { tabbed(.decks) { NavigationStack { DeckConflictsScreen() } } } }
     func testBuildFromCollection() { verify { tabbed(.decks) { NavigationStack { BuildFromCollectionScreen(build: .sample(.sample)) } } } }
     func testEdhrec() { verify { EdhrecSheet(deckId: "atraxa", preloaded: .sample) } }
-    func testDeckSuggestions() { verify { DeckSuggestionsSheet(deckId: "atraxa", suggestions: .sample) } }
     func testDeckBracket() {
         verify { ScrollView { DeckBracketPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
     }
+    func testDeckSuggestions() { verify { DeckSuggestionsSheet(deckId: "atraxa", suggestions: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }

@@ -8,10 +8,10 @@ import Foundation
 //    za tah, mana ze zemí a zdrojů (`manaProduction`), kouzla od zdrojů many a pak od nejdražšího,
 //    ramp do země, lízání karet, útok všemi bytostmi, které už můžou (velitel se počítá i do 21
 //    commander damage), ztráta životů soupeřů z kouzel. Balíček „vyhraje“ v tahu, kdy dá dohromady
-//    3 × 40 životů, nebo když má pohromadě kombinaci dvou karet a manu na ni.
+//    zranění za dvě třetiny ze 3 × 40 životů (soupeři se zraňují i navzájem), nebo když má pohromadě kombinaci dvou karet a manu na ni.
 //  - Soupeři: délka hry podle toho, co brackety slibují (Bracket 1 aspoň 9 tahů, 2 aspoň 8,
-//    3 aspoň 6), rozptýlená kolem typické hodnoty. Každému hráči (i tobě) hra náhodně o 0–2 tahy
-//    prodlouží interakce u stolu. Ve stejném tahu rozhodne pořadí u stolu.
+//    3 aspoň 6), rozptýlená kolem typické hodnoty (už i s interakcí). Tvoje sólo hra se náhodně o 0–2 tahy
+//    prodlouží interakcí soupeřů. Ve stejném tahu rozhodne pořadí u stolu.
 // Výsledek je stejný pro stejný balíček (pevné semínko náhody).
 
 /// Generátor náhodných čísel s pevným semínkem (SplitMix64), ať simulace dává pořád stejný výsledek.
@@ -78,14 +78,22 @@ public struct BracketSimulation: Hashable, Sendable {
 /// Vyrovnaný stůl čtyř hráčů.
 public let fairWinRate = 0.25
 
-/// Typická délka hry soupeřů v bracketu (průměr a rozptyl v tazích).
+/// Typická délka hry soupeřů v bracketu (průměr a rozptyl v tazích). Pořadí a odstupy podle toho,
+/// co brackety slibují (1 aspoň 9 tahů, 2 aspoň 8, 3 aspoň 6); hodnoty jsou posunuté na tempo této
+/// simulace, která nepočítá tokeny, posilování ani efekty bytostí, takže balíčky v ní dohrávají
+/// pomaleji než ve skutečnosti. Obyčejný balíček s křivkou jako precon tak vyjde kolem 25 % proti
+/// Bracketu 2. Až simulaci nahradí herní engine, soupeři budou skutečné balíčky.
 let opponentFinish: [Int: (mean: Double, spread: Double)] = [
-    1: (11.5, 2.0),
-    2: (10.0, 1.8),
-    3: (8.0, 1.6),
+    1: (13.0, 1.8),
+    2: (11.5, 1.6),
+    3: (9.5, 1.5),
 ]
 
 private let lastTurn = 20
+
+/// Kolik zranění musí balíček sám udělat, aby vyhrál: tři soupeři po 40 životech, ale soupeři se
+/// ve hře čtyř hráčů zraňují i navzájem, takže vítěz obvykle udělá zhruba dvě třetiny.
+let tableDamage = 80.0
 
 /// Simuluje `gamesPerBracket` her proti každému z bracketů 1–3 (výchozí 200, celkem 600).
 public func simulateBrackets(_ deck: Deck, gamesPerBracket: Int = 200, seed: UInt64 = 0x4B61_7274) -> BracketSimulation {
@@ -100,12 +108,13 @@ public func simulateBrackets(_ deck: Deck, gamesPerBracket: Int = 200, seed: UIn
         for _ in 0..<gamesPerBracket {
             let run = model.play(using: &random)
             finishes.append(run.turn)
-            // Interakce u stolu: hra se každému protáhne o 0–2 tahy.
+            // Interakce u stolu: tvoje hra je sólo, tak se protáhne o 0–2 tahy (délky her soupeřů
+            // už interakci obsahují).
             let mine = run.turn > lastTurn ? Int.max : run.turn + Int.random(in: 0...2, using: &random)
             var turns = [mine]
             for _ in 0..<3 {
                 let base = normal(mean: mean, spread: spread, using: &random)
-                turns.append(max(4, Int(base.rounded())) + Int.random(in: 0...2, using: &random))
+                turns.append(max(4, Int(base.rounded())))
             }
             // Pořadí u stolu: ve stejném tahu vyhraje ten, kdo je na tahu dřív.
             let seats = Array(0..<4).shuffled(using: &random)
@@ -225,6 +234,8 @@ struct SimulatedDeck: Sendable {
     var cards: [SimulatedCard]
     /// Kombinace dvou karet jako indexy karet v `cards`.
     var combos: [[Int]]
+    /// Kouzla, která nezůstanou na bojišti a jsou součástí kombinace: drží se v ruce na kombinaci.
+    var heldForCombo: Set<Int>
     /// Země z rampu dá některou z barev, které dávají země balíčku (základní země jeho barev).
     var identityUnit: ManaUnit
 
@@ -251,6 +262,7 @@ struct SimulatedDeck: Sendable {
             let pieces = combo.cards.compactMap { frontIndex[$0] }
             return pieces.count == combo.cards.count ? pieces : nil
         }
+        heldForCombo = Set(combos.flatMap { $0 }.filter { !cards[$0].isPermanent })
     }
 
     private struct Source {
@@ -314,7 +326,7 @@ struct SimulatedDeck: Sendable {
             while cast {
                 cast = false
                 var candidates: [(card: Int, fromHand: Int?, cost: ManaCost)] = []
-                for (position, card) in hand.enumerated() where !cards[card].isLand {
+                for (position, card) in hand.enumerated() where !cards[card].isLand && !heldForCombo.contains(card) {
                     candidates.append((card, position, cards[card].cost))
                 }
                 for card in commandZone {
@@ -365,7 +377,7 @@ struct SimulatedDeck: Sendable {
             for attacker in attackers where attacker.ready <= turn {
                 damage += Double(attacker.power) * (attacker.commander ? 40.0 / 21.0 : 1)
             }
-            if damage >= 120 { return SimulatedRun(turn: turn, combo: false) }
+            if damage >= tableDamage { return SimulatedRun(turn: turn, combo: false) }
         }
         return SimulatedRun(turn: lastTurn + 1, combo: false)
     }
