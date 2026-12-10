@@ -36,11 +36,11 @@ struct ShopOffersSection: View {
                     }
                 }
             } header: {
-                Text("Kde koupit")
+                Ornament("Kde koupit")
             } footer: {
                 footer
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
             .task(id: entry.card.name) {
                 guard let tracker else { return }
                 do {
