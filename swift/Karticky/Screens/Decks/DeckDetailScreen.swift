@@ -50,8 +50,7 @@ struct DeckDetailScreen: View {
             .padding(.bottom, 24)
         }
         .kartickyScreenBackground()
-        .navigationTitle(deck.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle(verbatim: deck.name)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }
         .sheet(item: $sheet) { sheetView($0, deck: deck) }

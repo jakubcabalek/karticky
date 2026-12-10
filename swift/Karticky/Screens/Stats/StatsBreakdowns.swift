@@ -89,7 +89,7 @@ struct DeckMatchHistory: View {
                     .gildedPanel(cornerRadius: 14)
             }
             if !matchups.isEmpty {
-                Text("Proti balíčkům").font(.subheadline.weight(.semibold)).foregroundStyle(Color.kartickyLore)
+                Ornament("Proti balíčkům")
                 ForEach(matchups.prefix(5)) { MatchupRow(matchup: $0) }
             }
         }
