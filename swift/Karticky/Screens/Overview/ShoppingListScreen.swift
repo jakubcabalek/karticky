@@ -29,7 +29,7 @@ struct ShoppingListScreen: View {
                                 row(item.card, missing: item.missing, inWishlist: nil)
                             }
                         } header: {
-                            Text(verbatim: "\(group.deckName) · chybí \(group.missing)")
+                            Ornament(verbatim: "\(group.deckName) · chybí \(group.missing)")
                         }
                     }
                 } else {
@@ -46,14 +46,13 @@ struct ShoppingListScreen: View {
         }
         .listStyle(.plain)
         .kartickyScreenBackground()
-        .navigationTitle("Co koupit")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Co koupit")
         .sensoryFeedback(.success, trigger: wished)
         .sheet(item: $shopping) { entry in
             NavigationStack {
                 List { ShopOffersSection(entry: entry) }
-                    .navigationTitle(entry.card.printedName ?? entry.card.name)
-                    .navigationBarTitleDisplayMode(.inline)
+                    .kartickyList()
+                    .kartickyNavigationTitle(verbatim: entry.card.printedName ?? entry.card.name)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { shopping = nil } }
                     }

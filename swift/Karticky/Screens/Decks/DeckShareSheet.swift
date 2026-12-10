@@ -27,8 +27,8 @@ struct DeckShareSheet: View {
                 .padding()
             }
             .safeAreaInset(edge: .bottom) { buttons.padding() }
-            .navigationTitle("Sdílet balíček")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyScreenBackground()
+            .kartickyNavigationTitle("Sdílet balíček")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } }
             }

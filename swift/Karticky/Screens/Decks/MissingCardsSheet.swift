@@ -60,8 +60,7 @@ struct MissingCardsSheet: View {
             }
             .listStyle(.plain)
             .kartickyScreenBackground()
-            .navigationTitle("Co chybí")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Co chybí")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }

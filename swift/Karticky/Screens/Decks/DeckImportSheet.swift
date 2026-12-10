@@ -39,6 +39,7 @@ struct DeckImportSheet: View {
                             ForEach(DeckFormat.allCases, id: \.self) { Text(verbatim: $0.label).tag($0) }
                         }
                     }
+                    .kartickyRow()
                     .disabled(done)
                     Section {
                         Picker("Druh", selection: $kind) {
@@ -46,7 +47,7 @@ struct DeckImportSheet: View {
                             Text("Mám doma").tag(DeckKind.physical)
                         }
                         .pickerStyle(.segmented)
-                        .listRowBackground(Color.clear)
+                        .kartickyClearRow()
                         .disabled(done)
                     } footer: {
                         Text(kind == .online
@@ -62,6 +63,7 @@ struct DeckImportSheet: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                         .disabled(done)
+                        .kartickyRow()
                     // Systémové tlačítko Vložit: iOS se pak neptá „Povolit vložení?“
                     // a funguje, i když schránku obsah teprve dostane.
                     PasteButton(payloadType: String.self) { strings in
@@ -69,15 +71,18 @@ struct DeckImportSheet: View {
                     }
                     .tint(Color.kartickyAccent)
                     .disabled(done)
+                    .kartickyRow()
                     Button("Načíst ze souboru", systemImage: "doc.badge.plus") { pickingFile = true }
                         .disabled(done)
+                        .kartickyRow()
                     if let loadedFile {
                         Label(loadedFile, systemImage: "checkmark.circle.fill")
                             .font(.footnote)
                             .foregroundStyle(Color.kartickyPositive)
+                            .kartickyRow()
                     }
                 } header: {
-                    Text(mode == .new ? "Seznam karet (nepovinné)" : "Seznam karet")
+                    Ornament(mode == .new ? "Seznam karet (nepovinné)" : "Seznam karet")
                 } footer: {
                     Text("""
                     Např. „1 Sol Ring (C21) 263“ po řádcích, sekce Commander / Deck / Sideboard. \
@@ -88,13 +93,15 @@ struct DeckImportSheet: View {
                 if let failure {
                     Section {
                         Label(failure, systemImage: "wifi.exclamationmark").foregroundStyle(Color.kartickyWarning)
+                            .kartickyRow()
                     }
                 }
                 if !notFound.isEmpty {
                     Section {
                         ForEach(notFound, id: \.self) { Text(verbatim: $0).font(.footnote) }
+                            .kartickyRow()
                     } header: {
-                        Text(notFoundHeader(notFound.count))
+                        Ornament(notFoundHeader(notFound.count))
                     } footer: {
                         Text(createdId == nil
                              ? "Zkontroluj anglické jméno karty. Ostatní karty jsou v balíčku."
@@ -102,10 +109,8 @@ struct DeckImportSheet: View {
                     }
                 }
             }
-            .scrollContentBackground(.hidden)
             .kartickyScreenBackground()
-            .navigationTitle(mode == .new ? "Nový balíček" : "Vložit seznam")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle(mode == .new ? "Nový balíček" : "Vložit seznam")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(createdId == nil && notFound.isEmpty ? "Zrušit" : "Zavřít") { finish() }

@@ -58,8 +58,7 @@ struct DeckConflictsScreen: View {
         }
         .listStyle(.plain)
         .kartickyScreenBackground()
-        .navigationTitle("Kolize")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyNavigationTitle("Kolize")
         .sensoryFeedback(.success, trigger: wished)
     }
 

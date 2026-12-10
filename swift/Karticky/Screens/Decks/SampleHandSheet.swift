@@ -61,8 +61,7 @@ struct SampleHandSheet: View {
                 .padding(20)
             }
             .kartickyScreenBackground()
-            .navigationTitle("Zkušební ruka")
-            .navigationBarTitleDisplayMode(.inline)
+            .kartickyNavigationTitle("Zkušební ruka")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Hotovo") { dismiss() }
