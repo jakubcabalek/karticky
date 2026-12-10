@@ -25,10 +25,8 @@ struct RulesScreen: View {
                 sourceLinks
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Pravidla")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Pravidla")
         .toolbar(.visible, for: .navigationBar)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Schopnost, pojem nebo číslo pravidla")
         .autocorrectionDisabled()
@@ -36,6 +34,8 @@ struct RulesScreen: View {
     }
 
     @ViewBuilder private func contents(_ reference: RulesReference) -> some View {
+        ScreenHeader("Pravidla", lore: "Encyklopedie Magicu česky", compact: true)
+            .kartickyHeaderRow()
         Section {
             ForEach(RulesCategory.allCases, id: \.self) { category in
                 NavigationLink {
@@ -43,10 +43,10 @@ struct RulesScreen: View {
                 } label: {
                     Label(category.title, systemImage: category.symbol)
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
             }
         } header: {
-            Text("Encyklopedie")
+            Ornament("Encyklopedie")
         }
         sourceLinks
     }
@@ -63,11 +63,11 @@ struct RulesScreen: View {
                 Link(destination: url) { Label("Zakázané a omezené karty", systemImage: "list.bullet") }
             }
         } header: {
-            Text("Wizards of the Coast")
+            Ornament("Wizards of the Coast")
         } footer: {
             Text("Čísla pravidel vycházejí z vydání ze 6. listopadu 2026.")
         }
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
     }
 }
 
@@ -83,6 +83,8 @@ private struct RulesCategoryScreen: View {
         }
         let grouped = Dictionary(grouping: matches, by: \.section)
         List {
+            ScreenHeader(category.title, compact: true)
+                .kartickyHeaderRow()
             if matches.isEmpty {
                 ContentUnavailableView.search(text: query)
             }
@@ -92,14 +94,12 @@ private struct RulesCategoryScreen: View {
                         RulesEntryLink(entry: entry)
                     }
                 } header: {
-                    if !section.isEmpty { Text(category.heading(for: section)) }
+                    if !section.isEmpty { Ornament(category.heading(for: section)) }
                 }
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle(category.title)
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle(category.title)
         .searchable(text: $query, prompt: "Hledat v této sekci")
         .autocorrectionDisabled()
         .textInputAutocapitalization(.never)
@@ -124,7 +124,7 @@ private struct RulesEntryLink: View {
             }
             .padding(.vertical, 4)
         }
-        .listRowBackground(Color.kartickyChip)
+        .kartickyRow()
     }
 }
 
@@ -133,11 +133,9 @@ private struct RulesDetailScreen: View {
 
     var body: some View {
         List {
+            ScreenHeader(verbatim: entry.title, compact: true)
+                .kartickyHeaderRow()
             Section {
-                Text(verbatim: entry.title)
-                    .font(.title2.bold())
-                    .foregroundStyle(Color.kartickyHeading)
-                    .accessibilityAddTraits(.isHeader)
                 if let explanation = entry.explanation {
                     Text(verbatim: explanation)
                         .font(.body)
@@ -145,7 +143,7 @@ private struct RulesDetailScreen: View {
                         .textSelection(.enabled)
                 }
             }
-            .listRowBackground(Color.kartickyChip)
+            .kartickyRow()
 
             if let url = entry.officialURL, !entry.rule.isEmpty {
                 Section {
@@ -153,13 +151,11 @@ private struct RulesDetailScreen: View {
                         Label("Oficiální pravidlo \(entry.rule)", systemImage: "arrow.up.right.square")
                     }
                 }
-                .listRowBackground(Color.kartickyChip)
+                .kartickyRow()
             }
         }
-        .listStyle(.insetGrouped)
-        .kartickyScreenBackground()
-        .navigationTitle("Pravidla")
-        .navigationBarTitleDisplayMode(.inline)
+        .kartickyList()
+        .kartickyNavigationTitle("Pravidla")
     }
 }
 
