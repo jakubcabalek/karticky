@@ -129,7 +129,11 @@ struct DeckDetailScreen: View {
         if !deck.commander.isEmpty {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-            layout { edhrecLink; suggestionsLink }
+            // Návrhy jen tak široké, jak potřebují; zbytek řádku má delší „Doporučení k veliteli“.
+            layout {
+                edhrecLink
+                suggestionsLink.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+            }
         } else {
             suggestionsLink
         }
