@@ -12,40 +12,56 @@ struct TradeScreen: View {
     @State private var adding: TradeSide?
     @State private var cashText = ""
     @State private var confirming = false
+    @FocusState private var cashFocused: Bool
+
+    private static let confirmRow = "confirm"
 
     var body: some View {
         let balance = tradeBalance(trade, .eur)
-        List {
-            ScreenHeader("Výměna", lore: "Férový obchod u stolu", compact: true)
-                .kartickyHeaderRow()
-            Section {
-                BalancePanel(balance: balance)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-            side(.mine, title: "Dávám", total: balance.mine)
-            side(.theirs, title: "Dostávám", total: balance.theirs)
-            Section {
-                HStack {
-                    Text("Doplácím já (€)")
-                    Spacer()
-                    TextField("0", text: $cashText)
-                        .keyboardType(.numbersAndPunctuation)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 120)
-                        .onChange(of: cashText) { _, text in trade.cash = parseCash(text) }
+        ScrollViewReader { proxy in
+            List {
+                ScreenHeader("Výměna", lore: "Férový obchod u stolu", compact: true)
+                    .kartickyHeaderRow()
+                Section {
+                    BalancePanel(balance: balance)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
-                .kartickyRow()
-            } footer: {
-                Text("Kladná částka doplácím já, záporná druhá strana. Ceny podle Cardmarketu přes Scryfall.")
+                side(.mine, title: "Dávám", total: balance.mine)
+                side(.theirs, title: "Dostávám", total: balance.theirs)
+                Section {
+                    HStack {
+                        Text("Doplácím já (€)")
+                        Spacer()
+                        TextField("0", text: $cashText)
+                            .keyboardType(.numbersAndPunctuation)
+                            .autocorrectionDisabled()
+                            .submitLabel(.done)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 120)
+                            .focused($cashFocused)
+                            .onChange(of: cashText) { _, text in trade.cash = parseCash(text) }
+                    }
+                    .kartickyRow()
+                } footer: {
+                    Text("Kladná částka doplácím já, záporná druhá strana. Ceny podle Cardmarketu přes Scryfall.")
+                }
+                Section {
+                    Button("Vyměněno, ulož do sbírky") { confirming = true }
+                        .buttonStyle(GoldButtonStyle())
+                        .disabled(trade.mine.isEmpty && trade.theirs.isEmpty)
+                        .listRowBackground(Color.clear)
+                        .id(Self.confirmRow)
+                }
             }
-            Section {
-                Button("Vyměněno, ulož do sbírky") { confirming = true }
-                    .buttonStyle(GoldButtonStyle())
-                    .disabled(trade.mine.isEmpty && trade.theirs.isEmpty)
-                    .listRowBackground(Color.clear)
+            .onChange(of: cashFocused) { _, focused in
+                // Celý řádek „Doplácím já“ i s vysvětlivkou nad klávesnici:
+                // po vyjetí klávesnice odscrollovat k tlačítku pod ním.
+                guard focused else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(Self.confirmRow, anchor: .bottom) }
+                }
             }
         }
         .kartickyList()
