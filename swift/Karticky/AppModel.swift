@@ -169,6 +169,16 @@ final class AppModel {
         }
     }
 
+    /// Jiný tisk nebo provedení řádku Sbírky (počet zůstane). Vrátí klíč, pod kterým řádek teď je.
+    @discardableResult
+    func changePrinting(_ key: String, to card: CardPrinting, finish: Finish) -> String {
+        change { library in
+            library.collection = changeEntryPrinting(library.collection, key: key, to: card, finish: finish)
+        }
+        let newKey = entryKey(card.id, finish)
+        return library.collection.contains { $0.key == newKey } ? newKey : key
+    }
+
     func remove(_ key: String, from list: LibraryList) {
         setQuantity(key, in: list, to: 0)
     }

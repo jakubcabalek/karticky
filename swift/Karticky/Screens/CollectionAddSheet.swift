@@ -119,18 +119,30 @@ struct CollectionAddSheet: View {
     }
 }
 
-/// Tisky jedné karty (všechny edice a jazyky ze Scryfallu). Nahoře jazyk a provedení,
-/// „+“ u tisku uloží jeden kus do Sbírky (další ťuknutí přidá další kus).
+/// Tisky jedné karty (všechny edice a jazyky ze Scryfallu). Nahoře jazyk a provedení.
+/// Při přidávání „+“ u tisku uloží jeden kus do Sbírky (další ťuknutí přidá další kus).
+/// Se `current` (detail karty ze Sbírky) „Vybrat“ zavolá `onPick` a uložený kus se jen změní.
 struct PrintingPickerScreen: View {
     let card: CardPrinting
+    /// Řádek Sbírky, kterému se mění tisk; `nil` = přidávání nových kusů.
+    let current: CardEntry?
+    let onPick: ((CardPrinting, Finish) -> Void)?
     @Environment(AppModel.self) private var model
     @Environment(\.priceDisplay) private var priceDisplay
     @State private var printings: [CardPrinting] = []
     @State private var state = LoadState.loading
-    @State private var language = "en"
-    @State private var finish = Finish.nonfoil
+    @State private var language: String
+    @State private var finish: Finish
     @State private var added = 0
     @State private var zoomed: CardPrinting?
+
+    init(card: CardPrinting, current: CardEntry? = nil, onPick: ((CardPrinting, Finish) -> Void)? = nil) {
+        self.card = card
+        self.current = current
+        self.onPick = onPick
+        _language = State(initialValue: current?.card.lang ?? "en")
+        _finish = State(initialValue: current?.finish ?? .nonfoil)
+    }
 
     enum LoadState: Equatable {
         case loading, loaded, failed(String)
@@ -190,6 +202,12 @@ struct PrintingPickerScreen: View {
             }
             .listRowBackground(Color.clear)
         case .loaded:
+            if current != nil, Set(printings.map(\.id)).count <= 1 {
+                Text("Karta nemá jiný tisk. Změnit jde jen provedení (foil / bez foilu).")
+                    .font(.footnote)
+                    .foregroundStyle(Color.kartickyMuted)
+                    .listRowBackground(Color.clear)
+            }
             Section {
                 ForEach(shown, id: \.id) { printing in
                     row(printing).listRowBackground(Color.clear)
@@ -229,6 +247,27 @@ struct PrintingPickerScreen: View {
                 }
             }
             Spacer(minLength: 8)
+            action(printing)
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func action(_ printing: CardPrinting) -> some View {
+        if let current, let onPick {
+            if printing.id == current.card.id && finish == current.finish {
+                Label("Uložený kus", systemImage: "checkmark.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .font(.title2)
+                    .foregroundStyle(Color.kartickyPositive)
+                    .frame(width: 44, height: 44)
+                    .accessibilityLabel("Tenhle tisk máš uložený")
+            } else {
+                Button("Vybrat") { onPick(printing, finish) }
+                    .font(.subheadline.weight(.bold))
+                    .buttonStyle(GoldButtonStyle(cornerRadius: 20, horizontalPadding: 12))
+                    .accessibilityLabel(Text("Vybrat \(printing.setName) \(printing.collectorNumber)"))
+            }
+        } else {
             Button {
                 model.add(printing, to: .collection, finish: finish)
                 added += 1
@@ -240,7 +279,6 @@ struct PrintingPickerScreen: View {
             .buttonStyle(GoldButtonStyle(cornerRadius: 20, horizontalPadding: 0))
             .accessibilityLabel(Text("Přidat do sbírky: \(printing.setName) \(printing.collectorNumber)"))
         }
-        .padding(.vertical, 4)
     }
 
     private func load() async {

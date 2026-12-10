@@ -94,3 +94,33 @@ private let sample = [
     #expect(collectionSets(sample).map(\.code) == ["c21", "dom", "mh2"])
     #expect(collectionLanguages(sample) == ["en", "it"])
 }
+
+@Test func changingPrintingKeepsQuantityAndDate() {
+    var original = entry("Counterspell", colors: ["U"], set: "mh2", lang: "it", eur: 0.5, added: "2026-12-02")
+    original.quantity = 2
+    original.extra["binder"] = .string("Modrý")
+    let other = entry("Counterspell", colors: ["U"], set: "tmp", eur: 4).card
+    let list = [sample[0], original]
+    let changed = changeEntryPrinting(list, key: original.key, to: other, finish: .foil)
+    #expect(changed.count == 2)
+    #expect(changed[1].key == entryKey(other.id, .foil))
+    #expect(changed[1].card.set == "tmp")
+    #expect(changed[1].finish == .foil)
+    #expect(changed[1].quantity == 2)
+    #expect(changed[1].addedAt == "2026-12-02")
+    #expect(changed[1].extra["binder"] == .string("Modrý"))
+    #expect(totalCards(changed) == totalCards(list))
+}
+
+@Test func changingPrintingMergesIntoExistingRow() {
+    let foil = entry("Sol Ring", type: "Artifact", set: "c21", finish: .foil, eurFoil: 3)
+    let list = [sample[0], foil]
+    // Nonfoil Sol Ring přepnutý na foil: přičte se k foil řádku, nic se nezdvojí.
+    let changed = changeEntryPrinting(list, key: sample[0].key, to: sample[0].card, finish: .foil)
+    #expect(changed.map(\.key) == [foil.key])
+    #expect(changed[0].quantity == 2)
+    // Stejný tisk a provedení: jen aktualizovaná karta, jinak beze změny.
+    #expect(changeEntryPrinting(list, key: foil.key, to: foil.card, finish: .foil) == list)
+    // Neznámý klíč nic nemění.
+    #expect(changeEntryPrinting(list, key: "nic", to: foil.card, finish: .foil) == list)
+}

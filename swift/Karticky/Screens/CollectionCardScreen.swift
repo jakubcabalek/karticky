@@ -1,0 +1,97 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Detail karty otevřený ze Sbírky: drží klíč uloženého řádku, takže po změně tisku nebo foilu
+/// ukazuje dál tentýž kus (pod novým klíčem).
+struct CollectionCardScreen: View {
+    @State private var key: String
+    @Environment(AppModel.self) private var model
+
+    init(key: String) {
+        _key = State(initialValue: key)
+    }
+
+    var body: some View {
+        if let entry = model.library.collection.first(where: { $0.key == key }) {
+            CardDetailScreen(card: entry.card, ownedKey: $key)
+        } else {
+            ContentUnavailableView("Karta už ve sbírce není", systemImage: "square.grid.2x2")
+                .foregroundStyle(Color.kartickyLore)
+                .kartickyScreenBackground()
+        }
+    }
+}
+
+/// „Ve sbírce“ v detailu karty: uložený tisk (edice, číslo, jazyk), provedení foil / bez foilu,
+/// počet kusů a „Změnit edici“ (výběr tisku ze Scryfallu). Změna nahradí uložený kus,
+/// počet se nezvýší.
+struct CollectionEntrySection: View {
+    @Binding var key: String
+    @Environment(AppModel.self) private var model
+    @State private var showsPrintings = false
+    @State private var changed = 0
+
+    var body: some View {
+        if let entry = model.library.collection.first(where: { $0.key == key }) {
+            GildedPanel {
+                VStack(alignment: .leading, spacing: 12) {
+                    Ornament("Ve sbírce")
+                    HStack(spacing: 8) {
+                        LanguageBadge(entry.card.lang)
+                        Text(verbatim: edition(entry.card))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.kartickyHeading)
+                            .lineLimit(2)
+                    }
+                    Picker("Provedení", selection: finishBinding(entry)) {
+                        Text("Bez foilu").tag(Finish.nonfoil)
+                        Text("Foil").tag(Finish.foil)
+                    }
+                    .pickerStyle(.segmented)
+                    Stepper(value: quantityBinding(entry), in: 1...999) {
+                        Text("Počet: \(entry.quantity)×")
+                    }
+                    Button("Změnit edici", systemImage: "rectangle.stack") { showsPrintings = true }
+                        .buttonStyle(.gold)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .sensoryFeedback(.success, trigger: changed)
+            .sheet(isPresented: $showsPrintings) {
+                NavigationStack {
+                    PrintingPickerScreen(card: entry.card, current: entry) { card, finish in
+                        change(to: card, finish: finish)
+                        showsPrintings = false
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Zavřít") { showsPrintings = false }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// „Modern Horizons 2 · MH2 267 · italsky“.
+    private func edition(_ card: CardPrinting) -> String {
+        let set = card.setName.isEmpty ? card.set.uppercased() : card.setName
+        return [set, "\(card.set.uppercased()) \(card.collectorNumber)", czechLanguageName(card.lang)]
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .joined(separator: " · ")
+    }
+
+    private func finishBinding(_ entry: CardEntry) -> Binding<Finish> {
+        Binding(get: { entry.finish }, set: { finish in change(to: entry.card, finish: finish) })
+    }
+
+    private func quantityBinding(_ entry: CardEntry) -> Binding<Int> {
+        Binding(get: { entry.quantity }, set: { model.setQuantity(key, in: .collection, to: $0) })
+    }
+
+    private func change(to card: CardPrinting, finish: Finish) {
+        key = model.changePrinting(key, to: card, finish: finish)
+        changed += 1
+    }
+}

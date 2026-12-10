@@ -241,3 +241,27 @@ public func collectionLanguages(_ entries: [CardEntry]) -> [String] {
         lhs == "en" ? rhs != "en" : rhs == "en" ? false : lhs < rhs
     }
 }
+
+/// Změní tisk (edici, číslo, jazyk) nebo provedení jednoho řádku Sbírky. Počet, datum přidání,
+/// šanon a ostatní pole řádku zůstanou. Když už řádek s novým tiskem a provedením je, kusy se
+/// k němu přičtou (jeden fyzický kus se nezapíše dvakrát). Starý klíč pak zmizí a `recordDeletions`
+/// ho zapíše jako smazaný, takže ho synchronizace nevrátí.
+public func changeEntryPrinting(_ list: [CardEntry], key: String, to card: CardPrinting, finish: Finish) -> [CardEntry] {
+    guard let index = list.firstIndex(where: { $0.key == key }) else { return list }
+    let newKey = entryKey(card.id, finish)
+    var result = list
+    if newKey == key {
+        result[index].card = card
+        return result
+    }
+    if let target = result.firstIndex(where: { $0.key == newKey }) {
+        result[target].quantity += result[index].quantity
+        result[target].card = card
+        result.remove(at: index)
+        return result
+    }
+    result[index].key = newKey
+    result[index].card = card
+    result[index].finish = finish
+    return result
+}
