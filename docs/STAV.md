@@ -6,27 +6,18 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
-| Claude Code | `claude/project-thread-bvk9h5` | Refaktoring 3. krok (Balíčky, Hra, Sken, účet) beze změny chování a vzhledu: `isoString` v AppModel a ScanController, dávka skenu přes `JSONFileStore`, čistý přesun částí ScanScreen, DeckDetailScreen, PlayerPanel, AccountModel a ScanController do vlastních souborů, `StatTile` v KartickyUI, `cardCount`/`droppedLabel` přes `cardsWord`/`czechPlural` | hotovo, čeká na PR |
-| Claude Code | `claude/project-thread-w345gh` | Revize před testem s kamarádem: klíč `NSPhotoLibraryAddUsageDescription` (uložení obrázku balíčku do Fotek jinak shodí aplikaci) | PR otevřený |
-| Claude Code | `claude/karta-zvetseni` | Zvětšená karta po skenování (CardZoom) a ťuknutí na klíčové slovo v textu karty → vysvětlení | PR otevřený |
-| Claude Code | `claude/swift-knihovna-core` | A1: modely a logika knihovny v KartickyCore | PR otevřený, čeká na revizi |
-| Claude Code | `claude/swift-knihovna-app` | A2: ukládání, AppModel, skutečná Sbírka a Wishlist (staví na #13 a #12) | PR otevřený, čeká na revizi |
-| Claude Code | `claude/project-thread-ggtia4` | Podle konkurence (ManaBox, Dragon Shield, EchoMTG): import/export CSV + záloha, šanony a stav karty, doplňování edic, výměna | PR otevřený, čeká na build na Macu a revizi |
-| Claude Code | `claude/project-thread-2snbxt` | Výkon a stabilita: knihovna se při nečitelném souboru nepřepíše, zálohy, rychlý JSON, cache obrázků, testy velké sbírky, KartickyCore CI na Linuxu | PR otevřený |
-| Claude Code | `claude/swift-redesign` | Redesign Swift aplikace pro build 102 (Cinzel, staré zlato, lišta Sbírka · Balíčky · Hra · Hledat + Skenovat, Chci ve Sbírce) | PR otevřený, čeká na revizi |
-| Claude Code | `claude/project-thread-r7rihw` | Fáze 5: Balíčky (seznam, detail s velitelem, přidávání karet ze Scryfallu, chybí + do Chci, křivka many, legalita, import/export textu); `ScryfallClient` pro síť Scryfallu | rozpracované |
-| Claude Code | `claude/project-thread-33ab84` | Sken: edice i u starých karet (číslo „123/350“, ilustrátor, rok ©) a foil (hvězdička v řádku edice, jediné provedení, přepínač Foily) | rozpracované |
-| Claude Code | `claude/project-thread-5gvpz9` | Draft simulátor (z Balíčků): edice ze Scryfallu, 8 hráčů se 7 boty, 3 boostery, stavba balíčku na 40 karet a uložení do Balíčků | PR #27 otevřený |
-| Claude Code | `claude/project-thread-uf8t21` | Statistiky her: hráč a balíček u panelu ve Hře, zápis výsledku na konci hry, Statistiky (podle balíčku, soupeři, rozbor, žebříček party), ruční zápis, Parta přes MultipeerConnectivity (staví na větvích Hry 5uz3ct a Balíčků r7rihw) | rozpracované |
-| Claude Code | `claude/project-thread-girumj` | Fáze 4 (část): detail karty – anglický text u cizojazyčných karet (přepínač na jazyk karty), „Co karta umí“ z offline slovníku (`Keywords.swift`, port keywords.ts) | PR #18 otevřený |
-| Claude Code | `claude/project-thread-bt0t5w` | Refaktoring po krocích, 1. krok KartickyCore beze změny chování: `Dates.swift` (jedno čtení ISO data), `CzechPlural.swift`, `updating`/`cardEntries` pro řádky sbírky, `CardLanguages.swift`, počítadlo rozdělené na `LifeCounter` / `LifeGameJSON` / `TableTools`. Další krok: obrazovky (jen s buildem na Macu) | PR otevřený |
-| Claude Code | `claude/project-thread-bvk9h5` | Refaktoring 2. krok, aplikační vrstva beze změny chování a vzhledu: jedno časové razítko (`isoString` z KartickyCore), `JSONFileStore` + `SaveDebouncer` pro soubory statistik, hry a cen (formát hlídají testy), `ToolbarTitle`/`TreasureAmount` v KartickyUI, `changeDirection`/`periodText` sdílené s widgetem, čistý přesun částí Sbírky, Statistik, Kde koupit a sítě cen do vlastních souborů | hotovo, čeká na PR |
+| Codex | `codex/pravidla` | Pravidla a encyklopedie Magicu (#51) | PR otevřený |
+| Claude Code | `claude/co-koupit` | Co koupit: chybějící karty na všechny balíčky (#61) | PR otevřený, kontrola zelená |
+
+Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 
 ## Fronta (Swift, podle docs/swiftui-plan.md)
 
-1. **Fáze 2** – knihovna offline, hledání s filtry, detail karty, Sbírka, Wishlist.
-2. **Fáze 3** – šanony, import/export CSV.
-3. Fáze 4–7 podle plánu.
+Fáze 0–9 plánu jsou v `main` (Swift buildy 100–105 v TestFlightu), kromě věcí v „Co se nedělá“. Zbývá:
+
+1. **Ověřit na telefonu** nové věci z 10. 12.: skenování z fotek (skutečné fotky, víc karet na jedné), zkušební hra, Co koupit, Kolize mezi balíčky. Pak build do TestFlightu (jen když o něj Jakub řekne).
+2. **Testovací sada skenu** (fáze 3): fotky Jakubových italských a německých karet do `KartickyCoreTests`, cíl ≥ 95 % správná karta i jazyk. Čeká na fotky.
+3. **Účty** – čekají na projekt Supabase (viz „Pro Jakuba“).
 
 ## Pro Jakuba
 
