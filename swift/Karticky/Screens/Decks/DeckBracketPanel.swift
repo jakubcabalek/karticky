@@ -285,8 +285,8 @@ extension DeckBracketPanel {
     private func simulationStats(_ simulated: BracketSimulation) -> some View {
         if simulated.players > 2 {
             Text(verbatim: "Průměrné umístění \(decimal(simulated.averagePlace)) ze \(simulated.players).")
+                .font(.footnote)
         }
-            .font(.footnote)
         if let turn = simulated.typicalFinishTurn {
             Text(verbatim: "Když vyhraje, obvykle v \(turn). tahu.")
                 .font(.footnote)
