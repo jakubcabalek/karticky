@@ -45,6 +45,9 @@ struct DraftGradePanel: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: grade.gradeName.capitalized)
                 .font(.cinzel(22, relativeTo: .title2))
+                // „Nedostatečně“ se při velkém písmu nesmí zlomit uprostřed slova.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(Color.kartickyHeading)
             Text("Síla balíčku \(grade.power) ze 100")
                 .font(.subheadline.weight(.semibold))
