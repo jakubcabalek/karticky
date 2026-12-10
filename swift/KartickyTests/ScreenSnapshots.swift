@@ -74,6 +74,9 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckDuel() {
         verify { ScrollView { DeckDuelPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
     }
+    func testDeckHeadToHead() {
+        verify { ScrollView { DeckHeadToHeadPanel(deck: Library.sample.decks[0], precomputed: .preview).padding() } }
+    }
     func testSimulatedGames() { verify { SimulatedGamesSheet(entries: SimulatedGameEntry.samples) } }
     func testGameReplay() {
         verify { NavigationStack { GameReplayScreen(entry: SimulatedGameEntry.samples[0], preloaded: .preview) } }

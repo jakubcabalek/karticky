@@ -50,13 +50,25 @@ public struct GameLogTurn: Sendable, Hashable, Identifiable {
     /// Životy všech hráčů na začátku tahu (vyřazený má 0 nebo míň).
     public var lives: [Int]
     public var events: [GameLogEvent]
+    /// Karty v ruce každého hráče po líznutí na začátku tahu (vyřazený má prázdnou).
+    public var hands: [[String]]
+    /// Bytosti a další permanenty bez zemí každého hráče na začátku tahu.
+    public var boards: [[String]]
+    /// Počet zemí každého hráče na začátku tahu.
+    public var lands: [Int]
 
-    public init(id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent]) {
+    public init(
+        id: Int, number: Int, seat: Int, lives: [Int], events: [GameLogEvent],
+        hands: [[String]] = [], boards: [[String]] = [], lands: [Int] = []
+    ) {
         self.id = id
         self.number = number
         self.seat = seat
         self.lives = lives
         self.events = events
+        self.hands = hands
+        self.boards = boards
+        self.lands = lands
     }
 }
 
@@ -70,8 +82,11 @@ public struct EngineDeck: Sendable {
     var combos: [[Int]]
     /// Barevná identita velitelů (pro země typu Command Tower).
     var identity: Set<String>
+    /// Bracket balíčku podle jeho vlastního obsahu (`assessBracket`); precony nejsou automaticky Bracket 2.
+    public var bracket = 2
 
-    public init(_ deck: Deck) {
+    public init(_ deck: Deck, bracket: Int = 2) {
+        self.bracket = bracket
         name = deck.name
         let identity = Set(deck.commander.flatMap(\.card.colorIdentity))
         self.identity = identity
@@ -169,6 +184,11 @@ struct EnginePlayer {
     var manaSpent = 0
     var cardsDrawn = 0
     var spellsCast = 0
+    /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
+    var plannedTurn = -1
+    /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
+    var ringLevel = 0
+    var ringBearer: Int?
 }
 
 struct StackItem {
@@ -223,7 +243,17 @@ final class EngineGame {
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
     let maxTurns: Int
     private var stackGuard = 0
-    private var turnCount = 0
+    private(set) var turnCount = 0
+    /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
+    var resolvingEffects = 0
+    /// Hráči si před důležitými rozhodnutími (co seslat, kým a na koho útočit) zkusmo dohrají
+    /// každou možnost až do svého dalšího tahu a vyberou tu, po které stojí nejlíp. Ve zkušebních
+    /// kopiích je vypnuté, takže se nevětví donekonečna.
+    var planning = true
+    /// Jen pro testy: plánují jen tato sedadla (`nil` = všichni).
+    var planners: Set<Int>?
+
+    func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
     /// Souboj dvou balíčků bez velitele (Standard, Modern a další formáty na 60 karet): 20 životů,
     /// začínající hráč si v prvním tahu nelíže a mulligan stojí kartu.
@@ -232,7 +262,10 @@ final class EngineGame {
     let twoPlayer: Bool
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
-    init(decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false) {
+    init(
+        decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false, planning: Bool = true
+    ) {
+        self.planning = planning
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
         twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
@@ -280,6 +313,30 @@ final class EngineGame {
             player.hand = hand.map { $0 + offset }
             players.append(player)
         }
+    }
+
+    /// Kopie rozehrané hry pro zkušební dohrání tahů: bez záznamu a bez dalšího plánování.
+    init(copying other: EngineGame) {
+        cards = other.cards
+        players = other.players
+        battlefield = other.battlefield
+        stack = other.stack
+        nextId = other.nextId
+        active = other.active
+        monarch = other.monarch
+        finished = other.finished
+        winner = other.winner
+        comboWin = other.comboWin
+        random = other.random
+        log = nil
+        names = other.names
+        maxTurns = other.maxTurns
+        stackGuard = other.stackGuard
+        turnCount = other.turnCount
+        resolvingEffects = other.resolvingEffects
+        duel = other.duel
+        twoPlayer = other.twoPlayer
+        planning = false
     }
 
     func note(_ seat: Int?, _ text: @autoclosure () -> String) {
@@ -348,23 +405,57 @@ final class EngineGame {
         }
         trigger(.upkeep, of: seat)
         resolveStack()
-        if !(twoPlayer && turnCount == 0) { draw(seat, 1) }
+        if !(twoPlayer && turnCount == 0) {
+            let before = players[seat].hand.count
+            draw(seat, 1)
+            if let card = players[seat].hand.last, players[seat].hand.count > before { note(seat, "lízne \(cards[card].name)") }
+        }
+        snapshotTurn()
         turnCount += 1
         advanceSagas(seat)
         resolveStack()
         checkState()
         guard !finished, players[seat].alive else { return endTurn() }
-        mainPhase(seat, precombat: true)
+        finishTurn(seat, from: .precombatMain)
+    }
+
+    enum TurnStep: Int, Comparable {
+        case precombatMain, combat, postcombatMain
+
+        static func < (lhs: TurnStep, rhs: TurnStep) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
+    /// Zbytek tahu od dané fáze (i ve zkušební kopii uprostřed tahu).
+    func finishTurn(_ seat: Int, from step: TurnStep) {
+        func going() -> Bool { !finished && players[seat].alive }
+        if step <= .precombatMain, going() {
+            mainPhase(seat, precombat: true)
+            clearFloating()
+        }
+        if step <= .combat, going() { combat(seat) }
         clearFloating()
-        if !finished && players[seat].alive { combat(seat) }
-        clearFloating()
-        if !finished && players[seat].alive { mainPhase(seat, precombat: false) }
-        if !finished && players[seat].alive {
+        if going() { mainPhase(seat, precombat: false) }
+        if going() {
             trigger(.endStep, of: seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
         }
         endTurn()
+    }
+
+    /// Hraje další tahy, dokud není znovu na tahu `seat` (nebo hra neskončí).
+    func playOn(until seat: Int) {
+        var safety = 0
+        while !finished && safety < players.count * 2 {
+            safety += 1
+            if players[active].alive && players[active].extraTurns > 0 {
+                players[active].extraTurns -= 1
+            } else {
+                active = nextAlive(after: active)
+            }
+            if active == seat || players[active].turns >= maxTurns { return }
+            takeTurn(active)
+        }
     }
 
     /// Ságy: v každém dalším tahu další kapitola, po poslední se obětují.
@@ -440,7 +531,23 @@ final class EngineGame {
                     pick = index
                 }
             }
+            note(seat, "odhazuje \(cards[players[seat].hand[pick]].name)")
             players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+        }
+    }
+
+    /// Do záznamu: ruce, stůl a země všech hráčů na začátku tahu (po líznutí).
+    private func snapshotTurn() {
+        guard let last = log?.indices.last else { return }
+        log?[last].hands = players.map { $0.alive ? $0.hand.map { cards[$0].name } : [] }
+        log?[last].boards = players.indices.map { seat in
+            battlefield.filter { $0.controller == seat && !$0.types.contains(.land) }.map { permanent in
+                let name = cards[permanent.card].name
+                return permanent.isCreature ? "\(name) \(permanent.power)/\(permanent.toughness)" : name
+            }
+        }
+        log?[last].lands = players.indices.map { seat in
+            battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
         }
     }
 
@@ -734,6 +841,7 @@ final class EngineGame {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
         players[seat].lastHit = cause
+        if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
     }
 
     func eliminate(_ seat: Int, _ reason: LossReason) {
@@ -821,6 +929,8 @@ final class EngineGame {
     }
 
     func apply(_ effects: [Effect], controller: Int, source: Int?, x: Int) {
+        resolvingEffects += 1
+        defer { resolvingEffects -= 1 }
         for effect in effects {
             guard !finished, players[controller].alive else { return }
             apply(effect, controller: controller, source: source, x: x)
@@ -1015,7 +1125,83 @@ final class EngineGame {
             players[controller].extraTurns += 1
         case .monarch:
             monarch = controller
+        case .amass(let amount, let subtype):
+            amass(controller, value(amount), subtype: subtype)
+        case .ringTempts:
+            temptRing(controller)
+        case .newHand(let amount, let optional):
+            let count = value(amount)
+            guard !optional || wantsNewHand(controller, draw: count) else { break }
+            note(controller, "odhazuje celou ruku (\(players[controller].hand.count) karet) a lízne \(count)")
+            players[controller].graveyard += players[controller].hand
+            players[controller].hand.removeAll()
+            draw(controller, count)
         }
+    }
+
+    func isArmy(_ permanent: Permanent) -> Bool {
+        permanent.isCreature && cards[permanent.card].subtypes.contains("army")
+    }
+
+    /// Amass N: +1/+1 žetony na armádu; když žádnou nemá, napřed žeton 0/0 armády.
+    func amass(_ seat: Int, _ count: Int, subtype: String) {
+        guard count > 0 else { return }
+        var army = battlefield.filter { $0.controller == seat && isArmy($0) }.max { $0.power < $1.power }?.id
+        if army == nil {
+            cards.append(.token(power: 0, toughness: 0, keywords: [], subtype: "\(subtype) army"))
+            army = enter(cards.count - 1, controller: seat, token: true)
+        }
+        guard let army, let index = index(of: army) else { return }
+        battlefield[index].counters += count
+        note(seat, "amass: \(cards[battlefield[index].card].name) má \(battlefield[index].power)/\(battlefield[index].toughness)")
+    }
+
+    /// Prsten svádí hráče: úroveň +1 (nejvýš 4), vybere nositele a spustí „whenever the Ring tempts you“.
+    func temptRing(_ seat: Int) {
+        players[seat].ringLevel = min(4, players[seat].ringLevel + 1)
+        players[seat].ringBearer = ringBearerChoice(seat)
+        let bearer = players[seat].ringBearer.flatMap { id in battlefield.first { $0.id == id } }.map { cards[$0.card].name }
+        note(seat, "Prsten ho svádí (úroveň \(players[seat].ringLevel))" + (bearer.map { ", nositel \($0)" } ?? ""))
+        trigger(.ringTempts, of: seat)
+    }
+
+    /// Nositel prstenu: bytost, která z prstenu vytěží nejvíc. Nositele nemůžou blokovat silnější bytosti,
+    /// takže se hodí silná bytost, kterou soupeři nemají čím zablokovat, a hlavně ta, co může útočit.
+    func ringBearerChoice(_ seat: Int) -> Int? {
+        let mine = battlefield.filter { $0.controller == seat && $0.isCreature && !$0.has(.defender) && !$0.pacified }
+        let blockers = battlefield.filter { $0.isCreature && $0.controller != seat && players[$0.controller].alive }
+        return mine.max { lhs, rhs in ringScore(lhs, blockers: blockers) < ringScore(rhs, blockers: blockers) }?.id
+    }
+
+    private func ringScore(_ creature: Permanent, blockers: [Permanent]) -> Double {
+        let able = blockers.filter { $0.power <= creature.power }.count
+        var score = 2 * Double(max(0, creature.power)) - 1.5 * Double(able) + 0.3 * Double(creature.toughness)
+        if creature.has(.flying) || creature.has(.unblockable) || creature.has(.menace) { score += 2 }
+        if creature.has(.indestructible) { score += 2 }
+        if isArmy(creature) { score += 1 }
+        return score
+    }
+
+    /// Vyplatí se odhodit ruku a líznout `count`? Ano, když je ruka menší, nebo plná karet, které teď nic neudělají
+    /// (země navíc, když jich je dost, a kouzla daleko nad dostupnou manou).
+    func wantsNewHand(_ seat: Int, draw count: Int) -> Bool {
+        let hand = players[seat].hand
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+        let mana = availableMana(seat).count
+        var landsNeeded = max(0, 7 - lands)
+        var useful = 0.0
+        for card in hand {
+            let model = cards[card]
+            if model.isLand {
+                if landsNeeded > 0 { useful += 1 }
+                landsNeeded -= 1
+            } else if model.manaValue <= max(mana, lands) + 2 {
+                useful += 1
+            } else {
+                useful += 0.3
+            }
+        }
+        return Double(count) > useful + 0.5
     }
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
