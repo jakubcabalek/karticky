@@ -233,31 +233,10 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         rectangles.maximumObservations = 1
         try? VNImageRequestHandler(ciImage: frame, options: [:]).perform([rectangles])
         guard let card = rectangles.results?.first else { return nil }
-        let size = frame.extent.size
-        let corner = { (point: CGPoint) in CIVector(x: point.x * size.width, y: point.y * size.height) }
-        var straightened = frame.applyingFilter("CIPerspectiveCorrection", parameters: [
-            "inputTopLeft": corner(card.topLeft),
-            "inputTopRight": corner(card.topRight),
-            "inputBottomLeft": corner(card.bottomLeft),
-            "inputBottomRight": corner(card.bottomRight)
-        ])
-        if straightened.extent.width > straightened.extent.height { straightened = straightened.oriented(.right) }
-        return ciContext.createCGImage(straightened, from: straightened.extent)
+        return CardImageReader.straighten(frame, card, context: ciContext)
     }
 
-    /// Text karty po řádcích shora dolů. Bez opravy slov: jména karet nejsou ve slovníku.
     private static func readLines(_ image: CGImage, region: CGRect?) -> [String] {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        request.recognitionLanguages = ["it-IT", "de-DE", "fr-FR", "es-ES", "pt-BR", "en-US"]
-        request.minimumTextHeight = 0.015
-        if let region { request.regionOfInterest = region }
-        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
-        let observations = (request.results ?? []).filter { ($0.topCandidates(1).first?.confidence ?? 0) > 0.3 }
-        // Vision má počátek vlevo dole: shora dolů = od největšího y.
-        return observations
-            .sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }
-            .compactMap { $0.topCandidates(1).first?.string }
+        CardImageReader.readLines(image, region: region)
     }
 }
