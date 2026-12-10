@@ -192,7 +192,6 @@ struct SearchScreen: View {
             }
         }
     }
-
 }
 
 extension SearchScreen {
