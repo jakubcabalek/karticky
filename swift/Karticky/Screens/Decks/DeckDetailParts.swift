@@ -14,7 +14,7 @@ func bestPrice(_ card: CardPrinting) -> Double? {
 
 enum DeckSheet: Identifiable {
     case search, missing, hand, paste, edhrec, suggestions, share
-    case card(CardEntry)
+    case card(CardEntry, DeckBoard)
 
     var id: String {
         switch self {
@@ -25,7 +25,7 @@ enum DeckSheet: Identifiable {
         case .edhrec: "edhrec"
         case .suggestions: "suggestions"
         case .share: "share"
-        case .card(let entry): "card-\(entry.key)"
+        case .card(let entry, let board): "card-\(board)-\(entry.key)"
         }
     }
 }
@@ -126,5 +126,232 @@ struct DeckCardRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Jak ukázat karty balíčku (jako typy zobrazení v Archidektu). Skupiny podle typu zůstávají.
+enum DeckCardLayout: String, CaseIterable {
+    /// Řádky s malou kartou (výchozí).
+    case list
+    /// Řádky s ilustrací karty v pozadí.
+    case art
+    /// Velké obrázky celých karet.
+    case images
+    /// Hustý textový seznam: počet a jméno.
+    case text
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .list: "Seznam"
+        case .art: "Ilustrace"
+        case .images: "Velké obrázky"
+        case .text: "Jen text"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .list: "list.bullet.rectangle"
+        case .art: "photo"
+        case .images: "square.grid.2x2"
+        case .text: "text.justify.left"
+        }
+    }
+}
+
+/// Výběr zobrazení karet nad seznamem: tlačítko s názvem zobrazení, ťuknutí nabídne ostatní.
+struct DeckCardLayoutMenu: View {
+    @Binding var layout: DeckCardLayout
+
+    var body: some View {
+        HStack {
+            Spacer()
+            Menu {
+                Picker("Zobrazení karet", selection: $layout) {
+                    ForEach(DeckCardLayout.allCases, id: \.self) { item in
+                        Label(item.title, systemImage: item.systemImage).tag(item)
+                    }
+                }
+            } label: {
+                Label {
+                    Text(layout.title)
+                } icon: {
+                    Image(systemName: layout.systemImage)
+                }
+                .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered)
+            .tint(Color.kartickyAccent)
+            .accessibilityLabel(Text("Zobrazení karet"))
+            .accessibilityValue(Text(layout.title))
+        }
+    }
+}
+
+/// Kolik karty chybí ve sbírce (žlutě), nebo nic.
+private struct DeckCardMissing: View {
+    let entry: CardEntry
+    let owned: Int
+
+    var body: some View {
+        if owned < entry.quantity {
+            Label {
+                Text(owned == 0 ? "nemáš" : "máš \(owned) z \(entry.quantity)")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .foregroundStyle(Color.kartickyWarning)
+        }
+    }
+}
+
+/// Karta v balíčku jako velký obrázek: počet v rohu, pod obrázkem cena nebo kolik chybí.
+struct DeckCardTile: View {
+    let entry: CardEntry
+    let owned: Int
+    var isCommander = false
+
+    var body: some View {
+        let card = CardSummary(entry: entry)
+        VStack(alignment: .leading, spacing: 4) {
+            CardImage(card)
+                .foilShine(card.foil)
+                .shadow(color: .black.opacity(0.4), radius: 6, y: 4)
+                .overlay(alignment: .topLeading) {
+                    if !isCommander, entry.quantity > 1 {
+                        Text(verbatim: "\(entry.quantity)×")
+                            .font(.subheadline.weight(.bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(.black.opacity(0.75)))
+                            .padding(6)
+                    }
+                }
+            HStack(spacing: 6) {
+                DeckCardMissing(entry: entry, owned: owned)
+                Spacer(minLength: 4)
+                PriceText(card.price, currency: card.currency, showsChange: false)
+            }
+            .font(.caption.weight(.semibold))
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Řádek s ilustrací karty v pozadí (zleva ztmavená, ať jde číst jméno, mana a cena).
+struct DeckCardArtRow: View {
+    let entry: CardEntry
+    let owned: Int
+    var isCommander = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var art: UIImage?
+
+    /// Scryfall má výřez ilustrace (`art_crop`) na stejné adrese jako obrázek karty.
+    private var artURL: URL? {
+        guard let url = entry.card.imageNormal ?? entry.card.imageSmall else { return nil }
+        return URL(string: url.absoluteString
+            .replacingOccurrences(of: "/normal/", with: "/art_crop/")
+            .replacingOccurrences(of: "/small/", with: "/art_crop/"))
+    }
+
+    var body: some View {
+        let card = CardSummary(entry: entry)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                if !isCommander {
+                    Text(verbatim: "\(entry.quantity)×").monospacedDigit()
+                } else {
+                    Image(systemName: "crown.fill").font(.caption)
+                }
+                Text(card.name).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            }
+            .font(.headline)
+            .foregroundStyle(.white)
+            HStack(spacing: 8) {
+                if !card.manaCost.isEmpty { ManaDots(cost: card.manaCost, size: 14) }
+                Spacer(minLength: 4)
+                PriceText(card.price, currency: card.currency, showsChange: false)
+                    .foregroundStyle(.white)
+            }
+            .font(.subheadline.weight(.semibold))
+            DeckCardMissing(entry: entry, owned: owned)
+                .font(.caption.weight(.semibold))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        // Pozadí je vždy tmavá ilustrace: cena a „nemáš“ v barvách tmavého režimu, ať jsou čitelné i ve světlém.
+        .environment(\.colorScheme, .dark)
+        .background {
+            ZStack {
+                LinearGradient(colors: placeholderColors(card.colors), startPoint: .topLeading, endPoint: .bottomTrailing)
+                if let art {
+                    Image(uiImage: art).resizable().scaledToFill()
+                }
+                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.35)], startPoint: .leading, endPoint: .trailing)
+            }
+            .allowsHitTesting(false)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xD9A653, opacity: isCommander ? 0.8 : 0.35), lineWidth: 1))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .task(id: artURL) {
+            guard let artURL else { return }
+            if let cached = CardImageCache.shared.cachedImage(for: artURL) {
+                art = cached
+                return
+            }
+            art = await CardImageCache.shared.image(for: artURL)
+        }
+    }
+}
+
+/// Než se ilustrace načte (nebo bez sítě): barvy karty do tmava.
+private func placeholderColors(_ colors: [ManaColor]) -> [Color] {
+    let dark = Color(hex: 0x1A140F)
+    return colors.isEmpty ? [Color(hex: 0x3A2E22), dark] : colors.map { $0.color.opacity(0.7) } + [dark]
+}
+
+/// Hustý textový řádek: počet, jméno a mana; žlutě když karta ve sbírce chybí.
+struct DeckCardTextRow: View {
+    let entry: CardEntry
+    let owned: Int
+    var isCommander = false
+
+    var body: some View {
+        let card = CardSummary(entry: entry)
+        HStack(spacing: 10) {
+            Text(verbatim: isCommander ? "" : "\(entry.quantity)")
+                .monospacedDigit()
+                .foregroundStyle(Color.kartickyAccent)
+                .frame(minWidth: 18, alignment: .trailing)
+            Text(card.name)
+                .lineLimit(1)
+                .foregroundStyle(owned < entry.quantity ? Color.kartickyWarning : Color.primary)
+            Spacer(minLength: 6)
+            if !card.manaCost.isEmpty { ManaDots(cost: card.manaCost, size: 11) }
+        }
+        .font(.subheadline)
+        .padding(.vertical, 5)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(owned < entry.quantity ? Text(owned == 0 ? "nemáš" : "máš \(owned) z \(entry.quantity)") : Text(verbatim: ""))
+    }
+}
+
+/// Ťuknutí otevře kartu, podržení nabídne úpravy (stejné ve všech zobrazeních).
+struct DeckCardActions<Menu: View>: ViewModifier {
+    let open: () -> Void
+    @ViewBuilder let menu: () -> Menu
+
+    func body(content: Content) -> some View {
+        content
+            .onTapGesture(perform: open)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Ukáže kartu a její text")
+            .contextMenu { menu() }
     }
 }
