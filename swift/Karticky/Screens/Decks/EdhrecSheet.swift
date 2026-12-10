@@ -85,7 +85,7 @@ struct EdhrecSheet: View {
         return List {
             Section {
                 VStack(alignment: .leading, spacing: 4) {
-                    ScreenHeader(title: Text("Doporučení k veliteli"), lore: Text(verbatim: page.commander), compact: true) {
+                    ScreenHeader(title: Text("Doporučení"), lore: Text(verbatim: page.commander), compact: true) {
                         EmptyView()
                     }
                     if let decks = page.decks {
