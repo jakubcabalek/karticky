@@ -509,17 +509,20 @@ extension DeckDetailScreen {
         return VStack(alignment: .leading, spacing: 0) {
             Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
             if cardsLayout == .images {
-                let columns = gridColumns.count
-                Grid(horizontalSpacing: 14, verticalSpacing: 14) {
+                // Řady po dvou (při velkém písmu po jedné) ze stejně širokých sloupců jako dřív
+                // v LazyVGridu: `Grid` by sloupce měřil podle obsahu a druhý by přetekl displej.
+                let columns = gridColumns
+                VStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(stride(from: 0, to: entries.count, by: columns)), id: \.self) { start in
-                        GridRow(alignment: .top) {
+                        HStack(alignment: .top, spacing: 14) {
                             ForEach(entries[start..<min(start + columns, entries.count)]) { entry in
                                 DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
                                     .modifier(actions(entry, board: board))
+                                    .frame(maxWidth: .infinity, alignment: .top)
                             }
                             // Poslední neúplná řada: prázdné místo, ať karta nezabere celou šířku.
                             ForEach(0..<(start + columns - min(start + columns, entries.count)), id: \.self) { _ in
-                                Color.clear.gridCellUnsizedAxes(.vertical)
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                             }
                         }
                     }
@@ -552,9 +555,7 @@ extension DeckDetailScreen {
     }
 
     /// Dva velké obrázky vedle sebe, při velkém písmu jeden.
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
-    }
+    private var gridColumns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
 
     /// Fyzický balíček máš celý doma, nic v něm nechybí.
     private func owned(_ entry: CardEntry) -> Int {
