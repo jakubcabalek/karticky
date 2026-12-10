@@ -53,7 +53,9 @@ final class ScanControllerTests: XCTestCase {
         for frame in frames {
             clock.now += 0.1
             scan.handle(frame)
+            // Rozpoznání běží v samostatné úloze; počká se, než doběhne (pod zátěží to trvá déle).
             for _ in 0..<20 { await Task.yield() }
+            for _ in 0..<500 where scan.isIdentifying { try? await Task.sleep(for: .milliseconds(2)) }
         }
     }
 
