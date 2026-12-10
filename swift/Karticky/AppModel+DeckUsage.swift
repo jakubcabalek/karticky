@@ -24,3 +24,16 @@ extension AppModel {
         change { $0 = KartickyCore.wishConflictShortfall($0, now: now) }
     }
 }
+
+/// „Co koupit“ (KartickyCore/Library/ShoppingList.swift).
+extension AppModel {
+    var shoppingList: ShoppingList {
+        KartickyCore.shoppingList(library)
+    }
+
+    /// Všechno z „Co koupit“ do Chci.
+    func wishShoppingList() {
+        let now = now
+        change { $0 = KartickyCore.wishShoppingList($0, now: now) }
+    }
+}

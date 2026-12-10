@@ -18,6 +18,7 @@ final class ScreenSnapshots: XCTestCase {
         let card = try XCTUnwrap(Library.sample.collection.first { $0.card.id == "counterspell" }).card
         verify { ScrollView { CardDeckUsageSection(card: card).padding(20) }.kartickyScreenBackground() }
     }
+    func testShoppingList() { verify { tabbed(.decks) { NavigationStack { ShoppingListScreen() } } } }
     func testDeckConflicts() { verify { tabbed(.decks) { NavigationStack { DeckConflictsScreen() } } } }
     func testEdhrec() { verify { EdhrecSheet(deckId: "atraxa", preloaded: .sample) } }
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
