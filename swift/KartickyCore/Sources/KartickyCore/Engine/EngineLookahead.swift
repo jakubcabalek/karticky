@@ -22,6 +22,7 @@ extension EngineGame {
         guard count > 1 else { return 0 }
         var best = 0
         var bestScore = -Double.infinity
+        lastPlanningScores = []
         for option in 0..<count {
             var total = 0.0
             for sample in 0..<Self.planningSamples {
@@ -32,6 +33,7 @@ extension EngineGame {
                 total += copy.standing(seat)
             }
             let score = total / Double(Self.planningSamples) - (option == 0 ? 0 : Self.planningMargin)
+            lastPlanningScores.append(score)
             if score > bestScore {
                 best = option
                 bestScore = score
