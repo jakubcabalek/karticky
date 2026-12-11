@@ -277,6 +277,7 @@ enum ExtraCost: Hashable, Sendable {
     case sacrifice(PermanentFilter, count: Int)
     case discard(Int)
     case payLife(Int)
+    case payLifeByCommanderColors
     /// Sundej N žetonů +1/+1 ze zdroje.
     case removeCounters(Int)
     /// Vyhoď zdroj do exilu.
