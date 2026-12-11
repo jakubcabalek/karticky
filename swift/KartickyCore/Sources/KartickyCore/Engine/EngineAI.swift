@@ -851,6 +851,7 @@ extension EngineGame {
                 let mine = players[seat].hand.count - 1
                 let theirs = opponents(of: seat).map { players[$0].hand.count }.max() ?? 0
                 value = count - mine >= 3 ? 40 + 4 * Double(count - mine) - 2 * Double(max(0, count - theirs)) : nil
+            case .partyCombat: break // Jde jen o spouštěnou schopnost a pilot ji nesesílá.
             case .gainLife: value = 8
             case .monarch: value = monarch == seat ? nil : 45
             case .loseLifeSelf(let count):
@@ -1013,7 +1014,72 @@ extension EngineGame {
         max(0, permanent.power) * (permanent.has(.doubleStrike) ? 2 : 1)
     }
 
+    /// CR 700.8: jedna bytost může zastat právě jednu roli. Zkoušíme všechna dosažitelná obsazení čtyř rolí.
+    func partySize(_ seat: Int) -> Int {
+        let roles = ["cleric", "rogue", "warrior", "wizard"]
+        var assignments: Set<Int> = [0]
+        for creature in battlefield where creature.controller == seat && creature.isCreature {
+            let model = cards[creature.card]
+            var next = assignments
+            for (role, subtype) in roles.enumerated() where model.isType(subtype) {
+                let bit = 1 << role
+                for used in assignments where used & bit == 0 {
+                    let expanded = used | bit
+                    if expanded == 0b1111 { return 4 }
+                    next.insert(expanded)
+                }
+            }
+            assignments = next
+        }
+        return assignments.map(\.nonzeroBitCount).max() ?? 0
+    }
+
+    /// Podmínka plné party platí při spuštění i při vyhodnocení (CR 603.4).
+    func queuePartyCombat(_ seat: Int) {
+        let sources = battlefield.filter { $0.controller == seat && cards[$0.card].partyCombat != nil }
+        guard !sources.isEmpty, partySize(seat) == 4 else { return }
+        for source in sources {
+            switch cards[source.card].partyCombat {
+            case .targetCreature:
+                let eligible = battlefield.filter { partyCombatTarget($0, by: seat) }
+                let friendly = eligible.filter { $0.controller == seat }
+                let ready = friendly.filter { !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified }
+                let best = (ready.isEmpty ? friendly : ready).max(by: { threat($0) < threat($1) })
+                if let target = best ?? eligible.min(by: { threat($0) < threat($1) }) {
+                    push([.partyCombat(target: target.id)], controller: seat, source: source.id)
+                }
+            case .team:
+                push([.partyCombat(target: nil)], controller: seat, source: source.id)
+            case nil: break
+            }
+        }
+    }
+
+    private func partyCombatTarget(_ target: Permanent, by seat: Int) -> Bool {
+        target.isCreature && !target.has(.shroud) && (target.controller == seat || targetable(target, by: seat))
+    }
+
+    func resolvePartyCombat(_ seat: Int, target: Int?) {
+        guard partySize(seat) == 4 else { return }
+        if let target {
+            guard let index = index(of: target), partyCombatTarget(battlefield[index], by: seat) else { return }
+            if battlefield[index].controller != seat { payWard(seat, target) }
+            guard let updated = self.index(of: target) else { return }
+            battlefield[updated].tempPower += 1
+            battlefield[updated].tempToughness += 1
+            battlefield[updated].tempKeywords.insert(.flying)
+        } else {
+            for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                addCounters(index, 1)
+                battlefield[index].tempKeywords.insert(.deathtouch)
+            }
+        }
+    }
+
     func combat(_ seat: Int) {
+        queuePartyCombat(seat)
+        resolveStack()
+        guard !finished, players[seat].alive else { return }
         let ready = battlefield.filter {
             $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && $0.power > 0
         }

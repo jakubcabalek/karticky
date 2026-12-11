@@ -635,6 +635,7 @@ func countPhrase(_ phrase: String) -> Count? {
     case "lands you control", "land you control": return .lands
     case "cards in your hand", "card in your hand": return .hand
     case "creatures you control", "creature you control", "other creatures you control", "other creature you control": return .creatures
+    case "creatures in your party", "creature in your party": return .party
     case "artifacts you control", "artifact you control": return .artifacts
     case "enchantments you control", "enchantment you control": return .enchantments
     case "your life total": return .life
@@ -1244,6 +1245,17 @@ extension EngineCard {
             if text.hasPrefix("whenever you cast your second") { castNth = 2 }
             triggers[.cast, default: []] += effects
             if match[2].contains("that spell's mana value") { castValueX = true }
+            return true
+        }
+        let fullPartyCombat = "at the beginning of combat on your turn, if you have a full party, "
+        if text.hasPrefix(fullPartyCombat) {
+            switch text.dropFirst(fullPartyCombat.count) {
+            case "target creature gets +1/+1 and gains flying until end of turn.":
+                partyCombat = .targetCreature
+            case "put a +1/+1 counter on each creature you control and those creatures gain deathtouch until end of turn.":
+                partyCombat = .team
+            default: return false
+            }
             return true
         }
         if Patterns.trigger.matches(text) {
