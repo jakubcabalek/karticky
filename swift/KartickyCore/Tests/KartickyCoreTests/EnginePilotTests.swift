@@ -120,3 +120,29 @@ private var precons: [Deck] {
     #expect(next.steps.count > pending.index)
     #expect(next.pending?.index ?? Int.max > pending.index)
 }
+
+@Test func historyHasReasonsForBothPlayersIncludingMulliganAndPass() throws {
+    let run = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: 9, seat: 0, choices: [], auto: 100_000, pauseOnIssues: false)
+    #expect(run.history.first?.kind == "mulligan")
+    #expect(run.history.contains { $0.seat == 1 && !$0.watched })
+    #expect(run.steps.contains { $0.kind == "cast" })
+    #expect(run.steps.contains { $0.kind == "pass" && $0.chosenId == "pass" })
+    for step in run.history {
+        #expect(!step.reason.isEmpty)
+        // Každá zamítnutá možnost má důvod, proč ji pilot nevybral.
+        if !step.corrected { #expect(step.alternatives.allSatisfy { $0.whyNot != nil }) }
+    }
+    // Rozhodnutí soupeře se nepřehrávají volbami: steps jsou jen sledovaného hráče.
+    #expect(run.steps.allSatisfy(\.watched))
+    #expect(run.steps.map(\.index) == run.steps.indices.map { Optional($0) })
+}
+
+@Test func correctedMulliganIsReplayed() throws {
+    let first = PilotTrainer.run(decks: precons, seed: 13, seat: 0, choices: [])
+    let pending = try #require(first.pending)
+    #expect(pending.kind == "mulligan")
+    let other = pending.options[1 - pending.suggested].id
+    let next = PilotTrainer.run(decks: precons, seed: 13, seat: 0, choices: [other])
+    #expect(next.steps.first?.chosenId == other)
+    #expect(next.steps.first?.corrected == true)
+}

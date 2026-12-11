@@ -25,6 +25,10 @@ struct Request: Codable {
     var choices: [String]?
     var auto: Int?
     var maxTurns: Int?
+    var text: String?
+    var site: String?
+    var linkId: String?
+    var json: JSONValue?
 }
 
 struct DeckSummary: Codable {
@@ -44,6 +48,173 @@ struct Prepared: Codable {
     var cardCount: Int
     var missing: [String]
     var cards: [PilotCardInfo]
+}
+
+struct LinkInfo: Codable {
+    var site: String
+    var label: String
+    var id: String
+    var apiURL: String?
+    var pageURL: String?
+}
+
+struct LinkedText: Codable {
+    var name: String
+    var format: String?
+    var text: String
+    var cardCount: Int
+}
+
+/// Jeden řádek náhledu importu.
+struct PreviewLine: Codable {
+    /// Původní řádek decklistu (číslo řádku od 0).
+    var row: Int
+    var raw: String
+    /// commander / main / sideboard / maybeboard / tokens / other
+    var section: String
+    var quantity: Int
+    var name: String
+    /// Karta se našla (přibalená data nebo Scryfall).
+    var known: Bool
+    var typeLine: String?
+    var manaCost: String?
+    var canBeCommander: Bool
+    /// full / partial / none, u neznámé karty nil
+    var support: String?
+    var unread: [String]
+}
+
+struct Preview: Codable {
+    var lines: [PreviewLine]
+    /// Řádky, které parser nepřečetl (ani jako kartu, ani jako nadpis sekce).
+    var unreadable: [PreviewLine]
+    var counts: [String: Int]
+    var commanders: [String]
+    var commanderCandidates: [String]
+    /// commander / duel (60 karet) / nil = nejde spolehlivě určit
+    var format: String?
+    var formatNote: String
+}
+
+enum Importer {
+    // Stejné nadpisy sekcí jako `parseDecklist` (deckText.ts).
+    static let section = try! NSRegularExpression(
+        pattern: #"^(?:\/\/\s*)?(commander|commanders|companion|deck|main|mainboard|main deck|sideboard|side|maybeboard|maybe|considering|tokens?)\b[^a-z0-9]*(?:\([0-9]+\))?\s*:?\s*$"#,
+        options: [.caseInsensitive]
+    )
+
+    static func header(_ line: String) -> String? {
+        let range = NSRange(line.startIndex..., in: line)
+        guard let match = section.firstMatch(in: line, range: range), let name = Range(match.range(at: 1), in: line) else { return nil }
+        let value = line[name].lowercased()
+        if value.hasPrefix("commander") || value == "companion" { return "commander" }
+        if value.hasPrefix("side") { return "sideboard" }
+        if value.hasPrefix("maybe") || value == "considering" { return "maybeboard" }
+        if value.hasPrefix("token") { return "tokens" }
+        return "main"
+    }
+
+    /// Náhled: každý řádek zvlášť přes `parseDecklist`, sekce podle nadpisů a značek Archidektu.
+    static func preview(_ text: String, extra: [String: CardPrinting]) -> Preview {
+        var lines: [PreviewLine] = []
+        var unreadable: [PreviewLine] = []
+        var current = "main"
+        let rows = text.components(separatedBy: "\n").map { $0.hasSuffix("\r") ? String($0.dropLast()) : $0 }
+        var printings: [String: CardPrinting] = [:]
+        for (row, raw) in rows.enumerated() {
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if line.isEmpty || line.hasPrefix("#") { continue }
+            if let section = header(line) {
+                current = section
+                continue
+            }
+            if line.hasPrefix("//") { continue }
+            var parsed = parseDecklist(line, commander: true)
+            var section = current
+            if parsed.lines.isEmpty && parsed.unreadable.isEmpty {
+                // „[Maybeboard]“ apod.: parser řádek vynechá; přečíst bez značky a nechat mimo balíček.
+                let stripped = line.replacingOccurrences(of: #"\s*\[[^\]]*\]\s*$"#, with: "", options: .regularExpression)
+                parsed = parseDecklist(stripped, commander: true)
+                section = "maybeboard"
+            }
+            guard let first = parsed.lines.first else {
+                unreadable.append(PreviewLine(
+                    row: row, raw: raw, section: current, quantity: 0, name: "", known: false, typeLine: nil, manaCost: nil,
+                    canBeCommander: false, support: nil, unread: []
+                ))
+                continue
+            }
+            if first.board == .commander { section = "commander" }
+            if first.board == .sideboard { section = "sideboard" }
+            let card = PilotTrainer.knownCard(first.name, extra: extra)
+            if let card { printings[card.name] = card }
+            lines.append(PreviewLine(
+                row: row, raw: raw, section: section, quantity: first.quantity, name: card?.name ?? first.name, known: card != nil,
+                typeLine: card?.typeLine, manaCost: card?.manaCost, canBeCommander: card.map(CollectionBuild.isCommander) ?? false,
+                support: nil, unread: []
+            ))
+        }
+        // Jak engine kartám rozumí (stejné čtení textu jako ve hře).
+        let deck = Deck(
+            id: "preview", name: "preview", format: "commander",
+            main: printings.values.map { CardEntry(key: entryKey($0.id, .nonfoil), card: $0, quantity: 1, finish: .nonfoil, addedAt: nil) },
+            createdAt: "", updatedAt: ""
+        )
+        let support = Dictionary(PilotTrainer.cardInfo(deck).map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        for index in lines.indices {
+            guard let info = support[lines[index].name] else { continue }
+            lines[index].support = info.support
+            lines[index].unread = info.unread
+        }
+        var counts: [String: Int] = [:]
+        for line in lines { counts[line.section, default: 0] += line.quantity }
+        let commanders = lines.filter { $0.section == "commander" }.map(\.name)
+        let main = counts["main", default: 0]
+        let candidates = lines.filter { $0.section == "main" && $0.canBeCommander && $0.quantity == 1 }.map(\.name)
+        let format: String?
+        let note: String
+        if !commanders.isEmpty {
+            format = "commander"
+            note = "Velitel je v decklistu označený."
+        } else if main >= 98 && main <= 101 {
+            format = nil
+            note = "Balíček má \(main) karet, vypadá na Commander, ale velitel není označený. Vyber ho."
+        } else if main >= 60 {
+            format = "duel"
+            note = "Balíček na \(main) karet bez velitele: souboj dvou hráčů (20 životů)."
+        } else {
+            format = nil
+            note = "Balíček má jen \(main) karet v hlavní části; vyber formát."
+        }
+        return Preview(
+            lines: lines, unreadable: unreadable, counts: counts, commanders: commanders, commanderCandidates: candidates,
+            format: format, formatNote: note
+        )
+    }
+
+    /// Karty z odpovědi API, které jsou mimo balíček a nejsou sideboard (Archidekt: kategorie mimo balíček, Moxfield: maybeboard).
+    static func maybeboard(site: DeckSite, json: JSONValue) -> [String] {
+        switch site {
+        case .archidekt:
+            var excluded = Set<String>()
+            for category in json["categories"]?.arrayValue ?? [] {
+                guard let name = category["name"]?.stringValue, category["includedInDeck"] == .bool(false),
+                      !name.lowercased().contains("side") else { continue }
+                excluded.insert(name)
+            }
+            return (json["cards"]?.arrayValue ?? []).compactMap { entry in
+                guard let first = entry["categories"]?.arrayValue?.first?.stringValue, excluded.contains(first),
+                      let name = entry["card"]?["oracleCard"]?["name"]?.stringValue else { return nil }
+                return "\(Int(entry["quantity"]?.numberValue ?? 1)) \(name)"
+            }
+        case .moxfield:
+            guard let cards = json["boards"]?["maybeboard"]?["cards"]?.objectValue else { return [] }
+            return cards.values.compactMap { entry in
+                guard let name = entry["card"]?["name"]?.stringValue else { return nil }
+                return "\(Int(entry["quantity"]?.numberValue ?? 1)) \(name)"
+            }.sorted()
+        }
+    }
 }
 
 struct Failure: Error {
@@ -108,6 +279,24 @@ final class Server {
                 choices: request.choices ?? [], auto: request.auto ?? 0, maxTurns: request.maxTurns ?? 25
             )
             return try encoder.encode(result)
+        case "link":
+            // Odkaz na veřejný balíček (Archidekt / Moxfield) podle `DeckLink` z KartickyCore.
+            guard let link = DeckLink.find(in: request.text ?? "") else { return try encoder.encode(LinkInfo?.none) }
+            return try encoder.encode(LinkInfo(
+                site: link.site.rawValue, label: link.site.label, id: link.id,
+                apiURL: link.apiURL?.absoluteString, pageURL: link.pageURL?.absoluteString
+            ))
+        case "linkText":
+            // Odpověď API → text decklistu (sekce Commander / Deck / Sideboard, k tomu Maybeboard mimo balíček).
+            guard let siteName = request.site, let site = DeckSite(rawValue: siteName), let id = request.linkId, let json = request.json,
+                  let deck = DeckLink(site: site, id: id).read(json)
+            else { throw Failure(message: "Odpověď nejde přečíst jako balíček") }
+            var text = deck.text
+            let maybe = Importer.maybeboard(site: site, json: json)
+            if !maybe.isEmpty { text += "\n\nMaybeboard\n" + maybe.joined(separator: "\n") }
+            return try encoder.encode(LinkedText(name: deck.name, format: deck.format?.rawValue, text: text, cardCount: deck.cardCount))
+        case "preview":
+            return try encoder.encode(Importer.preview(request.text ?? "", extra: extra))
         default:
             throw Failure(message: "Neznámý příkaz \(request.cmd)")
         }

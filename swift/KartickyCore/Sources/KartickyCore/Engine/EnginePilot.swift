@@ -1,8 +1,10 @@
 import Foundation
 
 // Trénink pilota (AI hráče enginu) nad skutečnou partií. Jediné napojení na engine je `EngineGame.pilot`:
-// u rozhodnutí sledovaného hráče (která země, které kouzlo nebo nic, útok, bloky) se AI nejdřív rozhodne
-// jako vždycky a pak se zeptá pilota tréninku, jestli platí její návrh, nebo jiná legální možnost.
+// u každého rozhodnutí (mulligan, země, kouzlo nebo předání priority, cíl při vyhodnocení, protikouzlo,
+// útok, bloky) se AI nejdřív rozhodne jako vždycky a pak předá tréninku legální možnosti, svůj návrh
+// a důvod složený z pravidel a skóre, která rozhodla. U sledovaného hráče se partie před rozhodnutím
+// zastaví (nebo použije uloženou volbu), rozhodnutí soupeře se jen zapíšou do historie.
 //
 // Partie se nikde neukládá jako stav: je daná balíčky, semínkem a seznamem voleb u rozhodnutí sledovaného
 // hráče. `PilotTrainer.run` ji pokaždé přehraje od začátku (engine je deterministický) a zastaví se
@@ -25,6 +27,18 @@ public struct PilotOption: Codable, Sendable, Hashable {
     public var score: Double?
     /// Faktory, ze kterých pilot skóre skládá.
     public var factors: [String]
+    /// Proč pilot tuhle možnost nevybral (u navržené nil).
+    public var whyNot: String?
+
+    public init(id: String, label: String, card: String? = nil, target: String? = nil, score: Double? = nil, factors: [String] = [], whyNot: String? = nil) {
+        self.id = id
+        self.label = label
+        self.card = card
+        self.target = target
+        self.score = score
+        self.factors = factors
+        self.whyNot = whyNot
+    }
 }
 
 public struct PilotCardView: Codable, Sendable, Hashable {
@@ -86,17 +100,37 @@ public struct PilotDecision: Codable, Sendable, Hashable {
     public var view: PilotView
 }
 
+/// Zamítnutá možnost v historii: co a proč ne.
+public struct PilotAlternative: Codable, Sendable, Hashable {
+    public var label: String
+    public var whyNot: String?
+}
+
+/// Jedno rozhodnutí v historii partie (sledovaný pilot i soupeř).
 public struct PilotStep: Codable, Sendable, Hashable {
-    public var index: Int
+    /// Pořadí rozhodnutí sledovaného hráče (u soupeře nil).
+    public var index: Int?
+    public var seat: Int
+    public var player: String
+    /// Rozhodnutí sledovaného pilota (zastavuje se a jde opravit).
+    public var watched: Bool
+    /// mulligan / land / cast / pass / target / counter / attack / block
     public var kind: String
     public var turn: Int
     public var round: Int
     public var phase: String
+    /// Kolik událostí záznamu už v tom kole proběhlo (pro řazení s automatickými kroky).
+    public var logEvent: Int
     public var suggestedId: String
     public var suggestedLabel: String
+    public var suggestedTarget: String?
+    /// Důvod návrhu, jak ho pilot sestavil při výběru akce.
+    public var reason: String
     public var chosenId: String
     public var chosenLabel: String
     public var corrected: Bool
+    /// Další legální možnosti a proč je pilot nevybral (nejvýš 5).
+    public var alternatives: [PilotAlternative]
 }
 
 /// Problém, který engine nebo pilot zapsal během partie.
@@ -123,7 +157,10 @@ public struct PilotLogTurn: Codable, Sendable, Hashable {
 }
 
 public struct PilotRunResult: Codable, Sendable {
+    /// Rozhodnutí sledovaného pilota (jejich `chosenId` jsou volby pro přehrání).
     public var steps: [PilotStep]
+    /// Všechna rozhodnutí obou hráčů v pořadí, jak padla.
+    public var history: [PilotStep]
     public var pending: PilotDecision?
     public var issues: [PilotIssue]
     /// Proč se automatické hraní zastavilo dřív (nepodporovaná interakce).
@@ -203,14 +240,14 @@ public enum PilotTrainer {
     ) -> PilotRunResult {
         let session = PilotSession(seat: seat, choices: choices, auto: auto)
         session.pauseOnIssues = pauseOnIssues
-        let game = EngineGame(decks: decks.map { EngineDeck($0) }, seed: seed, maxTurns: maxTurns, log: true)
-        game.pilot = session
-        let result = game.run()
+        let game = EngineGame(decks: decks.map { EngineDeck($0) }, seed: seed, maxTurns: maxTurns, log: true, pilot: session)
+        // Zastavení už u mulliganu: partie se nespouští.
+        let result = session.stopped ? nil : game.run()
         let finished = !session.stopped
         return PilotRunResult(
-            steps: session.steps, pending: session.pending, issues: session.issues, pauseReason: session.pauseReason,
-            invalidChoice: session.invalidChoice, finished: finished, winner: finished ? result.winner : nil,
-            log: session.log ?? session.maskedLog(game)
+            steps: session.steps, history: session.history, pending: session.pending, issues: session.issues,
+            pauseReason: session.pauseReason, invalidChoice: session.invalidChoice, finished: finished,
+            winner: finished ? result?.winner : nil, log: session.log ?? session.maskedLog(game)
         )
     }
 }
@@ -221,12 +258,15 @@ final class PilotSession {
     let choices: [String]
     var auto: Int
     var steps: [PilotStep] = []
+    var history: [PilotStep] = []
     var pending: PilotDecision?
     var issues: [PilotIssue] = []
     var pauseReason: String?
     var invalidChoice: Int?
     var stopped = false
     var pauseOnIssues = true
+    /// Co se právě vyhodnocuje (kouzlo nebo schopnost), pro rozhodnutí o cíli.
+    var resolving: String?
     /// Záznam ve chvíli zastavení (pozdější události už do partie nepatří).
     var log: [PilotLogTurn]?
     private var seenIssues = Set<String>()
@@ -238,22 +278,42 @@ final class PilotSession {
         self.auto = auto
     }
 
-    /// Volba u jednoho rozhodnutí: index do `options`.
+    /// Kde v partii rozhodnutí padlo.
+    struct Moment {
+        var turn: Int
+        var round: Int
+        var logEvent: Int
+        var names: [String]
+        var cards: [EngineCard]
+    }
+
+    /// Volba u jednoho rozhodnutí: index do `options`. Rozhodnutí soupeře se jen zapíše do historie.
+    /// `view` a `stop` se zavolají, jen když se partie u rozhodnutí zastaví.
     func decide(
-        _ game: EngineGame, kind: String, phase: String, options: [PilotOption], suggested: Int, reason: String
+        decider: Int, kind: String, phase: String, moment: Moment, options: [PilotOption], suggested: Int, reason: String,
+        view: () -> PilotView, stop: () -> Void
     ) -> Int {
         guard !stopped, options.count > 1 else { return suggested }
+        let watched = decider == seat
         let index = steps.count
-        let newIssues = issues[issuesBeforeDecision...]
-        issuesBeforeDecision = issues.count
         func record(_ pick: Int) -> Int {
-            steps.append(PilotStep(
-                index: index, kind: kind, turn: game.players[game.active].turns, round: game.turnCount, phase: phase,
-                suggestedId: options[suggested].id, suggestedLabel: options[suggested].label,
-                chosenId: options[pick].id, chosenLabel: options[pick].label, corrected: pick != suggested
-            ))
+            let alternatives = options.indices.filter { $0 != pick }.prefix(5).map {
+                PilotAlternative(label: options[$0].label + (options[$0].target.map { " → \($0)" } ?? ""), whyNot: options[$0].whyNot)
+            }
+            let step = PilotStep(
+                index: watched ? index : nil, seat: decider, player: moment.names[decider], watched: watched, kind: kind,
+                turn: moment.turn, round: moment.round, phase: phase, logEvent: moment.logEvent,
+                suggestedId: options[suggested].id, suggestedLabel: options[suggested].label, suggestedTarget: options[suggested].target,
+                reason: reason, chosenId: options[pick].id, chosenLabel: options[pick].label, corrected: pick != suggested,
+                alternatives: Array(alternatives)
+            )
+            history.append(step)
+            if watched { steps.append(step) }
             return pick
         }
+        guard watched else { return record(suggested) }
+        let newIssues = issues[issuesBeforeDecision...]
+        issuesBeforeDecision = issues.count
         if index < choices.count {
             if let pick = options.firstIndex(where: { $0.id == choices[index] }) { return record(pick) }
             invalidChoice = index
@@ -265,7 +325,7 @@ final class PilotSession {
                 return record(suggested)
             } else if let issue = newIssues.first(where: { $0.kind == "engine" }) {
                 pauseReason = "Nepodporovaná interakce: \(issue.card ?? "?") – \(issue.situation)"
-            } else if let card = options[suggested].card, let model = game.cards.first(where: { $0.name == card }), model.support != .full {
+            } else if let card = options[suggested].card, let model = moment.cards.first(where: { $0.name == card }), model.support != .full {
                 pauseReason = "Pilot navrhuje kartu, kterou engine nehraje celou: \(card)"
             } else {
                 auto -= 1
@@ -273,18 +333,74 @@ final class PilotSession {
             }
         }
         pending = PilotDecision(
-            index: index, seat: seat, kind: kind, turn: game.players[game.active].turns, round: game.turnCount, phase: phase,
-            options: options, suggested: suggested, reason: reason, view: view(game, phase: phase)
+            index: index, seat: seat, kind: kind, turn: moment.turn, round: moment.round, phase: phase,
+            options: options, suggested: suggested, reason: reason, view: view()
         )
-        log = maskedLog(game)
         stopped = true
-        game.finished = true
+        stop()
         return suggested
     }
 
     func addIssue(_ issue: PilotIssue, key: String) {
         guard !stopped, seenIssues.insert(key).inserted else { return }
         issues.append(issue)
+    }
+
+    // MARK: - Mulligan (ještě v init hry, bez hry)
+
+    /// Nechat ruku (`true`), nebo mulligan. `aiKeep` je pravidlo pilota (`EngineGame.keepable`).
+    func mulligan(
+        seat decider: Int, names: [String], life: Int, hand: [EngineCard], library: Int, mulligans: Int, duel: Bool, aiKeep: Bool
+    ) -> Bool {
+        let lands = hand.filter(\.isLand).count
+        let spells = hand.filter { !$0.isLand }
+        let cheap = spells.filter { $0.manaValue <= 2 && ($0.isRamp || $0.manaValue <= 1) }.map(\.name)
+        let early = spells.filter { $0.manaValue <= lands + 1 }.map(\.name)
+        let limit = hand.count >= 7 ? 5 : 4
+        let reason: String
+        if aiKeep {
+            if lands == 2 {
+                reason = "Nechám si ji: dvě země a levné kouzlo (\((cheap.isEmpty ? early : cheap).prefix(2).joined(separator: ", "))) mě rozjedou."
+            } else {
+                reason = "Nechám si ji: \(lands) zemí a brzy hratelné \(early.prefix(2).joined(separator: ", "))."
+            }
+        } else if lands < 2 {
+            reason = "Mulligan: jen \(lands) \(lands == 1 ? "země" : "zemí"), s tím nic nezahraju včas."
+        } else if lands > limit {
+            reason = "Mulligan: \(lands) zemí z \(hand.count) karet, chybí kouzla."
+        } else if lands == 2 {
+            reason = "Mulligan: dvě země a žádné levné kouzlo ani ramp, ruka se nerozjede."
+        } else {
+            reason = "Mulligan: žádné kouzlo, které půjde zahrát v prvních tazích."
+        }
+        let next = duel || mulligans > 0 ? " (stojí kartu pod knihovnu)" : " (v Commanderu je první zdarma)"
+        let options = [
+            PilotOption(id: "keep", label: "Nechat ruku (\(hand.count) karet)", factors: ["\(lands) zemí", "kouzel do \(lands + 1) many: \(early.count)"],
+                        whyNot: aiKeep ? nil : reason),
+            PilotOption(id: "mulligan", label: "Mulligan" + next, factors: [], whyNot: aiKeep ? "Ruka je hratelná, mulligan by stál kartu nebo tempo." : nil),
+        ]
+        let moment = Moment(turn: 0, round: 0, logEvent: 0, names: names, cards: hand)
+        let pick = decide(
+            decider: decider, kind: "mulligan", phase: "mulligan", moment: moment, options: options, suggested: aiKeep ? 0 : 1,
+            reason: reason,
+            view: {
+                PilotView(
+                    turn: 0, round: 0, activeSeat: decider, phase: "mulligan",
+                    players: names.indices.map { index in
+                        PilotPlayerView(
+                            seat: index, name: names[index], life: life, poison: 0, handCount: index == decider ? hand.count : 7,
+                            libraryCount: index == decider ? library : 0,
+                            hand: index == decider && index == seat
+                                ? hand.map { PilotCardView(name: $0.name, detail: nil, tapped: false, support: $0.support.rawValue) } : nil,
+                            battlefield: [], lands: [], graveyard: [], commandZone: [], manaAvailable: 0, manaColors: "", alive: true
+                        )
+                    },
+                    stack: [], monarch: nil, events: []
+                )
+            },
+            stop: {}
+        )
+        return pick == 0
     }
 
     /// Karta se sesílá nebo přichází na bojiště: když jí engine nerozumí celé, zapíše se problém.
@@ -370,7 +486,7 @@ final class PilotSession {
     }
 }
 
-// MARK: - Rozhodnutí sledovaného hráče (volá AI v EngineAI.swift)
+// MARK: - Rozhodnutí hráčů (volá AI v EngineAI.swift a EngineGame.swift)
 
 extension EngineGame {
     private func scoreText(_ value: Double) -> String { String(format: "%.1f", value) }
@@ -419,7 +535,52 @@ extension EngineGame {
         return nil
     }
 
-    private func castOption(_ seat: Int, _ play: Play, planned: Bool) -> PilotOption {
+    /// Jedno rozhodnutí hráče `seat` přes trénink. Vrací index zvolené možnosti.
+    func pilotDecide(_ seat: Int, kind: String, phase: String, options: [PilotOption], suggested: Int, reason: String) -> Int {
+        guard let pilot else { return suggested }
+        let moment = PilotSession.Moment(
+            turn: players[active].turns, round: turnCount, logEvent: log?.last?.events.count ?? 0, names: names, cards: cards
+        )
+        return pilot.decide(
+            decider: seat, kind: kind, phase: phase, moment: moment, options: options, suggested: suggested, reason: reason,
+            view: { pilot.view(self, phase: phase) },
+            stop: {
+                pilot.log = pilot.maskedLog(self)
+                self.finished = true
+            }
+        )
+    }
+
+    private func permanentName(_ id: Int?) -> String? {
+        guard let id, let permanent = battlefield.first(where: { $0.id == id }) else { return nil }
+        let stats = permanent.isCreature ? " \(permanent.power)/\(permanent.toughness)" : ""
+        return "\(cards[permanent.card].name)\(stats) (\(names[permanent.controller]))"
+    }
+
+    private func manaSources(_ seat: Int) -> Int {
+        battlefield.filter { $0.controller == seat && !$0.mana.isEmpty }.count
+    }
+
+    /// Proč pilot kouzlo, na které má manu, teď nehraje (pravidla z `plan` v EngineAI.swift).
+    private func whyNotPlanned(_ seat: Int, card: Int, available: Int) -> String {
+        let model = cards[card]
+        if model.support == .none { return "Engine kartě nerozumí, pilot ji nehraje." }
+        if model.counter != nil { return "Protikouzlo si drží na kouzlo soupeře." }
+        if let source = model.clone, cloneTarget(seat, source) == nil { return "Není co kopírovat." }
+        if let attach = model.attach, model.mana.isEmpty {
+            if attach.hostile { return "Na stole soupeře není bytost, na kterou by stálo za to ji dát." }
+            if !battlefield.contains(where: { $0.controller == seat && $0.isCreature }) { return "Nemá bytost, na kterou ji připojit." }
+        }
+        if model.isRemoval {
+            let threat = bestTargetThreat(seat, filter: .creature, destroy: true)
+            return "Šetří removal: na stole soupeře není dost velká hrozba (největší \(scoreText(threat)), práh \(scoreText(Self.removalThreshold)))."
+        }
+        let reserve = reserve(seat, available: available)
+        if reserve > 0 { return "Nechává si \(reserve) many na protikouzlo." }
+        return "Pilot u karty teď nenašel přínos (skóre nevzniklo)."
+    }
+
+    private func castOption(_ seat: Int, _ play: Play, planned: Bool, available: Int) -> PilotOption {
         let model = cards[play.card]
         var id = "cast:\(model.name)"
         var label = "Seslat \(model.name)"
@@ -451,7 +612,8 @@ extension EngineGame {
         if model.support != .full { factors.append(model.support == .none ? "engine kartě nerozumí" : "engine hraje jen část textu") }
         return PilotOption(
             id: id, label: label, card: model.name, target: pilotTarget(seat, card: play.card, mode: play.mode, x: play.x),
-            score: planned ? play.score : nil, factors: factors
+            score: planned ? play.score : nil, factors: factors,
+            whyNot: planned ? nil : whyNotPlanned(seat, card: play.card, available: available)
         )
     }
 
@@ -485,66 +647,116 @@ extension EngineGame {
         return result
     }
 
-    /// Které kouzlo seslat (nebo žádné). `nil` = sledovaný hráč už nic nesesílá.
+    /// Které kouzlo seslat (nebo žádné = předat prioritu). `nil` = hráč už nic nesesílá.
     func pilotCast(_ seat: Int, precombat: Bool, plays: [Play], ai: Play, planned: [Play]) -> Play? {
-        guard let pilot, pilot.seat == seat else { return ai }
-        var all = plays
-        all += unplannedPlays(seat, except: plays)
+        guard let pilot else { return ai }
+        let available = availableMana(seat).count
         var options: [PilotOption] = []
         var choices: [Play?] = []
-        for play in all {
-            let option = castOption(seat, play, planned: plays.contains { $0.card == play.card && $0.mode == play.mode })
+        let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
+        for play in plays + unplannedPlays(seat, except: plays) {
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode }
+            var option = castOption(seat, play, planned: isPlanned, available: available)
+            guard !options.contains(where: { $0.id == option.id }) else { continue }
+            if isPlanned, play.card != ai.card || play.mode != ai.mode {
+                if let position = planned.firstIndex(where: { $0.card == play.card && $0.mode == play.mode }),
+                   let mine = planned.firstIndex(where: { $0.card == ai.card && $0.mode == ai.mode }), !planningScores.isEmpty {
+                    option.whyNot = "Při zkušebním dohrání do dalšího tahu vyšla hůř (\(scoreText(planningScores[position])) proti \(scoreText(planningScores[mine])))."
+                } else {
+                    option.whyNot = "Nižší odhad pilota (\(scoreText(play.score)) proti \(scoreText(ai.score)))."
+                }
+            }
+            options.append(option)
+            choices.append(play)
+        }
+        options.append(PilotOption(
+            id: "pass", label: "Nic dalšího nesesílat (předat prioritu)",
+            whyNot: "Má na co manu: \(cards[ai.card].name) (odhad \(scoreText(ai.score)))."
+        ))
+        choices.append(nil)
+        let suggested = choices.firstIndex { $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot } ?? 0
+        let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"
+        let reason = castReason(seat, play: ai, plays: plays, target: options[suggested].target, available: available, planned: planned, scores: planningScores)
+
+        // Pilot sám hlásí nejasnou volbu: zkušební dohrání dvě nejlepší kouzla skoro nerozlišilo.
+        if seat == pilot.seat, planningScores.count >= 2, abs(planningScores[0] - planningScores[1]) < Self.planningMargin {
+            let names = planned.prefix(2).map { cards[$0.card].name }
+            let parts = zip(planned, planningScores).map { "\(cards[$0.card].name) \(scoreText($1))" }
+            pilot.addIssue(PilotIssue(
+                kind: "pilot", card: names.first, situation: "\(phase): \(names.joined(separator: " nebo "))",
+                detail: ["Dohrání: " + parts.joined(separator: " vs. ")],
+                question: "Co je tady lepší zahrát: \(names.joined(separator: " nebo ")), a proč?",
+                decision: pilot.steps.count, round: turnCount, seat: seat
+            ), key: "pilot:\(turnCount):\(names.joined(separator: "|"))")
+        }
+        let pick = pilotDecide(seat, kind: "cast", phase: phase, options: options, suggested: suggested, reason: reason)
+        return choices[pick]
+    }
+
+    /// Důvod seslání z pohledu hráče, ke konkrétní situaci (jen jeho ruka a veřejné zóny).
+    private func castReason(
+        _ seat: Int, play: Play, plays: [Play], target: String?, available: Int, planned: [Play], scores: [Double]
+    ) -> String {
+        let model = cards[play.card]
+        let rival = opponents(of: seat).max { playerThreat($0) < playerThreat($1) }
+        var first: String
+        if play.score >= 500 {
+            first = "Seslat \(model.name), protože tím dokončím kombinaci a vyhraju."
+        } else if play.commanderSlot != nil {
+            first = "Seslat velitele \(model.name), protože mám \(available) many a velitel je jádro balíčku (pilot za něj přidává +25)."
+        } else if model.isRamp {
+            let expensive = players[seat].hand.filter { !cards[$0].isLand && cards[$0].manaValue > available }.map { cards[$0].name }
+            first = "Seslat \(model.name), protože mám jen \(manaSources(seat)) zdrojů many"
+                + (expensive.isEmpty ? " a víc many zrychlí další tahy." : " a v ruce čekají dražší kouzla (\(expensive.prefix(2).joined(separator: ", "))).")
+        } else if model.isRemoval, let target {
+            first = "Seslat \(model.name) na \(target), protože je to teď největší hrozba na stole."
+        } else if model.isDraw {
+            first = "Seslat \(model.name), protože mám v ruce \(players[seat].hand.count - 1) dalších karet a potřebuju další možnosti."
+        } else if model.isCreature {
+            let mine = battlefield.filter { $0.controller == seat && $0.isCreature }.count
+            let theirs = rival.map { other in battlefield.filter { $0.controller == other && $0.isCreature }.count } ?? 0
+            first = "Seslat \(model.name) \(model.power)/\(model.toughness), protože mám na stole \(mine) bytostí proti \(theirs) soupeře a mana by jinak propadla."
+        } else {
+            first = "Seslat \(model.name), protože má ze sesílatelných kouzel nejvyšší odhad pilota (\(scoreText(play.score)))."
+        }
+        if scores.count > 1 {
+            let parts = zip(planned, scores).map { "\(cards[$0.card].name) \(scoreText($1))" }
+            return first + " Zkušební dohrání do mého dalšího tahu: \(parts.joined(separator: " vs. "))."
+        }
+        if plays.count > 1, let second = plays.first(where: { $0.card != play.card }) {
+            return first + " Druhá nejlepší by byla \(cards[second.card].name) (\(scoreText(second.score)) proti \(scoreText(play.score)))."
+        }
+        return first
+    }
+
+    /// Pilot nic nehraje, i když má na nějaké kouzlo manu: předání priority jako rozhodnutí. Vrací vynucené kouzlo.
+    func pilotPass(_ seat: Int, precombat: Bool) -> Play? {
+        let extra = unplannedPlays(seat, except: [])
+        guard pilot != nil, !extra.isEmpty else { return nil }
+        let available = availableMana(seat).count
+        var options = [PilotOption(id: "pass", label: "Nic dalšího nesesílat (předat prioritu)")]
+        var choices: [Play?] = [nil]
+        for play in extra {
+            let option = castOption(seat, play, planned: false, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             options.append(option)
             choices.append(play)
         }
-        options.append(PilotOption(id: "pass", label: "Nic dalšího nesesílat", card: nil, target: nil, score: nil, factors: []))
-        choices.append(nil)
-        let suggested = choices.firstIndex { $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot } ?? 0
-        let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"
-
-        // Zdůvodnění z pohledu hráče, složené z faktorů pilota.
-        let model = cards[ai.card]
-        var reason: [String] = []
-        if ai.score >= 500 {
-            reason.append("Mám po ruce kombinaci, hraju ji hned.")
-        } else if ai.commanderSlot != nil {
-            reason.append("Sesílám velitele ze zóny velitele (pilot za velitele přidává +25).")
-        } else if model.isRamp {
-            let sources = battlefield.filter { $0.controller == seat && !$0.mana.isEmpty }.count
-            reason.append("Ramp: víc many v dalších tazích (zdrojů many mám \(sources)).")
-        } else if model.isRemoval, let target = options[suggested].target {
-            reason.append("Odstraním největší hrozbu: \(target).")
-        } else if model.isDraw {
-            reason.append("Doberu si karty.")
-        } else if model.isCreature {
-            reason.append("Rozvíjím stůl: \(model.name) \(model.power)/\(model.toughness).")
-        } else {
-            reason.append("Nejvyšší odhad pilota ze sesílatelných kouzel.")
-        }
-        reason.append("Odhad \(scoreText(ai.score))" + (plays.count > 1 ? ", další nejlepší \(cards[plays[1].card].name) \(scoreText(plays[1].score))." : "."))
-        if planned.count > 1, lastPlanningScores.count == planned.count {
-            let parts = zip(planned, lastPlanningScores).map { "\(cards[$0.card].name) \(scoreText($1))" }
-            reason.append("Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: \(parts.joined(separator: " vs. ")).")
-            // Pilot sám hlásí nejasnou volbu: dohrání obě možnosti skoro nerozlišilo.
-            if abs(lastPlanningScores[0] - lastPlanningScores[1]) < Self.planningMargin {
-                let names = planned.prefix(2).map { cards[$0.card].name }
-                pilot.addIssue(PilotIssue(
-                    kind: "pilot", card: names.first, situation: "\(phase): \(names.joined(separator: " nebo "))",
-                    detail: ["Dohrání: " + parts.joined(separator: " vs. ")],
-                    question: "Co je tady lepší zahrát: \(names.joined(separator: " nebo ")), a proč?",
-                    decision: pilot.steps.count, round: turnCount, seat: seat
-                ), key: "pilot:\(turnCount):\(names.joined(separator: "|"))")
-            }
-        }
-        let pick = pilot.decide(self, kind: "cast", phase: phase, options: options, suggested: suggested, reason: reason.joined(separator: " "))
+        let names = extra.prefix(2).map { cards[$0.card].name }
+        let first = options.count > 1 ? (options[1].whyNot ?? "") : ""
+        let reason = "Předám prioritu se \(available) many: \(names.joined(separator: " ani ")) se teď nevyplatí. \(first)"
+        let pick = pilotDecide(
+            seat, kind: "pass", phase: precombat ? "1. hlavní fáze" : "2. hlavní fáze", options: options, suggested: 0, reason: reason
+        )
         return choices[pick]
     }
 
     /// Kterou zemi zahrát (index do ruky), `nil` = žádnou.
     func pilotLand(_ seat: Int, lands: [Int], ai: Int) -> Int? {
-        guard let pilot, pilot.seat == seat else { return ai }
+        guard pilot != nil else { return ai }
         let hand = players[seat].hand
+        let mana = availableMana(seat).count
+        let castable = hand.filter { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }.map { cards[$0].name }
         var options: [PilotOption] = []
         var picks: [Int?] = []
         for index in [ai] + lands where !options.contains(where: { $0.id == "land:\(cards[hand[index]].name)" }) {
@@ -556,18 +768,23 @@ extension EngineGame {
                     .filter { flag in model.mana.contains { $0 & flag.1 != 0 } }.map(\.0).joined()
                 factors.append("mana \(colors)")
             }
-            options.append(PilotOption(id: "land:\(model.name)", label: "Zahrát zemi \(model.name)", card: model.name, target: nil, score: nil, factors: factors))
+            var whyNot: String?
+            if index != ai {
+                whyNot = model.entersTapped && !castable.isEmpty
+                    ? "Přichází klepnutá a pak by nešlo seslat \(castable[0])."
+                    : "Odklepnutou zemi si nechává na tah, kdy ji bude potřebovat hned."
+            }
+            options.append(PilotOption(id: "land:\(model.name)", label: "Zahrát zemi \(model.name)", card: model.name, factors: factors, whyNot: whyNot))
             picks.append(index)
         }
         guard options.count > 1 else { return ai }
-        options.append(PilotOption(id: "noland", label: "Nehrát zemi", card: nil, target: nil, score: nil, factors: []))
+        options.append(PilotOption(id: "noland", label: "Nehrát zemi", whyNot: "Zemi za tah je škoda vynechat, nic za ni neplatím."))
         picks.append(nil)
-        let mana = availableMana(seat).count
-        let useful = hand.contains { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }
-        let reason = useful
-            ? "Mám v ruce kouzlo za \(mana + 1), tak hraju odklepnutou zemi, ať ho můžu seslat hned."
-            : "Za novou manu teď nic dalšího nesešlu, tak napřed zemi, která přichází klepnutá."
-        let pick = pilot.decide(self, kind: "land", phase: "hlavní fáze (země)", options: options, suggested: 0, reason: reason)
+        let chosen = cards[hand[ai]]
+        let reason = !castable.isEmpty
+            ? "Zahrát \(chosen.name), protože s \(mana + 1) manou můžu ještě tento tah seslat \(castable[0])."
+            : "Zahrát \(chosen.name)\(chosen.entersTapped ? ", která přichází klepnutá," : "") – za novou manu teď nic dalšího nesešlu, tak hraju nejdřív tu horší zemi."
+        let pick = pilotDecide(seat, kind: "land", phase: "hlavní fáze (země)", options: options, suggested: 0, reason: reason)
         return picks[pick]
     }
 
@@ -583,9 +800,13 @@ extension EngineGame {
         "attack:" + assignment.map { "\($0.id)>\($0.defender)" }.sorted().joined(separator: ",")
     }
 
-    /// Útok sledovaného hráče: návrh AI, nebo jiná sestava útočníků.
+    private func attackPowerOf(_ assignment: [(id: Int, defender: Int)]) -> Int {
+        assignment.compactMap { entry in battlefield.first { $0.id == entry.id } }.reduce(0) { $0 + max(0, $1.power) }
+    }
+
+    /// Útok: návrh AI, nebo jiná sestava útočníků.
     func pilotAttack(_ seat: Int, ai: [(id: Int, defender: Int)], ready: [Permanent], lethal: Bool) -> [(id: Int, defender: Int)] {
-        guard let pilot, pilot.seat == seat else { return ai }
+        guard pilot != nil else { return ai }
         var sets: [[(id: Int, defender: Int)]] = []
         func add(_ option: [(id: Int, defender: Int)]) {
             let key = attackId(option)
@@ -599,43 +820,59 @@ extension EngineGame {
         if let main, ready.count > 1 {
             for creature in ready { add([(creature.id, main)]) }
         }
-        let options = sets.map { option -> PilotOption in
-            let power = option.compactMap { entry in battlefield.first { $0.id == entry.id } }.reduce(0) { $0 + max(0, $1.power) }
+        let aiPower = attackPowerOf(ai)
+        let aiIds = Set(ai.map(\.id))
+        let options = sets.enumerated().map { offset, option -> PilotOption in
+            let power = attackPowerOf(option)
+            var whyNot: String?
+            if offset > 0 {
+                let risky = option.compactMap { entry -> String? in
+                    guard !aiIds.contains(entry.id), let attacker = battlefield.first(where: { $0.id == entry.id }),
+                          !safeAttack(attacker, on: entry.defender) else { return nil }
+                    return cards[attacker.card].name
+                }
+                if option.isEmpty {
+                    whyNot = "Zbytečně by se vzdal \(aiPower) zranění, útok podle návrhu je bezpečný."
+                } else if let first = risky.first {
+                    whyNot = "\(first) by narazil na výhodný blok soupeře."
+                } else if power < aiPower {
+                    whyNot = "Méně zranění než návrh (síla \(power) proti \(aiPower))."
+                } else {
+                    whyNot = "Doma by nezůstal nikdo na obranu proti protiútoku."
+                }
+            }
             return PilotOption(
-                id: attackId(option), label: attackLabel(option), card: nil,
-                target: option.first.map { names[$0.defender] }, score: nil,
-                factors: option.isEmpty ? [] : ["\(option.count) útočníků, síla \(power)"]
+                id: attackId(option), label: attackLabel(option), target: option.first.map { names[$0.defender] },
+                factors: option.isEmpty ? [] : ["\(option.count) útočníků, síla \(power)"], whyNot: whyNot
             )
         }
         var reason: String
+        let defender = ai.first.map { names[$0.defender] } ?? ""
         if lethal {
-            reason = "Smrtící útok: i přes bloky soupeře projde dost zranění."
+            reason = "Útočím vším na \(defender), protože i když zablokuje největší bytosti, zbytek mu sebere zbývajících \(ai.first.map { players[$0.defender].life } ?? 0) životů."
         } else if ai.isEmpty {
-            reason = "Žádný útok není bezpečný, nebo by protiútok soupeře byl smrtící."
+            reason = "Neútočím, protože každý útok by narazil na výhodný blok nebo by mě protiútok soupeře mohl zabít."
         } else {
-            reason = "Útočím tam, kde útok nikoho neztratí zbytečně, nebo mám výraznou převahu síly."
+            reason = "Útočím na \(defender) bytostmi, které soupeř nemůže výhodně zablokovat (síla \(aiPower), soupeř má \(ai.first.map { players[$0.defender].life } ?? 0) životů)."
         }
         if !lastPlanningScores.isEmpty, plans(seat), !lethal {
-            reason += " Variantu potvrdilo zkušební dohrání do mého dalšího tahu (skóre \(lastPlanningScores.map(scoreText).joined(separator: " / ")))."
+            reason += " Potvrdilo to zkušební dohrání do mého dalšího tahu."
         }
-        let pick = pilot.decide(self, kind: "attack", phase: "boj: útok", options: options, suggested: 0, reason: reason)
+        let pick = pilotDecide(seat, kind: "attack", phase: "boj: útok", options: options, suggested: 0, reason: reason)
         return sets[pick]
     }
 
-    /// Bloky sledovaného hráče: návrh AI (už je zapsaný na bojišti), nebo jiná sestava. Vrací páry útočník–blokař.
+    /// Bloky: návrh AI (už je zapsaný na bojišti), nebo jiná sestava. Vrací páry útočník–blokař.
     func pilotBlocks(_ seat: Int, attackers: [Permanent], ai: [(attacker: Int, blocker: Int)]) -> [(attacker: Int, blocker: Int)] {
-        guard let pilot, pilot.seat == seat else { return ai }
+        guard pilot != nil else { return ai }
         let canBlockAny = attackers.contains { attacker in
             battlefield.contains { $0.controller == seat && canBlock($0, attacker) }
         }
         guard canBlockAny else { return ai }
+        func name(_ id: Int) -> String { battlefield.first { $0.id == id }.map { cards[$0.card].name } ?? "?" }
         func label(_ pairs: [(attacker: Int, blocker: Int)]) -> String {
             guard !pairs.isEmpty else { return "Neblokovat" }
-            return "Bloky: " + pairs.map { pair in
-                let attacker = battlefield.first { $0.id == pair.attacker }.map { cards[$0.card].name } ?? "?"
-                let blocker = battlefield.first { $0.id == pair.blocker }.map { cards[$0.card].name } ?? "?"
-                return "\(blocker) blokuje \(attacker)"
-            }.joined(separator: ", ")
+            return "Bloky: " + pairs.map { "\(name($0.blocker)) blokuje \(name($0.attacker))" }.joined(separator: ", ")
         }
         func id(_ pairs: [(attacker: Int, blocker: Int)]) -> String {
             "block:" + pairs.map { "\($0.blocker)>\($0.attacker)" }.sorted().joined(separator: ",")
@@ -653,11 +890,101 @@ extension EngineGame {
         for option in [[], everything] where !sets.contains(where: { id($0) == id(option) }) { sets.append(option) }
         guard sets.count > 1 else { return ai }
         let incoming = attackers.reduce(0) { $0 + max(0, $1.power) }
-        let options = sets.map { PilotOption(id: id($0), label: label($0), card: nil, target: nil, score: nil, factors: ["útočí celkem síla \(incoming)"]) }
-        let reason = ai.isEmpty
-            ? "Žádný blok nevyjde výhodně a útok mě nezabije, tak bytosti šetřím."
-            : "Blokuju tam, kde útočníka zabiju nebo ustojím, a když je útok smrtící, hodím do cesty nejlevnější bytosti."
-        let pick = pilot.decide(self, kind: "block", phase: "boj: blokování", options: options, suggested: 0, reason: reason)
+        let life = players[seat].life
+        let options = sets.enumerated().map { offset, pairs -> PilotOption in
+            var whyNot: String?
+            if offset > 0 {
+                let dying = pairs.filter { pair in
+                    guard let attacker = battlefield.first(where: { $0.id == pair.attacker }),
+                          let blocker = battlefield.first(where: { $0.id == pair.blocker }) else { return false }
+                    return kills(attacker, blocker) && !ai.contains { $0.blocker == pair.blocker }
+                }
+                if pairs.isEmpty {
+                    whyNot = "Prošlo by \(incoming) zranění (mám \(life) životů) a bloky podle návrhu jsou výhodné."
+                } else if let first = dying.first {
+                    whyNot = "\(name(first.blocker)) by v bloku umřel(a) proti \(name(first.attacker)) bez výhodné výměny."
+                } else {
+                    whyNot = "Bloky navíc nic nezachrání a riskují bytosti."
+                }
+            }
+            return PilotOption(id: id(pairs), label: label(pairs), factors: ["útočí celkem síla \(incoming)"], whyNot: whyNot)
+        }
+        let reason: String
+        if ai.isEmpty {
+            reason = "Neblokuju: \(incoming) zranění při \(life) životech přežiju a žádný blok by nebyl výhodný."
+        } else if incoming >= life {
+            reason = "Blokuju, protože \(incoming) zranění by mě při \(life) životech zabilo; do cesty dávám nejlevnější bytosti."
+        } else {
+            reason = "Blokuju tam, kde útočníka zabiju nebo ustojím: \(label(ai).replacingOccurrences(of: "Bloky: ", with: ""))."
+        }
+        let pick = pilotDecide(seat, kind: "block", phase: "boj: blokování", options: options, suggested: 0, reason: reason)
         return sets[pick]
+    }
+
+    /// Cíl efektu při vyhodnocení (`bestTarget` / `bestKill`): návrh AI, jiný legální cíl, nebo žádný.
+    /// `damage`: kolik zranění efekt dává (u zabíjení), pro zdůvodnění.
+    func pilotChooseTarget(_ seat: Int, candidates: [Permanent], ai: Int?, damage: Int?) -> Int? {
+        guard pilot != nil, !candidates.isEmpty else { return ai }
+        let source = pilot?.resolving ?? "efekt"
+        var ids: [Int?] = []
+        if let ai { ids.append(ai) }
+        for permanent in candidates.sorted(by: { threat($0) > threat($1) }) where permanent.id != ai { ids.append(permanent.id) }
+        if ai == nil { ids.insert(nil, at: 0) }
+        let aiThreat = ai.flatMap { id in battlefield.first { $0.id == id } }.map(threat)
+        let options = ids.map { id -> PilotOption in
+            guard let id, let permanent = battlefield.first(where: { $0.id == id }) else {
+                return PilotOption(id: "target:none", label: "Bez cíle", whyNot: ai == nil ? nil : "Efekt by propadl.")
+            }
+            var whyNot: String?
+            if id != ai {
+                if let damage, permanent.toughness - permanent.damage > damage {
+                    whyNot = "\(damage) zranění ji nezabije (odolnost \(permanent.toughness))."
+                } else if let aiThreat {
+                    whyNot = "Menší hrozba (\(scoreText(threat(permanent))) proti \(scoreText(aiThreat)))."
+                } else {
+                    whyNot = "Pilot ji nepovažuje za hrozbu, která stojí za tenhle efekt."
+                }
+            }
+            return PilotOption(
+                id: "target:\(id)", label: "Cíl: \(permanentName(id) ?? "?")", card: cards[permanent.card].name,
+                target: permanentName(id), score: threat(permanent), factors: ["hrozba \(scoreText(threat(permanent)))"], whyNot: whyNot
+            )
+        }
+        guard options.count > 1 else { return ai }
+        let reason: String
+        if let ai, let name = permanentName(ai) {
+            reason = damage != nil
+                ? "\(source) míří na \(name), protože je to nejnebezpečnější bytost, kterou \(damage!) zranění zabije."
+                : "\(source) míří na \(name), protože je to teď největší hrozba na stole (\(scoreText(aiThreat ?? 0)))."
+        } else {
+            reason = "\(source): žádný cíl za to nestojí, efekt nechám propadnout."
+        }
+        let pick = pilotDecide(seat, kind: "target", phase: "vyhodnocení: \(source)", options: options, suggested: 0, reason: reason)
+        return ids[pick]
+    }
+
+    /// Odpověď protikouzlem, nebo nechat kouzlo projít (předat prioritu).
+    func pilotCounter(_ seat: Int, item: StackItem, handIndex: Int, ai: Bool) -> Bool {
+        guard pilot != nil, let card = item.card else { return ai }
+        let spell = cards[card]
+        let counter = cards[players[seat].hand[handIndex]].name
+        let protecting = item.counterTarget != nil
+        let value = protecting ? nil : counterValue(item, spell: spell, by: seat)
+        let threshold = counterThreshold(seat, caster: item.controller)
+        let respond = PilotOption(
+            id: "counter:\(counter)", label: "Zrušit \(spell.name) kartou \(counter)", card: counter, target: spell.name,
+            score: value, factors: value.map { ["hodnota kouzla \(scoreText($0))", "práh \(scoreText(threshold))"] } ?? [],
+            whyNot: ai ? nil : "\(spell.name) za protikouzlo nestojí (\(scoreText(value ?? 0)) pod prahem \(scoreText(threshold))), šetří ho na bombu."
+        )
+        let pass = PilotOption(
+            id: "pass", label: "Nechat \(spell.name) projít (předat prioritu)",
+            whyNot: ai ? "\(spell.name) je velká hrozba (\(scoreText(value ?? 0)) nad prahem \(scoreText(threshold)))." : nil
+        )
+        let options = ai ? [respond, pass] : [pass, respond]
+        let reason = ai
+            ? (protecting ? "Ruším protikouzlo soupeře, abych ochránil své kouzlo." : "Ruším \(spell.name), protože je to velká hrozba a mám na \(counter) manu.")
+            : "Nechám \(spell.name) projít a \(counter) si šetřím na kouzlo, které rozhodne hru."
+        let pick = pilotDecide(seat, kind: "counter", phase: "zásobník: \(names[item.controller]) sesílá \(spell.name)", options: options, suggested: 0, reason: reason)
+        return options[pick].id != "pass"
     }
 }

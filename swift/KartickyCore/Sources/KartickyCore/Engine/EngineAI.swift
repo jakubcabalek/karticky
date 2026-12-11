@@ -89,8 +89,16 @@ extension EngineGame {
             let value = threat(permanent) + 0.02 * playerThreat(permanent.controller)
             if best == nil || value > best!.value { best = (permanent.id, value) }
         }
-        payWard(seat, best?.id)
-        return best?.id
+        var chosen = best?.id
+        if pilot != nil, resolvingEffects > 0 {
+            let candidates = battlefield.filter { permanent in
+                permanent.controller != seat && matches(filter, permanent) && targetable(permanent, by: seat)
+                    && !(destroy && permanent.has(.indestructible))
+            }
+            chosen = pilotChooseTarget(seat, candidates: candidates, ai: chosen, damage: nil)
+        }
+        payWard(seat, chosen)
+        return chosen
     }
 
     /// Jen odhad (nic neplatí, ani ward).
@@ -115,8 +123,15 @@ extension EngineGame {
             let value = threat(permanent)
             if value >= minimumThreat, best == nil || value > best!.value { best = (permanent.id, value) }
         }
-        payWard(seat, best?.id)
-        return best?.id
+        var chosen = best?.id
+        if pilot != nil, resolvingEffects > 0 {
+            let candidates = battlefield.filter { permanent in
+                permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent, by: seat)
+            }
+            chosen = pilotChooseTarget(seat, candidates: candidates, ai: chosen, damage: deathtouch ? nil : damage)
+        }
+        payWard(seat, chosen)
+        return chosen
     }
 
     /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
@@ -176,7 +191,9 @@ extension EngineGame {
             seat = (seat + 1) % players.count
             guard players[seat].alive, seat != item.controller else { continue }
             guard let handIndex = counterInHand(seat, against: spell, controller: item.controller) else { continue }
-            if worthCountering(item, spell: spell, by: seat) { return (seat, handIndex) }
+            var respond = worthCountering(item, spell: spell, by: seat)
+            if pilot != nil { respond = pilotCounter(seat, item: item, handIndex: handIndex, ai: respond) }
+            if respond { return (seat, handIndex) }
             if item.counterTarget == nil {
                 note(seat, "má \(cards[players[seat].hand[handIndex]].name), ale na \(spell.name) ho šetří")
             }
@@ -202,6 +219,11 @@ extension EngineGame {
             return mine.controller == seat
         }
         if item.counterTarget != nil { return false }
+        return counterValue(item, spell: spell, by: seat) >= counterThreshold(seat, caster: item.controller)
+    }
+
+    /// Jak moc kouzlo stojí za zrušení (porovnává se s `counterThreshold`).
+    func counterValue(_ item: StackItem, spell: EngineCard, by seat: Int) -> Double {
         var value = spell.value + 0.8 * Double(spell.manaValue + item.x)
         if spell.isCreature { value += 0.2 * Double(spell.power) }
         if players[item.controller].combos.contains(where: { $0.contains(item.card ?? -1) }) { value += 10 }
@@ -219,7 +241,7 @@ extension EngineGame {
             default: break
             }
         }
-        return value >= counterThreshold(seat, caster: item.controller)
+        return value
     }
 
     /// Jak silné kouzlo musí být, aby si na něj hráč protikouzlo nešetřil. Protikouzlo je vzácné:
@@ -382,7 +404,14 @@ extension EngineGame {
         plays = plays.enumerated().sorted { lhs, rhs in
             lhs.element.score != rhs.element.score ? lhs.element.score > rhs.element.score : lhs.offset < rhs.offset
         }.map(\.element)
-        guard var play = plays.first else { return false }
+        guard var play = plays.first else {
+            // Trénink pilota: pilot nic nehraje, i když má na co manu = předává prioritu (s důvodem).
+            guard pilot != nil, let forced = pilotPass(seat, precombat: precombat) else { return false }
+            return cast(
+                seat, card: forced.card, handIndex: forced.handIndex, commanderSlot: forced.commanderSlot, x: forced.x,
+                mode: forced.mode, graveyardIndex: forced.graveyardIndex
+            )
+        }
         var planned: [Play] = []
         // Plánování: mezi nejlepšími kandidáty rozhodne zkušební dohrání (kombinace se hraje vždy).
         // Kvůli rychlosti jen u prvního kouzla v tahu před bojem, kde je volba nejdůležitější.
@@ -412,7 +441,7 @@ extension EngineGame {
     }
 
     /// Mana, kterou si hráč nechá na protikouzlo v ruce (jen když mu i tak zbude na rozvoj).
-    private func reserve(_ seat: Int, available: Int) -> Int {
+    func reserve(_ seat: Int, available: Int) -> Int {
         let counters = players[seat].hand.filter { cards[$0].counter != nil }.map { cards[$0].cost.total }
         guard let cheapest = counters.min(), available - cheapest >= 3 else { return 0 }
         return cheapest
@@ -785,7 +814,7 @@ extension EngineGame {
     }
 
     /// Zabije `source` v boji `target`? (zranění, deathtouch, indestructible)
-    private func kills(_ source: Permanent, _ target: Permanent) -> Bool {
+    func kills(_ source: Permanent, _ target: Permanent) -> Bool {
         guard source.power > 0, !target.has(.indestructible) else { return false }
         return source.has(.deathtouch) || source.power >= target.toughness - target.damage
     }
@@ -802,7 +831,7 @@ extension EngineGame {
     }
 
     /// Útok je bezpečný: žádný blok soupeře útočníka nezabije, leda výměnou výhodnou pro útočníka.
-    private func safeAttack(_ attacker: Permanent, on seat: Int) -> Bool {
+    func safeAttack(_ attacker: Permanent, on seat: Int) -> Bool {
         let blockers = blockers(of: seat, for: attacker)
         if attacker.has(.menace) && blockers.count < 2 { return true }
         for blocker in blockers {

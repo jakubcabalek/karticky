@@ -50,6 +50,8 @@ const store = {
   corrections: load('corrections.json', []),
   issues: load('issues.json', []),
   scryfall: load('scryfall-cards.json', {}),
+  registry: load('registry.json', []),
+  settings: load('settings.json', {}),
 };
 
 // ---------- Verze enginu a pilota ----------
@@ -142,24 +144,46 @@ const engine = (() => {
 
 let precons = [];
 
-function textDecks() {
-  const decks = [];
-  for (const [dir, source] of [[join(here, 'decks'), 'repo'], [join(dataDir, 'decks'), 'data']]) {
+// Registr balíčků (registry.json): každý balíček má verze; partie a opravy ukládají přesný text verze,
+// se kterou vznikly, takže nová verze ani smazání je nezmění.
+
+const hashText = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+
+function registryEntry(id) {
+  return store.registry.find((item) => item.id === id);
+}
+
+function latest(entry) {
+  return entry.versions.at(-1);
+}
+
+/// Balíčky v textu z repozitáře (tools/pilot-trainer/decks) a ze starší složky PILOT_DATA/decks jdou do registru jednou.
+function migrateTextDecks() {
+  let changed = false;
+  for (const [dir, kind] of [[join(here, 'decks'), 'repo'], [join(dataDir, 'decks'), 'file']]) {
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir).filter((name) => name.endsWith('.txt')).sort()) {
       const text = readFileSync(join(dir, file), 'utf8');
+      const key = `${kind}:${file}`;
+      if (store.registry.some((item) => item.source?.key === key)) continue;
       const name = text.match(/^#\s*(.+)$/m)?.[1].trim() ?? file.replace(/\.txt$/, '');
-      decks.push({ id: `text:${file.replace(/\.txt$/, '')}`, kind: 'text', name, text, source, textHash: createHash('sha256').update(text).digest('hex').slice(0, 10) });
+      const url = text.match(/(?:https?:\/\/)?(?:www\.)?(archidekt\.com\/decks\/\d+|moxfield\.com\/decks\/[\w-]+)/)?.[1];
+      store.registry.push({
+        id: file.replace(/\.txt$/, ''), name, createdAt: new Date().toISOString(),
+        source: { key, kind, file, url: url ? `https://${url}` : null },
+        versions: [{ version: 1, createdAt: new Date().toISOString(), text, textHash: hashText(text), format: null, commanders: [], cardCount: null, pending: true }],
+      });
+      changed = true;
     }
   }
-  return decks;
+  if (changed) save('registry.json', store.registry);
 }
 
 function deckRef(deckId) {
-  if (deckId.startsWith('text:')) {
-    const deck = textDecks().find((item) => item.id === deckId);
-    if (!deck) throw new Error(`Balíček ${deckId} není`);
-    return { kind: 'text', name: deck.name, text: deck.text };
+  if (deckId.startsWith('reg:') || deckId.startsWith('text:')) {
+    const entry = registryEntry(deckId.replace(/^(reg|text):/, ''));
+    if (!entry) throw httpError(404, `Balíček ${deckId} v registru není`);
+    return { kind: 'text', name: entry.name, text: latest(entry).text };
   }
   return { kind: 'precon', id: deckId.replace(/^precon:/, '') };
 }
@@ -167,7 +191,12 @@ function deckRef(deckId) {
 function deckSnapshot(deckId) {
   const ref = deckRef(deckId);
   if (ref.kind === 'text') {
-    return { id: deckId, name: ref.name, kind: 'text', text: ref.text, textHash: createHash('sha256').update(ref.text).digest('hex').slice(0, 10) };
+    const entry = registryEntry(deckId.replace(/^(reg|text):/, ''));
+    const current = latest(entry);
+    return {
+      id: `reg:${entry.id}`, registryId: entry.id, version: current.version, name: entry.name, kind: 'text',
+      text: current.text, textHash: hashText(current.text), url: entry.source?.url ?? null,
+    };
   }
   const precon = precons.find((item) => item.id === ref.id);
   return { id: deckId, name: precon?.name ?? ref.id, kind: 'precon', preconId: ref.id, dataset: version.decksData };
@@ -186,7 +215,12 @@ async function fetchMissing(names) {
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const body = await response.json();
-      for (const card of body.data ?? []) store.scryfall[card.name] = card;
+      for (const card of body.data ?? []) {
+        store.scryfall[card.name] = card;
+        const front = card.name.split(' // ')[0];
+        if (front !== card.name && chunk.includes(front)) store.scryfall[front] = card;
+      }
+      for (const missing of body.not_found ?? []) if (missing.name) store.scryfall[missing.name] = null;
       await new Promise((resolve) => setTimeout(resolve, 100));
     } catch (error) {
       console.error(`Scryfall nedostupný (${error.message}); chybějící karty zůstanou v panelu k dořešení.`);
@@ -194,17 +228,22 @@ async function fetchMissing(names) {
     }
   }
   save('scryfall-cards.json', store.scryfall);
-  await engine.call('addCards', { cards: Object.values(store.scryfall) });
+  await engine.call('addCards', { cards: Object.values(store.scryfall).filter(Boolean) });
   return true;
 }
 
 const prepared = new Map();
 
-async function prepare(deckId) {
-  if (prepared.has(deckId)) return prepared.get(deckId);
-  let info = await engine.call('prepare', { deck: deckRef(deckId) });
+function snapshotRef(deck) {
+  return deck.kind === 'text' ? { kind: 'text', name: deck.name, text: deck.text } : { kind: 'precon', id: deck.preconId };
+}
+
+async function prepareRef(ref) {
+  const key = ref.kind === 'text' ? `text:${hashText(ref.name + '\n' + ref.text)}` : `precon:${ref.id}`;
+  if (prepared.has(key)) return prepared.get(key);
+  let info = await engine.call('prepare', { deck: ref });
   if (info.missing.length > 0 && !args.has('--offline')) {
-    if (await fetchMissing(info.missing)) info = await engine.call('prepare', { deck: deckRef(deckId) });
+    if (await fetchMissing(info.missing)) info = await engine.call('prepare', { deck: ref });
   }
   for (const name of info.missing) {
     recordIssue({
@@ -212,8 +251,194 @@ async function prepare(deckId) {
       detail: [], question: `Jaký je přesný anglický název a Oracle text karty „${name}“?`, decision: null, round: 0, seat: null,
     }, null);
   }
-  prepared.set(deckId, info);
+  prepared.set(key, info);
   return info;
+}
+
+const prepare = (deckId) => prepareRef(deckRef(deckId));
+
+// ---------- Import balíčku ----------
+
+const linkHelp = {
+  archidekt: 'Na Archidektu otevři balíček → Export (Text) a vlož sem zkopírovaný seznam.',
+  moxfield: 'Na Moxfieldu otevři balíček → More → Export → Copy for MTGA / plain text a vlož sem zkopírovaný seznam.',
+};
+
+/// Odkaz → text decklistu přes veřejné API (DeckLink z KartickyCore určí adresu a přečte odpověď).
+async function textFromLink(input) {
+  const link = await engine.call('link', { text: input });
+  if (!link) return null;
+  let response;
+  try {
+    response = await fetch(link.apiURL, { headers: { Accept: 'application/json', 'User-Agent': 'KartickyPilotTrainer/1.0' } });
+  } catch (error) {
+    throw Object.assign(httpError(502, `${link.label} nejde načíst (${error.message}). ${linkHelp[link.site]}`), { fallback: true, link });
+  }
+  const reasons = {
+    401: 'balíček vyžaduje přihlášení', 403: `${link.label} automatické načtení odmítl`, 404: 'balíček neexistuje nebo není veřejný',
+    410: 'balíček byl smazán', 429: `${link.label} je přetížený`,
+  };
+  if (!response.ok) {
+    const reason = reasons[response.status] ?? `${link.label} odpověděl chybou ${response.status}`;
+    throw Object.assign(httpError(502, `Odkaz nejde načíst: ${reason} (HTTP ${response.status}). ${linkHelp[link.site]}`), { fallback: true, link });
+  }
+  let json;
+  try {
+    json = await response.json();
+  } catch {
+    throw Object.assign(httpError(502, `Odpověď z ${link.label} neumím přečíst. ${linkHelp[link.site]}`), { fallback: true, link });
+  }
+  const linked = await engine.call('linkText', { site: link.site, linkId: link.id, json }).catch((error) => {
+    throw Object.assign(httpError(502, `${error.message}. ${linkHelp[link.site]}`), { fallback: true, link });
+  });
+  return { link, ...linked };
+}
+
+async function previewText(text) {
+  let preview = await engine.call('preview', { text });
+  const unknown = [...new Set(preview.lines.filter((line) => !line.known).map((line) => line.name))];
+  if (unknown.length && !args.has('--offline') && (await fetchMissing(unknown))) preview = await engine.call('preview', { text });
+  return preview;
+}
+
+/// Uložený text verze: sekce Commander / Deck / Sideboard / Maybeboard, jedna karta na řádek.
+function canonicalText(name, preview, commanders) {
+  const chosen = new Set(commanders);
+  const bySection = { commander: [], main: [], sideboard: [], maybeboard: [] };
+  for (const line of preview.lines) {
+    let section = line.section === 'tokens' || line.section === 'other' ? 'maybeboard' : line.section;
+    if (section === 'main' && chosen.has(line.name) && !preview.commanders.length) section = 'commander';
+    (bySection[section] ?? bySection.main).push(`${line.quantity} ${line.name}`);
+  }
+  const parts = [`# ${name}`];
+  for (const [section, title] of [['commander', 'Commander'], ['main', 'Deck'], ['sideboard', 'Sideboard'], ['maybeboard', 'Maybeboard']]) {
+    if (bySection[section].length) parts.push([title, ...bySection[section]].join('\n'));
+  }
+  return parts.join('\n\n') + '\n';
+}
+
+function deckWarnings(preview) {
+  const unsupported = preview.lines.filter((line) => ['commander', 'main'].includes(line.section) && line.known && line.support !== 'full');
+  return {
+    partial: unsupported.filter((line) => line.support === 'partial').map((line) => line.name),
+    none: unsupported.filter((line) => line.support === 'none').map((line) => line.name),
+  };
+}
+
+async function importPreview({ input, fileName }) {
+  const raw = String(input ?? '').trim();
+  if (!raw) throw httpError(400, 'Vlož odkaz nebo decklist.');
+  let source = { kind: fileName ? 'file' : 'text', fileName: fileName ?? null, url: null };
+  let text = raw;
+  let name = fileName ? fileName.replace(/\.txt$/i, '') : (raw.match(/^#\s*(.+)$/m)?.[1].trim() ?? '');
+  let linkFormat = null;
+  const onlyLink = /^\S+$/.test(raw) && /archidekt\.com|moxfield\.com/i.test(raw);
+  if (onlyLink) {
+    const linked = await textFromLink(raw);
+    if (!linked) throw Object.assign(httpError(400, 'Odkaz nepoznávám. Podporuju archidekt.com/decks/… a moxfield.com/decks/…, jinak vlož text decklistu.'), { fallback: true });
+    text = linked.text;
+    name = linked.name || name;
+    linkFormat = linked.format;
+    source = { kind: 'link', site: linked.link.site, url: linked.link.pageURL, key: `${linked.link.site}:${linked.link.id}` };
+  } else if (/^https?:\/\//i.test(raw)) {
+    throw Object.assign(httpError(400, 'Tenhle odkaz neumím načíst. Podporuju Archidekt a Moxfield; jinak vlož textový export decklistu.'), { fallback: true });
+  }
+  const preview = await previewText(text);
+  if (linkFormat === 'commander' || preview.commanders.length) preview.format = 'commander';
+  else if (linkFormat && !preview.format) preview.format = 'duel';
+  const existing = source.key ? store.registry.filter((item) => item.source?.key === source.key).map((item) => ({ id: item.id, name: item.name, versions: item.versions.length })) : [];
+  return { source, name: name || 'Nový balíček', text, preview, warnings: deckWarnings(preview), existing };
+}
+
+async function importSave({ name, text, source, format, commanders = [], omitted = [], target }) {
+  if (!name?.trim()) throw httpError(400, 'Balíček potřebuje název.');
+  // Vynechané řádky (vědomě) pryč z textu; ostatní nerozpoznané řádky musí být opravené.
+  const dropped = new Set(omitted.map(Number));
+  const kept = String(text).split('\n').filter((_, row) => !dropped.has(row)).join('\n');
+  const preview = await previewText(kept);
+  const unknown = preview.lines.filter((line) => !line.known);
+  if (unknown.length || preview.unreadable.length) {
+    throw httpError(400, `Nerozpoznané řádky: ${[...unknown, ...preview.unreadable].map((line) => line.raw.trim()).join(' | ')}. Oprav je, nebo je označ k vynechání.`);
+  }
+  const chosenFormat = format || preview.format;
+  if (!chosenFormat) throw httpError(400, 'Vyber formát balíčku.');
+  const commanderNames = preview.commanders.length ? preview.commanders : commanders;
+  if (chosenFormat === 'commander' && !commanderNames.length) throw httpError(400, 'Vyber velitele.');
+  const canonical = canonicalText(name.trim(), preview, chosenFormat === 'commander' ? commanderNames : []);
+  const check = await previewText(canonical);
+  const versionEntry = {
+    createdAt: new Date().toISOString(), text: canonical, textHash: hashText(canonical), originalText: text,
+    format: chosenFormat, commanders: chosenFormat === 'commander' ? commanderNames : [],
+    cardCount: (check.counts.commander ?? 0) + (check.counts.main ?? 0), counts: check.counts,
+    omitted: String(text).split('\n').filter((_, row) => dropped.has(row)), warnings: deckWarnings(check),
+  };
+  let entry = target ? registryEntry(target) : null;
+  if (entry) {
+    versionEntry.version = entry.versions.length + 1;
+    entry.versions.push(versionEntry);
+    entry.name = name.trim();
+  } else {
+    let id = name.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'balicek';
+    while (registryEntry(id)) id += '-2';
+    versionEntry.version = 1;
+    entry = { id, name: name.trim(), createdAt: versionEntry.createdAt, source: source ?? { kind: 'text' }, versions: [versionEntry] };
+    store.registry.push(entry);
+  }
+  save('registry.json', store.registry);
+  return entry;
+}
+
+/// Doplní u balíčků z repozitáře údaje verze (formát, velitel, počty, upozornění) po prvním přečtení.
+async function completeVersion(entry) {
+  const current = latest(entry);
+  if (!current.pending) return;
+  const preview = await previewText(current.text);
+  Object.assign(current, {
+    format: preview.format ?? (preview.commanders.length ? 'commander' : null), commanders: preview.commanders,
+    cardCount: (preview.counts.commander ?? 0) + (preview.counts.main ?? 0), counts: preview.counts, warnings: deckWarnings(preview),
+    unknown: preview.lines.filter((line) => !line.known).map((line) => line.name),
+  });
+  delete current.pending;
+  save('registry.json', store.registry);
+}
+
+function registrySummary(entry) {
+  const current = latest(entry);
+  return {
+    id: `reg:${entry.id}`, registryId: entry.id, name: entry.name, source: entry.source, url: entry.source?.url ?? null,
+    version: current.version, versions: entry.versions.map(({ version, createdAt, textHash, cardCount }) => ({ version, createdAt, textHash, cardCount })),
+    format: current.format, commanders: current.commanders, cardCount: current.cardCount, counts: current.counts,
+    warnings: current.warnings ?? { partial: [], none: [] }, unknown: current.unknown ?? [], createdAt: entry.createdAt,
+  };
+}
+
+/// Jde dvojici spustit? Chyby a upozornění zvlášť pro balíček A a B.
+function launchCheck(deckA, deckB) {
+  const describe = (deckId) => {
+    if (!deckId) return { error: 'Vyber balíček.' };
+    if (deckId.startsWith('precon:')) {
+      const precon = precons.find((item) => `precon:${item.id}` === deckId);
+      if (!precon) return { error: 'Balíček neexistuje.' };
+      return { format: precon.format === 'commander' ? 'commander' : 'duel', warnings: [], commanders: precon.commanders };
+    }
+    const entry = registryEntry(deckId.replace(/^(reg|text):/, ''));
+    if (!entry) return { error: 'Balíček v registru není.' };
+    const summary = registrySummary(entry);
+    const warnings = [];
+    if (summary.unknown.length) return { error: `Neznámé karty: ${summary.unknown.join(', ')}. Importuj novou verzi s opravou.` };
+    if (summary.format === 'commander' && !summary.commanders.length) return { error: 'Commander balíček bez velitele: importuj novou verzi a vyber velitele.' };
+    if (summary.format === 'commander' && summary.cardCount !== 100) warnings.push(`Má ${summary.cardCount} karet místo 100.`);
+    if (summary.format === 'duel' && summary.cardCount < 60) warnings.push(`Má jen ${summary.cardCount} karet.`);
+    if (summary.warnings.none.length) warnings.push(`Engine nerozumí ${summary.warnings.none.length} kartám (${summary.warnings.none.slice(0, 3).join(', ')}…): hrají jen jako tělo nebo zůstanou v ruce.`);
+    if (summary.warnings.partial.length) warnings.push(`${summary.warnings.partial.length} karet engine hraje jen zčásti.`);
+    return { format: summary.format, warnings, commanders: summary.commanders };
+  };
+  const a = describe(deckA);
+  const b = describe(deckB);
+  if (!a.error && !b.error && a.format && b.format && a.format !== b.format) {
+    b.error = `Nejde spustit: balíček A je ${a.format === 'commander' ? 'Commander' : 'na 60 karet'}, tenhle ${b.format === 'commander' ? 'Commander' : 'na 60 karet'}. Engine hraje jen dva balíčky stejného druhu.`;
+  }
+  return { A: a, B: b, ok: !a.error && !b.error };
 }
 
 // ---------- Problémy k dořešení ----------
@@ -248,11 +473,10 @@ function findGame(id) {
 }
 
 async function runGame(game, { auto = 0, choices = game.choices } = {}) {
-  await Promise.all(game.decks.map((deck) => prepare(deck.id)));
-  const result = await engine.call('run', {
-    decks: game.decks.map((deck) => (deck.kind === 'text' ? { kind: 'text', name: deck.name, text: deck.text } : { kind: 'precon', id: deck.preconId })),
-    seed: game.seed, seat: game.seat, choices, auto,
-  });
+  await Promise.all(game.decks.map((deck) => prepareRef(snapshotRef(deck))));
+  const result = await engine.call('run', { decks: game.decks.map(snapshotRef), seed: game.seed, seat: game.seat, choices, auto });
+  // Historie všech rozhodnutí obou hráčů (s důvody) zůstane u partie i pro pozdější procházení.
+  game.history = result.history;
   // Volby = všechna rozhodnutí, která partie opravdu prošla (včetně automatických).
   game.choices = result.steps.map((step) => step.chosenId);
   game.updatedAt = new Date().toISOString();
@@ -270,6 +494,10 @@ function gameSummary(game) {
 }
 
 async function createGame({ deckA, deckB, seat = 0, seed }) {
+  const check = launchCheck(deckA, deckB);
+  if (!check.ok) throw Object.assign(httpError(400, check.A.error ?? check.B.error), { check });
+  store.settings.lastPair = { deckA, deckB, seat: Number(seat) };
+  save('settings.json', store.settings);
   const decks = [deckSnapshot(deckA), deckSnapshot(deckB)];
   const game = {
     id: randomUUID().slice(0, 8), createdAt: new Date().toISOString(), decks, seat: Number(seat),
@@ -320,11 +548,8 @@ async function verifyCorrection(correction) {
   version = versions();
   const game = { ...findGame(correction.gameId) };
   game.choices = [...correction.replay.choices];
-  await Promise.all(game.decks.map((deck) => prepare(deck.id)));
-  const result = await engine.call('run', {
-    decks: game.decks.map((deck) => (deck.kind === 'text' ? { kind: 'text', name: deck.name, text: deck.text } : { kind: 'precon', id: deck.preconId })),
-    seed: game.seed, seat: game.seat, choices: game.choices, auto: 0,
-  });
+  await Promise.all(game.decks.map((deck) => prepareRef(snapshotRef(deck))));
+  const result = await engine.call('run', { decks: game.decks.map(snapshotRef), seed: game.seed, seat: game.seat, choices: game.choices, auto: 0 });
   const check = { at: new Date().toISOString(), pilot: version.pilot, commit: version.commit };
   if (!result.pending || result.pending.index !== correction.decision || result.invalidChoice != null) {
     check.outcome = 'not-reproducible';
@@ -392,7 +617,9 @@ async function route(request, response) {
   if (method === 'GET' && parts[1] === 'state') {
     return send(response, 200, {
       version, dataDir,
-      decks: [...textDecks().map(({ text, ...deck }) => deck), ...precons.map((deck) => ({ ...deck, id: `precon:${deck.id}`, kind: 'precon' }))],
+      registry: store.registry.map(registrySummary).reverse(),
+      precons: precons.map((deck) => ({ ...deck, id: `precon:${deck.id}`, kind: 'precon' })),
+      lastPair: store.settings.lastPair ?? null,
       games: store.games.map(gameSummary).reverse(),
       corrections: store.corrections.slice().reverse(),
       issues: store.issues.slice().reverse(),
@@ -403,13 +630,30 @@ async function route(request, response) {
     return send(response, 200, await prepare(decodeURIComponent(parts[2])));
   }
 
-  if (method === 'POST' && parts[1] === 'decks') {
-    const { name, text } = await body(request);
-    const safe = String(name || '').trim().replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 60);
-    if (!safe || !text) throw httpError(400, 'Balíček potřebuje jméno a seznam karet');
-    writeFileSync(join(dataDir, 'decks', `${safe}.txt`), text);
-    prepared.delete(`text:${safe}`);
-    return send(response, 200, await prepare(`text:${safe}`));
+  // Karty balíčků partie přesně ve verzi, se kterou partie vznikla.
+  if (method === 'GET' && parts[1] === 'game-cards' && parts[2]) {
+    const game = findGame(parts[2]);
+    const infos = await Promise.all(game.decks.map((deck) => prepareRef(snapshotRef(deck))));
+    return send(response, 200, { cards: infos.flatMap((info) => info.cards) });
+  }
+
+  if (method === 'POST' && parts[1] === 'import' && parts[2] === 'preview') {
+    return send(response, 200, await importPreview(await body(request)));
+  }
+
+  if (method === 'POST' && parts[1] === 'import' && parts[2] === 'save') {
+    const entry = await importSave(await body(request));
+    return send(response, 200, { deck: registrySummary(entry) });
+  }
+
+  if (method === 'GET' && parts[1] === 'registry' && parts[2]) {
+    const entry = registryEntry(decodeURIComponent(parts[2]));
+    if (!entry) throw httpError(404, 'Balíček v registru není');
+    return send(response, 200, { ...registrySummary(entry), versions: entry.versions });
+  }
+
+  if (method === 'GET' && parts[1] === 'launch-check') {
+    return send(response, 200, launchCheck(url.searchParams.get('deckA'), url.searchParams.get('deckB')));
   }
 
   if (method === 'POST' && parts[1] === 'games' && !parts[2]) {
@@ -519,12 +763,14 @@ async function route(request, response) {
 }
 
 precons = await engine.call('decks');
-await engine.call('addCards', { cards: Object.values(store.scryfall) });
+await engine.call('addCards', { cards: Object.values(store.scryfall).filter(Boolean) });
+migrateTextDecks();
+for (const entry of store.registry) await completeVersion(entry);
 
 createServer((request, response) => {
   route(request, response).catch((error) => {
     if (!error.status) console.error(error);
-    send(response, error.status ?? 500, { error: error.message });
+    send(response, error.status ?? 500, { error: error.message, fallback: error.fallback ?? false, check: error.check ?? null });
   });
 }).listen(port, '127.0.0.1', () => {
   console.log(`Trénink pilota: http://localhost:${port}  (data: ${dataDir}, engine ${version.engine}, pilot ${version.pilot}, commit ${version.commit})`);
