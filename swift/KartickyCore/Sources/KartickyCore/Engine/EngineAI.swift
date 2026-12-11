@@ -68,6 +68,7 @@ extension EngineGame {
     func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.emblem { return false }
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
+        if permanent.protection & resolvingColors != 0 { return false }
         switch wardOf(permanent) {
         case nil: return true
         case .other: return false
@@ -1043,6 +1044,9 @@ extension EngineGame {
             case .fog:
                 // Hraje se jen v boji soupeře (`castFogs`).
                 return nil
+            case .protectionFromColor:
+                // Hraje se jen v odpovědi na odstranění nebo před blokováním (`EngineProtection`).
+                return nil
             case .tapHost, .attachSelf:
                 // Jen spouštěné schopnosti aur a výbavy (aktivované „{1}: tap enchanted creature“ pilot nepoužívá).
                 return nil
@@ -1311,6 +1315,7 @@ extension EngineGame {
         guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock else { return false }
         if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
+        if attacker.protection & colorsOf(blocker) != 0 { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
         if isRingBearer(attacker), blocker.power > attacker.power { return false }
@@ -1590,6 +1595,7 @@ extension EngineGame {
         resolveStack()
         guard !finished, players[seat].alive else { return endCombat() }
 
+        castProtectionBeforeBlocks(seat)
         for defender in opponents(of: seat) {
             declareBlocks(defender)
         }
@@ -1855,6 +1861,8 @@ extension EngineGame {
         for hit in hits {
             guard let source = battlefield.first(where: { $0.id == hit.source }) else { continue }
             if let creature = hit.creature {
+                // Ochrana před barvou zdroje: bojové zranění se předejde, lifelink nic nedá.
+                if let target = battlefield.first(where: { $0.id == creature }), target.protection & colorsOf(source) != 0 { continue }
                 dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch))
             } else if let player = hit.player, players[player].alive {
                 note(player, "dostává \(hit.amount) zranění od \(cards[source.card].name)\(source.has(.infect) ? " (jed)" : "")")

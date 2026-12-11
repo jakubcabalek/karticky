@@ -323,6 +323,7 @@ private func oneSided(_ text: String) -> Bool {
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
     if let themed = themeEffects(text) { return themed }
+    if let protection = protectionEffects(text) { return protection }
     // Emblém (CR 114): text v uvozovkách patří emblému, ne této schopnosti.
     if text.contains("an emblem with"), let match = Patterns.emblem.first(text), let range = text.range(of: match[0]) {
         let rest = text.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
