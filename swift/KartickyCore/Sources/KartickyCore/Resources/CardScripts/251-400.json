@@ -1,0 +1,281 @@
+{
+  "Victory Chimes": {
+    "{t}: a player of your choice adds {c}.": [
+      "{t}: add {c}."
+    ]
+  },
+  "Village Bell-Ringer": {
+    "when ~ enters, untap all creatures you control.": []
+  },
+  "Vrestin, Menoptra Leader": {
+    "whenever you attack with one or more insects, put a +1/+1 counter on each of them.": [
+      "whenever you attack, put a +1/+1 counter on each insect you control."
+    ]
+  },
+  "Woe Strider": {
+    "~ escapes with two +1/+1 counters on it.": []
+  },
+  "Zurgo Stormrender": {
+    "whenever a creature token you control leaves the battlefield, draw a card if it was attacking. otherwise, each opponent loses 1 life.": [
+      "whenever a creature token you control dies, each opponent loses 1 life."
+    ]
+  },
+  "Abundant Growth": {
+    "enchanted land has \"{t}: add one mana of any color.\"": []
+  },
+  "Access Tunnel": {
+    "{3}, {t}: target creature with power 3 or less can't be blocked this turn.": [
+      "{3}, {t}: target creature can't be blocked this turn."
+    ]
+  },
+  "Aether Hub": {
+    "when ~ enters, you get {e} .": [],
+    "{t}, pay {e}: add one mana of any color.": [
+      "{t}: add one mana of any color."
+    ]
+  },
+  "Aetherborn Marauder": {
+    "when ~ enters, move any number of +1/+1 counters from other permanents you control onto ~.": []
+  },
+  "Aftermath Analyst": {
+    "{3}{g}, sacrifice ~: return all land cards from your graveyard to the battlefield tapped.": [
+      "{3}{g}, sacrifice ~: search your library for up to two basic land cards, put them onto the battlefield tapped."
+    ]
+  },
+  "Akroma, Angel of Fury": {
+    "flying, trample, protection from white and from blue": [
+      "flying, trample, protection"
+    ]
+  },
+  "Akroma, Angel of Wrath": {
+    "flying, first strike, vigilance, trample, haste, protection from black and from red": [
+      "flying, first strike, vigilance, trample, haste, protection"
+    ]
+  },
+  "Altar of the Pantheon": {
+    "your devotion to each color and each combination of colors is increased by one.": []
+  },
+  "Aminatou, Veil Piercer": {
+    "each enchantment card in your hand has miracle. its miracle cost is equal to its mana cost reduced by {4}.": []
+  },
+  "Anafenza, Kin-Tree Spirit": {
+    "whenever another nontoken creature you control enters, bolster 1.": [
+      "whenever another nontoken creature you control enters, put a +1/+1 counter on target creature you control."
+    ]
+  },
+  "Ancient Cornucopia": {
+    "whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. do this only once each turn.": [
+      "whenever you cast a spell, you gain 1 life."
+    ]
+  },
+  "Angel of Destiny": {
+    "whenever a creature you control deals combat damage to a player, you and that player each gain that much life.": [
+      "whenever a creature you control deals combat damage to a player, you gain that much life."
+    ]
+  },
+  "Ao, the Dawn Sky": {
+    "when ao dies, choose one —": [
+      "when ~ dies, put two +1/+1 counters on each creature you control."
+    ]
+  },
+  "Aragorn, King of Gondor": {
+    "whenever ~ attacks, up to one target creature can't block this turn. if you're the monarch, creatures can't block this turn.": [
+      "whenever ~ attacks, tap target creature an opponent controls."
+    ]
+  },
+  "Arcade Cabinet": {
+    "when ~ enters, put a +1/+1 counter on each of up to four target creatures.": [
+      "when ~ enters, put a +1/+1 counter on each creature you control."
+    ],
+    "{2}, {t}, sacrifice a token: double the number of each kind of counter on target creature.": [
+      "{2}, {t}, sacrifice a token: put two +1/+1 counters on target creature you control."
+    ]
+  },
+  "Ashling the Pilgrim": {
+    "{1}{r}: put a +1/+1 counter on ashling. if this is the third time this ability has resolved this turn, remove all +1/+1 counters from ashling, and it deals that much damage to each creature and each player.": [
+      "{1}{r}: put a +1/+1 counter on ~."
+    ]
+  },
+  "Atarka, World Render": {
+    "whenever a dragon you control attacks, it gains double strike until end of turn.": [
+      "dragons you control have double strike."
+    ]
+  },
+  "Aura Gnarlid": {
+    "~ gets +1/+1 for each aura on the battlefield.": [
+      "~ gets +1/+1 for each enchantment you control."
+    ]
+  },
+  "Avenging Huntbonder": {
+    "whenever ~ attacks, put a double strike counter on another target attacking creature.": [
+      "whenever ~ attacks, target creature gains double strike until end of turn."
+    ]
+  },
+  "Barbara Wright": {
+    "history teacher — sagas you control have read ahead.": []
+  },
+  "Bast, Panther Goddess": {
+    "~ can't attack or block unless you control three or more creatures.": [],
+    "whenever you attack, target attacking creature gets +x/+x until end of turn, where x is the number of creatures you control.": [
+      "whenever you attack, target creature gets +x/+x until end of turn, where x is the number of creatures you control."
+    ]
+  },
+  "Beregond of the Guard": {
+    "whenever beregond or another human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn.": [
+      "whenever ~ or another human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn."
+    ]
+  },
+  "Blade Sliver": {
+    "all sliver creatures get +1/+0.": [
+      "slivers you control get +1/+0."
+    ]
+  },
+  "Boneyard Mycodrax": {
+    "~'s power and toughness are each equal to the number of other creature cards in your graveyard.": [
+      "~'s power and toughness are each equal to the number of creature cards in your graveyard."
+    ],
+    "scavenge {4}{b}": []
+  },
+  "Boomer Scrapper": {
+    "whenever a token you control leaves the battlefield, put a +1/+1 counter on ~.": [
+      "whenever a creature token you control dies, put a +1/+1 counter on ~."
+    ]
+  },
+  "Breaching Dragonstorm": {
+    "when a dragon you control enters, return ~ to its owner's hand.": []
+  },
+  "Bribe Taker": {
+    "when ~ enters, for each kind of counter on permanents you control, you may put your choice of a +1/+1 counter or a counter of that kind on ~.": [
+      "when ~ enters, put a +1/+1 counter on ~."
+    ]
+  },
+  "Brood Sliver": {
+    "whenever a sliver deals combat damage to a player, its controller may create a 1/1 colorless sliver creature token.": [
+      "whenever one or more slivers you control deal combat damage to a player, create a 1/1 colorless sliver creature token."
+    ]
+  },
+  "Burakos, Party Leader": {
+    "~ is also a cleric, rogue, warrior, and wizard.": []
+  },
+  "Callidus Assassin": {
+    "polymorphine — you may have ~ enter tapped as a copy of any creature on the battlefield, except it has \"when ~ enters, destroy up to one other target creature with the same name as ~.\"": [
+      "you may have ~ enter as a copy of any creature on the battlefield."
+    ]
+  },
+  "Captain Lannery Storm": {
+    "whenever you sacrifice a treasure, ~ gets +1/+0 until end of turn.": []
+  },
+  "Cavalier of Thorns": {
+    "when ~ enters, reveal the top five cards of your library. put a land card from among them onto the battlefield and the rest into your graveyard.": [
+      "when ~ enters, search your library for a basic land card, put it onto the battlefield tapped."
+    ],
+    "when ~ dies, you may exile it. if you do, put another target card from your graveyard on top of your library.": []
+  },
+  "Centaur Vinecrasher": {
+    "~ enters with a number of +1/+1 counters on it equal to the number of land cards in all graveyards.": [
+      "~ enters with two +1/+1 counters on it."
+    ],
+    "whenever a land card is put into a graveyard from anywhere, you may pay {g}{g}. if you do, return ~ from your graveyard to your hand.": []
+  },
+  "Chaos Dragon": {
+    "at the beginning of combat on your turn, each player rolls a d20. if one or more opponents had the highest result, ~ can't attack those players or planeswalkers they control this combat.": []
+  },
+  "Charmbreaker Devils": {
+    "at the beginning of your upkeep, return an instant or sorcery card at random from your graveyard to your hand.": [
+      "at the beginning of your upkeep, return target instant or sorcery card from your graveyard to your hand."
+    ]
+  },
+  "Chishiro, the Shattered Blade": {
+    "whenever an aura or equipment you control enters, create a 2/2 red spirit creature token with menace.": [
+      "whenever an artifact you control enters, create a 2/2 red spirit creature token with menace."
+    ]
+  },
+  "Circle of Power": {
+    "wizards you control get +1/+0 and gain lifelink until end of turn.": [
+      "creatures you control get +1/+0 and gain lifelink until end of turn."
+    ]
+  },
+  "Citadel Siege": {
+    "as ~ enters, choose khans or dragons.": [
+      "at the beginning of combat on your turn, put two +1/+1 counters on target creature you control."
+    ]
+  },
+  "Clifftop Lookout": {
+    "when ~ enters, reveal cards from the top of your library until you reveal a land card. put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.": [
+      "when ~ enters, search your library for a basic land card, put it onto the battlefield tapped."
+    ]
+  },
+  "Clot Sliver": {
+    "all slivers have \"{2}: regenerate ~.\"": [
+      "{2}: regenerate ~."
+    ]
+  },
+  "Commander's Plate": {
+    "equip commander {3}": [
+      "equip {3}"
+    ]
+  },
+  "Component Pouch": {
+    "{t}, remove a component counter from ~: add two mana of different colors.": [
+      "{t}: add one mana of any color."
+    ],
+    "{t}: roll a d20.": [],
+    "1—9 | put a component counter on ~.": [],
+    "10—20 | put two component counters on ~.": []
+  },
+  "Consuming Aberration": {
+    "whenever you cast a spell, each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.": [
+      "whenever you cast a spell, each opponent mills three cards."
+    ]
+  },
+  "Crackling Drake": {
+    "~'s power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.": [
+      "~'s power is equal to the number of instant and sorcery cards in your graveyard."
+    ]
+  },
+  "Cream of the Crop": {
+    "whenever a creature you control enters, you may look at the top x cards of your library, where x is that creature's power. if you do, put one of those cards on top of your library and the rest on the bottom of your library in any order.": []
+  },
+  "Crimson Honor Guard": {
+    "at the beginning of each player's end step, ~ deals 4 damage to that player unless they control a commander.": []
+  },
+  "Crown of Skemfar": {
+    "{2}{g}: return ~ from your graveyard to your hand.": []
+  },
+  "Crypt Sliver": {
+    "all slivers have \"{t}: regenerate target sliver.\"": []
+  },
+  "Crystalline Sliver": {
+    "all slivers have shroud.": [
+      "slivers you control have shroud."
+    ]
+  },
+  "Curious Altisaur": {
+    "whenever a dinosaur you control deals combat damage to a player, draw a card.": [
+      "whenever one or more dinosaurs you control deal combat damage to a player, draw a card."
+    ]
+  },
+  "Dancer's Chakrams": {
+    "job select": [
+      "when ~ enters, create a 1/1 colorless hero creature token."
+    ]
+  },
+  "Deepglow Skate": {
+    "when ~ enters, double the number of each kind of counter on any number of target permanents.": [
+      "when ~ enters, proliferate."
+    ]
+  },
+  "Den of the Bugbear": {
+    "if you control two or more other lands, ~ enters tapped.": [
+      "~ enters tapped."
+    ]
+  },
+  "Denry Klin, Editor in Chief": {
+    "~ enters with your choice of a +1/+1, first strike, or vigilance counter on it.": [
+      "~ enters with one +1/+1 counter on it."
+    ]
+  },
+  "Departed Deckhand": {
+    "when ~ becomes the target of a spell, sacrifice it.": []
+  }
+}
