@@ -515,5 +515,38 @@
       }
     ],
     "answer": null
+  },
+  {
+    "id": "e04184a0-4589-4399-8a83-532efb546bf6",
+    "key": "engine:Brave the Elements",
+    "kind": "engine",
+    "card": "Brave the Elements",
+    "situation": "Karta v partii: engine kartě nerozumí",
+    "detail": [
+      "choose a color. white creatures you control gain protection from the chosen color until end of turn."
+    ],
+    "question": "Co má karta udělat a jak se hraje?",
+    "createdAt": "2026-12-11T00:52:45.023Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "a6502314",
+        "decision": 15,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T00:52:45.023Z"
+      }
+    ],
+    "answer": {
+      "text": "Instant za {W}. Zvol barvu: všechny moje bílé bytosti mají do konce tahu ochranu před touto barvou. Hraje se v reakci na removal soupeře (zvol barvu kouzla) nebo při útoku, aby blokéři zvolené barvy nemohli blokovat (zvol barvu soupeřových blokérů).",
+      "type": "rule",
+      "at": "2026-12-11T00:52:45.023Z",
+      "fromTable": true,
+      "verify": "pending",
+      "oracleText": "Choose a color. White creatures you control gain protection from the chosen color until end of turn.",
+      "unread": [
+        "choose a color. white creatures you control gain protection from the chosen color until end of turn."
+      ]
+    }
   }
 ]
