@@ -299,6 +299,9 @@ enum Effect: Hashable, Sendable {
     case threaten(PermFilter, power: Int, keywords: Abilities, sacrifice: Bool)
     /// „Prevent all combat damage that would be dealt this turn“.
     case fog
+    /// „Choose a color. White creatures you control gain protection from the chosen color until end of turn“
+    /// (Brave the Elements): tvoje bytosti dané barvy (0 = všechny) dostanou ochranu před zvolenou barvou.
+    case protectionFromColor(ManaMask)
     /// „Tap enchanted creature“ (aura).
     case tapHost
     /// „When ~ enters, attach it to target creature you control“ (výbava), případně s „that creature gains … until end of turn“.
