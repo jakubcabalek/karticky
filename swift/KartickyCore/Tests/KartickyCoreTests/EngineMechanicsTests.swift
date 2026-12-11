@@ -1061,3 +1061,46 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     // Země šla dospod, velká bytost zůstala.
     #expect(game.players[0].library.first == land && game.players[0].library.contains(big))
 }
+
+// MARK: - Kicker (CR 702.33)
+
+private let kavu = card("Kavu Titan", "Creature — Kavu", "{1}{G}", text: "Kicker {2}{G}\nIf this spell was kicked, it enters with three +1/+1 counters on it and with trample.", power: "2", toughness: "2")
+private let burst = card("Burst Lightning", "Instant", "{R}", text: "Kicker {4}\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.")
+private let rush = card("Ana Rush", "Sorcery", "{1}{G}", text: "Kicker {2}\nYou gain 2 life. If Ana Rush was kicked, draw a card.")
+private let goblin = card("Kicked Goblin", "Creature — Goblin", "{1}{R}", text: "Kicker {1}{R}\nWhen this creature enters, if it was kicked, it deals 2 damage to each opponent.", power: "2", toughness: "2")
+
+@Test func kickerIsReadAndPaid() {
+    #expect(EngineCard(rush).kicker == EngineCost("{2}"))
+    #expect(EngineCard(rush).kickedEffects == [.draw(.fixed(1))])
+    #expect(EngineCard(rush).modes == [[.gainLife(.fixed(2))]])
+    #expect(EngineCard(goblin).kickedEnters == [.damageOpponents(.fixed(2))])
+    // „… instead“ je jiná verze efektu: základ zůstává, kicker se nepřidá.
+    #expect(EngineCard(burst).kickedEffects.isEmpty)
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let spell = add(game, rush)
+    game.players[0].hand = [spell]
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 4)
+    #expect(game.cast(0, card: spell, handIndex: 0, commanderSlot: nil, kicked: true))
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.players[0].floating.isEmpty)
+
+    let life = game.players[1].life
+    let creature = add(game, goblin)
+    game.players[0].hand = [creature]
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 4)
+    #expect(game.cast(0, card: creature, handIndex: 0, commanderSlot: nil, kicked: true))
+    #expect(game.players[1].life == life - 2)
+}
+
+@Test func aiKicksWhenItCanAfford() {
+    let game = table()
+    for _ in 0..<4 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let creature = add(game, goblin)
+    game.players[0].hand = [creature]
+    let life = game.players[1].life
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[1].life == life - 2)
+}

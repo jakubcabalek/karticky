@@ -744,6 +744,10 @@ struct EngineCard: Sendable {
     var castFromTop: TopCast?
     /// Mutate (CR 702.140): alternativní cena za seslání na tvou ne-lidskou bytost.
     var mutate: EngineCost?
+    /// Kicker (CR 702.33): dodatečná cena; `kickedEffects` se přidají ke kouzlu, `kickedEnters` při příchodu permanentu.
+    var kicker: EngineCost?
+    var kickedEffects: [Effect] = []
+    var kickedEnters: [Effect] = []
     /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
     var layout = ""
     /// Druhá strana (nejvýš jedna), když ji data mají.

@@ -146,6 +146,7 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let kicker = Rx(#"^kicker ((?:\{[^}]+\})+)$"#)
     static let mutate = Rx(#"^mutate ((?:\{[^}]+\})+)\.?$"#)
     static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
     static let manifest = Rx("(manifest dread|manifests?|cloaks?) (?:the top (?:(\(numberPattern)) )?cards? of (?:your|their) library|(twice))?")
@@ -1366,6 +1367,25 @@ extension EngineCard {
             megamorph = match[1] == "megamorph"
             disguise = match[1] == "disguise"
             return true
+        }
+        if let match = Patterns.kicker.first(text) {
+            kicker = EngineCost(match[1])
+            return true
+        }
+        // Kicker: „when ~ enters, if it was kicked, …“ a „if ~ was kicked, …“ (bez „instead“, to je jiná verze efektu).
+        if text.hasPrefix("when ~ enters, if it was kicked, ") {
+            let effects = parseEffects(String(text.dropFirst("when ~ enters, if it was kicked, ".count)))
+            kickedEnters += effects
+            return !effects.isEmpty
+        }
+        if let range = text.range(of: "if ~ was kicked, "), !text.contains("instead"), !text.contains("for each time") {
+            let kicked = parseEffects(String(text[range.upperBound...]))
+            let base = String(text[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            guard !kicked.isEmpty else { return false }
+            // U permanentu („it enters with three +1/+1 counters“) se efekt provede při příchodu.
+            if types.contains(.instant) || types.contains(.sorcery) { kickedEffects += kicked } else { kickedEnters += kicked }
+            if base.isEmpty { return true }
+            return read(base, bullets: [])
         }
         if let match = Patterns.mutate.first(text) {
             mutate = EngineCost(match[1])

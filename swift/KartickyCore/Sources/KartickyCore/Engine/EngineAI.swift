@@ -519,6 +519,8 @@ extension EngineGame {
         var prepared: Int?
         /// Mutate (CR 702.140): id bytosti, na kterou se karta sloučí.
         var mutateOnto: Int?
+        /// S kickerem (CR 702.33).
+        var kicked = false
         var x = 0
         var mode = 0
         var score: Double
@@ -536,7 +538,7 @@ extension EngineGame {
         var seen = Set<Int>()
         func consider(
             _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
-            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil
+            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false
         ) {
             let real = card
             let card = adventure ?? card
@@ -546,7 +548,9 @@ extension EngineGame {
             let cost = free ? EngineCost()
                 : mutateOnto != nil ? (model.mutate ?? model.cost)
                 : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
-            let base = cost.total + tax
+            let kicker = kicked ? model.kicker : nil
+            if kicked && kicker == nil { return }
+            let base = cost.total + tax + (kicker?.total ?? 0)
             guard base <= available else { return }
             var x = 0
             if model.cost.hasX && !free {
@@ -554,6 +558,13 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if kicked {
+                // Kicker se vyplatí, jen když přidá něco, co má cenu.
+                guard let extra = score(model.kickedEffects + model.kickedEnters, seat: seat, x: x, precombat: precombat), extra > 0
+                else { return }
+                play.kicked = true
+                play.score += extra
+            }
             if let mutateOnto {
                 // Sloučená bytost může hned útočit a spustí „whenever this creature mutates“ (ETB ne).
                 play.mutateOnto = mutateOnto
@@ -584,12 +595,13 @@ extension EngineGame {
             if fromTop { play.score += 3 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
-            guard enginePayment(cost, extra: tax + x, units: units) != nil else { return }
+            guard enginePayment(kicker.map { cost + $0 } ?? cost, extra: tax + x, units: units) != nil else { return }
             plays.append(play)
         }
         for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
             seen.insert(card)
             consider(card, handIndex: index, commanderSlot: nil)
+            if cards[card].kicker != nil { consider(card, handIndex: index, commanderSlot: nil, kicked: true) }
         }
         for (slot, card) in players[seat].commanders.enumerated() where players[seat].inCommandZone[slot] {
             consider(card, handIndex: nil, commanderSlot: slot)
@@ -654,7 +666,8 @@ extension EngineGame {
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
                     exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
-                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto
+                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto,
+                    kicked: option.kicked
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -667,7 +680,8 @@ extension EngineGame {
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
             graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
-            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto
+            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto,
+            kicked: play.kicked
         )
     }
 

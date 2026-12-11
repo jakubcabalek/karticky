@@ -212,3 +212,9 @@ a „no …“) a „creatures you control have total power N or greater“. Sch
 | `when ~ enters, it explores.` / `target creature you control explores.` | `.explore` (země do ruky, jinak +1/+1; nezemi AI nechá nahoře, jen když ji brzy sešle) |
 | `target creature you control connives.` / `~ connives 2.` | `.connive` (lízni, odhoď, +1/+1 za odhozenou nezemi) |
 | `discover 3.` | `.discover(3)` (kouzlo zdarma, zbytek dospod v náhodném pořadí) |
+
+## Kicker (CR 702.33)
+
+`kicker {cost}` je dodatečná cena. „If ~ was kicked, …“ (bez „instead“) přidá u kouzla efekt, u permanentu se provede
+při příchodu; „when ~ enters, if it was kicked, …“ jde jen s kickerem. AI kickuje, když na to má a kicker něco přidá.
+Multikicker a „… instead“ varianty engine nečte (hraje základ).

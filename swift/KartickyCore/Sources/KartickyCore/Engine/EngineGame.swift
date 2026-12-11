@@ -287,6 +287,8 @@ struct StackItem {
     var copy = false
     /// Mutate (CR 702.140): permanent, na který se bytost sloučí.
     var mutateOnto: Int?
+    /// Sesláno s kickerem (CR 702.33).
+    var kicked = false
 }
 
 enum Destination {
@@ -1196,8 +1198,9 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false
     ) -> Bool {
+        if kicked && cards[card].kicker == nil { return false }
         if mutateOnto != nil && cards[card].mutate == nil { return false }
         // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
         let adventureSide = adventure || prepared != nil ? side(card) : nil
@@ -1216,7 +1219,12 @@ final class EngineGame {
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && !faceDown && model.convoke
             ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
-        guard free || pay(seat, cost, extra: tax + x) else { return false }
+        // Kicker se platí navíc i ke kouzlu zdarma (CR 118.9d).
+        let kickerCost = kicked ? cards[card].kicker : nil
+        if let kickerCost, free {
+            guard pay(seat, kickerCost) else { return false }
+        }
+        guard free || pay(seat, kickerCost.map { cost + $0 } ?? cost, extra: tax + x) else { return false }
         for id in convokers(seat).prefix(max(0, convoked)) {
             if let index = index(of: id) { battlefield[index].tapped = true }
         }
@@ -1248,11 +1256,11 @@ final class EngineGame {
                 battlefield[index].tempToughness += 1
             }
         }
-        let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
+        let effects = (model.modes.indices.contains(mode) ? model.modes[mode] : []) + (kicked ? model.kickedEffects : [])
         stack.append(StackItem(
             uid: nextId, controller: seat, card: prepared != nil ? adventureSide : card, effects: effects, source: nil, x: x,
             commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil || prepared != nil,
-            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto
+            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto, kicked: kicked
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1283,12 +1291,12 @@ final class EngineGame {
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
         exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
-        mutateOnto: Int? = nil
+        mutateOnto: Int? = nil, kicked: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
             exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
-            mutateOnto: mutateOnto
+            mutateOnto: mutateOnto, kicked: kicked
         ) else { return false }
         resolveStack()
         return true
@@ -1368,7 +1376,8 @@ final class EngineGame {
                     return
                 }
             }
-            enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
+            let id = enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
+            if item.kicked && !model.kickedEnters.isEmpty { push(model.kickedEnters, controller: item.controller, source: id) }
         } else {
             apply(item.effects, controller: item.controller, source: nil, x: item.x)
             if !item.exileAfter { spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot) }
