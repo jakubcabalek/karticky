@@ -852,13 +852,14 @@ extension EngineGame {
         guard pilot != nil else { return ai }
         let hand = players[seat].hand
         let mana = availableMana(seat).count
-        let castable = hand.filter { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }.map { cards[$0].name }
+        let castable = hand.filter { !cards[$0].isLand && minimumCastMana($0) == mana + 1 }.map { cards[$0].name }
         var options: [PilotOption] = []
         var picks: [Int?] = []
         for index in [ai] + lands where !options.contains(where: { $0.id == "land:\(cards[hand[index]].name)" }) {
             let model = cards[hand[index]]
             var factors: [String] = []
-            if model.entersTapped { factors.append("přichází klepnutá") }
+            let entersTapped = landEntersTapped(seat, hand[index])
+            if entersTapped { factors.append("přichází klepnutá") }
             if !model.mana.isEmpty {
                 let colors = zip(["W", "U", "B", "R", "G", "C"], [ManaBit.white, ManaBit.blue, ManaBit.black, ManaBit.red, ManaBit.green, ManaBit.colorless])
                     .filter { flag in model.mana.contains { $0 & flag.1 != 0 } }.map(\.0).joined()
@@ -866,7 +867,7 @@ extension EngineGame {
             }
             var whyNot: String?
             if index != ai {
-                whyNot = model.entersTapped && !castable.isEmpty
+                whyNot = entersTapped && !castable.isEmpty
                     ? "Přichází klepnutá a pak by nešlo seslat \(castable[0])."
                     : "Odklepnutou zemi si nechává na tah, kdy ji bude potřebovat hned."
             }
@@ -879,7 +880,7 @@ extension EngineGame {
         let chosen = cards[hand[ai]]
         let reason = !castable.isEmpty
             ? "Zahrát \(chosen.name), protože s \(mana + 1) manou můžu ještě tento tah seslat \(castable[0])."
-            : "Zahrát \(chosen.name)\(chosen.entersTapped ? ", která přichází klepnutá," : "") – za novou manu teď nic dalšího nesešlu, tak hraju nejdřív tu horší zemi."
+            : "Zahrát \(chosen.name)\(landEntersTapped(seat, hand[ai]) ? ", která přichází klepnutá," : "") – za novou manu teď nic dalšího nesešlu, tak hraju nejdřív tu horší zemi."
         let pick = pilotDecide(seat, kind: "land", phase: "hlavní fáze (země)", options: options, suggested: 0, reason: reason)
         return picks[pick]
     }

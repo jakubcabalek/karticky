@@ -552,6 +552,17 @@ final class EngineGame {
 
     var aliveCount: Int { players.filter(\.alive).count }
 
+    /// Přijde karta teď klepnutá? I check land, když hráč neovládá zemi potřebného typu.
+    func landEntersTapped(_ seat: Int, _ card: Int) -> Bool {
+        let model = cards[card]
+        if model.entersTapped { return true }
+        guard !model.tappedUnless.isEmpty else { return false }
+        return !battlefield.contains { permanent in
+            permanent.controller == seat && permanent.types.contains(.land)
+                && model.tappedUnless.contains { cards[permanent.card].isType($0) }
+        }
+    }
+
     func opponents(of seat: Int) -> [Int] {
         players.indices.filter { $0 != seat && players[$0].alive }
     }
@@ -831,7 +842,7 @@ final class EngineGame {
         nextId += 1
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
-        permanent.tapped = tapped || model.entersTapped
+        permanent.tapped = tapped || landEntersTapped(controller, card)
         if printed != card { permanent.printed = printed }
         if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
             permanent.tapped = true
@@ -1695,6 +1706,9 @@ final class EngineGame {
             draw(controller, value(amount))
         case .eachPlayerDraws(let amount):
             for seat in players.indices where players[seat].alive { draw(seat, value(amount)) }
+        case .opponentDraws(let amount):
+            // Cílový soupeř: ten, kdo je nejmenší hrozbou (jemu karty pomůžou nejmíň).
+            if let seat = opponents(of: controller).min(by: { playerThreat($0) < playerThreat($1) }) { draw(seat, value(amount)) }
         case .discardSelf(let count):
             discard(controller, count)
         case .opponentsDiscard(let count):

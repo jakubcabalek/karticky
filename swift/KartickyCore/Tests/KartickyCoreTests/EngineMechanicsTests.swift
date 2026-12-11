@@ -504,6 +504,85 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     #expect(game.battlefield.first { $0.id == cub }?.counters == 1)
 }
 
+// MARK: - Opravy z tréninku pilota (větev pilot-training)
+
+private let summit = card("Dragonskull Summit", "Land", text: "This land enters tapped unless you control a Swamp or a Mountain.\n{T}: Add {B} or {R}.")
+private let swamp = card("Swamp", "Basic Land — Swamp", text: "({T}: Add {B}.)")
+private let rendezvous = card("Secret Rendezvous", "Sorcery", "{1}{W}{W}", text: "You and target opponent each draw three cards.")
+private let soloDraw = card("Solo Study", "Sorcery", "{1}{W}{W}", text: "Draw two cards.")
+
+@Test func checkLandEntersTappedWithoutItsBasicType() {
+    // CR 614.1d: „enters tapped unless you control a Swamp or a Mountain“ (Castle Locthwain, Dragonskull Summit).
+    #expect(EngineCard(summit).tappedUnless == ["swamp", "mountain"])
+    #expect(!EngineCard(summit).entersTapped)
+    let game = table()
+    let first = put(game, summit)
+    #expect(game.battlefield.first { $0.id == first }?.tapped == true)
+    put(game, swamp)
+    let second = put(game, summit)
+    #expect(game.battlefield.first { $0.id == second }?.tapped == false)
+}
+
+@Test func xCreatureDoesNotMakeUntappedLandUseful() {
+    // Oprava f93db673: s Mikaeus, the Lunarch v ruce (za {W} s X = 0 by byl 0/0 a hned umřel) se v prvním tahu
+    // hraje napřed země, která přijde klepnutá; Plains počká na tah, kdy za ni půjde něco seslat.
+    let game = table()
+    let mikaeus = add(game, card("Mikaeus, the Lunarch", "Legendary Creature — Human Soldier", "{X}{W}", text: "Mikaeus enters with X +1/+1 counters on it.", power: "0", toughness: "0"))
+    let land = add(game, plains)
+    let checkLand = add(game, summit)
+    game.players[0].hand = [mikaeus, land, checkLand]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].hand.contains(land))
+    #expect(game.battlefield.contains { $0.card == checkLand && $0.tapped })
+}
+
+@Test func sharedDrawGivesCardsToOneOpponent() {
+    let model = EngineCard(rendezvous)
+    #expect(model.unread.isEmpty)
+    #expect(model.modes.first?.contains(.draw(.fixed(3))) == true)
+    #expect(model.modes.first?.contains(.opponentDraws(.fixed(3))) == true)
+    let game = table()
+    let mine = game.players[0].hand.count
+    let theirs = (1...3).reduce(0) { $0 + game.players[$1].hand.count }
+    game.apply([.draw(.fixed(3)), .opponentDraws(.fixed(3))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.count == mine + 3)
+    #expect((1...3).reduce(0) { $0 + game.players[$1].hand.count } == theirs + 3)
+}
+
+@Test func aiPrefersDrawingAloneOverSharedDraw() {
+    // Opravy 9c3dcffb, 39afeb03, f10c362a, a1b48212, 78693d29: Secret Rendezvous dá tři karty i soupeři,
+    // takže za stejnou manu má přednost líznutí jen pro mě.
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let shared = add(game, rendezvous)
+    let solo = add(game, soloDraw)
+    game.players[0].hand = [shared, solo]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].graveyard.contains(solo))
+    #expect(game.players[0].hand.contains(shared))
+}
+
+@Test func chosenColorRockIsRamp() {
+    // Oprava 34d8d88f: Heraldic Banner je zdroj many („one mana of the chosen color“), takže ho pilot v 3. tahu
+    // zahraje před líznutím, ať má příští tah víc many a andělé +1/+0.
+    let text = "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."
+    let banner = card("Heraldic Banner", "Artifact", "{3}", text: text)
+    #expect(manaProduction(banner, commanderIdentity: ["W"]) == [["W"]])
+    #expect(manaProduction(banner, commanderIdentity: []).first?.count == 5)
+    #expect(EngineCard(banner).isRamp)
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let rock = add(game, banner)
+    let solo = add(game, soloDraw)
+    game.players[0].hand = [solo, rock]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.contains { $0.card == rock })
+    #expect(game.players[0].hand.contains(solo))
+}
+
 // MARK: - Pojmenované žetony (CR 122)
 
 private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Legends enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on Tome of Legends.\n{1}, {T}, Remove a page counter from Tome of Legends: Draw a card.")

@@ -486,10 +486,10 @@ extension EngineGame {
                 continue
             }
             // Odklepnutá země, když je za ni hned co seslat; jinak napřed ta, co přijde klepnutá.
-            let untapped = lands.filter { !cards[hand[$0]].entersTapped }
-            let tapped = lands.filter { cards[hand[$0]].entersTapped }
+            let untapped = lands.filter { !landEntersTapped(seat, hand[$0]) }
+            let tapped = lands.filter { landEntersTapped(seat, hand[$0]) }
             let mana = availableMana(seat).count
-            let useful = hand.contains { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }
+            let useful = hand.contains { !cards[$0].isLand && minimumCastMana($0) == mana + 1 }
             var pick = (useful ? untapped.first : tapped.first) ?? untapped.first ?? lands[0]
             if pilot != nil {
                 guard let chosen = pilotLand(seat, lands: lands, ai: pick) else { return }
@@ -500,6 +500,12 @@ extension EngineGame {
             enter(card, controller: seat)
             resolveStack()
         }
+    }
+
+    /// Nejmenší mana, za kterou AI kartu sešle: kouzlo s X jen s X aspoň 1 (viz `castBest`),
+    /// takže Mikaeus, the Lunarch za {W} (0/0, hned umře) do první many nepočítá.
+    func minimumCastMana(_ card: Int) -> Int {
+        cards[card].manaValue + (cards[card].cost.hasX ? 1 : 0)
     }
 
     /// Země z vršku knihovny (Courser of Kruphix) nebo ze hřbitova (Crucible of Worlds), když v ruce žádná není.
@@ -852,6 +858,9 @@ extension EngineGame {
             case .draw(let count):
                 value = amount(count) >= 1 ? 55 + 3 * Double(amount(count)) : nil
             case .eachPlayerDraws: value = 40
+            case .opponentDraws(let count):
+                // Karty pro soupeře jsou cena: Secret Rendezvous je slabší než stejné líznutí jen pro mě.
+                total -= 6 * Double(amount(count))
             case .rampLand: value = 95
             case .landToHand:
                 value = players[seat].hand.contains { cards[$0].isLand } ? 60 : 90
