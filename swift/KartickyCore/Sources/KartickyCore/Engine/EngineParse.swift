@@ -153,6 +153,7 @@ private enum Patterns {
     static let bandStats = Rx(#"^(\d+)/(\d+)$"#)
     static let levelUp = Rx(#"^level up ((?:\{[^}]+\})+)$"#)
     static let becomesLevel = Rx(#"^when ~ becomes level (\d+), (.*)$"#)
+    static let transformSelf = Rx(#"^(?:transform ~|exile ~, then return (?:him|her|it) to the battlefield transformed under (?:his|her|its) owner's control)\.?$"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -519,6 +520,8 @@ private func readEffects(_ text: String) -> [Effect] {
        !text.contains("for each") {
         effects.append(.namedCounters(match[2], amount(match[1]), onTarget: match[3].hasPrefix("target")))
     }
+    // Transform (CR 701.27): jen bezpodmínečná věta; „exile ~, then return … transformed“ zjednodušeně jako otočení.
+    if text.contains("transform"), Patterns.transformSelf.matches(text) { effects.append(.transform) }
     // Monstrosity a adapt (CR 701.37, 701.46); „monstrosity X, where X is …“ bez {X} v nákladu: odhad 3.
     if let match = Patterns.monstrosity.first(text) {
         let count: Amount = match[3].isEmpty ? amount(match[2]) : .fixed(3)
@@ -906,6 +909,25 @@ extension EngineCard {
             levelBands = bands
         }
         finish(card, known: known, unknown: unknown)
+        layout = card.json["layout"]?.stringValue ?? ""
+        faces = Self.backFace(card, commanderIdentity: commanderIdentity, scripts: scripts).map { [$0] } ?? []
+    }
+
+    /// Druhá strana z dat (`back` z MTGJSON nebo Scryfallu, text za „//“). Bez síly a odolnosti u bytosti ji nejde
+    /// zahrát přesně, takže chybí.
+    private static func backFace(_ card: CardPrinting, commanderIdentity: Set<String>, scripts: Bool) -> EngineCard? {
+        guard let back = card.json["back"]?.objectValue, let name = back["name"]?.stringValue,
+              let type = back["typeLine"]?.stringValue else { return nil }
+        let parts = (card.oracleText ?? "").components(separatedBy: "\n//\n")
+        if type.contains("Creature") && back["power"] == nil { return nil }
+        var json: [String: JSONValue] = [
+            "id": .string(card.id + ":back"), "name": .string(name), "typeLine": .string(type),
+            "manaCost": back["manaCost"] ?? .string(""), "colorIdentity": card.json["colorIdentity"] ?? .array([]),
+            "keywords": .array([]),
+        ]
+        if parts.count > 1 { json["oracleText"] = .string(parts[1]) }
+        for key in ["power", "toughness", "loyalty"] { if let value = back[key] { json[key] = value } }
+        return EngineCard(CardPrinting(json: json), commanderIdentity: commanderIdentity, scripts: scripts)
     }
 
     /// Dopočty po přečtení odstavců (podpora, statické schopnosti, hodnota).
