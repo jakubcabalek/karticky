@@ -113,6 +113,7 @@ async function refresh() {
   renderDecks();
   renderCorrections();
   renderIssues();
+  renderReports();
 }
 
 // ---------- Spuštění testu ----------
@@ -918,6 +919,64 @@ function renderIssues() {
   }
 }
 
+// ---------- Autoplay a bug reporty ----------
+
+function renderAutoplayStatus(status) {
+  const running = status?.running;
+  $('#autoplay-start').hidden = !!running;
+  $('#autoplay-stop').hidden = !running;
+  $('#autoplay-status').innerHTML = running
+    ? `Hraje se ${status.done + 1}. z ${status.total}${status.current ? `: ${escape(status.current)}` : ''} …`
+    : status?.error ? `<span class="bad-text">Chyba: ${escape(status.error)}</span>`
+    : status?.total ? `Hotovo ${status.done} z ${status.total} partií.` : '';
+}
+
+function renderReports() {
+  const reports = state.data.bugreports ?? [];
+  $('#reports-count').textContent = '';
+  renderAutoplayStatus(state.data.autoplay);
+  $('#reports').innerHTML = reports.length ? reports.map((report) => {
+    const problems = report.engineIssues.length + report.pilotIssues.length + report.dataIssues.length + report.suspicious.length;
+    return `
+    <article class="item report">
+      <div class="item-head">
+        <span class="badge ${problems ? 'warn' : 'good'}">${problems ? `${problems} nálezů` : 'bez nálezů'}</span>
+        <strong>${escape(report.decks.map((deck) => deck.name).join(' vs. '))}</strong>
+        · seed ${report.seed} · ${report.rounds} kol · ${report.finished ? (report.winner ? `vyhrál ${escape(report.winner)}` : 'remíza (limit tahů)') : 'nedohráno'}
+        <span class="muted small">${new Date(report.at).toLocaleString('cs-CZ')}</span>
+      </div>
+      ${report.engineIssues.length ? `<div class="small"><span class="label-inline">Engine neumí:</span> ${report.engineIssues.map((issue) => `${escape(issue.card)}${issue.new ? ' <span class="badge warn">nové</span>' : ''}`).join(', ')}</div>` : ''}
+      ${report.dataIssues.length ? `<div class="small"><span class="label-inline">Chybí data:</span> ${escape(report.dataIssues.join(', '))}</div>` : ''}
+      ${report.pilotIssues.length ? `<div class="small"><span class="label-inline">Pilot si nebyl jistý:</span> ${report.pilotIssues.map((issue) => escape(issue.situation)).join(' · ')}</div>` : ''}
+      ${report.suspicious.length ? `<details class="small"><summary>Podezřelé situace (${report.suspicious.length})</summary><ul>${report.suspicious.map((note) => `<li>${escape(note)}</li>`).join('')}</ul></details>` : ''}
+      <div class="actions"><button data-open-report="${escape(report.gameId)}">Otevřít partii a projít ji</button></div>
+    </article>`;
+  }).join('') : '<p class="muted">Zatím žádné reporty. Spusť autoplay.</p>';
+  for (const button of $$('[data-open-report]')) button.onclick = () => openGame(button.dataset.openReport);
+}
+
+async function pollAutoplay() {
+  const status = await api('/api/autoplay');
+  renderAutoplayStatus(status);
+  if (status.running) {
+    if (status.done !== pollAutoplay.lastDone) { pollAutoplay.lastDone = status.done; await refresh(); }
+    setTimeout(pollAutoplay, 2000);
+  } else {
+    pollAutoplay.lastDone = null;
+    await refresh();
+  }
+}
+
+$('#autoplay-form').onsubmit = (event) => {
+  event.preventDefault();
+  const form = event.target;
+  guarded(async () => {
+    await api('/api/autoplay', { body: { count: form.count.value, mode: form.mode.value, deckA: $('#deckA').value, deckB: $('#deckB').value, seat: $('#seat').value } });
+    pollAutoplay();
+  });
+};
+$('#autoplay-stop').onclick = () => guarded(async () => { renderAutoplayStatus(await api('/api/autoplay/stop', { body: {} })); });
+
 // ---------- Záložky a start ----------
 
 function selectTab(name) {
@@ -949,4 +1008,4 @@ $('#new-game').onsubmit = (event) => {
 
 $('#games').onchange = (event) => { if (event.target.value) openGame(event.target.value); };
 
-refresh().catch((error) => toast(error.message));
+refresh().then(() => { if (state.data.autoplay?.running) pollAutoplay(); }).catch((error) => toast(error.message));

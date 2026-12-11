@@ -44,7 +44,7 @@ function save(name, value) {
   const file = join(dataDir, name);
   writeFileSync(file + '.tmp', JSON.stringify(value, null, 2));
   renameSync(file + '.tmp', file);
-  if (['corrections.json', 'issues.json'].includes(name)) scheduleSync();
+  if (['corrections.json', 'issues.json', 'bugreports.json'].includes(name)) scheduleSync();
 }
 
 // ---------- Automatické odeslání oprav na GitHub (větev pilot-training) ----------
@@ -102,6 +102,7 @@ async function runSync() {
     readSyncStatus();
     writeFileSync(join(syncDir, 'corrections.json'), JSON.stringify(store.corrections, null, 2) + '\n');
     writeFileSync(join(syncDir, 'issues.json'), JSON.stringify(store.issues, null, 2) + '\n');
+    writeFileSync(join(syncDir, 'bugreports.json'), JSON.stringify(store.bugreports.slice(-200), null, 2) + '\n');
     writeFileSync(join(syncDir, 'README.md'), [
       '# Trénink pilota – fronta oprav',
       '',
@@ -109,10 +110,11 @@ async function runSync() {
       '',
       '- `corrections.json` – opravy tahů pilota (původní návrh, důvod, oprava, komentář, balíčky, seed, volby pro přehrání).',
       '- `issues.json` – karty a interakce k dořešení, s odpověďmi (pravidlo k ověření proti Oracle textu, nebo strategie).',
+      '- `bugreports.json` – automaticky odehrané partie (autoplay): nepodporované karty, nejistý pilot a podezřelé situace.',
       '- `status.json` – zapisuje Claude: která položka je v kterém PR a jestli je zapracovaná.',
       '',
     ].join('\n'));
-    syncGit('add', 'corrections.json', 'issues.json', 'README.md');
+    syncGit('add', 'corrections.json', 'issues.json', 'bugreports.json', 'README.md');
     if (syncGit('status', '--porcelain')) {
       syncGit('-c', 'user.name=Trénink pilota', '-c', 'user.email=pilot-trainer@localhost', 'commit', '-q', '-m',
         `Trénink pilota: ${store.corrections.length} oprav, ${store.issues.filter((issue) => issue.answer).length} vysvětlení`);
@@ -142,6 +144,7 @@ const store = {
   registry: load('registry.json', []),
   settings: load('settings.json', {}),
   images: load('card-images.json', {}),
+  bugreports: load('bugreports.json', []),
 };
 
 // ---------- Verze enginu a pilota ----------
@@ -606,9 +609,9 @@ function findGame(id) {
   return game;
 }
 
-async function runGame(game, { auto = 0, choices = game.choices } = {}) {
+async function runGame(game, { auto = 0, choices = game.choices, pauseOnIssues = true, light = false } = {}) {
   await Promise.all(game.decks.map((deck) => prepareRef(snapshotRef(deck))));
-  const result = await engine.call('run', { decks: game.decks.map(snapshotRef), seed: game.seed, seat: game.seat, choices, auto });
+  const result = await engine.call('run', { decks: game.decks.map(snapshotRef), seed: game.seed, seat: game.seat, choices, auto, pauseOnIssues, light });
   // Historie všech rozhodnutí obou hráčů (s důvody) zůstane u partie i pro pozdější procházení.
   // Stůl u kroků (view) se neukládá: při otevření partie se přehraje znovu.
   game.history = result.history.map(({ view, ...step }) => step);
@@ -642,6 +645,99 @@ async function createGame({ deckA, deckB, seat = 0, seed }) {
   store.games.push(game);
   const result = await runGame(game);
   return { game: gameSummary(game), result };
+}
+
+// ---------- Autoplay: partie samy, z každé bug report ----------
+
+const autoplay = { running: false, stop: false, total: 0, done: 0, current: null, error: null };
+
+/// Dvojice pro autoplay: vybraná, nebo náhodná ze všech balíčků stejného druhu, které jde spustit.
+function autoplayPair(mode, deckA, deckB) {
+  if (mode !== 'random') return [deckA, deckB];
+  const ids = [...store.registry.map((entry) => `reg:${entry.id}`), ...precons.map((deck) => `precon:${deck.id}`)];
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const a = ids[Math.floor(Math.random() * ids.length)];
+    const b = ids[Math.floor(Math.random() * ids.length)];
+    if (launchCheck(a, b).ok) return [a, b];
+  }
+  return [deckA, deckB];
+}
+
+/// Co je na dohrané partii podezřelé (z historie rozhodnutí a záznamu enginu).
+function suspicious(result, names) {
+  const notes = [];
+  if (result.finished && result.winner == null) notes.push('Partie skončila limitem tahů bez vítěze.');
+  if (!result.finished) notes.push(`Partie se nedohrála${result.pauseReason ? `: ${result.pauseReason}` : ''}.`);
+  // Předání priority, i když šlo něco seslat.
+  for (const step of result.history.filter((item) => item.kind === 'pass' && item.chosenId === 'pass').slice(0, 5)) {
+    const castable = step.alternatives.filter((alt) => /^Seslat|^Zahrát|^Aktivovat/.test(alt.label));
+    if (castable.length) notes.push(`Kolo ${step.round}: ${step.player} předal prioritu, i když mohl ${castable[0].label.toLowerCase()} (${castable[0].whyNot ?? 'bez důvodu'}).`);
+  }
+  // Hráč, který několik svých tahů po sobě nic nezahrál.
+  for (let seat = 0; seat < names.length; seat += 1) {
+    const turns = result.log.filter((turn) => turn.seat === seat);
+    let idle = [];
+    for (const turn of turns) {
+      const acted = result.history.some((step) => step.round === turn.round && step.seat === seat && ['land', 'cast'].includes(step.kind) && step.chosenId !== 'pass');
+      const played = turn.events.some((event) => event.startsWith(`${turn.player}: `) && /^(sesílá|země |hraje zemi|na bojiště přichází|útočí)/.test(event.slice(turn.player.length + 2)));
+      if (!acted && !played) idle.push(turn.round); else idle = [];
+      if (idle.length === 4) notes.push(`${names[seat]} 4 tahy po sobě nic nezahrál (kola ${idle[0]}–${idle[3]}).`);
+    }
+  }
+  // Události, ve kterých engine sám hlásí, že něco nehraje.
+  for (const turn of result.log) {
+    for (const event of turn.events.filter((text) => /⚠|v simulaci nic nedělá|hraje jen zčásti/.test(text))) notes.push(`Kolo ${turn.round}: ${event}`);
+  }
+  return [...new Set(notes)].slice(0, 40);
+}
+
+async function autoplayGame(deckA, deckB, seat) {
+  const decks = [deckSnapshot(deckA), deckSnapshot(deckB)];
+  const game = {
+    id: randomUUID().slice(0, 8), createdAt: new Date().toISOString(), decks, seat, autoplay: true,
+    seed: Math.floor(Math.random() * 1e9), choices: [], engine: { ...version },
+  };
+  store.games.push(game);
+  const issuesBefore = new Set(store.issues.map((issue) => issue.id));
+  const result = await runGame(game, { auto: 5000, pauseOnIssues: false, light: true });
+  const names = decks.map((deck) => deck.name);
+  const fromGame = store.issues.filter((issue) => issue.occurrences.some((item) => item.gameId === game.id));
+  const report = {
+    id: randomUUID().slice(0, 8), at: new Date().toISOString(), gameId: game.id, seed: game.seed, seat,
+    decks: decks.map(({ id, name, version: deckVersion }) => ({ id, name, version: deckVersion ?? null })),
+    engine: { commit: version.commit, engine: version.engine, pilot: version.pilot },
+    finished: result.finished, winner: result.winner != null ? names[result.winner] : null, rounds: result.log.length,
+    decisions: result.history.length,
+    engineIssues: fromGame.filter((issue) => issue.kind === 'engine').map((issue) => ({ id: issue.id, card: issue.card, situation: issue.situation, new: !issuesBefore.has(issue.id) })),
+    pilotIssues: fromGame.filter((issue) => issue.kind === 'pilot').map((issue) => ({ id: issue.id, situation: issue.situation, new: !issuesBefore.has(issue.id) })),
+    dataIssues: fromGame.filter((issue) => issue.kind === 'data').map((issue) => issue.card),
+    suspicious: suspicious(result, names),
+  };
+  store.bugreports.push(report);
+  save('bugreports.json', store.bugreports);
+  return report;
+}
+
+async function runAutoplay({ count = 5, mode = 'selected', deckA, deckB, seat = 0 }) {
+  if (autoplay.running) throw httpError(409, 'Autoplay už běží');
+  Object.assign(autoplay, { running: true, stop: false, total: Math.max(1, Math.min(100, Number(count) || 5)), done: 0, current: null, error: null });
+  (async () => {
+    try {
+      while (autoplay.done < autoplay.total && !autoplay.stop) {
+        const [a, b] = autoplayPair(mode, deckA, deckB);
+        autoplay.current = `${deckSnapshot(a).name} vs. ${deckSnapshot(b).name}`;
+        await autoplayGame(a, b, Number(seat) || 0);
+        autoplay.done += 1;
+      }
+    } catch (error) {
+      autoplay.error = error.message;
+      console.error('Autoplay:', error);
+    } finally {
+      autoplay.running = false;
+      autoplay.current = null;
+    }
+  })();
+  return autoplay;
 }
 
 // ---------- Opravy ----------
@@ -751,7 +847,8 @@ async function route(request, response) {
 
   if (method === 'GET' && parts[1] === 'state') {
     return send(response, 200, {
-      version, dataDir, sync,
+      version, dataDir, sync, autoplay,
+      bugreports: store.bugreports.slice(-100).reverse(),
       registry: store.registry.map(registrySummary).reverse(),
       precons: precons.map((deck) => ({ ...deck, id: `precon:${deck.id}`, kind: 'precon' })),
       lastPair: store.settings.lastPair ?? null,
@@ -795,6 +892,21 @@ async function route(request, response) {
     const { names } = await body(request);
     return send(response, 200, await cardImages(Array.isArray(names) ? names.slice(0, 400).map(String) : []));
   }
+
+  if (method === 'POST' && parts[1] === 'autoplay') {
+    if (parts[2] === 'stop') {
+      autoplay.stop = true;
+      return send(response, 200, autoplay);
+    }
+    const input = await body(request);
+    if (input.mode !== 'random') {
+      const check = launchCheck(input.deckA, input.deckB);
+      if (!check.ok) throw httpError(400, check.A.error ?? check.B.error);
+    }
+    return send(response, 200, await runAutoplay(input));
+  }
+
+  if (method === 'GET' && parts[1] === 'autoplay') return send(response, 200, autoplay);
 
   if (method === 'POST' && parts[1] === 'games' && !parts[2]) {
     return send(response, 200, await createGame(await body(request)));

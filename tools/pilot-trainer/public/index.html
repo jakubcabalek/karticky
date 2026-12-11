@@ -14,6 +14,7 @@
       <button role="tab" data-tab="decks">Balíčky <span id="decks-count" class="count"></span></button>
       <button role="tab" data-tab="corrections">Opravy <span id="corrections-count" class="count"></span></button>
       <button role="tab" data-tab="issues">K dořešení <span id="issues-count" class="count"></span></button>
+      <button role="tab" data-tab="reports">Autoplay <span id="reports-count" class="count"></span></button>
     </nav>
     <div id="sync" class="muted small"></div>
     <div id="version" class="muted small"></div>
@@ -68,6 +69,21 @@
       <span class="muted small">Export se zároveň uloží do <code id="data-dir"></code>/export-latest.json</span>
     </div>
     <div id="corrections"></div>
+  </section>
+
+  <section id="tab-reports" class="tab" hidden>
+    <form id="autoplay-form" class="panel autoplay">
+      <h2>Autoplay – partie hrají samy a píšou bug report</h2>
+      <p class="small muted">Pilot hraje za oba hráče bez zastavování. Z každé partie vznikne report: karty, které engine neumí, místa, kde si pilot nebyl jistý, a podezřelé situace. Všechno jde samo na GitHub do fronty oprav.</p>
+      <div class="toolbar">
+        <label>Partií <select name="count"><option>1</option><option selected>5</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label>Balíčky <select name="mode"><option value="selected">vybrané nahoře v Partii (A vs. B)</option><option value="random">náhodné dvojice z registru a preconů</option></select></label>
+        <button type="submit" class="primary" id="autoplay-start">Spustit autoplay</button>
+        <button type="button" id="autoplay-stop" hidden>Zastavit</button>
+        <span id="autoplay-status" class="small"></span>
+      </div>
+    </form>
+    <div id="reports"></div>
   </section>
 
   <section id="tab-issues" class="tab" hidden>

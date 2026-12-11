@@ -25,6 +25,10 @@ struct Request: Codable {
     var choices: [String]?
     var auto: Int?
     var maxTurns: Int?
+    /// Autoplay: nezastavovat se na nepodporovaných kartách.
+    var pauseOnIssues: Bool?
+    /// Bez stolu u kroků historie (menší odpověď pro autoplay).
+    var light: Bool?
     var text: String?
     var site: String?
     var linkId: String?
@@ -274,10 +278,23 @@ final class Server {
         case "run":
             guard let refs = request.decks, refs.count == 2 else { throw Failure(message: "Partie potřebuje dva balíčky") }
             let decks = try refs.map { try resolve($0).deck }
-            let result = PilotTrainer.run(
+            var result = PilotTrainer.run(
                 decks: decks, seed: UInt64(max(0, request.seed ?? 1)), seat: request.seat ?? 0,
-                choices: request.choices ?? [], auto: request.auto ?? 0, maxTurns: request.maxTurns ?? 25
+                choices: request.choices ?? [], auto: request.auto ?? 0, maxTurns: request.maxTurns ?? 25,
+                pauseOnIssues: request.pauseOnIssues ?? true
             )
+            if request.light == true {
+                result.history = result.history.map { step in
+                    var light = step
+                    light.view = nil
+                    return light
+                }
+                result.steps = result.steps.map { step in
+                    var light = step
+                    light.view = nil
+                    return light
+                }
+            }
             return try encoder.encode(result)
         case "link":
             // Odkaz na veřejný balíček (Archidekt / Moxfield) podle `DeckLink` z KartickyCore.
