@@ -9,11 +9,13 @@
 //   node scripts/opponent-decks.mjs --since 2022    jen balíčky vydané od daného roku (výchozí 2020)
 //
 // Tvar výstupu (krátké klíče kvůli velikosti):
-//   cards: [{ n jméno, m náklad, t typ, o text, p síla, h odolnost, l loajalita, k schopnosti, i identita, v cmc }]
+//   cards: [{ n jméno, m náklad, t typ, o text, p síla, h odolnost, l loajalita, k schopnosti, i identita, v cmc,
+//             y layout vícestranné karty, b druhá strana { n, t, m, o, p, h, l } }]
 //   decks: [{ id, name, set, released, commander: [index karty], main: [[index karty, počet]], format? }]
 // Spouští se ručně, když vyjdou nové precony (pár dotazů, 150 ms mezi nimi).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,6 +44,29 @@ async function get(path) {
       await sleep(1000 * attempt);
     }
   }
+}
+
+/**
+ * Decklisty MTGJSON mají jen stranu a (jméno „A // B“, druhá strana jen jako `otherFaceIds`). Druhou stranu
+ * doplní AtomicCards (jednou stažené, klíč je celé jméno, strany podle `side`).
+ */
+let atomic;
+async function addBacks(records) {
+  const missing = records.filter((record) => record.n.includes(' // ') && !record.b);
+  if (missing.length === 0) return;
+  if (!atomic) {
+    const response = await fetch(`${API}/AtomicCards.json.gz`, { headers: { 'User-Agent': 'Karticky/1.0 (opponent decks)' } });
+    if (!response.ok) throw new Error(`AtomicCards.json.gz: HTTP ${response.status}`);
+    atomic = JSON.parse(gunzipSync(Buffer.from(await response.arrayBuffer())).toString('utf8')).data;
+  }
+  let filled = 0;
+  for (const record of missing) {
+    const back = (atomic[record.n] ?? []).find((card) => card.side === 'b');
+    if (!back) continue;
+    record.b = face(back);
+    filled += 1;
+  }
+  console.log(`Druhé strany: ${filled} z ${missing.length}`);
 }
 
 /** Druhá strana karty (MTGJSON side b): jméno strany, typ, cena, text, síla, odolnost, věrnost. */
@@ -145,6 +170,7 @@ const output = {
   cards,
   decks,
 };
+await addBacks(cards);
 writeFileSync(OUT, `${JSON.stringify(output)}\n`);
 console.log(`Balíčků ${decks.length}, různých karet ${cards.length}, ${(JSON.stringify(output).length / 1024).toFixed(0)} kB → ${OUT}`);
 if (skipped.length) console.log(`Přeskočeno ${skipped.length}:\n  ${skipped.join('\n  ')}`);
@@ -181,5 +207,6 @@ const duelOutput = {
   cards,
   decks: duelDecks,
 };
+await addBacks(cards);
 writeFileSync(DUEL_OUT, `${JSON.stringify(duelOutput)}\n`);
 console.log(`Balíčků na 60 karet ${duelDecks.length}, různých karet ${cards.length}, ${(JSON.stringify(duelOutput).length / 1024).toFixed(0)} kB → ${DUEL_OUT}`);
