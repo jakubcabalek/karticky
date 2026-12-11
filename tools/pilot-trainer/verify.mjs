@@ -44,7 +44,6 @@ async function api(path, body) {
 
 const fail = (message) => { say(`❌ ${message}`); process.exitCode = 1; };
 const describe = (pending) => {
-  const option = pending.options[pending.suggested];
   return `rozhodnutí #${pending.index + 1}, kolo ${pending.round}, tah ${pending.turn} hráče ${pending.view.players[pending.view.activeSeat].name}, ${pending.phase}`;
 };
 

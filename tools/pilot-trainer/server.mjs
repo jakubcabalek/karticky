@@ -16,6 +16,7 @@ import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, join, extname } from 'node:path';
 import { createInterface } from 'node:readline';
+import { Buffer } from 'node:buffer';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
