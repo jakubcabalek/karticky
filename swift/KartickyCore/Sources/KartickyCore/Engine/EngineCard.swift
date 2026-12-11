@@ -222,6 +222,7 @@ enum Effect: Hashable, Sendable {
     case mill(Amount)
     /// „Mill N cards“ (sám sebe) a „each player mills N cards“ (CR 701.17).
     case millSelf(Amount), millEach(Amount)
+    case flicker(Flicker)
     /// „Exile target … until ~ leaves the battlefield“: karta se vrátí, až zdroj opustí bojiště (CR 610.3).
     case exileUntilLeaves(PermFilter)
     /// Clue, Food a Blood žetony (CR 111.10b–d): artefakty se schopností, investigate = Clue.
@@ -720,6 +721,21 @@ enum TriggerEvent: Hashable, Sendable {
     case tokensCreated
     /// „Whenever a creature attacks you or a planeswalker you control“: jednou za útočníka.
     case attackedYou
+}
+
+/// Flicker: „exile …, then return it to the battlefield“ (hned, nebo „at the beginning of the next end step“).
+struct Flicker: Hashable, Sendable {
+    /// nil = zdroj sám („exile ~“).
+    var filter: PermFilter?
+    /// Jen vlastní permanenty („target creature you control“).
+    var own = false
+    var count = 1
+    var delayed = false
+    var tapped = false
+    /// „With a +1/+1 counter on it“.
+    var counter = false
+    /// „Under your control“ místo „under its owner's control“.
+    var yourControl = false
 }
 
 /// Předdefinované artefaktové žetony (CR 111.10).

@@ -1701,6 +1701,23 @@ final class EngineGame {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
                 if exile { remove(id, to: .exile) } else { destroy(id) }
             }
+        case .flicker(let flicker):
+            for pick in flickerTargets(controller, flicker, source: source) {
+                guard let index = index(of: pick.id) else { continue }
+                let permanent = battlefield[index]
+                remove(pick.id, to: .exile)
+                // Žeton v exilu zaniká, velitel jde do příkazové zóny (CR 111.7, 903.9a).
+                guard !permanent.isToken, permanent.commanderSlot == nil else { continue }
+                let card = permanent.printed ?? permanent.card
+                let seat = flicker.yourControl ? controller : permanent.owner
+                guard players[seat].alive else { continue }
+                if flicker.delayed {
+                    delayedReturns.append(DelayedReturn(card: card, seat: seat))
+                } else {
+                    let id = enter(card, controller: seat, owner: permanent.owner, tapped: flicker.tapped)
+                    if flicker.counter, let back = self.index(of: id) { battlefield[back].counters += 1 }
+                }
+            }
         case .exileUntilLeaves(let filter):
             // Zdroj už není na bojišti: nic se nevyhostí (CR 610.3c).
             guard let source, index(of: source) != nil,

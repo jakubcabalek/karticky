@@ -394,3 +394,28 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     game.remove(source, to: .graveyard)
     #expect(game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Big Boss" })
 }
+
+@Test func flickerReturnsCardsAndRetriggersEntering() {
+    let ephemerate = EngineCard(card("Ephemerate", "Instant", "{W}", text: "Exile target creature you control, then return it to the battlefield under its owner's control.\nRebound"))
+    #expect(ephemerate.modes.first == [.flicker(Flicker(filter: PermFilter(types: .creature), own: true))])
+    let wisp = EngineCard(card("Flickerwisp", "Creature — Elemental", "{1}{W}{W}", text: "Flying\nWhen Flickerwisp enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.", power: "3", toughness: "1"))
+    #expect(wisp.triggers[.etb] == [.flicker(Flicker(filter: PermFilter(types: .permanents), delayed: true))])
+    let spirit = EngineCard(card("Flickering Spirit", "Creature — Spirit", "{3}{W}", text: "Flying\n{3}{W}: Exile Flickering Spirit, then return it to the battlefield under its owner's control.", power: "2", toughness: "2"))
+    #expect(spirit.activated.first?.effects == [.flicker(Flicker())])
+
+    // Vlastní bytost s ETB „draw a card“ se blikne a lízne znovu; soupeřův žeton zmizí.
+    let game = table()
+    let seer = put(game, card("Seer", "Creature — Human", "{2}{U}", text: "When Seer enters, draw a card.", power: "1", toughness: "1"), seat: 0)
+    game.resolveStack()
+    let hand = game.players[0].hand.count
+    game.apply([.flicker(Flicker(filter: .creature, own: true))], controller: 0, source: nil, x: 0)
+    game.resolveStack()
+    #expect(game.index(of: seer) == nil)
+    #expect(game.battlefield.contains { $0.controller == 0 && game.cards[$0.card].name == "Seer" })
+    #expect(game.players[0].hand.count == hand + 1)
+    let other = table()
+    other.apply([.tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "Goblin")], controller: 1, source: nil, x: 0)
+    let goblins = other.battlefield.filter { $0.controller == 1 && $0.isToken }.count
+    other.apply([.flicker(Flicker(filter: .creature))], controller: 0, source: nil, x: 0)
+    #expect(other.battlefield.filter { $0.controller == 1 && $0.isToken }.count == goblins - 1)
+}

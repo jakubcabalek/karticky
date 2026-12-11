@@ -93,6 +93,31 @@ extension EngineGame {
     }
 
     /// Nejnebezpečnější cizí permanent, na který efekt může mířit.
+    /// Koho bliknout: soupeřův žeton (zmizí), jinak vlastní permanent s užitečným příchodem (ETB znovu).
+    func flickerTargets(_ seat: Int, _ flicker: Flicker, source: Int?) -> [(id: Int, value: Double)] {
+        guard let filter = flicker.filter else {
+            guard let source, let permanent = battlefield.first(where: { $0.id == source }) else { return [] }
+            return [(source, max(1, etbValue(permanent, seat: seat)))]
+        }
+        var options: [(id: Int, value: Double)] = []
+        for permanent in battlefield where permanent.id != source && matches(filter, permanent) {
+            if permanent.controller == seat {
+                guard permanent.commanderSlot == nil, !permanent.isToken else { continue }
+                let value = etbValue(permanent, seat: seat)
+                if value > 0 { options.append((permanent.id, value)) }
+            } else if !flicker.own, permanent.isToken, targetable(permanent, by: seat) {
+                options.append((permanent.id, 40 + threat(permanent)))
+            }
+        }
+        return Array(options.sorted { $0.value > $1.value }.prefix(flicker.count))
+    }
+
+    /// Kolik stojí za to, když permanent přijde na bojiště znovu (jeho spouštěče příchodu).
+    private func etbValue(_ permanent: Permanent, seat: Int) -> Double {
+        guard let effects = cards[permanent.printed ?? permanent.card].triggers[.etb], !effects.isEmpty else { return 0 }
+        return score(effects, seat: seat, x: 0, precombat: true) ?? 0
+    }
+
     func bestTarget(_ seat: Int, filter: PermFilter, destroy: Bool) -> Int? {
         var best: (id: Int, value: Double)?
         for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent, by: seat) {
@@ -801,6 +826,10 @@ extension EngineGame {
                 let threat = bestTargetThreat(seat, filter: filter, destroy: !exile)
                 if threat < Self.removalThreshold { return nil }
                 value = 50 + threat
+            case .flicker(let flicker):
+                let picks = flickerTargets(seat, flicker, source: nil)
+                guard !picks.isEmpty else { return nil }
+                value = picks.map(\.value).reduce(0, +)
             case .exileUntilLeaves(let filter):
                 // Jako vyhoštění, jen o něco slabší: zdroj jde zničit a karta se vrátí.
                 let threat = bestTargetThreat(seat, filter: filter, destroy: false)
