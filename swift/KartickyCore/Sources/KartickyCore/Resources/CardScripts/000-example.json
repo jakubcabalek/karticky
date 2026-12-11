@@ -1,10 +1,1 @@
-{
-  "Jungle Basin": {
-    "when ~ enters, sacrifice it unless you return an untapped forest you control to its owner's hand.": [
-      "return a land you control to its owner's hand."
-    ]
-  },
-  "Vivid Creek": {
-    "{t}, remove a charge counter from ~: add one mana of any color.": ["{t}: add one mana of any color."]
-  }
-}
+{}

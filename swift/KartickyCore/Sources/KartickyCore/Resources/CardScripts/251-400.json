@@ -161,9 +161,6 @@
       "you may have ~ enter as a copy of any creature on the battlefield."
     ]
   },
-  "Captain Lannery Storm": {
-    "whenever you sacrifice a treasure, ~ gets +1/+0 until end of turn.": []
-  },
   "Cavalier of Thorns": {
     "when ~ enters, reveal the top five cards of your library. put a land card from among them onto the battlefield and the rest into your graveyard.": [
       "when ~ enters, search your library for a basic land card, put it onto the battlefield tapped."
@@ -182,11 +179,6 @@
   "Charmbreaker Devils": {
     "at the beginning of your upkeep, return an instant or sorcery card at random from your graveyard to your hand.": [
       "at the beginning of your upkeep, return target instant or sorcery card from your graveyard to your hand."
-    ]
-  },
-  "Chishiro, the Shattered Blade": {
-    "whenever an aura or equipment you control enters, create a 2/2 red spirit creature token with menace.": [
-      "whenever an artifact you control enters, create a 2/2 red spirit creature token with menace."
     ]
   },
   "Circle of Power": {

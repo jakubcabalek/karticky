@@ -67,17 +67,27 @@ extension EngineGame {
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
     private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
-        switch cards[permanent.card].ward {
+        switch wardOf(permanent) {
         case nil: return true
         case .other: return false
         case .mana(let cost): return availableMana(seat).count >= cost
         }
     }
 
+    /// Ward permanentu: vlastní plus propůjčený (každá instance se platí zvlášť, CR 702.21).
+    func wardOf(_ permanent: Permanent) -> Ward? {
+        switch (cards[permanent.card].ward, permanent.bonusWard) {
+        case (.other, _): return .other
+        case (.mana(let own), let bonus): return .mana(own + bonus)
+        case (nil, 0): return nil
+        case (nil, let bonus): return .mana(bonus)
+        }
+    }
+
     /// Při vyhodnocení efektu: zaplatí ward vybraného cíle.
     private func payWard(_ seat: Int, _ id: Int?) {
         guard resolvingEffects > 0, let id, let permanent = battlefield.first(where: { $0.id == id }),
-              case .mana(let cost) = cards[permanent.card].ward else { return }
+              case .mana(let cost) = wardOf(permanent) else { return }
         pay(seat, EngineCost(generic: cost))
     }
 
@@ -373,6 +383,7 @@ extension EngineGame {
             players[seat].hand.remove(at: index)
             players[seat].graveyard.append(card)
             note(seat, "cyklí \(model.name)")
+            discarded(seat)
             apply([model.landcycling ? .landToHand(1) : .draw(.fixed(1))], controller: seat, source: nil, x: 0)
             resolveStack()
         }
@@ -771,6 +782,17 @@ extension EngineGame {
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30
+            case .tuckSelf, .bounceSelf:
+                value = 0
+            case .sacrificeSelf:
+                value = -10
+            case .payThen(let cost, let inner):
+                guard canPay(seat, cost), let worth = score(inner, seat: seat, x: x, precombat: precombat) else { return nil }
+                value = worth - 3 * Double(cost.total)
+            case .regenerateSelf:
+                // Štít před bojem: jen jeden a jen když má hráč bytosti, o které může přijít.
+                if !precombat || myCreatures.isEmpty || myCreatures.contains(where: { $0.regenShields > 0 }) { return nil }
+                value = 22
             case .pumpTeam:
                 let ready = myCreatures.filter { $0.canAct && !$0.tapped }.count
                 if !precombat || ready < 2 { return nil }
@@ -940,7 +962,7 @@ extension EngineGame {
         if ability.tap { watch(.becomesTapped, permanent) }
         let leaves = ability.sacrifice || ability.extra.contains(.exileSelf)
         let source: Int? = leaves ? nil : permanent.id
-        if ability.sacrifice { remove(permanent.id, to: .graveyard) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
+        if ability.sacrifice { sacrifice(permanent.id) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
         push(ability.effects, controller: seat, source: source, x: x)
         resolveStack()
     }
@@ -1194,10 +1216,11 @@ extension EngineGame {
             guard count > 0, players[entry.defender].alive else { continue }
             let victims = battlefield.filter { $0.controller == entry.defender && $0.attachedTo == nil }
                 .sorted { threat($0) < threat($1) }.prefix(count).map(\.id)
-            for id in victims { remove(id, to: .graveyard) }
+            for id in victims { sacrifice(id) }
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
+        batchFired = []
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
             push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
@@ -1215,6 +1238,15 @@ extension EngineGame {
         for defender in opponents(of: seat) {
             declareBlocks(defender)
         }
+        // „Whenever ~ blocks“ / „whenever ~ becomes blocked“ (jednou za útok, CR 509.3c/d).
+        for attacker in battlefield where attacker.attacking != nil && !attacker.blockedBy.isEmpty {
+            if let effects = cards[attacker.card].triggers[.becomesBlocked] { push(effects, controller: attacker.controller, source: attacker.id) }
+            for id in attacker.blockedBy {
+                guard let blocker = battlefield.first(where: { $0.id == id }), let effects = cards[blocker.card].triggers[.blocks] else { continue }
+                push(effects, controller: blocker.controller, source: blocker.id)
+            }
+        }
+        resolveStack()
         breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
@@ -1284,7 +1316,7 @@ extension EngineGame {
         }
         for id in sacrificed where index(of: id) != nil {
             if let blocker = battlefield.first(where: { $0.id == id }) { note(blocker.controller, "obětuje \(cards[blocker.card].name) (Prsten)") }
-            remove(id, to: .graveyard)
+            sacrifice(id)
         }
         for index in battlefield.indices {
             battlefield[index].attacking = nil
@@ -1537,9 +1569,17 @@ extension EngineGame {
             case .discard(let count):
                 guard players[seat].hand.count - (inHand ? 1 : 0) >= count else { return nil }
                 penalty += 20 * Double(count)
+            case .discardKind(let types):
+                guard players[seat].hand.contains(where: { !cards[$0].types.isDisjoint(with: types) }) else { return nil }
+                penalty += types.contains(.land) ? 10 : 20
             case .payLife(let life):
-                guard players[seat].life > life + 8 else { return nil }
-                penalty += 2 * Double(life)
+                // Životy podle situace: kolik zbude proti tomu, kolik mi soupeři můžou dát příští kolo.
+                let left = players[seat].life - life
+                guard left > 0 else { return nil }
+                let danger = opponents(of: seat).map { opponent in
+                    battlefield.filter { $0.controller == opponent && $0.isCreature }.reduce(0) { $0 + max(0, $1.power) }
+                }.max() ?? 0
+                penalty += left <= danger ? 40 + 3 * Double(life) : Double(life) * (left <= 2 * danger ? 2 : 1)
             case .removeCounters(let count):
                 guard let source, source.counters >= count else { return nil }
                 penalty += 8 * Double(count)
@@ -1562,9 +1602,17 @@ extension EngineGame {
             switch cost {
             case let .sacrifice(filter, count):
                 let victims = costCandidates(filter, seat: seat, source: permanent, untapped: false).prefix(count).map(\.id)
-                for id in victims { remove(id, to: .graveyard) }
+                for id in victims { sacrifice(id) }
             case .discard(let count):
                 discard(seat, count)
+            case .discardKind(let types):
+                // Nejlevnější karta daného typu.
+                let hand = players[seat].hand
+                if let pick = hand.indices.filter({ !cards[hand[$0]].types.isDisjoint(with: types) })
+                    .min(by: { cards[hand[$0]].manaValue < cards[hand[$1]].manaValue }) {
+                    players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+                    discarded(seat)
+                }
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
             case .removeCounters(let count):
@@ -1581,5 +1629,11 @@ extension EngineGame {
                 players[seat].energy -= count
             }
         }
+    }
+
+    /// Volitelná platba v efektu („you may pay {2}. if you do, …“): zaplatí, když se efekt vyplatí a je čím.
+    func wantsToPay(_ cost: EngineCost, for effects: [Effect], seat: Int) -> Bool {
+        guard canPay(seat, cost), let worth = score(effects, seat: seat, x: 0, precombat: true) else { return false }
+        return worth - 3 * Double(cost.total) >= 20
     }
 }
