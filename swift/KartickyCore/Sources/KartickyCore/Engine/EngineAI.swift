@@ -659,6 +659,10 @@ extension EngineGame {
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30
+            case .regenerateSelf:
+                // Štít před bojem: jen jeden a jen když má hráč bytosti, o které může přijít.
+                if !precombat || myCreatures.isEmpty || myCreatures.contains(where: { $0.regenShields > 0 }) { return nil }
+                value = 22
             case .pumpTeam:
                 let ready = myCreatures.filter { $0.canAct && !$0.tapped }.count
                 if !precombat || ready < 2 { return nil }
@@ -1063,6 +1067,7 @@ extension EngineGame {
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
+        batchFired = []
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
             push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
@@ -1398,9 +1403,17 @@ extension EngineGame {
             case .discard(let count):
                 guard players[seat].hand.count - (inHand ? 1 : 0) >= count else { return nil }
                 penalty += 20 * Double(count)
+            case .discardKind(let types):
+                guard players[seat].hand.contains(where: { !cards[$0].types.isDisjoint(with: types) }) else { return nil }
+                penalty += types.contains(.land) ? 10 : 20
             case .payLife(let life):
-                guard players[seat].life > life + 8 else { return nil }
-                penalty += 2 * Double(life)
+                // Životy podle situace: kolik zbude proti tomu, kolik mi soupeři můžou dát příští kolo.
+                let left = players[seat].life - life
+                guard left > 0 else { return nil }
+                let danger = opponents(of: seat).map { opponent in
+                    battlefield.filter { $0.controller == opponent && $0.isCreature }.reduce(0) { $0 + max(0, $1.power) }
+                }.max() ?? 0
+                penalty += left <= danger ? 40 + 3 * Double(life) : Double(life) * (left <= 2 * danger ? 2 : 1)
             case .removeCounters(let count):
                 guard let source, source.counters >= count else { return nil }
                 penalty += 8 * Double(count)
@@ -1423,6 +1436,13 @@ extension EngineGame {
                 for id in victims { remove(id, to: .graveyard) }
             case .discard(let count):
                 discard(seat, count)
+            case .discardKind(let types):
+                // Nejlevnější karta daného typu.
+                let hand = players[seat].hand
+                if let pick = hand.indices.filter({ !cards[hand[$0]].types.isDisjoint(with: types) })
+                    .min(by: { cards[hand[$0]].manaValue < cards[hand[$1]].manaValue }) {
+                    players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+                }
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
             case .removeCounters(let count):

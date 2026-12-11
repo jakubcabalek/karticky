@@ -159,6 +159,8 @@ struct Permanent {
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
+    /// Štíty regenerace do konce kola (CR 701.19a).
+    var regenShields = 0
     var blockedBy: [Int] = []
     var blocked = false
 
@@ -353,6 +355,7 @@ final class EngineGame {
 
     /// Kopie rozehrané hry pro zkušební dohrání tahů: bez záznamu a bez dalšího plánování.
     init(copying other: EngineGame) {
+        batchFired = other.batchFired
         cards = other.cards
         players = other.players
         battlefield = other.battlefield
@@ -557,6 +560,7 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
+            battlefield[index].regenShields = 0
         }
         clearFloating()
         checkState()
@@ -708,10 +712,40 @@ final class EngineGame {
         return id
     }
 
+    /// Spouštěče „one or more …“, které už v téhle události (vyhodnocení, stavové akce, útok) proběhly (CR 603.2c).
+    var batchFired: Set<Int> = []
+
+    /// Zničení (ne obětování, ne exil): štít regenerace ho nahradí (CR 701.19a). Vrací, jestli permanent opravdu odešel.
+    @discardableResult
+    func destroy(_ id: Int) -> Bool {
+        guard let index = index(of: id) else { return false }
+        if battlefield[index].regenShields > 0 {
+            battlefield[index].regenShields -= 1
+            battlefield[index].damage = 0
+            battlefield[index].deathtouched = false
+            battlefield[index].tapped = true
+            battlefield[index].attacking = nil
+            battlefield[index].blockedBy = []
+            battlefield[index].blocked = false
+            for other in battlefield.indices { battlefield[other].blockedBy.removeAll { $0 == id } }
+            note(battlefield[index].controller, "\(cards[battlefield[index].card].name) se regeneruje")
+            return false
+        }
+        remove(id, to: .graveyard)
+        return true
+    }
+
     /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
     func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
-        if !filter.types.isEmpty && filter.types.isDisjoint(with: permanent.types) { return false }
-        if let subtype = filter.subtype, !cards[permanent.card].isType(subtype) { return false }
+        let model = cards[permanent.card]
+        if filter.any {
+            let typeHit = !filter.types.isDisjoint(with: permanent.types)
+            let subtypeHit = filter.subtypes.contains(where: model.isType)
+            if !(filter.types.isEmpty && filter.subtypes.isEmpty) && !typeHit && !subtypeHit { return false }
+        } else {
+            if !permanent.types.isSuperset(of: filter.types) { return false }
+            if !filter.subtypes.allSatisfy(model.isType) { return false }
+        }
         if filter.nontoken && permanent.isToken { return false }
         if filter.tokenOnly && !permanent.isToken { return false }
         return true
@@ -720,7 +754,7 @@ final class EngineGame {
     /// Obecné spouštěče (`Watch`) ostatních permanentů na událost `permanent`u.
     func watch(_ event: Watch.Event, _ permanent: Permanent) {
         for other in battlefield where players[other.controller].alive {
-            for watch in cards[other.card].watches where watch.event == event {
+            for (number, watch) in cards[other.card].watches.enumerated() where watch.event == event {
                 if watch.selfOnly {
                     guard other.id == permanent.id else { continue }
                 } else {
@@ -732,6 +766,7 @@ final class EngineGame {
                     case .any: break
                     }
                 }
+                if watch.batch && !batchFired.insert(other.id * 64 + number).inserted { continue }
                 push(watch.effects, controller: other.controller, source: other.id)
             }
         }
@@ -993,6 +1028,9 @@ final class EngineGame {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
                 continue
             }
+            for watch in source.castWatches where watch.filter.matches(model) {
+                push(watch.effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
+            }
             guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
             if !source.castExcept.isDisjoint(with: model.types) { continue }
@@ -1028,6 +1066,7 @@ final class EngineGame {
                 ) { continue }
             }
             stack.removeLast()
+            batchFired = []
             resolve(top)
             checkState()
         }
@@ -1149,13 +1188,15 @@ final class EngineGame {
             }
             if finished { return }
             var dead: [Int] = []
+            var destroyed: [Int] = []
             for permanent in battlefield {
                 if permanent.isCreature {
                     if permanent.toughness <= 0 {
                         dead.append(permanent.id)
                     } else if !permanent.has(.indestructible),
                               permanent.damage >= permanent.toughness || (permanent.deathtouched && permanent.damage > 0) {
-                        dead.append(permanent.id)
+                        // Smrtelné zranění je zničení (CR 704.5g), takže ho může nahradit regenerace.
+                        destroyed.append(permanent.id)
                     }
                 } else if permanent.types.contains(.planeswalker) && permanent.loyalty <= 0 {
                     dead.append(permanent.id)
@@ -1163,6 +1204,8 @@ final class EngineGame {
                     dead.append(permanent.id)
                 }
             }
+            batchFired = []
+            for id in destroyed where destroy(id) { changed = true }
             for id in dead {
                 remove(id, to: .graveyard)
                 changed = true
@@ -1270,14 +1313,14 @@ final class EngineGame {
         case .destroy(let filter, let exile, let count):
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
-                remove(id, to: exile ? .exile : .graveyard)
+                if exile { remove(id, to: .exile) } else { destroy(id) }
             }
         case .destroyAll(let filter, let exile, let oneSided):
             let victims = battlefield.filter { permanent in
                 matches(filter, permanent) && !(oneSided && permanent.controller == controller)
                     && (exile || !permanent.has(.indestructible)) && permanent.id != source
             }.map(\.id)
-            for id in victims { remove(id, to: exile ? .exile : .graveyard) }
+            for id in victims { if exile { remove(id, to: .exile) } else { destroy(id) } }
         case .bounce(let filter):
             if let id = bestTarget(controller, filter: filter, destroy: false) { remove(id, to: .hand) }
         case .bounceAll(let filter, let oneSided):
@@ -1373,6 +1416,8 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .regenerateSelf:
+            if let source, let index = index(of: source) { battlefield[index].regenShields += 1 }
         case .pumpTeam(let power, let toughness, let keywords):
             for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature {
                 battlefield[index].tempPower += value(power)

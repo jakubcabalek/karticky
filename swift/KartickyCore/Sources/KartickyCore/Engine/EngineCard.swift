@@ -161,6 +161,8 @@ enum Effect: Hashable, Sendable {
     case pump(power: Amount, toughness: Amount, keywords: Abilities)
     /// „~ gets +X/+0 until end of turn“: bonus pro kartu, které schopnost patří.
     case pumpSelf(power: Amount, toughness: Amount, keywords: Abilities)
+    /// „Regenerate ~“ (CR 701.19a): štít, který do konce kola nahradí příští zničení (odstraní zranění, tapne, vyřadí z boje).
+    case regenerateSelf
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
@@ -274,6 +276,8 @@ enum ExtraCost: Hashable, Sendable {
     /// Obětuj N permanentů daného druhu (jiných než zdroj, pokud `other`).
     case sacrifice(PermanentFilter, count: Int)
     case discard(Int)
+    /// Odhoď kartu daného typu („discard a land card“).
+    case discardKind(CardTypes)
     case payLife(Int)
     /// Sundej N žetonů +1/+1 ze zdroje.
     case removeCounters(Int)
@@ -286,10 +290,49 @@ enum ExtraCost: Hashable, Sendable {
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
 struct PermanentFilter: Hashable, Sendable {
     var types: CardTypes = []
-    var subtype: String?
+    var subtypes: [String] = []
     var nontoken = false
     var tokenOnly = false
     var other = false
+    /// „artifact or creature“, „angel or cleric“, „goblins and orcs“: stačí jedno z typů a podtypů.
+    /// Bez „or“ („artifact creature“, „elf warrior“) musí platit všechno.
+    var any = false
+}
+
+/// Které kouzlo spustí „whenever you cast a … spell“: typy, podtypy a barvy (v rámci skupiny stačí jedno).
+struct SpellFilter: Hashable, Sendable {
+    var types: CardTypes = []
+    var except: CardTypes = []
+    var subtypes: [String] = []
+    var colors: Set<Character> = []
+    var multicolored = false
+    var colorless = false
+    var historic = false
+    /// „creature or vehicle spell“: stačí splnit jednu skupinu (typ, podtyp, barvu). Bez „or“ („red instant“) musí platit všechny.
+    var any = false
+
+    func matches(_ card: EngineCard) -> Bool {
+        if any {
+            if !except.isDisjoint(with: card.types) { return false }
+            return (!types.isDisjoint(with: card.types)) || subtypes.contains(where: card.isType)
+                || !colors.isDisjoint(with: card.colors) || (multicolored && card.colors.count >= 2)
+                || (colorless && card.colors.isEmpty)
+                || (historic && (card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")))
+        }
+        if !types.isEmpty && types.isDisjoint(with: card.types) { return false }
+        if !except.isDisjoint(with: card.types) { return false }
+        if !subtypes.isEmpty && !subtypes.contains(where: card.isType) { return false }
+        if !colors.isEmpty && colors.isDisjoint(with: card.colors) { return false }
+        if multicolored && card.colors.count < 2 { return false }
+        if colorless && !card.colors.isEmpty { return false }
+        if historic && !(card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")) { return false }
+        return true
+    }
+}
+
+struct CastWatch: Hashable, Sendable {
+    var filter: SpellFilter
+    var effects: [Effect]
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
@@ -301,6 +344,8 @@ struct Watch: Hashable, Sendable {
     var filter = PermanentFilter()
     /// „Whenever ~ becomes tapped“: jen zdroj sám.
     var selfOnly = false
+    /// „Whenever one or more …“: jednou za událost, ne za každý permanent (CR 603.2c).
+    var batch = false
     var effects: [Effect]
 }
 
@@ -434,6 +479,10 @@ struct EngineCard: Sendable {
     var watches: [Watch] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
+    /// Barvy podle many v ceně („w“, „u“, „b“, „r“, „g“).
+    var colors: Set<Character> = []
+    /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
+    var castWatches: [CastWatch] = []
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0
