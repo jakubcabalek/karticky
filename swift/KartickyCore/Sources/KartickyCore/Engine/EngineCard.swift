@@ -393,6 +393,8 @@ struct EngineCard: Sendable {
     /// Hardened Scales a spol.: o kolik víc +1/+1 žetonů dostanou tvoje bytosti; `counterDoubler`: dvojnásobek.
     var counterBonus = 0
     var counterDoubler = false
+    /// Anointed Procession a spol.: tvoje efekty vytvoří dvakrát tolik žetonů.
+    var tokenDoubler = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
     var costReductions: [CostReduction] = []

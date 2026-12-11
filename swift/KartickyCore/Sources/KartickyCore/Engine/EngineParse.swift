@@ -881,6 +881,11 @@ extension EngineCard {
                 return true
             }
         }
+        if text.contains("would create one or more tokens") && text.contains("twice that many") {
+            // Anointed Procession, Parallel Lives: dvojnásobek žetonů.
+            tokenDoubler = true
+            return true
+        }
         if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
             || text.contains("counters would be put on a permanent you control") {
             // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
@@ -1090,7 +1095,11 @@ extension EngineCard {
         }
         if let match = Patterns.activatedCost.first(text) {
             let costText = match[1]
-            if match[2].hasPrefix("add ") { return !mana.isEmpty || costText.contains("{t}") }
+            if match[2].hasPrefix("add ") {
+                // Skript karty („{t}: a player of your choice adds {c}“ → „{t}: add {c}.“): mana z přepsané věty.
+                if mana.isEmpty, costText == "{t}" { mana = scriptedMana(String(match[2].dropFirst(4))).map { ManaBit.mask($0) } }
+                return !mana.isEmpty || costText.contains("{t}")
+            }
             let effects = parseEffects(match[2])
             guard !effects.isEmpty, !costText.contains("pay") else { return isHarmless(match[2]) }
             var ability = Activated(effects: effects)
@@ -1111,6 +1120,7 @@ extension EngineCard {
             case "instant or sorcery": castOnly = [.instant, .sorcery]
             case "artifact": castOnly = .artifact
             case "enchantment": castOnly = .enchantment
+            case "artifact or enchantment": castOnly = [.artifact, .enchantment]
             default: return false
             }
             triggers[.cast, default: []] += effects

@@ -1305,7 +1305,7 @@ final class EngineGame {
         case .tokens(let amount, let power, let toughness, let keywords, let subtype):
             // Strop na žetony: nekonečné smyčky spouštěčů nesmí zahltit stůl.
             let room = 60 - battlefield.filter { $0.controller == controller }.count
-            let count = min(12, value(amount), room)
+            let count = min(12, tokenCount(value(amount), controller: controller), room)
             guard count > 0 else { break }
             cards.append(.token(power: power, toughness: toughness, keywords: keywords, subtype: subtype))
             let model = cards.count - 1
@@ -1315,7 +1315,7 @@ final class EngineGame {
             treasure.types = .artifact
             treasure.mana = [ManaBit.anyColor]
             cards.append(treasure)
-            for _ in 0..<min(8, value(amount)) {
+            for _ in 0..<min(8, tokenCount(value(amount), controller: controller)) {
                 let id = enter(cards.count - 1, controller: controller, token: true)
                 if let index = index(of: id) { battlefield[index].sacForMana = true }
             }
@@ -1482,6 +1482,15 @@ final class EngineGame {
             total *= 2
         }
         return min(total, 200)
+    }
+
+    /// Počet žetonů po zdvojovačích (Anointed Procession, Parallel Lives).
+    func tokenCount(_ count: Int, controller: Int) -> Int {
+        var total = count
+        for permanent in battlefield where permanent.controller == controller && cards[permanent.card].tokenDoubler {
+            total *= 2
+        }
+        return min(total, 64)
     }
 
     /// Žeton jako kopie nejlepšího permanentu (u soupeře jen bytosti).
