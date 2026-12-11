@@ -85,7 +85,7 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
 
 @Test func engineReadsMoreSpellTexts() {
     let stage = model("Sorcery", "{2}{R}", "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.")
-    #expect(stage.modes == [[.draw(.fixed(2))]])
+    #expect(stage.modes == [[.impulse(.fixed(2), .nextTurn, spellsOnly: false, free: false)]])
     let selection = model("Sorcery", "{5}{B}{B}", "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control.")
     #expect(selection.modes.first?.first == .destroyAll(.creature, exile: false, oneSided: false))
     let manipulation = model("Sorcery", "{X}{U}{U}{U}{U}", "Gain control of X target creatures and/or planeswalkers.")

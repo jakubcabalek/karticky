@@ -29,7 +29,6 @@
     ]
   },
   "Aether Hub": {
-    "when ~ enters, you get {e} .": [],
     "{t}, pay {e}: add one mana of any color.": [
       "{t}: add one mana of any color."
     ]

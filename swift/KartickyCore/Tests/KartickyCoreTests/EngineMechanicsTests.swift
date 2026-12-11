@@ -1,0 +1,505 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Pravidlové testy mechanik, které engine dřív neuměl (s pevně postaveným stavem hry).
+// Odkazy „CR“ jsou na Comprehensive Rules z 6. 11. 2026.
+
+private func card(
+    _ name: String, _ type: String, _ cost: String = "", text: String? = nil, power: String? = nil, toughness: String? = nil
+) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "colorIdentity": .array([]), "keywords": .array([]),
+    ]
+    if let text { json["oracleText"] = .string(text) }
+    if let power { json["power"] = .string(power) }
+    if let toughness { json["toughness"] = .string(toughness) }
+    return CardPrinting(json: json)
+}
+
+private func entry(_ card: CardPrinting, _ quantity: Int = 1) -> CardEntry {
+    CardEntry(key: entryKey(card.id, .nonfoil), card: card, quantity: quantity, finish: .nonfoil, addedAt: nil)
+}
+
+private let forest = card("Forest", "Basic Land — Forest", text: "({T}: Add {G}.)")
+private let bear = card("Grizzly Bears", "Creature — Bear", "{1}{G}", power: "2", toughness: "2")
+private let general = card("Big Boss", "Legendary Creature — Giant", "{3}{G}", power: "7", toughness: "7")
+private let bearDeck = Deck(
+    id: "D", name: "D", format: "commander", commander: [entry(general)], main: [entry(forest, 40), entry(bear, 59)],
+    createdAt: "", updatedAt: ""
+)
+
+/// Hra čtyř medvědích balíčků bez plánování; hráč 0 má prázdnou ruku a test mu staví stůl i knihovnu ručně.
+private func table() -> EngineGame {
+    let game = EngineGame(decks: Array(repeating: EngineDeck(bearDeck), count: 4), seed: 1, planning: false)
+    game.players[0].hand = []
+    return game
+}
+
+@discardableResult
+private func put(_ game: EngineGame, _ card: CardPrinting, seat: Int = 0) -> Int {
+    let id = game.enter(add(game, card), controller: seat)
+    if let index = game.index(of: id) { game.battlefield[index].sick = false }
+    return id
+}
+
+private func add(_ game: EngineGame, _ card: CardPrinting) -> Int {
+    game.cards.append(EngineCard(card))
+    return game.cards.count - 1
+}
+
+private func model(_ type: String, _ cost: String = "", _ text: String, power: String? = nil, toughness: String? = nil) -> EngineCard {
+    EngineCard(card("Test Card", type, cost, text: text, power: power, toughness: toughness))
+}
+
+private func onBattlefield(_ game: EngineGame, _ name: String, seat: Int = 0) -> Bool {
+    game.battlefield.contains { $0.controller == seat && game.cards[$0.card].name == name }
+}
+
+// MARK: - Impulse a kouzla z vršku knihovny
+
+@Test func impulseTextsAreRead() {
+    let stage = model("Sorcery", "{2}{R}", "Exile the top two cards of your library. Until the end of your next turn, you may play those cards.")
+    #expect(stage.modes == [[.impulse(.fixed(2), .nextTurn, spellsOnly: false, free: false)]])
+    #expect(stage.support == .full)
+    let siege = model("Creature — Human", "{1}{R}", "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.", power: "2", toughness: "2")
+    #expect(siege.triggers[.upkeep] == [.impulse(.fixed(1), .thisTurn, spellsOnly: false, free: false)])
+    let desire = model("Sorcery", "{4}{U}{U}", "Shuffle your library. Then exile the top card of your library. Until end of turn, you may play that card without paying its mana cost.")
+    #expect(desire.modes.first?.contains(.impulse(.fixed(1), .thisTurn, spellsOnly: false, free: true)) == true)
+    let rassilon = model("Creature — Time Lord", "{3}{B}{R}", "At the beginning of your upkeep, you lose 2 life and exile the top card of your library. You may play that card for as long as it remains exiled.", power: "4", toughness: "4")
+    #expect(rassilon.triggers[.upkeep]?.contains(.impulse(.fixed(1), .whileExiled, spellsOnly: false, free: false)) == true)
+    let commune = model("Instant", "{X}{R}{R}", "Exile the top X cards of your library. Until the end of your next turn, you may play those cards.")
+    #expect(commune.modes == [[.impulse(.x, .nextTurn, spellsOnly: false, free: false)]])
+    #expect(commune.isDraw)
+    // Omezení podle hodnoty (Epic Experiment) engine dál bere jako jednu kartu navíc.
+    let experiment = model("Sorcery", "{X}{U}{R}", "Exile the top X cards of your library. You may cast instant and sorcery spells with mana value X or less from among them without paying their mana costs. Then put all cards exiled this way that weren't cast into your graveyard.")
+    #expect(experiment.modes == [[.draw(.fixed(1))]])
+}
+
+@Test func castFromTopTextsAreRead() {
+    let forge = model("Artifact", "{4}", "You may look at the top card of your library any time.\nYou may cast artifact spells and colorless spells from the top of your library.\n{T}, Pay 2 life: Exile the top card of your library.")
+    #expect(forge.castFromTop == TopCast(types: .artifact, colorless: true))
+    let melek = model("Legendary Creature — Weird", "{4}{U}{R}", "You may look at the top card of your library any time.\nYou may cast instant and sorcery spells from the top of your library.", power: "2", toughness: "4")
+    #expect(melek.castFromTop == TopCast(types: [.instant, .sorcery]))
+    #expect(melek.unread.isEmpty)
+    let mihail = model("Legendary Creature — Merfolk Pirate", "{1}{U}{U}", "You may look at the top card of your library any time.\nYou may cast Merfolk spells from the top of your library.", power: "3", toughness: "3")
+    #expect(mihail.castFromTop == TopCast(subtypes: ["merfolk"]))
+    let multiverse = model("Enchantment", "{6}{U}{U}", "You may play lands and cast spells from the top of your library.")
+    #expect(multiverse.castFromTop == TopCast())
+    #expect(multiverse.landsFromLibrary)
+    // Nebytostní a barevné filtry engine nezná: věta zůstane nepřečtená, ne špatně přečtená.
+    #expect(model("Enchantment", "{2}{U}", "You may cast noncreature spells from the top of your library.").castFromTop == nil)
+}
+
+@Test func impulseExilesTopCardsAndLandUsesLandDrop() {
+    let game = table()
+    let land = add(game, forest)
+    game.players[0].library.append(land)
+    let before = game.players[0].library.count
+    game.apply([.impulse(.fixed(1), .thisTurn, spellsOnly: false, free: false)], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].library.count == before - 1)
+    #expect(game.players[0].playable.map(\.card) == [land])
+    #expect(!game.players[0].hand.contains(land))
+
+    // CR 305.2: země z exilu se hraje jako normální zahrání země.
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].playable.isEmpty)
+    #expect(game.players[0].landsPlayed == 1)
+    #expect(game.battlefield.contains { $0.card == land && $0.controller == 0 })
+}
+
+@Test func impulseSpellsOnlyCannotPlayLand() {
+    let game = table()
+    let land = add(game, forest)
+    game.players[0].library.append(land)
+    game.apply([.impulse(.fixed(1), .thisTurn, spellsOnly: true, free: false)], controller: 0, source: nil, x: 0)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].playable.map(\.card) == [land])
+    #expect(game.players[0].landsPlayed == 0)
+}
+
+@Test func impulseCardIsCastAndPaidFromExile() {
+    let game = table()
+    put(game, forest)
+    put(game, forest)
+    let creature = add(game, bear)
+    game.players[0].library.append(creature)
+    game.apply([.impulse(.fixed(1), .nextTurn, spellsOnly: false, free: false)], controller: 0, source: nil, x: 0)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].playable.isEmpty)
+    #expect(game.battlefield.contains { $0.card == creature })
+    let untappedLands = game.battlefield.filter { $0.controller == 0 && $0.types.contains(.land) && !$0.tapped }
+    #expect(untappedLands.isEmpty)
+}
+
+@Test func freeImpulseNeedsNoMana() {
+    let game = table()
+    let creature = add(game, bear)
+    game.players[0].library.append(creature)
+    game.apply([.impulse(.fixed(1), .thisTurn, spellsOnly: false, free: true)], controller: 0, source: nil, x: 0)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.contains { $0.card == creature })
+}
+
+@Test func impulseWindowsExpire() {
+    let game = table()
+    // Drahá karta, kterou nikdo nezaplatí: test sleduje jen, kdy propadne.
+    let titan = add(game, card("Titan", "Creature — Giant", "{20}", power: "20", toughness: "20"))
+    game.players[0].library += [titan, titan, titan]
+    game.players[0].turns = 1
+    game.apply([.impulse(.fixed(1), .thisTurn, spellsOnly: false, free: false)], controller: 0, source: nil, x: 0)
+    game.apply([.impulse(.fixed(1), .nextTurn, spellsOnly: false, free: false)], controller: 0, source: nil, x: 0)
+    game.apply([.impulse(.fixed(1), .whileExiled, spellsOnly: false, free: false)], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].playable.map(\.window) == [.thisTurn, .nextTurn, .whileExiled])
+
+    game.active = 0
+    game.finishTurn(0, from: .postcombatMain)
+    #expect(game.players[0].playable.map(\.window) == [.nextTurn, .whileExiled])
+    // Tah soupeře: „until the end of your next turn“ pořád platí.
+    game.active = 1
+    game.finishTurn(1, from: .postcombatMain)
+    #expect(game.players[0].playable.map(\.window) == [.nextTurn, .whileExiled])
+    // Konec mého dalšího tahu: propadne.
+    game.active = 0
+    game.players[0].turns = 2
+    game.finishTurn(0, from: .postcombatMain)
+    #expect(game.players[0].playable.map(\.window) == [.whileExiled])
+}
+
+@Test func castsAllowedSpellsFromTopOfLibrary() {
+    let game = table()
+    put(game, card("Mystic Forge", "Artifact", "{4}", text: "You may cast artifact spells and colorless spells from the top of your library."))
+    put(game, forest)
+    put(game, forest)
+    let bauble = add(game, card("Mind Stone", "Artifact", "{2}", text: "{T}: Add {C}."))
+    let creature = add(game, bear)
+    game.players[0].library += [creature, bauble]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Artefakt z vršku jde seslat, medvěd pod ním už ne (není artefakt ani bezbarvý).
+    #expect(game.battlefield.contains { $0.card == bauble })
+    #expect(!game.battlefield.contains { $0.card == creature })
+    #expect(game.players[0].library.last == creature)
+}
+
+// MARK: - Kopie kouzel (CR 707.10, storm 702.40)
+
+private let divination = card("Divination", "Sorcery", "{2}{U}", text: "Draw two cards.")
+private let reverberate = card("Reverberate", "Instant", "{R}{R}", text: "Copy target instant or sorcery spell. You may choose new targets for the copy.")
+
+@Test func copyTextsAreRead() {
+    #expect(EngineCard(reverberate).modes == [[.copySpell(1, own: true)]])
+    #expect(EngineCard(reverberate).support == .full)
+    let venser = parseEffects("copy target instant or sorcery spell an opponent controls twice. you may choose new targets for the copies.")
+    #expect(venser == [.copySpell(2, own: false)])
+    let swarm = model("Creature — Insect", "{6}{U}", "Flying\nWhenever you cast an instant or sorcery spell, you may copy that spell. You may choose new targets for the copy.", power: "6", toughness: "6")
+    #expect(swarm.triggers[.cast] == [.copySpell(1, own: true)])
+    #expect(swarm.castOnly == [.instant, .sorcery])
+    let staff = model("Artifact", "{4}", "{7}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.")
+    #expect(staff.activated.first?.effects == [.copySpell(1, own: true)])
+    var grapeshot = card("Grapeshot", "Sorcery", "{1}{R}", text: "Grapeshot deals 1 damage to any target.\nStorm")
+    grapeshot = CardPrinting(json: grapeshot.json.merging(["keywords": .array([.string("Storm")])]) { $1 })
+    #expect(EngineCard(grapeshot).storm)
+}
+
+@Test func castTriggerCopiesSpellButCopyIsNotCast() {
+    let game = table()
+    put(game, card("Swarm Intelligence", "Enchantment", "{6}{U}", text: "Whenever you cast an instant or sorcery spell, you may copy that spell. You may choose new targets for the copy."))
+    for _ in 0..<3 { put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)")) }
+    let spell = add(game, divination)
+    game.players[0].hand = [spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    // Originál i kopie lízly po dvou.
+    #expect(game.players[0].library.count == library - 4)
+    // CR 707.10: kopie se neseslala (jedno seslání), CR 707.10a: do hřbitova jde jen originál.
+    #expect(game.players[0].spellsCast == 1)
+    #expect(game.players[0].graveyard.filter { $0 == spell }.count == 1)
+    #expect(game.stack.isEmpty)
+}
+
+@Test func stormCopiesForEachEarlierSpellThisTurn() {
+    let game = table()
+    let drain = add(game, card("Drain", "Sorcery", "", text: "Each opponent loses 1 life."))
+    game.cards[drain].storm = true
+    let filler = add(game, card("Filler", "Sorcery", "", text: "Each opponent loses 1 life."))
+    game.players[0].hand = [filler, filler, drain]
+    game.cast(0, card: filler, handIndex: 0, commanderSlot: nil)
+    game.cast(0, card: filler, handIndex: 0, commanderSlot: nil)
+    let before = game.players[1].life
+    game.cast(0, card: drain, handIndex: 0, commanderSlot: nil)
+    // Dvě kouzla před ním = dvě kopie + originál.
+    #expect(game.players[1].life == before - 3)
+    #expect(game.spellsThisTurn == 3)
+}
+
+@Test func reverberateCopiesOwnSpellInResponse() {
+    let game = table()
+    game.planning = false
+    for _ in 0..<5 { put(game, card("Volcano", "Land", text: "{T}: Add {U} or {R}.")) }
+    let spell = add(game, divination)
+    let copy = add(game, reverberate)
+    game.players[0].hand = [spell, copy]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 4)
+    #expect(game.players[0].hand.filter { $0 == copy }.isEmpty)
+    #expect(game.players[0].graveyard.contains(copy))
+}
+
+@Test func copySpellIsNotCastWithEmptyStack() {
+    let game = table()
+    for _ in 0..<3 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let copy = add(game, reverberate)
+    game.players[0].hand = [copy]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].hand == [copy])
+}
+
+// MARK: - Lícem dolů: morph, megamorph, disguise, manifest, cloak (CR 708, 702.37, 702.168, 701.40, 701.58, 701.62)
+
+private let colossus = card("Krosan Colossus", "Creature — Beast", "{6}{G}{G}{G}", text: "Morph {6}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)", power: "9", toughness: "9")
+private let dragonslayer = card("Hidden Dragonslayer", "Creature — Human Warrior", "{1}{W}", text: "Lifelink\nMegamorph {2}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)\nWhen this creature is turned face up, destroy target creature with power 4 or greater an opponent controls.", power: "2", toughness: "1")
+private let plains = card("Plains", "Basic Land — Plains", text: "({T}: Add {W}.)")
+
+@Test func faceDownTextsAreRead() {
+    let angel = model("Creature — Angel", "{4}{W}{W}", "Flying\nWhenever this creature deals damage, you gain that much life.\nMorph {2}{W}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)", power: "4", toughness: "5")
+    #expect(angel.morph == EngineCost("{2}{W}{W}"))
+    #expect(!angel.megamorph)
+    let slayer = EngineCard(dragonslayer)
+    #expect(slayer.megamorph)
+    #expect(slayer.morph == EngineCost("{2}{W}"))
+    #expect(slayer.triggers[.turnedFaceUp]?.isEmpty == false)
+    #expect(slayer.unread.isEmpty)
+    let gardener = model("Creature — Dryad", "{3}{G}", "Disguise {G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)\nWhen this creature is turned face up, search your library for a land card with a basic land type, reveal it, put it into your hand, then shuffle.", power: "2", toughness: "2")
+    #expect(gardener.disguise)
+    #expect(gardener.triggers[.turnedFaceUp] == [.landToHand(1)])
+    let whisperwood = model("Creature — Elemental", "{3}{G}{G}", "At the beginning of your end step, manifest the top card of your library. (Put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)", power: "4", toughness: "4")
+    #expect(whisperwood.triggers[.endStep] == [.manifest(.fixed(1), dread: false, cloak: false)])
+    let pipes = model("Enchantment", "{1}{U}", "When this enchantment enters, manifest dread twice.")
+    #expect(pipes.triggers[.etb] == [.manifest(.fixed(2), dread: true, cloak: false)])
+    let veiled = parseEffects("cloak the top card of your library.")
+    #expect(veiled == [.manifest(.fixed(1), dread: false, cloak: true)])
+}
+
+@Test func castsMorphFaceDownWhenCardIsTooExpensive() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let beast = add(game, colossus)
+    game.players[0].hand = [beast]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // CR 708.4: lícem dolů za {3}, na bojišti bezejmenná 2/2 bez schopností.
+    let permanent = game.battlefield.first { $0.printed == beast }
+    #expect(permanent?.faceDown == true)
+    #expect(permanent?.power == 2 && permanent?.toughness == 2)
+    #expect(permanent.map { game.cards[$0.card].name } == "Karta lícem dolů")
+    #expect(permanent?.upCost == EngineCost("{6}{G}{G}"))
+    #expect(game.players[0].hand.isEmpty)
+}
+
+@Test func megamorphTurnsFaceUpWithCounterAndTrigger() {
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let slayer = add(game, dragonslayer)
+    let id = game.enterFaceDown(slayer, controller: 0, upCost: game.cards[slayer].morph, megamorph: true, ward: false)
+    let giant = put(game, card("Giant", "Creature — Giant", "{4}", power: "5", toughness: "5"), seat: 1)
+    #expect(game.turnFaceUp(id))
+    let up = game.battlefield.first { $0.id == id }
+    // Stejný permanent (CR 708.8), skutečná karta, +1/+1 žeton z megamorph, schopnosti zpět.
+    #expect(up?.faceDown == false)
+    #expect(up.map { game.cards[$0.card].name } == "Hidden Dragonslayer")
+    #expect(up?.power == 3 && up?.toughness == 2)
+    #expect(up?.has(.lifelink) == true)
+    // „When this creature is turned face up“: zničí soupeřovu bytost se silou 4+.
+    #expect(game.index(of: giant) == nil)
+    // Podruhé už otočit nejde.
+    #expect(!game.turnFaceUp(id))
+}
+
+@Test func manifestedCardsTurnUpOnlyIfCreatures() {
+    let game = table()
+    let creature = add(game, bear)
+    let instant = add(game, card("Shock", "Instant", "{R}", text: "Shock deals 2 damage to any target."))
+    game.players[0].library += [instant, creature]
+    game.apply([.manifest(.fixed(2), dread: false, cloak: false)], controller: 0, source: nil, x: 0)
+    let bearDown = game.battlefield.first { $0.printed == creature }
+    let shockDown = game.battlefield.first { $0.printed == instant }
+    #expect(bearDown?.upCost == EngineCost("{1}{G}"))
+    #expect(shockDown?.upCost == nil)
+    #expect(shockDown?.isCreature == true)
+    #expect(!game.turnFaceUp(shockDown!.id, pay: true))
+    // Když lícem dolů opustí bojiště, do hřbitova jde skutečná karta (CR 708.9).
+    game.remove(shockDown!.id, to: .graveyard)
+    #expect(game.players[0].graveyard.last == instant)
+}
+
+@Test func manifestDreadKeepsCreatureAndMillsOther() {
+    let game = table()
+    let land = add(game, forest)
+    let creature = add(game, bear)
+    game.players[0].library += [creature, land]
+    game.apply([.manifest(.fixed(1), dread: true, cloak: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.printed == creature && $0.faceDown })
+    #expect(game.players[0].graveyard.last == land)
+}
+
+@Test func cloakGivesWard() {
+    let game = table()
+    game.players[0].library.append(add(game, bear))
+    game.apply([.manifest(.fixed(1), dread: false, cloak: true)], controller: 0, source: nil, x: 0)
+    let cloaked = game.battlefield.first { $0.faceDown }
+    #expect(cloaked.map { game.cards[$0.card].ward } == .mana(2))
+}
+
+@Test func faceDownCreaturesAreTurnedUpBeforeCombat() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let creature = add(game, bear)
+    let id = game.enterFaceDown(creature, controller: 0, upCost: game.cards[creature].cost, megamorph: false, ward: false)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.first { $0.id == id }?.faceDown == false)
+}
+
+// MARK: - Hlasování (CR 701.38)
+
+private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of the council — Starting with you, each player votes for time or knowledge. If time gets more votes, take an extra turn after this one. If knowledge gets more votes or the vote is tied, draw three cards.")
+
+@Test func voteTextsAreRead() {
+    let will = EngineCard(plea)
+    #expect(will.modes == [[.vote(Vote(labels: ["time", "knowledge"], options: [[.extraTurn], [.draw(.fixed(3))]]))]])
+    #expect(will.support == .full)
+    let judgment = model("Sorcery", "{1}{W}{W}", "Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied for most votes.")
+    #expect(judgment.modes == [[.voteExile]])
+    let tivit = EngineCard(card("Tivit, Seller of Secrets", "Legendary Creature — Sphinx Demon Rogue", "{4}{W}{U}{B}", text: "Flying, ward {3}\nCouncil's dilemma — Whenever Tivit enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token.\nWhile voting, you may vote an additional time. (The votes can be for different choices or for the same choice.)", power: "6", toughness: "6"))
+    #expect(tivit.extraVote)
+    let vote = Effect.vote(Vote(labels: ["evidence", "bribery"], options: [[], [.treasure(.fixed(1))]], dilemma: true))
+    #expect(tivit.triggers[.etb] == [vote], "\(tivit.triggers) \(tivit.unread)")
+    // Tajné hlasování engine nehraje (zůstane nepřečtené).
+    #expect(model("Sorcery", "{3}{R}", "Secret council — Each player secretly votes for truth or consequences, then those votes are revealed.").modes.isEmpty)
+}
+
+@Test func willOfTheCouncilMajorityAndTie() {
+    // Čtyři hráči: já „time“, tři soupeři „knowledge“ → líznu tři.
+    let game = table()
+    let spell = add(game, card("Free Plea", "Sorcery", "", text: plea.oracleText))
+    game.players[0].hand = [spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 3)
+    #expect(game.players[0].extraTurns == 0)
+
+    // Dva hráči, 1 : 1 → shoda, vyhrává „knowledge“.
+    let duel = EngineGame(decks: [EngineDeck(bearDeck), EngineDeck(bearDeck)], seed: 1, planning: false)
+    let vote = Vote(labels: ["time", "knowledge"], options: [[.extraTurn], [.draw(.fixed(3))]])
+    duel.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    #expect(duel.players[0].extraTurns == 0)
+    // S hlasem navíc (The Valeyard) 2 : 1 → extra tah.
+    put(duel, card("The Valeyard", "Legendary Creature — Time Lord", "{4}{B}", text: "While voting, you may vote an additional time.", power: "3", toughness: "4"))
+    duel.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    #expect(duel.players[0].extraTurns == 1)
+}
+
+@Test func councilsDilemmaAppliesEachVote() {
+    let game = table()
+    let vote = Vote(labels: ["evidence", "bribery"], options: [[.draw(.fixed(1))], [.treasure(.fixed(1))]], dilemma: true)
+    let library = game.players[0].library.count
+    game.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    // Já hlasuju pro líznutí, tři soupeři pro poklad (pro mě horší): 1 karta a 3 poklady.
+    #expect(game.players[0].library.count == library - 1)
+    #expect(game.battlefield.filter { $0.controller == 0 && game.cards[$0.card].name == "Treasure" }.count == 3)
+}
+
+@Test func councilsJudgmentExilesMostVotedIgnoringHexproof() {
+    let game = table()
+    let titan = put(game, card("Titan", "Creature — Giant", "{6}", text: "Hexproof", power: "7", toughness: "7"), seat: 1)
+    let small = put(game, bear, seat: 2)
+    let mine = put(game, card("Mine", "Creature — Giant", "{6}", power: "8", toughness: "8"), seat: 0)
+    game.apply([.voteExile], controller: 0, source: nil, x: 0)
+    // Já, hráč 2 a hráč 3 hlasujeme pro Titána, hráč 1 pro medvěda: vyhostí se jen Titán (hlasování necílí).
+    #expect(game.index(of: titan) == nil)
+    #expect(game.index(of: small) != nil)
+    #expect(game.index(of: mine) != nil)
+}
+
+// MARK: - Barvy kouzel a pořadí v tahu u spouštěčů seslání (CR 105.2, 202.2, 603.2)
+
+@Test func castTriggerColorAndSubtypeFiltersAreRead() {
+    let splendor = model("Enchantment", "{3}{W}{W}", "Whenever you cast a white spell, you gain 1 life.")
+    #expect(splendor.castColors == ManaBit.white)
+    #expect(splendor.triggers[.cast] == [.gainLife(.fixed(1))])
+    #expect(splendor.unread.isEmpty)
+    let rin = model("Legendary Creature — Cat Dog", "{1}{R}{G}{W}", "Whenever you cast a Dog spell, create a 1/1 green Cat creature token.", power: "4", toughness: "4")
+    #expect(rin.castSubtypes == ["dog"])
+    let monument = model("Artifact", "{5}", "Whenever you cast a colorless spell, you gain 2 life.")
+    #expect(monument.castColorless)
+    let vision = model("Enchantment", "{3}{R}{R}", "Whenever you cast your first instant or sorcery spell each turn, copy that spell. You may choose new targets for the copy.")
+    #expect(vision.castNth == 1)
+    #expect(vision.castOnly == [.instant, .sorcery])
+    // Barva kouzla z manové ceny, hybrid má obě barvy.
+    #expect(model("Instant", "{1}{W/U}", "Draw a card.").colors == ManaBit.white | ManaBit.blue)
+    #expect(model("Artifact", "{3}", "Draw a card.").colors == 0)
+}
+
+@Test func colorCastTriggerOnlyFiresForThatColor() {
+    let game = table()
+    put(game, card("Sigarda's Splendor", "Enchantment", "{3}{W}{W}", text: "Whenever you cast a white spell, you gain 1 life."))
+    put(game, plains)
+    put(game, forest)
+    let white = add(game, card("Glimmer", "Sorcery", "{W}", text: "Draw a card."))
+    let green = add(game, card("Growth", "Sorcery", "{G}", text: "Draw a card."))
+    game.players[0].hand = [green, white]
+    let life = game.players[0].life
+    #expect(game.cast(0, card: green, handIndex: 0, commanderSlot: nil))
+    #expect(game.players[0].life == life)
+    #expect(game.cast(0, card: white, handIndex: 0, commanderSlot: nil))
+    #expect(game.players[0].life == life + 1)
+}
+
+@Test func firstSpellEachTurnTriggersOnlyOnce() {
+    let game = table()
+    put(game, card("Double Vision", "Enchantment", "{3}{R}{R}", text: "Whenever you cast your first instant or sorcery spell each turn, copy that spell. You may choose new targets for the copy."))
+    let spell = add(game, card("Free Draw", "Sorcery", "", text: "Draw a card."))
+    game.players[0].hand = [spell, spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 2)
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 3)
+}
+
+// MARK: - Energie (CR 107.14)
+
+@Test func energyTextsAreRead() {
+    let hub = model("Land", "", "When this land enters, you get {E} (an energy counter).\n{T}: Add {C}.")
+    #expect(hub.triggers[.etb] == [.energy(.fixed(1))])
+    let cub = EngineCard(card("Longtusk Cub", "Creature — Cat", "{1}{G}", text: "Whenever Longtusk Cub deals combat damage to a player, you get {E}{E} (two energy counters).\nPay {E}{E}: Put a +1/+1 counter on Longtusk Cub.", power: "2", toughness: "2"))
+    #expect(cub.triggers[.combatDamage] == [.energy(.fixed(2))])
+    #expect(cub.activated.first?.extra == [.payEnergy(2)])
+    #expect(cub.activated.first?.effects == [.counters(.fixed(1), .own)])
+    #expect(cub.unread.isEmpty)
+    let whale = parseEffects("you get six {e} .")
+    #expect(whale == [.energy(.fixed(6))])
+    let synth = model("Artifact Creature — Synth", "{3}{R}", "{T}, Pay {E}{E}{E}: This creature deals 3 damage to any target.", power: "2", toughness: "2")
+    #expect(synth.activated.first?.extra == [.payEnergy(3)])
+    #expect(synth.activated.first?.tap == true)
+}
+
+@Test func energyIsGainedAndSpentOnAbilities() {
+    let game = table()
+    let cub = put(game, card("Longtusk Cub", "Creature — Cat", "{1}{G}", text: "Pay {E}{E}: Put a +1/+1 counter on Longtusk Cub.", power: "2", toughness: "2"))
+    game.apply([.energy(.fixed(3))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].energy == 3)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Za 3 energie jde aktivovat jen jednou (zbude 1, na další {E}{E} nestačí).
+    #expect(game.players[0].energy == 1)
+    #expect(game.battlefield.first { $0.id == cub }?.counters == 1)
+}
