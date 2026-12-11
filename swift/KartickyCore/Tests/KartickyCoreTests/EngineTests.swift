@@ -159,6 +159,69 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(!game.pay(0, EngineCost("{1}")))
 }
 
+private let warRoom = card(
+    "War Room", "Land",
+    text: "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."
+)
+
+@Test func warRoomPaysForTheUnionOfCommanderColorsAndDraws() throws {
+    let second = card("Second", "Legendary Creature — Human", "{W}", identity: ["W", "G", "U"])
+    var list = bearDeck
+    list.commander.append(entry(second))
+    let game = table([list, bearDeck])
+    let land = put(game, warRoom, seat: 0)
+    for _ in 0..<3 { put(game, forest, seat: 0) }
+    let before = game.players[0].hand.count
+
+    game.useAbilities(0)
+
+    let room = try #require(game.index(of: land))
+    #expect(game.cards[game.battlefield[room].card].support == .full)
+    #expect(game.players[0].life == 37)
+    #expect(game.players[0].manaSpent == 3)
+    #expect(game.players[0].hand.count == before + 1)
+    #expect(game.battlefield[room].tapped)
+}
+
+@Test func warRoomDistinguishesColorlessCommanderFromNoCommander() {
+    let colorless = card("Colorless", "Legendary Creature — Golem", "{5}")
+    for commander in [colorless, nil] as [CardPrinting?] {
+        let list = deck(commander: commander, main: [(forest, 40), (bear, 59)])
+        let game = table([list, list])
+        let land = put(game, warRoom, seat: 0)
+        for _ in 0..<3 { put(game, forest, seat: 0) }
+        let before = game.players[0].hand.count
+        let life = game.players[0].life
+
+        game.useAbilities(0)
+
+        #expect(game.players[0].life == life)
+        #expect(game.players[0].hand.count == before + (commander == nil ? 0 : 1))
+        #expect(game.battlefield.first { $0.id == land }?.tapped == (commander != nil))
+    }
+}
+
+@Test func warRoomCannotTapItselfForManaAndForItsDrawAbility() {
+    let game = table()
+    let land = put(game, warRoom, seat: 0)
+    for _ in 0..<2 { put(game, forest, seat: 0) }
+    let before = game.players[0].hand.count
+
+    game.useAbilities(0)
+
+    #expect(game.players[0].life == 40)
+    #expect(game.players[0].manaSpent == 0)
+    #expect(game.players[0].hand.count == before)
+    #expect(game.battlefield.first { $0.id == land }?.tapped == false)
+
+    // Mana už v zásobě je v pořádku, i když jde o bezbarvou manu.
+    game.players[0].floating = [ManaBit.colorless]
+    game.useAbilities(0)
+    #expect(game.players[0].life == 39)
+    #expect(game.players[0].manaSpent == 3)
+    #expect(game.players[0].hand.count == before + 1)
+}
+
 // MARK: - Boj
 
 @Test func engineCombatKeywords() {

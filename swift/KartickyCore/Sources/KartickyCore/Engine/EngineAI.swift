@@ -776,9 +776,11 @@ extension EngineGame {
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
-            let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            // Zdroj s {T} v nákladu nemůže zároveň tapnout pro manu na tutéž schopnost.
+            let excludedSource = ability.tap ? permanent.id : nil
+            let x = ability.cost.hasX ? availableMana(seat, excluding: excludedSource).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
-            guard canPay(seat, ability.cost, extra: x),
+            guard canPay(seat, ability.cost, extra: x, excluding: excludedSource),
                   let raw = score(ability.effects, seat: seat, x: x, precombat: true), raw - penalty >= 20
             else { continue }
             let value = raw - penalty
@@ -793,8 +795,9 @@ extension EngineGame {
         if let loyalty = ability.loyalty {
             battlefield[index].loyalty += loyalty
         } else {
-            x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
-            guard pay(seat, ability.cost, extra: x) else { return }
+            let excludedSource = ability.tap ? permanent.id : nil
+            x = ability.cost.hasX ? availableMana(seat, excluding: excludedSource).count - ability.cost.total : 0
+            guard pay(seat, ability.cost, extra: x, excluding: excludedSource) else { return }
         }
         if let index = self.index(of: permanent.id) {
             battlefield[index].usedAbility = true
@@ -1405,6 +1408,11 @@ extension EngineGame {
             case .payLife(let life):
                 guard players[seat].life > life + 8 else { return nil }
                 penalty += 2 * Double(life)
+            case .payLifeByCommanderColors:
+                guard !players[seat].commanders.isEmpty else { return nil }
+                let life = players[seat].commanderColorCount
+                guard life == 0 || players[seat].life > life + 8 else { return nil }
+                penalty += 2 * Double(life)
             case .removeCounters(let count):
                 guard let source, source.counters >= count else { return nil }
                 penalty += 8 * Double(count)
@@ -1429,6 +1437,8 @@ extension EngineGame {
                 discard(seat, count)
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
+            case .payLifeByCommanderColors:
+                loseLife(seat, players[seat].commanderColorCount, cause: .lifeLoss)
             case .removeCounters(let count):
                 if let source, let index = index(of: source) { battlefield[index].counters -= count }
                 refreshStatics()

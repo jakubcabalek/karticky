@@ -181,6 +181,7 @@ struct EnginePlayer {
     var hand: [Int] = []
     var graveyard: [Int] = []
     var commanders: [Int] = []
+    var commanderColorCount = 0
     var inCommandZone: [Bool] = []
     var commanderCasts: [Int] = []
     /// Zranění od velitelů: index = sedadlo útočníka × 2 + pořadí velitele.
@@ -317,6 +318,7 @@ final class EngineGame {
             var player = EnginePlayer()
             player.life = life
             player.commanders = deck.commanders.map { $0 + offset }
+            player.commanderColorCount = deck.identity.count
             player.inCommandZone = deck.commanders.map { _ in true }
             player.commanderCasts = deck.commanders.map { _ in 0 }
             player.combos = deck.combos.map { $0.map { $0 + offset } }
@@ -858,13 +860,13 @@ final class EngineGame {
 
     // MARK: - Mana
 
-    func availableMana(_ seat: Int) -> [ManaAvailable] {
+    func availableMana(_ seat: Int, excluding sourceID: Int? = nil) -> [ManaAvailable] {
         var units: [ManaAvailable] = []
         for (index, mask) in players[seat].floating.enumerated() {
             units.append(ManaAvailable(mask: mask, source: -1 - index))
         }
         for (index, permanent) in battlefield.enumerated()
-        where permanent.controller == seat && !permanent.tapped && !permanent.mana.isEmpty {
+        where permanent.controller == seat && permanent.id != sourceID && !permanent.tapped && !permanent.mana.isEmpty {
             if permanent.isCreature && !permanent.canAct { continue }
             for mask in permanent.mana { units.append(ManaAvailable(mask: mask, source: index)) }
         }
@@ -907,13 +909,13 @@ final class EngineGame {
         }.max { threat($0) < threat($1) }
     }
 
-    func canPay(_ seat: Int, _ cost: EngineCost, extra: Int = 0) -> Bool {
-        enginePayment(cost, extra: extra, units: availableMana(seat)) != nil
+    func canPay(_ seat: Int, _ cost: EngineCost, extra: Int = 0, excluding sourceID: Int? = nil) -> Bool {
+        enginePayment(cost, extra: extra, units: availableMana(seat, excluding: sourceID)) != nil
     }
 
     @discardableResult
-    func pay(_ seat: Int, _ cost: EngineCost, extra: Int = 0) -> Bool {
-        let units = availableMana(seat)
+    func pay(_ seat: Int, _ cost: EngineCost, extra: Int = 0, excluding sourceID: Int? = nil) -> Bool {
+        let units = availableMana(seat, excluding: sourceID)
         guard let used = enginePayment(cost, extra: extra, units: units) else { return false }
         var usedUnits = [Bool](repeating: false, count: units.count)
         var tappedSources = Set<Int>()

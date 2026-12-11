@@ -1449,6 +1449,8 @@ func activationCost(_ text: String) -> Activated? {
             ability.sacrifice = true
         } else if part == "exile ~" {
             ability.extra.append(.exileSelf)
+        } else if part == "pay life equal to the number of colors in your commanders' color identity" {
+            ability.extra.append(.payLifeByCommanderColors)
         } else if let life = Patterns.lifeCost.first(part) {
             ability.extra.append(.payLife(Int(life[1]) ?? 1))
         } else if ["discard a card", "discard a land card", "discard a creature card"].contains(part) {
