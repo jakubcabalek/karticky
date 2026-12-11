@@ -539,7 +539,7 @@ extension EngineGame {
             if model.types.contains(.artifact), let effects = other.triggers[.artifactEnters] { value += worth(effects) }
             if model.types.contains(.enchantment), let effects = other.triggers[.enchantmentEnters] { value += worth(effects) }
             if let effects = other.triggers[.cast], other.castOnly.isEmpty || !other.castOnly.isDisjoint(with: model.types),
-               other.castExcept.isDisjoint(with: model.types) {
+               other.castExcept.isDisjoint(with: model.types), !other.castHistoric || model.isHistoric {
                 value += worth(effects)
             }
             for anthem in other.anthems where benefits(anthem, model) { value += anthemValue(anthem) }
@@ -1428,7 +1428,8 @@ extension EngineGame {
             }
             for permanent in battlefield where permanent.controller == owner {
                 let model = cards[permanent.card]
-                guard let effects = model.triggers[.teamCombatDamage], groupMatches(model.teamDamageFilter, entry.source) else { continue }
+                guard let effects = model.triggers[.teamCombatDamage], groupMatches(model.teamDamageFilter, entry.source),
+                      !model.teamDamageCountersOnly || entry.source.counters > 0 else { continue }
                 push(effects, controller: owner, source: permanent.id)
             }
             if isArmy(entry.source) { trigger(.armyCombatDamage, of: owner) }

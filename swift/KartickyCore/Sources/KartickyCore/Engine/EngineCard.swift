@@ -94,6 +94,8 @@ enum Count: Hashable, Sendable {
     case subtype(String)
     /// Karty ve hřbitově: `creaturesOnly` jen bytosti, `spellsOnly` instanty a sorcery, `all` všechny hřbitovy.
     case graveyard(creaturesOnly: Bool, spellsOnly: Bool, all: Bool)
+    /// Karty ve hřbitovech soupeřů (Consuming Aberration).
+    case opponentGraveyards
     case life
     /// Karty zemí ve tvém hřbitově (Uurg).
     case landCardsInGraveyard
@@ -368,6 +370,10 @@ struct PermanentFilter: Hashable, Sendable {
     /// „artifact or creature“, „angel or cleric“, „goblins and orcs“: stačí jedno z typů a podtypů.
     /// Bez „or“ („artifact creature“, „elf warrior“) musí platit všechno.
     var any = false
+    /// Barvy („black creature“): stačí jedna z nich; 0 = jakákoli.
+    var colors: ManaMask = 0
+    /// „With a +1/+1 counter on it“.
+    var countersOnly = false
 }
 
 /// Které kouzlo spustí „whenever you cast a … spell“: typy, podtypy a barvy (v rámci skupiny stačí jedno).
@@ -386,16 +392,16 @@ struct SpellFilter: Hashable, Sendable {
         if any {
             if !except.isDisjoint(with: card.types) { return false }
             return (!types.isDisjoint(with: card.types)) || subtypes.contains(where: card.isType)
-                || !colors.isDisjoint(with: card.colors) || (multicolored && card.colors.count >= 2)
-                || (colorless && card.colors.isEmpty)
+                || !colors.isDisjoint(with: card.colorLetters) || (multicolored && card.colorLetters.count >= 2)
+                || (colorless && card.colorLetters.isEmpty)
                 || (historic && (card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")))
         }
         if !types.isEmpty && types.isDisjoint(with: card.types) { return false }
         if !except.isDisjoint(with: card.types) { return false }
         if !subtypes.isEmpty && !subtypes.contains(where: card.isType) { return false }
-        if !colors.isEmpty && colors.isDisjoint(with: card.colors) { return false }
-        if multicolored && card.colors.count < 2 { return false }
-        if colorless && !card.colors.isEmpty { return false }
+        if !colors.isEmpty && colors.isDisjoint(with: card.colorLetters) { return false }
+        if multicolored && card.colorLetters.count < 2 { return false }
+        if colorless && !card.colorLetters.isEmpty { return false }
         if historic && !(card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")) { return false }
         return true
     }
@@ -539,6 +545,16 @@ struct EngineCard: Sendable {
     /// Hardened Scales a spol.: o kolik víc +1/+1 žetonů dostanou tvoje bytosti; `counterDoubler`: dvojnásobek.
     var counterBonus = 0
     var counterDoubler = false
+    /// Anointed Procession a spol.: tvoje efekty vytvoří dvakrát tolik žetonů.
+    var tokenDoubler = false
+    /// Barvy karty (bity `ManaBit`), pro spouštěče typu „another black creature“.
+    var colors: ManaMask = 0
+    /// Spouštěč seslání jen na historické kouzlo (artefakt, legendární, sága).
+    var castHistoric = false
+    /// „Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player“.
+    var teamDamageCountersOnly = false
+    /// Avacyn, Angel of Horror: tvoje umřelé netokenové bytosti se vrátí na začátku dalšího end stepu.
+    var returnsDying = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
     var costReductions: [CostReduction] = []
@@ -586,8 +602,10 @@ struct EngineCard: Sendable {
     var watches: [Watch] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
-    /// Barvy podle many v ceně („w“, „u“, „b“, „r“, „g“).
-    var colors: Set<Character> = []
+    /// Barvy jako písmena („w“, „u“, „b“, „r“, „g“) pro `SpellFilter`.
+    var colorLetters: Set<Character> {
+        Set(zip("wubrg", [ManaBit.white, ManaBit.blue, ManaBit.black, ManaBit.red, ManaBit.green]).filter { colors & $0.1 != 0 }.map(\.0))
+    }
     /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
     var castWatches: [CastWatch] = []
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
@@ -619,6 +637,8 @@ struct EngineCard: Sendable {
     func effects(_ event: TriggerEvent) -> [Effect] { triggers[event] ?? [] }
 
     var isLand: Bool { types.contains(.land) }
+    /// Historická karta: artefakt, legendární nebo sága.
+    var isHistoric: Bool { types.contains(.artifact) || legendary || subtypes.contains("saga") }
     var isCreature: Bool { types.contains(.creature) }
     var isPermanent: Bool { !types.isDisjoint(with: .permanents) }
     var isInstant: Bool { types.contains(.instant) }
