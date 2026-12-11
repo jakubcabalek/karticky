@@ -553,6 +553,8 @@ enum ExtraCost: Hashable, Sendable {
     case untapTapped(PermanentFilter, count: Int)
     /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
     case payEnergy(Int)
+    /// Vyhoď z ruky N karet dané barvy (Force of Will, Commandeer).
+    case exileFromHand(ManaMask, count: Int)
     /// Sundej N pojmenovaných žetonů ze zdroje („remove a charge counter from ~“).
     case removeNamed(String, Int)
 }
@@ -738,19 +740,12 @@ struct Flicker: Hashable, Sendable {
     var yourControl = false
 }
 
-/// Flicker: „exile …, then return it to the battlefield“ (hned, nebo „at the beginning of the next end step“).
-struct Flicker: Hashable, Sendable {
-    /// nil = zdroj sám („exile ~“).
-    var filter: PermFilter?
-    /// Jen vlastní permanenty („target creature you control“).
-    var own = false
-    var count = 1
-    var delayed = false
-    var tapped = false
-    /// „With a +1/+1 counter on it“.
-    var counter = false
-    /// „Under your control“ místo „under its owner's control“.
-    var yourControl = false
+/// Alternativní cena (CR 118.9): „you may pay … rather than pay ~'s mana cost“.
+struct AltCost: Hashable, Sendable {
+    var cost = EngineCost()
+    var extra: [ExtraCost] = []
+    /// „If it's not your turn“.
+    var notYourTurn = false
 }
 
 /// Předdefinované artefaktové žetony (CR 111.10).
@@ -917,6 +912,7 @@ struct EngineCard: Sendable {
     var watches: [Watch] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
+    var altCost: AltCost?
     /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
     var castWatches: [CastWatch] = []
     /// „As ~ enters, choose a creature type“ (Kindred Discovery).

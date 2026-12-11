@@ -117,6 +117,8 @@ private enum Patterns {
             + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached| equal to)"#
     )
     static let flicker = Rx(#"(?:^|, )exile (~|it|(?:(up to (?:one|two) |another |other )*target |up to (?:one|two) (?:other )?target )([^.]*?))(?:, then|\.) return (?:it|that card|them|those cards) to the battlefield( tapped)? under (its owner's|their owners?'?s?|your) control( with a \+1/\+1 counter on it)?( at the beginning of the next end step)?\.$"#)
+    static let altCost = Rx(#"^(if it's not your turn, )?you may (.+?) rather than pay ~'s mana cost\.$"#)
+    static let exileFromHand = Rx(#"^exile (a|an|one|two|three) (white|blue|black|red|green) cards? from your hand$"#)
     static let artifactToken = Rx("creates? (\(numberPattern)) (?:tapped )?(clue|food|blood) tokens?")
     static let investigate = Rx(#"(?:^|, |then |\. |and )investigates?(?: (twice|three times))?"#)
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
@@ -1137,6 +1139,28 @@ extension EngineCard {
         }
         if paragraph == "~ can't be countered." {
             uncounterable = true
+            return true
+        }
+        if let match = Patterns.altCost.first(paragraph) {
+            var text = match[2].replacingOccurrences(of: " and ", with: ", ")
+            if text.hasPrefix("pay {") { text = String(text.dropFirst(4)) }
+            var extra: [ExtraCost] = []
+            var parts: [String] = []
+            for part in text.components(separatedBy: ", ") {
+                if let exile = Patterns.exileFromHand.first(part) {
+                    let colors: [String: ManaMask] = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
+                    extra.append(.exileFromHand(colors[exile[2]]!, count: number(exile[1])))
+                } else {
+                    parts.append(part)
+                }
+            }
+            if !parts.isEmpty {
+                guard let cost = activationCost(parts.joined(separator: ", ")), !cost.tap, !cost.sacrifice, !cost.extra.contains(.exileSelf) else { return false }
+                extra = cost.extra + extra
+                altCost = AltCost(cost: cost.cost, extra: extra, notYourTurn: !match[1].isEmpty)
+            } else {
+                altCost = AltCost(extra: extra, notYourTurn: !match[1].isEmpty)
+            }
             return true
         }
         switch paragraph {
