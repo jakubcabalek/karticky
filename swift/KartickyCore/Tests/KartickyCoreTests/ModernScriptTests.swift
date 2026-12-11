@@ -423,9 +423,18 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
 
 @Test func graveyardReturnRespectsManaValueAndRejectsUnknownFilters() throws {
     let unearth = sorcery("Return target creature card with mana value 3 or less from your graveyard to the battlefield.")
-    #expect(unearth.modes == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, maxValue: 3)]])
-    #expect(sorcery("Return target legendary creature card from your graveyard to the battlefield.").modes.isEmpty)
-    #expect(sorcery("Return target creature card with power 2 or less from your graveyard to the battlefield.").modes.isEmpty)
+    #expect(unearth.modes == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxValue: 3))]])
+    #expect(sorcery("Return target legendary creature card from your graveyard to the battlefield.").modes
+        == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(legendary: true))]])
+    #expect(sorcery("Return target creature card with power 2 or less from your graveyard to the battlefield.").modes
+        == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxPower: 2))]])
+    #expect(sorcery("Return target noncreature, nonland permanent card from your graveyard to your hand.").modes
+        == [[.raise(.permanents, toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(excludedTypes: [.creature, .land]))]])
+    #expect(sorcery("Return target black creature card from your graveyard to your hand.").modes
+        == [[.raise(.creature, toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(colors: ManaBit.black))]])
+    // „X or Y“ s výjimkou jen u části nebo „with x“: výběr by je neověřil, věta se nečte.
+    #expect(sorcery("Return target artifact or non-aura enchantment card from your graveyard to your hand.").modes.isEmpty)
+    #expect(sorcery("Return target creature card with mana value X or less from your graveyard to the battlefield.").modes.isEmpty)
     #expect(sorcery("Return target creature card from your graveyard to the battlefield tapped.").modes.isEmpty)
 
     let game = try themeTable()
@@ -437,9 +446,19 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     game.cards.append(bear("Small", power: 2))
     let small = game.cards.count - 1
     game.players[0].graveyard = [huge, small]
-    game.apply([.raise(.creature, toBattlefield: true, anyGraveyard: false, maxValue: 3)], controller: 0, source: nil, x: 0)
+    game.apply([.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxValue: 3))], controller: 0, source: nil, x: 0)
     #expect(game.battlefield.contains { $0.card == small })
     #expect(game.players[0].graveyard == [huge])
+
+    // Podtyp: jen goblin, i když je ve hřbitově silnější bytost.
+    game.cards.append(EngineCard(CardPrinting(json: [
+        "id": .string("Gob"), "name": .string("Gob"), "typeLine": .string("Creature — Goblin"), "manaCost": .string("{R}"),
+        "power": .string("1"), "toughness": .string("1"),
+    ])))
+    let goblin = game.cards.count - 1
+    game.players[0].graveyard = [huge, goblin]
+    game.apply([.raise([], toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(subtypes: ["goblin"]))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.last == goblin)
 }
 
 private func sorcery(_ text: String) -> EngineCard {

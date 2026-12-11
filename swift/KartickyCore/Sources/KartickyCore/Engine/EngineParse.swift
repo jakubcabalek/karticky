@@ -143,6 +143,7 @@ private enum Patterns {
         #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?( with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)( tapped)?"#
     )
     static let graveyardMaxValue = Rx(#"^with mana value (\d+) or less$"#)
+    static let graveyardMaxPower = Rx(#"^with power (\d+) or less$"#)
     static let reanimate = Rx(#"put target ([^.]*?) card( with [^.]*?)? from (your|a|any) graveyard onto the battlefield( tapped)?"#)
     static let millSelf = Rx("(?:^|, |then |\\. )(?:you )?mill (\(numberPattern)) cards?")
     static let scry = Rx(#"(?:^|, |then |\. |and )(scry|surveil) (\d+)"#)
@@ -314,28 +315,78 @@ func permFilter(_ text: String) -> PermFilter? {
 }
 
 /// Typy karet v knihovně nebo hřbitově („creature card“, „instant or sorcery card“; „card“ = jakákoli).
-/// Druh karty ve hřbitově („creature“, „artifact or enchantment“, „permanent“): `nil`, když je v popisu cokoli jiného
-/// (podtyp, „legendary“, „nonland“ …), co by engine při výběru nerespektoval.
-func graveyardTypes(_ text: String) -> CardTypes? {
-    let allowed: Set<String> = [
-        "creature", "artifact", "enchantment", "planeswalker", "instant", "sorcery", "land", "permanent", "or", "and/or",
+/// Karta ve hřbitově podle popisu („creature“, „goblin“, „noncreature, nonland permanent“, „basic land“) a omezení
+/// za „with“ („mana value 3 or less“, „power 2 or less“, „flying“). `nil` = popis obsahuje něco, co výběr neověří.
+/// Vrací typ karty (prázdný = jakákoli) a filtr na zbytek (`nil` = bez dalšího omezení).
+func graveyardFilter(_ phrase: String, with clause: String) -> (CardTypes, PermanentFilter?)? {
+    let typeWords: [String: CardTypes] = [
+        "creature": .creature, "artifact": .artifact, "enchantment": .enchantment, "planeswalker": .planeswalker,
+        "instant": .instant, "sorcery": .sorcery, "land": .land, "permanent": .permanents,
     ]
-    let words = text.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
-    guard words.allSatisfy(allowed.contains) else { return nil }
-    return cardTypes(text)
+    let excluded: [String: CardTypes] = [
+        "noncreature": .creature, "nonland": .land, "nonartifact": .artifact, "nonenchantment": .enchantment,
+    ]
+    var types: CardTypes = []
+    var filter = PermanentFilter()
+    var restricted = false
+    let words = phrase.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
+    let any = words.contains("or") || words.contains("and/or")
+    for word in words where word != "or" && word != "and/or" {
+        if let type = typeWords[word] {
+            types.formUnion(type)
+        } else if let type = excluded[word] {
+            filter.excludedTypes.formUnion(type)
+        } else if word == "legendary" {
+            filter.legendary = true
+        } else if word == "nonlegendary" {
+            filter.nonlegendary = true
+        } else if word == "basic" {
+            filter.basic = true
+        } else if let color = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][word] {
+            filter.colors |= ManaBit.mask([color])
+        } else if word.hasPrefix("non-"), word.count > 5, word.dropFirst(4).allSatisfy(\.isLetter) {
+            filter.excludedSubtypes.append(String(word.dropFirst(4)))
+        } else if word.count > 2, word.allSatisfy(\.isLetter), !word.hasPrefix("non"), !graveyardAdjectives.contains(word) {
+            filter.subtypes.append(word)
+        } else {
+            return nil
+        }
+        if typeWords[word] == nil { restricted = true }
+    }
+    // „X or Y“ s dalším omezením („artifact or non-aura enchantment“) by platilo jen pro část: takový popis nečteme.
+    if any && (filter.legendary || filter.nonlegendary || filter.basic || filter.colors != 0 || !filter.excludedTypes.isEmpty
+        || !filter.excludedSubtypes.isEmpty) {
+        return nil
+    }
+    // Podtyp spolu s typem bez „or“ („dragon creature“) musí platit obojí; víc podtypů bez „or“ nečteme.
+    if !any && filter.subtypes.count > 1 { return nil }
+    filter.any = any
+    let with = clause.trimmingCharacters(in: .whitespaces)
+    if !with.isEmpty {
+        restricted = true
+        if let match = Patterns.graveyardMaxValue.first(with) {
+            filter.maxValue = Int(match[1])
+        } else if let match = Patterns.graveyardMaxPower.first(with) {
+            filter.maxPower = Int(match[1])
+        } else {
+            let keywords = Abilities.parse(String(with.dropFirst("with ".count)))
+            guard with.hasPrefix("with "), !keywords.isEmpty, Abilities.names.contains(where: { with == "with " + $0.0 }) else { return nil }
+            filter.keywords = keywords
+        }
+    }
+    // S „or“ mezi typem a podtypem („creature or vehicle“) rozhoduje filtr; typ karty se pak nezužuje.
+    if any && !filter.subtypes.isEmpty {
+        filter.types = types
+        return ([], filter)
+    }
+    return (types, restricted ? filter : nil)
 }
 
-/// „ with mana value N or less“ za kartou ve hřbitově; `nil` = jiné omezení, které engine neumí.
-func graveyardLimit(_ text: String) -> GraveyardLimit? {
-    let clause = text.trimmingCharacters(in: .whitespaces)
-    if clause.isEmpty { return GraveyardLimit(max: nil) }
-    guard let match = Patterns.graveyardMaxValue.first(clause) else { return nil }
-    return GraveyardLimit(max: Int(match[1]))
-}
-
-struct GraveyardLimit {
-    var max: Int?
-}
+/// Slova v popisu karty ve hřbitově, která nejsou podtyp a výběr je neověří.
+private let graveyardAdjectives: Set<String> = [
+    "card", "cards", "colorless", "multicolored", "monocolored", "snow", "historic",
+    "token", "other", "another", "target", "your", "the", "and", "with", "that", "named", "chosen", "type",
+]
 
 func cardTypes(_ text: String) -> CardTypes {
     var types: CardTypes = []
@@ -751,16 +802,16 @@ private func readEffects(_ text: String) -> [Effect] {
             // Victimize: obětování jedné bytosti engine nepočítá.
             effects += [.raise(.creature, toBattlefield: true, anyGraveyard: false), .raise(.creature, toBattlefield: true, anyGraveyard: false)]
         } else if let match = Patterns.raise.first(text) {
-            // Jen omezení, která engine ověří (druh karty, „with mana value N or less“); jinak se věta nečte.
+            // Jen omezení, která výběr ověří (`graveyardFilter`); jinak se věta nečte.
             // Návrat „… tapped“ engine nerozliší (karta by přišla odklepnutá): taková věta se nečte.
-            if let types = graveyardTypes(match[1]), let limit = graveyardLimit(match[2]), match[5].isEmpty {
-                effects.append(.raise(
-                    types, toBattlefield: match[4] == "the battlefield", anyGraveyard: match[3] != "your", maxValue: limit.max
-                ))
+            // „When ~ dies, return another target …“: karta sama už leží ve hřbitově a engine ji při výběru nerozliší.
+            let another = text.contains("another target") && text.contains("dies")
+            if let (types, filter) = graveyardFilter(match[1], with: match[2]), match[5].isEmpty, !another {
+                effects.append(.raise(types, toBattlefield: match[4] == "the battlefield", anyGraveyard: match[3] != "your", filter: filter))
             }
         } else if let match = Patterns.reanimate.first(text) {
-            if let types = graveyardTypes(match[1]), let limit = graveyardLimit(match[2]), match[4].isEmpty {
-                effects.append(.raise(types, toBattlefield: true, anyGraveyard: match[3] != "your", maxValue: limit.max))
+            if let (types, filter) = graveyardFilter(match[1], with: match[2]), match[4].isEmpty {
+                effects.append(.raise(types, toBattlefield: true, anyGraveyard: match[3] != "your", filter: filter))
             }
         } else if text.contains("return all creature cards from your graveyard to the battlefield") {
             effects.append(.massReanimate)

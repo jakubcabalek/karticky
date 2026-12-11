@@ -1951,9 +1951,9 @@ final class EngineGame {
             }
         case .copyToken(let count, let own, let nonland):
             copyToken(controller, count: count, own: own, nonland: nonland)
-        case .raise(let types, let toBattlefield, let anyGraveyard, let maxValue):
+        case .raise(let types, let toBattlefield, let anyGraveyard, let filter):
             let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [controller]
-            guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield, maxValue: maxValue) else { break }
+            guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield, filter: filter) else { break }
             let card = players[pick.seat].graveyard.remove(at: pick.index)
             if toBattlefield {
                 enter(card, controller: controller, owner: pick.seat)
