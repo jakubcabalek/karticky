@@ -47,6 +47,11 @@ private func tapAbilities(_ text: String) -> [String] {
     return result
 }
 
+/// Mana z ručně přepsané věty („{t}: add {c}.“, viz `CardScripts`): text za „add “.
+func scriptedMana(_ text: String) -> [ManaUnit] {
+    parseAdd(text, commanderIdentity: [])
+}
+
 private func parseAdd(_ text: String, commanderIdentity: Set<String>) -> [ManaUnit] {
     let lower = text.lowercased()
     if lower.contains("of any color") || lower.contains("of any one color") || lower.contains("any type") {
