@@ -229,6 +229,66 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(game.index(of: snake) == nil)
 }
 
+@Test func rulesTrampleWithDeathtouchNeedsNoDamageOnAlreadyLethalBlocker() {
+    let game = table()
+    let attacker = put(game, card("Trampling Snake", "Creature — Snake", power: "3", toughness: "3",
+                                  keywords: ["Trample", "Deathtouch"]), seat: 0)
+    let blocker = put(game, card("Wall", "Creature — Wall", power: "0", toughness: "2",
+                                 keywords: ["Indestructible"]), seat: 1)
+    if let index = game.index(of: attacker) {
+        game.battlefield[index].attacking = 1
+        game.battlefield[index].blockedBy = [blocker]
+        game.battlefield[index].blocked = true
+    }
+    game.dealDamage(blocker, 2)
+    game.checkState()
+
+    game.testCombatDamage()
+
+    #expect(game.players[1].life == 37)
+    #expect(game.battlefield.first { $0.id == blocker }?.damage == 2)
+}
+
+@Test func rulesDeathtouchOnlyAppliesAtTheNextStateBasedCheck() throws {
+    let game = table()
+    let blocker = put(game, card("Bear", "Creature — Bear", power: "2", toughness: "2"), seat: 1)
+    var index = try #require(game.index(of: blocker))
+    game.battlefield[index].tempKeywords.insert(.indestructible)
+    game.dealDamage(blocker, 1, deathtouch: true)
+    game.checkState()
+
+    index = try #require(game.index(of: blocker))
+    game.battlefield[index].tempKeywords.remove(.indestructible)
+    game.checkState()
+
+    #expect(game.battlefield.first { $0.id == blocker }?.damage == 1)
+    game.dealDamage(blocker, 1)
+    game.checkState()
+    #expect(game.index(of: blocker) == nil)
+}
+
+@Test func rulesSimultaneousLossesDrawOrSharePlacement() {
+    let duel = table([bearDeck, bearDeck])
+    duel.loseLife(0, 40, cause: .lifeLoss)
+    duel.loseLife(1, 40, cause: .lifeLoss)
+    duel.checkState()
+
+    #expect(duel.finished)
+    #expect(duel.winner == nil)
+    #expect(duel.players.map(\.place) == [1, 1])
+    #expect(duel.players.allSatisfy { !$0.alive && $0.lossReason == .lifeLoss })
+
+    let pod = table()
+    pod.loseLife(0, 40, cause: .lifeLoss)
+    pod.players[2].poison = 10
+    pod.checkState()
+
+    #expect(!pod.finished)
+    #expect(pod.players.map(\.place) == [3, 0, 3, 0])
+    #expect(pod.players[0].lossReason == .lifeLoss)
+    #expect(pod.players[2].lossReason == .poison)
+}
+
 // MARK: - Zásobník a velitel
 
 @Test func engineCounterspellStopsBigSpellAndCommanderPaysTax() {

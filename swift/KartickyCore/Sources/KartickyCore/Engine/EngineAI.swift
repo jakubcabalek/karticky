@@ -1158,15 +1158,21 @@ extension EngineGame {
         }
     }
 
+    /// CR 702.2c, 702.19b: započítá se označené zranění; zbývající smrtelné zranění může deathtouch snížit na 1.
+    private func remainingLethalDamage(on blocker: Permanent, from attacker: Permanent) -> Int {
+        let remaining = max(0, blocker.toughness - blocker.damage)
+        return attacker.has(.deathtouch) ? min(1, remaining) : remaining
+    }
+
     /// Zranění, které hráči projde při současných blocích.
     private func unblockedDamage(to seat: Int) -> Int {
         var total = 0
         for attacker in battlefield where attacker.attacking == seat {
-            if attacker.blockedBy.isEmpty {
+            if !attacker.blocked {
                 total += attackPower(attacker)
             } else if attacker.has(.trample) {
                 let absorbed = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
-                    .reduce(0) { $0 + (attacker.has(.deathtouch) ? 1 : max(0, $1.toughness - $1.damage)) }
+                    .reduce(0) { $0 + remainingLethalDamage(on: $1, from: attacker) }
                 total += max(0, attackPower(attacker) - absorbed)
             }
         }
@@ -1312,7 +1318,7 @@ extension EngineGame {
                 } else {
                     var left = attacker.power
                     for (position, blocker) in blockers.enumerated() {
-                        let lethal = attacker.has(.deathtouch) ? 1 : max(0, blocker.toughness - blocker.damage)
+                        let lethal = remainingLethalDamage(on: blocker, from: attacker)
                         let last = position == blockers.count - 1 && !attacker.has(.trample)
                         let dealt = last ? left : min(left, lethal)
                         if dealt > 0 { hits.append(Hit(source: attacker.id, creature: blocker.id, amount: dealt)) }
