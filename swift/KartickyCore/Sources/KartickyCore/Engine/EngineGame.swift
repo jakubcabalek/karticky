@@ -134,6 +134,8 @@ struct Permanent {
     var sacForMana = false
     var isToken = false
     var commanderSlot: Int?
+    /// Karty vyhoštěné „until ~ leaves the battlefield“: vrátí se vlastníkovi, až tenhle permanent odejde.
+    var holding: [DelayedReturn] = []
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
     var printed: Int?
     /// Lícem dolů (CR 708): skutečná karta je `printed`, `card` je bezejmenná 2/2. `upCost` = za kolik jde otočit
@@ -435,6 +437,14 @@ final class EngineGame {
 
     func run() -> EngineGameResult {
         active = Int.random(in: 0..<players.count, using: &random)
+        // Leyline (CR 103.6): po mulliganech začíná hru na bojišti.
+        for seat in players.indices {
+            for card in players[seat].hand where cards[card].leyline {
+                players[seat].hand.removeAll { $0 == card }
+                enter(card, controller: seat)
+                note(seat, "začíná hru s \(cards[card].name) na bojišti")
+            }
+        }
         var safety = 0
         while !finished && safety < maxTurns * players.count * 2 {
             safety += 1
@@ -525,13 +535,18 @@ final class EngineGame {
             battlefield[index].goadedBy = nil
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
-            if battlefield[index].stunned {
+            if cards[battlefield[index].card].noUntap {
+                // Zůstává klepnutý (jen untap efektem).
+            } else if battlefield[index].stunned {
                 battlefield[index].stunned = false
             } else {
                 battlefield[index].tapped = false
             }
             battlefield[index].sick = false
             battlefield[index].usedAbility = false
+        }
+        for index in battlefield.indices where battlefield[index].controller != seat && cards[battlefield[index].card].untapsEachUntap {
+            if !battlefield[index].stunned { battlefield[index].tapped = false }
         }
         trigger(.upkeep, of: seat)
         triggerAll(.eachUpkeep, opponents: .opponentUpkeep, active: seat)
@@ -610,7 +625,8 @@ final class EngineGame {
     private func endTurn() {
         let seat = active
         if players[seat].alive {
-            while players[seat].hand.count > 7 { discard(seat, 1) }
+            let unlimited = battlefield.contains { $0.controller == seat && cards[$0.card].noMaxHandSize }
+            while !unlimited && players[seat].hand.count > 7 { discard(seat, 1) }
         }
         for index in battlefield.indices {
             battlefield[index].damage = 0
@@ -875,6 +891,12 @@ final class EngineGame {
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
         note(permanent.controller, "z bojiště odchází \(model.name)")
+        defer {
+            for held in permanent.holding where players[held.seat].alive {
+                enter(held.card, controller: held.seat)
+                note(held.seat, "vrací se \(cards[held.card].name)")
+            }
+        }
         var orphans: [Int] = []
         for index in battlefield.indices where battlefield[index].attachedTo == id {
             if destination == .graveyard && permanent.isCreature {
@@ -1430,6 +1452,19 @@ final class EngineGame {
         if let maximum = filter.maxPower, permanent.power > maximum { return false }
         if let maximum = filter.maxValue, permanent.isToken ? false : cards[permanent.card].manaValue > maximum { return false }
         if filter.tappedOnly && !permanent.tapped && permanent.attacking == nil { return false }
+        let model = cards[permanent.card]
+        if filter.colors != 0 && model.colors & filter.colors == 0 { return false }
+        if model.colors & filter.excludedColors != 0 { return false }
+        if filter.excludedSubtypes.contains(where: model.isType) { return false }
+        if !filter.excludedTypes.isDisjoint(with: permanent.types) { return false }
+        if filter.nonlegendary && model.legendary { return false }
+        if filter.legendaryOnly && !model.legendary { return false }
+        if filter.nontoken && permanent.isToken { return false }
+        if filter.tokenOnly && !permanent.isToken { return false }
+        if filter.nonbasic && model.basic { return false }
+        let hues = (model.colors & ManaBit.anyColor).nonzeroBitCount
+        if filter.multicolored && hues < 2 { return false }
+        if filter.monocolored && hues != 1 { return false }
         return true
     }
 
@@ -1493,6 +1528,15 @@ final class EngineGame {
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
                 if exile { remove(id, to: .exile) } else { destroy(id) }
+            }
+        case .exileUntilLeaves(let filter):
+            // Zdroj už není na bojišti: nic se nevyhostí (CR 610.3c).
+            guard let source, index(of: source) != nil,
+                  let id = bestTarget(controller, filter: filter, destroy: false), let target = index(of: id) else { break }
+            let held = battlefield[target]
+            remove(id, to: .exile)
+            if !held.isToken, held.commanderSlot == nil, let index = index(of: source) {
+                battlefield[index].holding.append(DelayedReturn(card: held.printed ?? held.card, seat: held.owner))
             }
         case .destroyAll(let filter, let exile, let oneSided):
             let victims = battlefield.filter { permanent in
@@ -1670,6 +1714,28 @@ final class EngineGame {
                 for _ in 0..<min(value(amount), players[seat].library.count) {
                     if let card = players[seat].library.popLast() { players[seat].graveyard.append(card) }
                 }
+            }
+        case .artifactToken(let amount, let kind):
+            var token = EngineCard.token(power: 0, toughness: 0, keywords: [], subtype: kind.rawValue.capitalized)
+            token.types = .artifact
+            token.activated = [kind.ability]
+            cards.append(token)
+            for _ in 0..<min(8, tokenCount(value(amount), controller: controller)) {
+                enter(cards.count - 1, controller: controller, token: true)
+            }
+        case .millSelf(let amount):
+            mill(controller, value(amount))
+        case .millEach(let amount):
+            for seat in players.indices where players[seat].alive { mill(seat, value(amount)) }
+        case .scry(let count):
+            scry(controller, count, surveil: false)
+        case .surveil(let count):
+            scry(controller, count, surveil: true)
+        case .exileGraveyards(let all):
+            // Jeden cíl: soupeř s nejvíc kartami na hřbitově.
+            let seats = all ? Array(players.indices) : opponents(of: controller).max { players[$0].graveyard.count < players[$1].graveyard.count }.map { [$0] } ?? []
+            for seat in seats {
+                players[seat].graveyard.removeAll()
             }
         case .extraTurn:
             players[controller].extraTurns += 1
@@ -1881,6 +1947,33 @@ final class EngineGame {
             total *= 2
         }
         return min(total, 64)
+    }
+
+    /// Mill (CR 701.17): vrchní karty knihovny na hřbitov.
+    func mill(_ seat: Int, _ count: Int) {
+        for _ in 0..<min(count, players[seat].library.count) {
+            if let card = players[seat].library.popLast() { players[seat].graveyard.append(card) }
+        }
+    }
+
+    /// Scry / surveil N (CR 701.22, 701.25): co hráč chce brát, zůstane navrchu, zbytek dospod (scry) nebo na hřbitov (surveil).
+    func scry(_ seat: Int, _ count: Int, surveil: Bool) {
+        let top = Array(players[seat].library.suffix(count))
+        players[seat].library.removeLast(top.count)
+        var keep: [Int] = [], away: [Int] = []
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            + players[seat].hand.filter { cards[$0].isLand }.count
+        var expected = lands
+        // Odshora dolů: každá ponechaná země zvyšuje počet zemí pro další karty.
+        for card in top.reversed() {
+            let model = cards[card]
+            let wanted = model.isLand ? expected < 5 || players[seat].hand.contains { cards[$0].manaValue > expected }
+                : model.support != .none && model.manaValue <= expected + 2
+            if wanted { keep.append(card); if model.isLand { expected += 1 } } else { away.append(card) }
+        }
+        players[seat].library += keep.reversed()
+        if surveil { players[seat].graveyard += away } else { players[seat].library.insert(contentsOf: away, at: 0) }
+        if !away.isEmpty { note(seat, "\(surveil ? "surveil" : "scry") \(count): \(away.count) \(surveil ? "na hřbitov" : "dospod")") }
     }
 
     /// Žeton jako kopie nejlepšího permanentu (u soupeře jen bytosti).

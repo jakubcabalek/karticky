@@ -273,3 +273,124 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let human = put(game, card("Villager", "Creature — Human", "{W}", text: "", power: "1", toughness: "1"), seat: 0)
     #expect(game.battlefield[game.index(of: human)!].counters == 1)
 }
+
+// MARK: - Věty, které dřív engine jen vydával za přečtené
+
+@Test func onlyRulesOnlySentencesAreHarmless() {
+    // Věta s úplně cizím efektem se nesmí schovat za slovo „shuffle“ nebo „scry“.
+    let bribery = EngineCard(card("Bribery", "Sorcery", "{3}{U}{U}", text: "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles."))
+    #expect(bribery.support == .none)
+    #expect(!bribery.unread.isEmpty)
+    let partner = EngineCard(card("Duo", "Legendary Creature — Human", "{1}{W}", text: "Partner", power: "2", toughness: "2"))
+    #expect(partner.unread.isEmpty)
+}
+
+@Test func scrySurveilMillAndCluesArePlayed() {
+    let opt = EngineCard(card("Opt", "Instant", "{U}", text: "Scry 1.\nDraw a card."))
+    #expect(opt.unread.isEmpty)
+    #expect(opt.modes.flatMap { $0 }.contains(.scry(1)))
+    let plan = EngineCard(card("Plan", "Sorcery", "{1}{B}", text: "Surveil 5."))
+    #expect(plan.modes.first == [.surveil(5)])
+    let churn = EngineCard(card("Churn", "Instant", "{B}", text: "Mill three cards."))
+    #expect(churn.modes.first == [.millSelf(.fixed(3))])
+    let each = EngineCard(card("Grind", "Sorcery", "{U}", text: "Each player mills two cards."))
+    #expect(each.modes.first == [.millEach(.fixed(2))])
+    let tamiyo = EngineCard(card("Tamiyo's Journal", "Sorcery", "{1}{U}", text: "Investigate twice."))
+    #expect(tamiyo.modes.first == [.artifactToken(.fixed(2), .clue)])
+
+    let game = table()
+    game.players[0].library = Array(game.players[0].library.prefix(20))
+    let before = game.players[0].library.count
+    game.apply([.millSelf(.fixed(3))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].library.count == before - 3)
+    #expect(game.players[0].graveyard.count == 3)
+    game.apply([.millEach(.fixed(1))], controller: 0, source: nil, x: 0)
+    #expect(game.players[1].graveyard.count == 1)
+    // Surveil: co nechce, jde na hřbitov; počet karet v knihovně + hřbitově se nemění.
+    let total = game.players[0].library.count + game.players[0].graveyard.count
+    game.apply([.surveil(4)], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].library.count + game.players[0].graveyard.count == total)
+    let scryTotal = game.players[0].library.count
+    game.apply([.scry(3)], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].library.count == scryTotal)
+    game.apply([.artifactToken(.fixed(1), .clue)], controller: 0, source: nil, x: 0)
+    let clue = game.battlefield.last!
+    #expect(game.cards[clue.card].activated.first?.effects == [.draw(.fixed(1))])
+    #expect(clue.types == .artifact)
+}
+
+@Test func uncounterableAndHandSizeAndMustAttackAreRead() {
+    let gift = EngineCard(card("Gift", "Sorcery", "{G}", text: "This spell can't be countered.\nDraw a card."))
+    #expect(gift.uncounterable)
+    #expect(gift.unread.isEmpty)
+    let spire = EngineCard(card("Spire", "Artifact", "{4}", text: "You have no maximum hand size."))
+    #expect(spire.noMaxHandSize)
+    let brute = EngineCard(card("Brute", "Creature — Ogre", "{2}{R}", text: "This creature attacks each combat if able.", power: "4", toughness: "2"))
+    #expect(brute.mustAttack)
+    let chimes = EngineCard(card("Chimes", "Artifact", "{3}", text: "Untap this artifact during each other player's untap step."))
+    #expect(chimes.untapsEachUntap)
+}
+
+@Test func blockingUntapLeylineAndSelfPumpsAreRead() {
+    let leyline = EngineCard(card("Leyline of Sanctity", "Enchantment", "{2}{W}{W}", text: "If Leyline of Sanctity is in your opening hand, you may begin the game with it on the battlefield.\nYou have hexproof."))
+    #expect(leyline.leyline)
+    let colossus = EngineCard(card("Colossus", "Artifact Creature — Golem", "{9}", text: "Trample\nThis creature doesn't untap during your untap step.", power: "9", toughness: "9"))
+    #expect(colossus.noUntap)
+    let wall = EngineCard(card("Wall", "Creature — Wall", "{1}{U}", text: "Defender\nThis creature can block only creatures with flying.", power: "0", toughness: "4"))
+    #expect(wall.blocksOnlyFlyers)
+    let kavu = EngineCard(card("Kavu", "Creature — Kavu", "{3}{R}", text: "{R}: This creature gets +1/-1 until end of turn.", power: "3", toughness: "3"))
+    #expect(kavu.unread.isEmpty)
+    #expect(kavu.activated.first?.effects == [.pumpSelf(power: .fixed(1), toughness: .fixed(-1), keywords: [])])
+    let raider = EngineCard(card("Raider", "Creature — Human", "{1}{R}", text: "Whenever this creature attacks, it gets +1/+0 until end of turn.", power: "2", toughness: "2"))
+    #expect(raider.triggers[.attack] == [.pumpSelf(power: .fixed(1), toughness: .fixed(0), keywords: [])])
+    let spring = EngineCard(card("Spring", "Sorcery", "{3}{G}", text: "Target player gains 8 life."))
+    #expect(spring.modes.first == [.gainLife(.fixed(8))])
+    // „For each“ se nepočítá jako pevné číslo.
+    let congregate = EngineCard(card("Congregate", "Instant", "{3}{W}", text: "Target player gains 2 life for each creature on the battlefield."))
+    #expect(!congregate.modes.contains([.gainLife(.fixed(2))]))
+
+    // Leyline začíná na bojišti, zeď s „can block only creatures with flying“ neblokuje pozemní bytost.
+    let game = table()
+    game.cards.append(EngineCard(card("Leyline of Sanctity", "Enchantment", "{2}{W}{W}", text: "If Leyline of Sanctity is in your opening hand, you may begin the game with it on the battlefield.")))
+    game.players[0].hand.append(game.cards.count - 1)
+    _ = game.run()
+    #expect(game.battlefield.contains { game.cards[$0.card].leyline } || game.players[0].graveyard.contains { game.cards[$0].leyline } || !game.players[0].alive)
+    let other = table()
+    let blocker = put(other, card("Wall", "Creature — Wall", "{1}{U}", text: "Defender\nThis creature can block only creatures with flying.", power: "0", toughness: "4"), seat: 1)
+    let bear2 = put(other, bear, seat: 0)
+    #expect(!other.canBlock(other.battlefield.first { $0.id == blocker }!, other.battlefield.first { $0.id == bear2 }!))
+}
+
+@Test func targetRestrictionsAreKeptOrTheSentenceIsUnread() {
+    let doom = EngineCard(card("Doom Blade", "Instant", "{1}{B}", text: "Destroy target nonblack creature."))
+    guard case .destroy(let filter, _, _)? = doom.modes.first?.first else { Issue.record("\(doom.modes)"); return }
+    #expect(filter.excludedColors == ManaBit.black)
+    let victim = EngineCard(card("Victim of Night", "Instant", "{B}{B}", text: "Destroy target non-Vampire, non-Werewolf, non-Zombie creature."))
+    guard case .destroy(let night, _, _)? = victim.modes.first?.first else { Issue.record("\(victim.modes)"); return }
+    #expect(night.excludedSubtypes == ["vampire", "werewolf", "zombie"])
+    // Neznámé omezení se neztratí: věta zůstane nepřečtená.
+    let mist = EngineCard(card("Mist", "Instant", "{1}{B}", text: "Destroy target creature that was dealt damage this turn."))
+    #expect(mist.support == .none)
+
+    let game = table()
+    let black = put(game, card("Black Knight", "Creature — Human Knight", "{B}{B}", text: "", power: "2", toughness: "2"), seat: 1)
+    let green = put(game, bear, seat: 1)
+    game.cards[game.battlefield.first { $0.id == black }!.card].colors = ManaBit.black
+    #expect(!game.matches(filter, game.battlefield.first { $0.id == black }!))
+    #expect(game.matches(filter, game.battlefield.first { $0.id == green }!))
+}
+
+@Test func banishingLightReturnsTheCardWhenItLeaves() {
+    let light = EngineCard(card("Banishing Light", "Enchantment", "{2}{W}", text: "When Banishing Light enters, exile target nonland permanent an opponent controls until Banishing Light leaves the battlefield."))
+    #expect(light.unread.isEmpty)
+    #expect(light.triggers[.etb] == [.exileUntilLeaves(PermFilter(types: .nonland))])
+
+    let game = table()
+    let victim = put(game, general, seat: 1)
+    let source = put(game, card("Banishing Light", "Enchantment", "{2}{W}", text: "When Banishing Light enters, exile target nonland permanent an opponent controls until Banishing Light leaves the battlefield."), seat: 0)
+    game.apply([.exileUntilLeaves(PermFilter(types: .nonland))], controller: 0, source: source, x: 0)
+    #expect(game.index(of: victim) == nil)
+    #expect(!game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Big Boss" })
+    game.remove(source, to: .graveyard)
+    #expect(game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Big Boss" })
+}

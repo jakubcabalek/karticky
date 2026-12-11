@@ -77,6 +77,20 @@ struct PermFilter: Hashable, Sendable {
     var maxValue: Int?
     /// „tapped“, „attacking“, „blocking“: zjednodušeně jen klepnuté.
     var tappedOnly = false
+    /// Barvy, z nichž permanent musí mít aspoň jednu („target black creature“), a barvy, které mít nesmí („nonblack“).
+    var colors: ManaMask = 0
+    var excludedColors: ManaMask = 0
+    /// Podtypy, které permanent mít nesmí („non-Vampire“, „non-Dragon“).
+    var excludedSubtypes: [String] = []
+    /// Typy, které permanent mít nesmí („nonartifact creature“).
+    var excludedTypes: CardTypes = []
+    var nonlegendary = false
+    var legendaryOnly = false
+    var nontoken = false
+    var tokenOnly = false
+    var nonbasic = false
+    var multicolored = false
+    var monocolored = false
 
     static let creature = PermFilter(types: .creature)
 }
@@ -184,7 +198,18 @@ enum Effect: Hashable, Sendable {
     case livingDeath
     /// Proliferate: žeton navíc na každý vlastní permanent s +1/+1 nebo věrností a jed navíc každému otrávenému soupeři.
     case proliferate
+    /// Mill soupeřů („target player / each opponent mills“).
     case mill(Amount)
+    /// „Mill N cards“ (sám sebe) a „each player mills N cards“ (CR 701.17).
+    case millSelf(Amount), millEach(Amount)
+    /// „Exile target … until ~ leaves the battlefield“: karta se vrátí, až zdroj opustí bojiště (CR 610.3).
+    case exileUntilLeaves(PermFilter)
+    /// Clue, Food a Blood žetony (CR 111.10b–d): artefakty se schopností, investigate = Clue.
+    case artifactToken(Amount, ArtifactToken)
+    /// Scry N (CR 701.22) a surveil N (CR 701.25).
+    case scry(Int), surveil(Int)
+    /// „Exile all graveyards“ / „exile target player's graveyard“.
+    case exileGraveyards(all: Bool)
     case extraTurn
     case monarch
     /// Amass: přidá +1/+1 žetony armádě (když žádnou nemá, vznikne žeton 0/0 armády daného typu).
@@ -221,7 +246,7 @@ enum Effect: Hashable, Sendable {
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
         switch self {
-        case .destroy, .bounce, .weaken, .bite, .edict, .steal: true
+        case .destroy, .bounce, .weaken, .bite, .edict, .steal, .exileUntilLeaves: true
         case .damage(_, let target): target != .player
         default: false
         }
@@ -493,6 +518,20 @@ enum TriggerEvent: Hashable, Sendable {
     case turnedFaceUp
 }
 
+/// Předdefinované artefaktové žetony (CR 111.10).
+enum ArtifactToken: String, Hashable, Sendable {
+    case clue, food, blood
+
+    /// „{2}, Sacrifice: Draw a card“, „{2}, {T}, Sacrifice: You gain 3 life“, „{1}, {T}, Discard a card, Sacrifice: Draw a card“.
+    var ability: Activated {
+        switch self {
+        case .clue: Activated(cost: EngineCost(generic: 2), sacrifice: true, effects: [.draw(.fixed(1))])
+        case .food: Activated(cost: EngineCost(generic: 2), tap: true, sacrifice: true, effects: [.gainLife(.fixed(3))])
+        case .blood: Activated(cost: EngineCost(generic: 1), tap: true, sacrifice: true, effects: [.draw(.fixed(1))], extra: [.discard(1)])
+        }
+    }
+}
+
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
 enum Ward: Hashable, Sendable {
     case mana(Int)
@@ -623,6 +662,20 @@ struct EngineCard: Sendable {
     var castWatches: [CastWatch] = []
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
+    /// „This spell can't be countered“ (CR 101.2).
+    var uncounterable = false
+    /// „You have no maximum hand size“.
+    var noMaxHandSize = false
+    /// „If ~ is in your opening hand, you may begin the game with it on the battlefield“ (CR 103.6).
+    var leyline = false
+    /// „~ doesn't untap during your untap step“.
+    var noUntap = false
+    /// „~ can block only creatures with flying“.
+    var blocksOnlyFlyers = false
+    /// „~ attacks each combat if able“.
+    var mustAttack = false
+    /// „Untap ~ during each other player's untap step“ (Victory Chimes, Seedborn Muse pro sebe).
+    var untapsEachUntap = false
     /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).
     var graveyardEnterCounter: String?
     /// Ze hřbitova: tvoje bytosti mají klíčová slova, případně když ovládáš zemi daného typu (Anger).

@@ -214,6 +214,7 @@ extension EngineGame {
     func counterResponse(to item: StackItem) -> (seat: Int, handIndex: Int)? {
         guard let card = item.card else { return nil }
         let spell = cards[card]
+        if spell.uncounterable { return nil }
         var seat = item.controller
         for _ in 1..<players.count {
             seat = (seat + 1) % players.count
@@ -707,6 +708,11 @@ extension EngineGame {
                 let threat = bestTargetThreat(seat, filter: filter, destroy: !exile)
                 if threat < Self.removalThreshold { return nil }
                 value = 50 + threat
+            case .exileUntilLeaves(let filter):
+                // Jako vyhoštění, jen o něco slabší: zdroj jde zničit a karta se vrátí.
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 45 + threat
             case .bounce(let filter):
                 let threat = bestTargetThreat(seat, filter: filter, destroy: false)
                 if threat < Self.removalThreshold + 1.5 { return nil }
@@ -835,6 +841,16 @@ extension EngineGame {
                 if creatures < 2 { return nil }
                 value = 70 + 5 * Double(creatures)
             case .mill, .opponentsDiscard: value = 20
+            case .artifactToken(let count, let kind):
+                value = Double(amount(count)) * (kind == .food ? 8 : 12)
+            case .scry(let count), .surveil(let count): value = 8 + 3 * Double(count)
+            case .millSelf: value = 6
+            case .millEach: value = 12
+            case .exileGraveyards(let all):
+                // Hřbitov soupeře je cenný, když na něm jsou bytosti (reanimace, flashback …); vlastní hřbitov je ztráta.
+                let theirs = opponents(of: seat).map { o in players[o].graveyard.filter { cards[$0].isCreature }.count }
+                let mine = players[seat].graveyard.filter { cards[$0].isCreature }.count
+                value = 5 + 4 * Double(all ? theirs.reduce(0, +) - mine : theirs.max() ?? 0)
             case .extraTurn: value = 75
             case .amass(let count, _): value = 40 + 3 * Double(amount(count))
             case .ringTempts: value = 50
@@ -940,6 +956,11 @@ extension EngineGame {
                 continue
             }
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
+            // „+1/-1“: nezabít se vlastní schopností.
+            if ability.effects.contains(where: { effect in
+                if case .pumpSelf(_, .fixed(let toughness), _) = effect { return toughness < 0 && permanent.toughness + toughness - permanent.damage <= 0 }
+                return false
+            }) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
@@ -980,6 +1001,7 @@ extension EngineGame {
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
         guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
+        if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
@@ -1185,6 +1207,13 @@ extension EngineGame {
             if let current, allowed.isEmpty || current != goader { continue }
             let target = allowed.min { players[$0].life < players[$1].life } ?? goader
             assignment.removeAll { $0.id == creature.id }
+            assignment.append((creature.id, target))
+        }
+        // „~ attacks each combat if able“ (CR 508.1d): útočí vždy, když může.
+        for creature in battlefield where creature.controller == seat && creature.isCreature && cards[creature.card].mustAttack {
+            guard creature.goadedBy == nil, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified,
+                  !assignment.contains(where: { $0.id == creature.id }),
+                  let target = preferredOpponent(seat) ?? others.first else { continue }
             assignment.append((creature.id, target))
         }
         // Propaganda a spol.: za každého útočníka na chráněného hráče se platí; na koho nezbyde mana, neútočí.

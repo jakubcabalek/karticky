@@ -271,13 +271,7 @@ extension DeckBracketPanel {
             Ornament("Simulace her")
             if precomputed == nil { modePicker }
             if let simulated {
-                Text(verbatim: "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
-                    + "\(simulated.opponentDecks - simulated.ownDecks) soupeřům"
-                    + (simulated.ownDecks > 0 ? " a \(simulated.ownDecks) tvým commander balíčkům" : "")
-                    + ". Bracket 2 jsou oficiální precony, Bracket 3 precony vylepšené o lepší ramp, odstraňování, lízání, "
-                    + "silné bytosti a tři Game Changery. Výsledky jsou podle nejsilnějšího soupeře u stolu. "
-                    + "Všechny hráče hraje stejná AI podle pravidel. "
-                    + "Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her.")
+                Text(verbatim: simulationIntro(simulated))
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -322,6 +316,16 @@ extension DeckBracketPanel {
         }
     }
 
+    private func simulationIntro(_ simulated: BracketSimulation) -> String {
+        "\(simulated.totalGames) her \(simulated.players == 2 ? "v duelu 1 na 1" : "u stolu čtyř hráčů") proti "
+            + "\(simulated.opponentDecks - simulated.ownDecks) soupeřům"
+            + (simulated.ownDecks > 0 ? " a \(simulated.ownDecks) tvým commander balíčkům" : "")
+            + ". Bracket 2 jsou oficiální precony, Bracket 3 precony vylepšené o lepší ramp, odstraňování, lízání, "
+            + "silné bytosti a tři Game Changery. Výsledky jsou podle nejsilnějšího soupeře u stolu. "
+            + "Všechny hráče hraje stejná AI podle pravidel. "
+            + "Vyrovnaný balíček vyhraje kolem \(simulated.players == 2 ? "50" : "25") % her."
+    }
+
     @ViewBuilder
     private func simulationStats(_ simulated: BracketSimulation) -> some View {
         if simulated.players > 2 {
@@ -361,7 +365,8 @@ extension DeckBracketPanel {
                 a neblafuje. \
                 Soupeři z Bracketu 2 jsou skutečné precony (decklisty z MTGJSON). Soupeři z Bracketu 3 jsou precony \
                 vylepšené tak, jak to dělají hráči: 24 nejslabších karet nahradí osvědčené staply, silné bytosti a tři \
-                Game Changery. K tomu tvoje další commander balíčky, každý s bracketem podle svého obsahu. „Hraje jako“ se měří proti stolům čistě z Bracketu 2. Silnější soupeře \
+                Game Changery. K tomu tvoje další commander balíčky, každý s bracketem podle svého obsahu. \
+                „Hraje jako“ se měří proti stolům čistě z Bracketu 2. Silnější soupeře \
                 (třeba cEDH) přidáš tak, že si je uložíš jako balíček. Číslo ± je 95% interval. Kartám ze seznamu níž \
                 engine nerozumí celým, takže balíček na nich postavený vyjde slabší, než je.
                 """)
