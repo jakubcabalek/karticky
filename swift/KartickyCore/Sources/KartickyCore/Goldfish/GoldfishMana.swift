@@ -64,6 +64,12 @@ private func parseAdd(_ text: String, commanderIdentity: Set<String>) -> [ManaUn
         }
         return Array(repeating: colors, count: count)
     }
+    if lower.contains("of the chosen color") {
+        // „As this artifact enters, choose a color. … {T}: Add one mana of the chosen color.“ (Heraldic Banner,
+        // Coldsteel Heart): hráč si zvolí barvu ze své barevné identity velitele; bez velitele jakoukoli.
+        let identity = commanderIdentity.intersection(anyColor)
+        return Array(repeating: identity.isEmpty ? anyColor : identity, count: lower.hasPrefix("two") ? 2 : 1)
+    }
     let symbols = manaSymbols(text).filter { manaColors.contains($0) }
     guard !symbols.isEmpty else { return [] }
     // „{R} or {G}“, „{W}, {U}, or {B}“: jedna mana z vybraných barev; jinak každá značka jedna mana.

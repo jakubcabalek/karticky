@@ -504,6 +504,85 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     #expect(game.battlefield.first { $0.id == cub }?.counters == 1)
 }
 
+// MARK: - Opravy z tréninku pilota (větev pilot-training)
+
+private let summit = card("Dragonskull Summit", "Land", text: "This land enters tapped unless you control a Swamp or a Mountain.\n{T}: Add {B} or {R}.")
+private let swamp = card("Swamp", "Basic Land — Swamp", text: "({T}: Add {B}.)")
+private let rendezvous = card("Secret Rendezvous", "Sorcery", "{1}{W}{W}", text: "You and target opponent each draw three cards.")
+private let soloDraw = card("Solo Study", "Sorcery", "{1}{W}{W}", text: "Draw two cards.")
+
+@Test func checkLandEntersTappedWithoutItsBasicType() {
+    // CR 614.1d: „enters tapped unless you control a Swamp or a Mountain“ (Castle Locthwain, Dragonskull Summit).
+    #expect(EngineCard(summit).tappedUnless == ["swamp", "mountain"])
+    #expect(!EngineCard(summit).entersTapped)
+    let game = table()
+    let first = put(game, summit)
+    #expect(game.battlefield.first { $0.id == first }?.tapped == true)
+    put(game, swamp)
+    let second = put(game, summit)
+    #expect(game.battlefield.first { $0.id == second }?.tapped == false)
+}
+
+@Test func xCreatureDoesNotMakeUntappedLandUseful() {
+    // Oprava f93db673: s Mikaeus, the Lunarch v ruce (za {W} s X = 0 by byl 0/0 a hned umřel) se v prvním tahu
+    // hraje napřed země, která přijde klepnutá; Plains počká na tah, kdy za ni půjde něco seslat.
+    let game = table()
+    let mikaeus = add(game, card("Mikaeus, the Lunarch", "Legendary Creature — Human Soldier", "{X}{W}", text: "Mikaeus enters with X +1/+1 counters on it.", power: "0", toughness: "0"))
+    let land = add(game, plains)
+    let checkLand = add(game, summit)
+    game.players[0].hand = [mikaeus, land, checkLand]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].hand.contains(land))
+    #expect(game.battlefield.contains { $0.card == checkLand && $0.tapped })
+}
+
+@Test func sharedDrawGivesCardsToOneOpponent() {
+    let model = EngineCard(rendezvous)
+    #expect(model.unread.isEmpty)
+    #expect(model.modes.first?.contains(.draw(.fixed(3))) == true)
+    #expect(model.modes.first?.contains(.opponentDraws(.fixed(3))) == true)
+    let game = table()
+    let mine = game.players[0].hand.count
+    let theirs = (1...3).reduce(0) { $0 + game.players[$1].hand.count }
+    game.apply([.draw(.fixed(3)), .opponentDraws(.fixed(3))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.count == mine + 3)
+    #expect((1...3).reduce(0) { $0 + game.players[$1].hand.count } == theirs + 3)
+}
+
+@Test func aiPrefersDrawingAloneOverSharedDraw() {
+    // Opravy 9c3dcffb, 39afeb03, f10c362a, a1b48212, 78693d29: Secret Rendezvous dá tři karty i soupeři,
+    // takže za stejnou manu má přednost líznutí jen pro mě.
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let shared = add(game, rendezvous)
+    let solo = add(game, soloDraw)
+    game.players[0].hand = [shared, solo]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].graveyard.contains(solo))
+    #expect(game.players[0].hand.contains(shared))
+}
+
+@Test func chosenColorRockIsRamp() {
+    // Oprava 34d8d88f: Heraldic Banner je zdroj many („one mana of the chosen color“), takže ho pilot v 3. tahu
+    // zahraje před líznutím, ať má příští tah víc many a andělé +1/+0.
+    let text = "As this artifact enters, choose a color.\nCreatures you control of the chosen color get +1/+0.\n{T}: Add one mana of the chosen color."
+    let banner = card("Heraldic Banner", "Artifact", "{3}", text: text)
+    #expect(manaProduction(banner, commanderIdentity: ["W"]) == [["W"]])
+    #expect(manaProduction(banner, commanderIdentity: []).first?.count == 5)
+    #expect(EngineCard(banner).isRamp)
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let rock = add(game, banner)
+    let solo = add(game, soloDraw)
+    game.players[0].hand = [solo, rock]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.contains { $0.card == rock })
+    #expect(game.players[0].hand.contains(solo))
+}
+
 // MARK: - Pojmenované žetony (CR 122)
 
 private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Legends enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on Tome of Legends.\n{1}, {T}, Remove a page counter from Tome of Legends: Draw a card.")
@@ -778,9 +857,9 @@ private let oddity = faced(
     #expect(model.back?.power == 8)
     #expect(model.back?.anthems.isEmpty == false)
     #expect(model.activated.first?.effects == [.transform])
-    // Podmíněné otočení engine nehraje jako bezpodmínečné.
+    // Podmíněné otočení: podmínka aktivace jde s ním (CR 602.5b).
     let keeper = EngineCard(card("Bloodline Keeper", "Creature — Vampire", "{2}{B}{B}", text: "{B}: Transform this creature. Activate only if you control five or more Vampires.", power: "3", toughness: "3"))
-    #expect(!keeper.activated.contains { $0.effects == [.transform] })
+    #expect(keeper.activated.first { $0.effects == [.transform] }?.limit == .controls(PermanentFilter(subtypes: ["vampire"]), minimum: 5, maximum: nil))
 }
 
 @Test func transformSwapsFacesAndBack() {
@@ -994,4 +1073,157 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     let life = game.players[0].life
     game.apply([.dice(sides: 20, rows: gains)], controller: 0, source: nil, x: 0)
     #expect([life + 1, life + 2].contains(game.players[0].life))
+}
+
+// MARK: - Podmínky aktivace (CR 602.5b)
+
+@Test func activationLimitsAreReadAndRespected() {
+    let sorcery = EngineCard(card("Ludevic", "Creature — Human", "{1}{U}{R}", text: "{2}, {T}: Draw a card. Activate only as a sorcery and only once each turn.", power: "1", toughness: "1"))
+    #expect(sorcery.activated.first?.effects == [.draw(.fixed(1))] && sorcery.activated.first?.limit == nil)
+    let power = EngineCard(card("Garruk's Lair", "Land", "", text: "{2}{G}, {T}: Draw a card. Activate only if creatures you control have total power 8 or greater."))
+    #expect(power.activated.first?.limit == .totalPower(8))
+    // Podmínku, kterou engine neověří, raději nečte.
+    let unknown = EngineCard(card("Odd", "Artifact", "{2}", text: "{T}: Draw a card. Activate only if an opponent was dealt damage this turn."))
+    #expect(unknown.activated.isEmpty && !unknown.unread.isEmpty)
+
+    let game = table()
+    for _ in 0..<5 { put(game, forest) }
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let lair = put(game, card("Garruk's Lair", "Land", "", text: "{2}{G}, {T}: Draw a card. Activate only if creatures you control have total power 8 or greater."))
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.players[0].hand.isEmpty)
+    for _ in 0..<4 { put(game, bear) }
+    game.useAbilities(0)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.first { $0.id == lair }?.tapped == true)
+}
+
+// MARK: - Explore, connive, discover (CR 701.44, 701.50, 701.57)
+
+@Test func exploreConniveAndDiscoverAreRead() {
+    #expect(parseEffects("when ~ enters, it explores.") == [.explore(onTarget: false)])
+    #expect(parseEffects("target creature you control connives.") == [.connive(.fixed(1), onTarget: true)])
+    #expect(parseEffects("discover 3.") == [.discover(3)])
+}
+
+@Test func exploreLandGoesToHandOtherwiseCounter() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.players[0].library = [add(game, bear), add(game, forest)]
+    game.apply([.explore(onTarget: false)], controller: 0, source: bearId, x: 0)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 0)
+    game.apply([.explore(onTarget: false)], controller: 0, source: bearId, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 1)
+    #expect(game.players[0].hand.count == 1)
+}
+
+@Test func conniveCountsNonlandDiscards() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.players[0].library = [add(game, forest), add(game, bear)]
+    game.apply([.connive(.fixed(1), onTarget: false)], controller: 0, source: bearId, x: 0)
+    // Lízne medvěda (vršek knihovny), odhodí ho (jediná karta) a dostane žeton.
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 1)
+}
+
+@Test func discoverCastsFirstCheapNonland() {
+    let game = table()
+    let big = add(game, general)
+    let small = add(game, bear)
+    let land = add(game, forest)
+    game.players[0].library = [big, small, land]
+    game.apply([.discover(3)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.card == small })
+    // Země šla dospod, velká bytost zůstala.
+    #expect(game.players[0].library.first == land && game.players[0].library.contains(big))
+}
+
+// MARK: - Kicker (CR 702.33)
+
+private let kavu = card("Kavu Titan", "Creature — Kavu", "{1}{G}", text: "Kicker {2}{G}\nIf this spell was kicked, it enters with three +1/+1 counters on it and with trample.", power: "2", toughness: "2")
+private let burst = card("Burst Lightning", "Instant", "{R}", text: "Kicker {4}\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.")
+private let rush = card("Ana Rush", "Sorcery", "{1}{G}", text: "Kicker {2}\nYou gain 2 life. If Ana Rush was kicked, draw a card.")
+private let goblin = card("Kicked Goblin", "Creature — Goblin", "{1}{R}", text: "Kicker {1}{R}\nWhen this creature enters, if it was kicked, it deals 2 damage to each opponent.", power: "2", toughness: "2")
+
+@Test func kickerIsReadAndPaid() {
+    #expect(EngineCard(rush).kicker == EngineCost("{2}"))
+    #expect(EngineCard(rush).kickedEffects == [.draw(.fixed(1))])
+    #expect(EngineCard(rush).modes == [[.gainLife(.fixed(2))]])
+    #expect(EngineCard(goblin).kickedEnters == [.damageOpponents(.fixed(2))])
+    // „… instead“ je jiná verze efektu: základ zůstává, kicker se nepřidá.
+    #expect(EngineCard(burst).kickedEffects.isEmpty)
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let spell = add(game, rush)
+    game.players[0].hand = [spell]
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 4)
+    #expect(game.cast(0, card: spell, handIndex: 0, commanderSlot: nil, kicked: true))
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.players[0].floating.isEmpty)
+
+    let life = game.players[1].life
+    let creature = add(game, goblin)
+    game.players[0].hand = [creature]
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 4)
+    #expect(game.cast(0, card: creature, handIndex: 0, commanderSlot: nil, kicked: true))
+    #expect(game.players[1].life == life - 2)
+}
+
+@Test func aiKicksWhenItCanAfford() {
+    let game = table()
+    for _ in 0..<4 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let creature = add(game, goblin)
+    game.players[0].hand = [creature]
+    let life = game.players[1].life
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[1].life == life - 2)
+}
+
+// MARK: - Suspend (CR 702.62) a karty bez manové ceny (CR 202.1b)
+
+private let vision = card("Ancestral Vision", "Sorcery", "", text: "Suspend 4—{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards.")
+
+@Test func suspendCountsDownAndCastsForFree() {
+    let model = EngineCard(vision)
+    #expect(model.noManaCost)
+    #expect(model.suspend?.count == 4 && model.suspend?.cost == EngineCost("{U}"))
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)"))
+    let spell = add(game, vision)
+    game.players[0].hand = [spell]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Bez manové ceny se nesešle, ale suspenduje se.
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.players[0].suspended.map(\.time) == [4])
+    for _ in 0..<3 { game.tickSuspended(0) }
+    #expect(game.players[0].hand.isEmpty)
+    game.tickSuspended(0)
+    #expect(game.players[0].hand.count == 3)
+    #expect(game.players[0].graveyard.contains(spell))
+}
+
+// MARK: - Oddanost (CR 700.5)
+
+@Test func godIsCreatureOnlyWithEnoughDevotion() {
+    let heliod = card("Heliod, Sun-Crowned", "Legendary Enchantment Creature — God", "{2}{W}", text: "Indestructible\nAs long as your devotion to white is less than five, Heliod isn't a creature.", power: "5", toughness: "5")
+    let model = EngineCard(heliod)
+    #expect(model.devotionCreature?.minimum == 5)
+    #expect(model.support == .full)
+
+    let game = table()
+    let id = put(game, heliod)
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.isCreature == false)
+    #expect(game.devotion(0, to: ManaBit.mask(["W"])) == 1)
+    for _ in 0..<2 { put(game, card("Knight", "Creature — Knight", "{W}{W}", power: "2", toughness: "2")) }
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.isCreature == true)
 }

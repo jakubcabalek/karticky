@@ -198,3 +198,35 @@ s pravidly navíc („roll two d20 and ignore the lower roll“) engine zatím n
 | Věta | Efekt |
 | --- | --- |
 | `whenever ~ attacks, roll a d20.` + `1—9 | …` `10—19 | …` `20 | …` | `.dice(sides: 20, rows:)` ve spouštěči |
+
+## Podmínky aktivace (CR 602.5b)
+
+„Activate only as a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen ve své
+hlavní fázi a každý permanent jednou za tah). Ověřuje „activate only if you control N or more …“ (i „a/an …“
+a „no …“) a „creatures you control have total power N or greater“. Schopnost s jinou podmínkou engine nečte.
+
+## Explore, connive, discover (CR 701.44, 701.50, 701.57)
+
+| Věta | Efekt |
+| --- | --- |
+| `when ~ enters, it explores.` / `target creature you control explores.` | `.explore` (země do ruky, jinak +1/+1; nezemi AI nechá nahoře, jen když ji brzy sešle) |
+| `target creature you control connives.` / `~ connives 2.` | `.connive` (lízni, odhoď, +1/+1 za odhozenou nezemi) |
+| `discover 3.` | `.discover(3)` (kouzlo zdarma, zbytek dospod v náhodném pořadí) |
+
+## Kicker (CR 702.33)
+
+`kicker {cost}` je dodatečná cena. „If ~ was kicked, …“ (bez „instead“) přidá u kouzla efekt, u permanentu se provede
+při příchodu; „when ~ enters, if it was kicked, …“ jde jen s kickerem. AI kickuje, když na to má a kicker něco přidá.
+Multikicker a „… instead“ varianty engine nečte (hraje základ).
+
+## Suspend (CR 702.62) a karty bez manové ceny (CR 202.1b)
+
+Karta bez manové ceny (`noManaCost`, např. Ancestral Vision, Living End) se z ruky normálně nesešle. `suspend N—{cost}`:
+AI ji za cenu suspendu vyhostí s N časovými žetony (když jinak seslat nejde nebo je daleko nad manou), na začátku
+každé své údržby sundá jeden a po posledním ji sešle zdarma; bytost má haste.
+
+## Oddanost (CR 700.5)
+
+`devotion(seat, to:)` počítá barevné symboly v manových cenách permanentů hráče (hybridní jednou). Bohové z Therosu:
+„as long as your devotion to white is less than five, ~ isn't a creature“ (`devotionCreature`) – při přepočtu statik
+je permanent bytostí, jen když má hráč dost oddanosti.

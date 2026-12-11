@@ -672,6 +672,15 @@ extension EngineGame {
             label = "Seslat \(cards[side].name) (adventure \(model.name))"
             factors.append("bytost pak půjde seslat z exilu")
         }
+        if play.kicked {
+            id += ":kicker"
+            label += " s kickerem"
+            factors.append("kicker \(model.kicker.map { "\($0.total)" } ?? "?") many navíc")
+        }
+        if play.alternative {
+            id += ":alternativni"
+            label += " za alternativní cenu"
+        }
         if play.mode > 0 { id += ":rezim\(play.mode)" }
         if model.modes.count > 1 { label += " – režim \(play.mode + 1)" }
         if play.x > 0 { label += " (X = \(play.x))" }
@@ -733,7 +742,7 @@ extension EngineGame {
         var choices: [Play?] = []
         let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
         for play in plays + unplannedPlays(seat, except: plays) {
-            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared && $0.mutateOnto == play.mutateOnto }
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared && $0.mutateOnto == play.mutateOnto && $0.kicked == play.kicked && $0.alternative == play.alternative }
             var option = castOption(seat, play, planned: isPlanned, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             if isPlanned, play.card != ai.card || play.mode != ai.mode {
@@ -753,7 +762,7 @@ extension EngineGame {
         ))
         choices.append(nil)
         let suggested = choices.firstIndex {
-            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared && $0?.mutateOnto == ai.mutateOnto
+            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared && $0?.mutateOnto == ai.mutateOnto && $0?.kicked == ai.kicked && $0?.alternative == ai.alternative
                 && $0?.exileIndex == ai.exileIndex && $0?.fromTop == ai.fromTop
         } ?? 0
         let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"
@@ -843,13 +852,14 @@ extension EngineGame {
         guard pilot != nil else { return ai }
         let hand = players[seat].hand
         let mana = availableMana(seat).count
-        let castable = hand.filter { !cards[$0].isLand && cards[$0].manaValue == mana + 1 }.map { cards[$0].name }
+        let castable = hand.filter { !cards[$0].isLand && minimumCastMana($0) == mana + 1 }.map { cards[$0].name }
         var options: [PilotOption] = []
         var picks: [Int?] = []
         for index in [ai] + lands where !options.contains(where: { $0.id == "land:\(cards[hand[index]].name)" }) {
             let model = cards[hand[index]]
             var factors: [String] = []
-            if model.entersTapped { factors.append("přichází klepnutá") }
+            let entersTapped = landEntersTapped(seat, hand[index])
+            if entersTapped { factors.append("přichází klepnutá") }
             if !model.mana.isEmpty {
                 let colors = zip(["W", "U", "B", "R", "G", "C"], [ManaBit.white, ManaBit.blue, ManaBit.black, ManaBit.red, ManaBit.green, ManaBit.colorless])
                     .filter { flag in model.mana.contains { $0 & flag.1 != 0 } }.map(\.0).joined()
@@ -857,7 +867,7 @@ extension EngineGame {
             }
             var whyNot: String?
             if index != ai {
-                whyNot = model.entersTapped && !castable.isEmpty
+                whyNot = entersTapped && !castable.isEmpty
                     ? "Přichází klepnutá a pak by nešlo seslat \(castable[0])."
                     : "Odklepnutou zemi si nechává na tah, kdy ji bude potřebovat hned."
             }
@@ -870,7 +880,7 @@ extension EngineGame {
         let chosen = cards[hand[ai]]
         let reason = !castable.isEmpty
             ? "Zahrát \(chosen.name), protože s \(mana + 1) manou můžu ještě tento tah seslat \(castable[0])."
-            : "Zahrát \(chosen.name)\(chosen.entersTapped ? ", která přichází klepnutá," : "") – za novou manu teď nic dalšího nesešlu, tak hraju nejdřív tu horší zemi."
+            : "Zahrát \(chosen.name)\(landEntersTapped(seat, hand[ai]) ? ", která přichází klepnutá," : "") – za novou manu teď nic dalšího nesešlu, tak hraju nejdřív tu horší zemi."
         let pick = pilotDecide(seat, kind: "land", phase: "hlavní fáze (země)", options: options, suggested: 0, reason: reason)
         return picks[pick]
     }

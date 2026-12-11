@@ -265,6 +265,8 @@ struct EnginePlayer {
     var ringBearer: Int?
     /// Karty vyhoštěné impulsem, které jde zahrát (CR 601.3: seslat odjinud než z ruky jen s dovolením efektu).
     var playable: [PlayableExile] = []
+    /// Suspendované karty v exilu a jejich časové žetony (CR 702.62a).
+    var suspended: [(card: Int, time: Int)] = []
     /// Karty kouzel, která hráč seslal v tomto tahu (pro „your first / second spell each turn“).
     var castThisTurn: [Int] = []
     /// Energetické žetony hráče ({E}, CR 107.14).
@@ -311,6 +313,8 @@ struct StackItem {
     var copy = false
     /// Mutate (CR 702.140): permanent, na který se bytost sloučí.
     var mutateOnto: Int?
+    /// Sesláno s kickerem (CR 702.33).
+    var kicked = false
 }
 
 enum Destination {
@@ -553,6 +557,17 @@ final class EngineGame {
 
     var aliveCount: Int { players.filter(\.alive).count }
 
+    /// Přijde karta teď klepnutá? I check land, když hráč neovládá zemi potřebného typu.
+    func landEntersTapped(_ seat: Int, _ card: Int) -> Bool {
+        let model = cards[card]
+        if model.entersTapped { return true }
+        guard !model.tappedUnless.isEmpty else { return false }
+        return !battlefield.contains { permanent in
+            permanent.controller == seat && permanent.types.contains(.land)
+                && model.tappedUnless.contains { cards[permanent.card].isType($0) }
+        }
+    }
+
     func opponents(of seat: Int) -> [Int] {
         players.indices.filter { $0 != seat && players[$0].alive }
     }
@@ -615,6 +630,7 @@ final class EngineGame {
         trigger(.upkeep, of: seat)
         triggerAll(.eachUpkeep, opponents: .opponentUpkeep, active: seat)
         resolveStack()
+        tickSuspended(seat)
         if !(twoPlayer && turnCount == 0) {
             let before = players[seat].hand.count
             draw(seat, 1, drawStep: true)
@@ -832,7 +848,7 @@ final class EngineGame {
         nextId += 1
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
-        permanent.tapped = tapped || model.entersTapped
+        permanent.tapped = tapped || landEntersTapped(controller, card)
         if printed != card { permanent.printed = printed }
         if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
             permanent.tapped = true
@@ -1061,7 +1077,24 @@ final class EngineGame {
     }
 
     /// Trvalé bonusy: lordi a připojené aury a vybavení. Volá se po každé změně bojiště.
+    /// Oddanost (CR 700.5): barevné symboly v manových cenách permanentů hráče, které mají některou z barev
+    /// (hybridní symbol jednou).
+    func devotion(_ seat: Int, to colors: ManaMask) -> Int {
+        battlefield.filter { $0.controller == seat && !$0.faceDown && !$0.emblem }.reduce(0) { sum, permanent in
+            sum + cards[permanent.printed ?? permanent.card].cost.colored.filter { $0 & colors != 0 }.count
+        }
+    }
+
     func refreshStatics() {
+        // Bůh je bytost, jen když má hráč dost oddanosti (CR 700.5, 205.1b).
+        for index in battlefield.indices {
+            guard let god = cards[battlefield[index].card].devotionCreature else { continue }
+            if devotion(battlefield[index].controller, to: god.colors) >= god.minimum {
+                battlefield[index].types.insert(.creature)
+            } else {
+                battlefield[index].types.remove(.creature)
+            }
+        }
         for index in battlefield.indices {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0
@@ -1292,8 +1325,9 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, alternative: Bool = false
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false, alternative: Bool = false
     ) -> Bool {
+        if kicked && cards[card].kicker == nil { return false }
         if mutateOnto != nil && cards[card].mutate == nil { return false }
         if alternative && (cards[card].altCost == nil || handIndex == nil) { return false }
         // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
@@ -1314,7 +1348,12 @@ final class EngineGame {
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && !faceDown && model.convoke
             ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
-        guard free || pay(seat, cost, extra: tax + x) else { return false }
+        // Kicker se platí navíc i ke kouzlu zdarma (CR 118.9d).
+        let kickerCost = kicked ? cards[card].kicker : nil
+        if let kickerCost, free {
+            guard pay(seat, kickerCost) else { return false }
+        }
+        guard free || pay(seat, kickerCost.map { cost + $0 } ?? cost, extra: tax + x) else { return false }
         for id in convokers(seat).prefix(max(0, convoked)) {
             if let index = index(of: id) { battlefield[index].tapped = true }
         }
@@ -1354,11 +1393,11 @@ final class EngineGame {
                 battlefield[index].tempToughness += 1
             }
         }
-        let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
+        let effects = (model.modes.indices.contains(mode) ? model.modes[mode] : []) + (kicked ? model.kickedEffects : [])
         stack.append(StackItem(
             uid: nextId, controller: seat, card: prepared != nil ? adventureSide : card, effects: effects, source: nil, x: x,
             commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil || prepared != nil,
-            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto
+            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto, kicked: kicked
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1389,12 +1428,12 @@ final class EngineGame {
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
         exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
-        mutateOnto: Int? = nil, alternative: Bool = false
+        mutateOnto: Int? = nil, kicked: Bool = false, alternative: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
             exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
-            mutateOnto: mutateOnto, alternative: alternative
+            mutateOnto: mutateOnto, kicked: kicked, alternative: alternative
         ) else { return false }
         resolveStack()
         return true
@@ -1483,7 +1522,8 @@ final class EngineGame {
                     return
                 }
             }
-            enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
+            let id = enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
+            if item.kicked && !model.kickedEnters.isEmpty { push(model.kickedEnters, controller: item.controller, source: id) }
         } else {
             apply(item.effects, controller: item.controller, source: nil, x: item.x)
             if !item.exileAfter { spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot) }
@@ -1681,6 +1721,9 @@ final class EngineGame {
             draw(controller, value(amount))
         case .eachPlayerDraws(let amount):
             for seat in players.indices where players[seat].alive { draw(seat, value(amount)) }
+        case .opponentDraws(let amount):
+            // Cílový soupeř: ten, kdo je nejmenší hrozbou (jemu karty pomůžou nejmíň).
+            if let seat = opponents(of: controller).min(by: { playerThreat($0) < playerThreat($1) }) { draw(seat, value(amount)) }
         case .discardSelf(let count):
             discard(controller, count)
         case .opponentsDiscard(let count):
@@ -2069,6 +2112,12 @@ final class EngineGame {
             if let row = rows.first(where: { $0.low <= result && result <= $0.high }) {
                 apply(row.effects, controller: controller, source: source, x: x)
             }
+        case .explore(let onTarget):
+            explore(controller, creature: onTarget ? bestOwnCreature(controller) : source)
+        case .connive(let amount, let onTarget):
+            connive(controller, count: max(1, value(amount)), creature: onTarget ? bestOwnCreature(controller) : source)
+        case .discover(let limit):
+            discover(controller, limit: limit)
         case .prepare:
             // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.
             guard let source, let index = index(of: source), !battlefield[index].prepared,
@@ -2215,6 +2264,96 @@ final class EngineGame {
         push(cards[battlefield[index].card].effects(.mutates), controller: controller, source: target)
         refreshStatics()
         return true
+    }
+
+    /// Suspend (CR 702.62a): na začátku údržby sundej časový žeton; po posledním kartu sešli zdarma, bytost má haste.
+    func tickSuspended(_ seat: Int) {
+        var index = 0
+        while index < players[seat].suspended.count, players[seat].alive, !finished {
+            players[seat].suspended[index].time -= 1
+            guard players[seat].suspended[index].time <= 0 else { index += 1; continue }
+            let card = players[seat].suspended.remove(at: index).card
+            note(seat, "poslední časový žeton: sesílá \(cards[card].name) zdarma")
+            players[seat].playable.append(PlayableExile(card: card, window: .thisTurn, since: players[seat].turns, spellsOnly: true, free: true))
+            if cast(seat, card: card, handIndex: nil, commanderSlot: nil, exileIndex: players[seat].playable.count - 1) {
+                if let permanent = battlefield.lastIndex(where: { $0.card == card && $0.controller == seat }) {
+                    battlefield[permanent].baseKeywords.insert(.haste)
+                }
+            } else {
+                players[seat].playable.removeLast()
+                players[seat].graveyard.append(card)
+            }
+        }
+    }
+
+    /// Suspend z ruky (CR 702.62a: kdykoli můžeš seslat sorcery).
+    @discardableResult
+    func suspendCard(_ seat: Int, handIndex: Int) -> Bool {
+        let card = players[seat].hand[handIndex]
+        guard let suspend = cards[card].suspend, pay(seat, suspend.cost) else { return false }
+        players[seat].hand.remove(at: handIndex)
+        players[seat].suspended.append((card, suspend.count))
+        note(seat, "suspenduje \(cards[card].name) (\(suspend.count) časových žetonů)")
+        return true
+    }
+
+    func bestOwnCreature(_ seat: Int) -> Int? {
+        battlefield.filter { $0.controller == seat && $0.isCreature }.max { threat($0) < threat($1) }?.id
+    }
+
+    /// Explore (CR 701.44a). Nezemi nechá nahoře, jen když se brzy dá seslat.
+    func explore(_ seat: Int, creature: Int?) {
+        guard let top = players[seat].library.last else { return }
+        let model = cards[top]
+        if model.isLand {
+            players[seat].hand.append(players[seat].library.removeLast())
+            note(seat, "prozkoumává (explore): \(model.name) do ruky")
+        } else {
+            if let creature, let index = index(of: creature) { addCounters(index, 1) }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            let keep = model.manaValue <= lands + 2 && model.support != .none
+            if !keep { players[seat].graveyard.append(players[seat].library.removeLast()) }
+            note(seat, "prozkoumává (explore): \(model.name) \(keep ? "nechává nahoře" : "do hřbitova"), +1/+1")
+        }
+        refreshStatics()
+    }
+
+    /// Connive (CR 701.50a): žeton +1/+1 za každou odhozenou nezemi (i když bytost mezitím zmizela, žetony se nedají).
+    func connive(_ seat: Int, count: Int, creature: Int?) {
+        draw(seat, count)
+        let before = players[seat].graveyard.count
+        discard(seat, count)
+        let nonlands = players[seat].graveyard.suffix(from: min(before, players[seat].graveyard.count)).filter { !cards[$0].isLand }.count
+        if let creature, let index = index(of: creature), nonlands > 0 { addCounters(index, nonlands) }
+        refreshStatics()
+    }
+
+    /// Discover N (CR 701.57a): AI sešle nalezenou kartu zdarma, pokud jde o něco, čemu engine rozumí; jinak do ruky.
+    func discover(_ seat: Int, limit: Int) {
+        var exiled: [Int] = []
+        var found: Int?
+        while let card = players[seat].library.popLast() {
+            let model = cards[card]
+            if !model.isLand && model.manaValue <= limit {
+                found = card
+                break
+            }
+            exiled.append(card)
+        }
+        // Zbytek dospod v náhodném pořadí.
+        exiled.shuffle(using: &random)
+        players[seat].library.insert(contentsOf: exiled, at: 0)
+        guard let found else { return }
+        note(seat, "objevuje (discover \(limit)): \(cards[found].name)")
+        if cards[found].support != .none, cards[found].modes.first?.isEmpty != true || cards[found].isPermanent {
+            players[seat].playable.append(PlayableExile(card: found, window: .thisTurn, since: players[seat].turns, spellsOnly: true, free: true))
+            if !cast(seat, card: found, handIndex: nil, commanderSlot: nil, exileIndex: players[seat].playable.count - 1) {
+                players[seat].playable.removeLast()
+                players[seat].hand.append(found)
+            }
+        } else {
+            players[seat].hand.append(found)
+        }
     }
 
     /// Index modelu druhé strany karty v `cards` (přidá se jednou).

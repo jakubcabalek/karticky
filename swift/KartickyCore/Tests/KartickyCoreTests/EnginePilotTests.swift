@@ -172,3 +172,18 @@ private func firstAttack(seed: UInt64) -> (choices: [String], pending: PilotDeci
     let illegal = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: 4, seat: 0, choices: choices + ["attack:99999>\(target.id)"], pauseOnIssues: false)
     #expect(illegal.invalidChoice == pending.index)
 }
+
+private func precon(_ id: String) throws -> Deck {
+    try #require(OpponentDecks.all.first { $0.id == id }).deck
+}
+
+@Test func pilotPlaysCheckLandFirstWhenNothingIsCastable() throws {
+    // Oprava f93db673 z tréninku (Party Time proti Death Toll, semínko 692701241): v prvním tahu s Mikaeus, the Lunarch
+    // (za {W} by byl 0/0) navrhne Castle Locthwain, která bez Swampu přijde klepnutá, ne Plains.
+    let decks = [try precon("PartyTime_CLB"), try precon("DeathToll_DSC")]
+    let run = PilotTrainer.run(decks: decks, seed: 692_701_241, seat: 0, choices: ["keep"])
+    let pending = try #require(run.pending)
+    try #require(pending.kind == "land")
+    try #require(pending.options.contains { $0.id == "land:Castle Locthwain" })
+    #expect(pending.options[pending.suggested].id == "land:Castle Locthwain")
+}
