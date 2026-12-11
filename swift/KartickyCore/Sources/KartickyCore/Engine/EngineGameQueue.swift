@@ -152,6 +152,9 @@ extension EngineGame {
         let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
         switch what {
         case .permanents(let filter): return battlefield.filter { $0.controller == seat && matches(filter, $0) }.count
+        case .opponentPermanents(let filter):
+            return battlefield.filter { $0.controller != seat && players[$0.controller].alive && matches(filter, $0) }.count
+        case .allPermanents(let filter): return battlefield.filter { matches(filter, $0) }.count
         case .greatestPower: return max(0, creatures.map(\.power).max() ?? 0)
         case .greatestToughness: return max(0, creatures.map(\.toughness).max() ?? 0)
         case .totalPower(let flyingOnly):

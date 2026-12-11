@@ -1556,6 +1556,7 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
         "with", "without", "that", "you", "control", "controls", "of", "the", "card", "cards", "spell", "spells", "your", "other",
         "another", "each", "from", "this", "turn", "power", "toughness", "counter", "counters", "mana", "value", "greater", "less",
         "named", "chosen", "type", "among", "its", "their", "has", "have", "are", "is", "not", "one", "two", "three", "more",
+        "transformed", "basic", "face-down", "double-faced", "unspent", "all", "any", "in", "on", "attached", "to", "it", "him", "her",
     ]
     if words.contains(where: { notSubtypes.contains($0) || ($0.hasPrefix("non") && !["nontoken", "nonland", "noncreature"].contains($0)) }) {
         return nil

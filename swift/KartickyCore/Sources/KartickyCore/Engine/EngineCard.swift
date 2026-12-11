@@ -105,6 +105,9 @@ enum Count: Hashable, Sendable {
     case noncreatureArtifactValue
     /// Tvoje permanenty podle filtru („if you control a wizard“).
     case permanents(PermanentFilter)
+    /// Permanenty podle filtru u soupeřů / na celém bojišti („for each creature your opponents control“).
+    case opponentPermanents(PermanentFilter)
+    case allPermanents(PermanentFilter)
     /// Největší síla / odolnost mezi tvými bytostmi; součet sil (jen létajících) / odolností.
     case greatestPower, greatestToughness, totalToughness
     case totalPower(flyingOnly: Bool)

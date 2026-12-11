@@ -101,11 +101,6 @@
       "dragons you control have double strike."
     ]
   },
-  "Aura Gnarlid": {
-    "~ gets +1/+1 for each aura on the battlefield.": [
-      "~ gets +1/+1 for each enchantment you control."
-    ]
-  },
   "Avenging Huntbonder": {
     "whenever ~ attacks, put a double strike counter on another target attacking creature.": [
       "whenever ~ attacks, target creature gains double strike until end of turn."

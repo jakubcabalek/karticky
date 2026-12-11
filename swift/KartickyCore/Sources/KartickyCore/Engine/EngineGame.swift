@@ -996,7 +996,14 @@ final class EngineGame {
                 }
             }
             if let scaling = model.scaling, permanent.isCreature {
-                let value = scaling.multiplier * count(scaling.count, for: permanent.controller)
+                var number = count(scaling.count, for: permanent.controller)
+                // „For each other …“: zdroj sám se nepočítá.
+                switch scaling.count {
+                case .permanents(let filter), .allPermanents(let filter):
+                    if filter.other && matches(filter, permanent) { number -= 1 }
+                default: break
+                }
+                let value = scaling.multiplier * number
                 if scaling.power { battlefield[source].bonusPower += value }
                 if scaling.toughness { battlefield[source].bonusToughness += value }
             }
@@ -1360,7 +1367,7 @@ final class EngineGame {
     func count(_ what: Count, for seat: Int) -> Int {
         func mine(_ test: (Permanent) -> Bool) -> Int { battlefield.filter { $0.controller == seat && test($0) }.count }
         switch what {
-        case .permanents, .greatestPower, .greatestToughness, .totalToughness, .totalPower, .devotion:
+        case .permanents, .opponentPermanents, .allPermanents, .greatestPower, .greatestToughness, .totalToughness, .totalPower, .devotion:
             return queueCount(what, for: seat)
         case .lands: return mine { $0.types.contains(.land) }
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }

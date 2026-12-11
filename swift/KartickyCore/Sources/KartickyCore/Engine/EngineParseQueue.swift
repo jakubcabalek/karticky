@@ -328,6 +328,15 @@ func queueCountPhrase(_ text: String) -> Count? {
     case "the total toughness of creatures you control", "total toughness of creatures you control": return .totalToughness
     default: break
     }
+    for (suffix, make) in [(" you control", Count.permanents), (" your opponents control", Count.opponentPermanents),
+                           (" on the battlefield", Count.allPermanents)] as [(String, (PermanentFilter) -> Count)] where text.hasSuffix(suffix) {
+        var phrase = String(text.dropLast(suffix.count))
+        let other = phrase.hasPrefix("other ")
+        if other { phrase = String(phrase.dropFirst("other ".count)) }
+        guard var filter = permanentFilter(phrase) else { return nil }
+        filter.other = other
+        return make(filter)
+    }
     if text.hasPrefix("your devotion to "), let letter = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][String(text.dropFirst("your devotion to ".count))] {
         return .devotion(ManaBit.mask([letter]))
     }
