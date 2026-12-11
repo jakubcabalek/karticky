@@ -317,6 +317,7 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    if let themed = themeEffects(text) { return themed }
     // Emblém (CR 114): text v uvozovkách patří emblému, ne této schopnosti.
     if text.contains("an emblem with"), let match = Patterns.emblem.first(text), let range = text.range(of: match[0]) {
         let rest = text.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
@@ -838,6 +839,7 @@ private func topCast(_ kinds: String, minPower: String) -> TopCast? {
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
 private func isHarmless(_ text: String) -> Bool {
+    if themeHarmless(text) { return true }
     // Jen celé věty bez vlivu na hru: pravidla stavby balíčku a samotné zamíchání knihovny (pořadí engine nezná dopředu).
     let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).components(separatedBy: ". ")
     return clauses.allSatisfy { clause in

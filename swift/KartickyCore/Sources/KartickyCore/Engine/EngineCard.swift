@@ -224,6 +224,22 @@ enum Effect: Hashable, Sendable {
     case goad(Int)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
+    /// „Until end of turn, ~ becomes a N/N … creature“ (manlandy, keyruny): zdroj je do konce tahu bytost.
+    case animate(power: Int, toughness: Int, keywords: Abilities)
+    /// „Target creature can't block this turn“: nejsilnější soupeřův blokař.
+    case cantBlock
+    /// „Gain control of target … until end of turn. Untap it. It gains haste“ (`sacrifice`: na konci tahu se obětuje).
+    case threaten(PermFilter, power: Int, keywords: Abilities, sacrifice: Bool)
+    /// „Prevent all combat damage that would be dealt this turn“.
+    case fog
+    /// „Tap enchanted creature“ (aura).
+    case tapHost
+    /// „When ~ enters, attach it to target creature you control“ (výbava), případně s „that creature gains … until end of turn“.
+    case attachSelf(subtype: String?, legendary: Bool, keywords: Abilities)
+    /// „Create a token that's a copy of ~“.
+    case copySelf
+    /// „Look at the top N cards … you may put a [druh] card from among them onto the battlefield“.
+    case digOnto(DigOnto)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)

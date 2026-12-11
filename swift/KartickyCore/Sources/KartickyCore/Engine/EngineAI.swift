@@ -955,6 +955,30 @@ extension EngineGame {
                 let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
                 guard let best = pool.map(threat).max(), best >= 3 else { break }
                 value = 45 + best * Double(count)
+            case .animate:
+                // Hodnotí se v `chooseAbility` (záleží na zdroji).
+                break
+            case .threaten(let filter, let power, _, _):
+                // Ukrást se vyplatí jen před útokem a jen něco, co stojí za to.
+                guard precombat else { return nil }
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 35 + threat + 2 * Double(power)
+            case .fog:
+                // Hraje se jen v boji soupeře (`castFogs`).
+                return nil
+            case .tapHost, .attachSelf:
+                // Jen spouštěné schopnosti aur a výbavy (aktivované „{1}: tap enchanted creature“ pilot nepoužívá).
+                return nil
+            case .copySelf:
+                value = 50
+            case .digOnto(let dig):
+                value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
+            case .cantBlock:
+                let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
+                let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
+                guard blockers > 0, precombat, attackers > 0 else { break }
+                value = 30
             case .tapDown(let count, let stun):
                 // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
@@ -1083,6 +1107,13 @@ extension EngineGame {
             }) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
+            if case .animate(let power, _, _)? = ability.effects.first {
+                // Manland: oživit jen před útokem a zaplatit z jiných zdrojů než ze sebe.
+                guard ability.effects.count == 1, let value = animateValue(permanent, power: power),
+                      withoutSource(permanent.id, { canPay(seat, ability.cost) }) else { continue }
+                if best == nil || value > best!.score { best = (ability, value) }
+                continue
+            }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),
@@ -1177,7 +1208,12 @@ extension EngineGame {
             battlefield[index].loyalty += loyalty
         } else {
             x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
-            guard pay(seat, ability.cost, extra: x) else { return }
+            let animates = ability.effects.contains { if case .animate = $0 { true } else { false } }
+            if animates {
+                guard withoutSource(permanent.id, { pay(seat, ability.cost) }) else { return }
+            } else {
+                guard pay(seat, ability.cost, extra: x) else { return }
+            }
         }
         if let index = self.index(of: permanent.id) {
             battlefield[index].usedAbility = true
@@ -1196,7 +1232,7 @@ extension EngineGame {
     // MARK: - Boj
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
-        guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
+        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock else { return false }
         if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
@@ -1481,6 +1517,7 @@ extension EngineGame {
             }
         }
         resolveStack()
+        castFogs(attacker: seat)
         breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
@@ -1692,6 +1729,7 @@ extension EngineGame {
     }
 
     private func combatDamage(first: Bool) {
+        if fogged { return }
         struct Hit {
             var source: Int
             var creature: Int?

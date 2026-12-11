@@ -180,6 +180,13 @@ struct Permanent {
     var tappedKeywords: Abilities = []
     var untappedKeywords: Abilities = []
     var pacified = false
+    /// Oživený do konce tahu (manland): původní podoba (`EngineThemeEffects`).
+    var animation: Animation?
+    /// „Can't block this turn“.
+    var cantBlock = false
+    /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
+    var borrowedFrom: Int?
+    var sacrificeAtEnd = false
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
@@ -325,6 +332,8 @@ final class EngineGame {
     var comboWin = false
     /// Karty, které se vrátí na bojiště na začátku dalšího end stepu (Avacyn, Angel of Horror).
     var delayedReturns: [DelayedReturn] = []
+    /// Fog: tenhle tah se bojové zranění neudělí.
+    var fogged = false
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -660,6 +669,7 @@ final class EngineGame {
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
+        endThemeEffects()
         for owner in players.indices where !players[owner].playable.isEmpty {
             let turns = players[owner].turns
             players[owner].playable.removeAll { $0.expired(owner: owner, active: seat, turns: turns) }
@@ -1817,6 +1827,22 @@ final class EngineGame {
             temptRing(controller)
         case .tapDown(let count, let stun):
             tapDown(controller, count: count, stun: stun)
+        case .animate(let power, let toughness, let keywords):
+            if let source { animate(source, power: power, toughness: toughness, keywords: keywords) }
+        case .cantBlock:
+            applyCantBlock(controller)
+        case .threaten(let filter, let power, let keywords, let sacrifice):
+            threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
+        case .fog:
+            fogged = true
+        case .tapHost:
+            tapHost(source)
+        case .attachSelf(let subtype, let legendary, let keywords):
+            attachSelf(source, seat: controller, subtype: subtype, legendary: legendary, keywords: keywords)
+        case .copySelf:
+            copySelf(source, seat: controller)
+        case .digOnto(let dig):
+            digOnto(controller, dig)
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)
