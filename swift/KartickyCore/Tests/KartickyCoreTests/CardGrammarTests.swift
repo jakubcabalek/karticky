@@ -140,3 +140,11 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(parseEffects("~ can't be blocked this turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable)])
     #expect(parseEffects("regenerate ~.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
 }
+
+@Test func spellAdditionalCostsAreReadAndPaid() {
+    let harrow = EngineCard(card("Harrow", "Instant", "{2}{G}", text: "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle."))
+    #expect(harrow.castExtra == [.sacrifice(PermanentFilter(types: .land), count: 1)])
+    #expect(harrow.unread.isEmpty)
+    let storm = EngineCard(card("Storm Artist", "Creature — Human", "{1}{R}", text: "This creature gets +1/+0 for each artifact you control.", power: "1", toughness: "1"))
+    #expect(storm.scaling == Scaling(count: .artifacts, multiplier: 1, power: true, toughness: false))
+}

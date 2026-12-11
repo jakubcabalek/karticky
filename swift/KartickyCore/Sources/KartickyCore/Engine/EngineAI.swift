@@ -354,6 +354,10 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if !model.castExtra.isEmpty {
+                guard let penalty = extraPenalty(model.castExtra, seat: seat, source: nil, inHand: handIndex != nil) else { return }
+                play.score -= penalty
+            }
             play.handIndex = handIndex
             play.commanderSlot = commanderSlot
             play.graveyardIndex = graveyardIndex
@@ -1318,16 +1322,17 @@ extension EngineGame {
     // MARK: - Nemanové náklady
 
     /// Kandidáti na obětování / tapnutí pro náklad: nejméně cenné nejdřív.
-    private func costCandidates(_ filter: PermanentFilter, seat: Int, source: Permanent, untapped: Bool) -> [Permanent] {
+    private func costCandidates(_ filter: PermanentFilter, seat: Int, source: Permanent?, untapped: Bool) -> [Permanent] {
         battlefield.filter { permanent in
-            permanent.controller == seat && (!filter.other || permanent.id != source.id)
-                && (!untapped || (!permanent.tapped && permanent.id != source.id))
+            permanent.controller == seat && (!filter.other || permanent.id != source?.id)
+                && (!untapped || (!permanent.tapped && permanent.id != source?.id))
                 && matches(filter, permanent)
         }.sorted { threat($0) < threat($1) }
     }
 
     /// Kolik bodů skóre náklad stojí; `nil` = teď ho nejde (nebo nemá smysl) zaplatit.
-    func extraPenalty(_ extra: [ExtraCost], seat: Int, source: Permanent) -> Double? {
+    /// `source` je permanent se schopností, u kouzla `nil` (`inHand` = kouzlo je ještě v ruce).
+    func extraPenalty(_ extra: [ExtraCost], seat: Int, source: Permanent?, inHand: Bool = false) -> Double? {
         var penalty = 0.0
         for cost in extra {
             switch cost {
@@ -1336,16 +1341,16 @@ extension EngineGame {
                 guard victims.count == count else { return nil }
                 penalty += victims.reduce(0) { $0 + 8 + 4 * threat($1) }
             case .discard(let count):
-                guard players[seat].hand.count >= count else { return nil }
+                guard players[seat].hand.count - (inHand ? 1 : 0) >= count else { return nil }
                 penalty += 20 * Double(count)
             case .payLife(let life):
                 guard players[seat].life > life + 8 else { return nil }
                 penalty += 2 * Double(life)
             case .removeCounters(let count):
-                guard source.counters >= count else { return nil }
+                guard let source, source.counters >= count else { return nil }
                 penalty += 8 * Double(count)
             case .exileSelf:
-                break
+                guard source != nil else { return nil }
             case let .tapUntapped(filter, count):
                 guard costCandidates(filter, seat: seat, source: source, untapped: true).count >= count else { return nil }
                 penalty += 4 * Double(count)
@@ -1354,8 +1359,8 @@ extension EngineGame {
         return penalty
     }
 
-    func payExtra(_ extra: [ExtraCost], seat: Int, source: Int) {
-        guard let permanent = battlefield.first(where: { $0.id == source }) else { return }
+    func payExtra(_ extra: [ExtraCost], seat: Int, source: Int?) {
+        let permanent = source.flatMap { id in battlefield.first { $0.id == id } }
         for cost in extra {
             switch cost {
             case let .sacrifice(filter, count):
@@ -1366,7 +1371,7 @@ extension EngineGame {
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
             case .removeCounters(let count):
-                if let index = index(of: source) { battlefield[index].counters -= count }
+                if let source, let index = index(of: source) { battlefield[index].counters -= count }
                 refreshStatics()
             case .exileSelf:
                 break

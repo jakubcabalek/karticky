@@ -432,6 +432,8 @@ struct EngineCard: Sendable {
     var aloneKeywords: Abilities = []
     /// Obecné spouštěče, které sledují jiné permanenty (viz `Watch`).
     var watches: [Watch] = []
+    /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
+    var castExtra: [ExtraCost] = []
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0

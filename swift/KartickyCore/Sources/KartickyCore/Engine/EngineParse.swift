@@ -97,7 +97,7 @@ private enum Patterns {
     )
     static let scalingEach = Rx(#"^~'s power and toughness are each equal to (twice )?the number of ([^.]+?)\.?$"#)
     static let scalingPower = Rx(#"^~'s power is equal to the number of ([^.]+?)(?: and its toughness is equal to that number plus 1)?\.?$"#)
-    static let scalingBonus = Rx(#"^~ gets \+1/\+1 for each ([^.]+?)\.?$"#)
+    static let scalingBonus = Rx(#"^~ gets \+(\d)/\+(\d) for each ([^.]+?)\.?$"#)
     static let tapTarget = Rx(
         #"\btap (?:up to (one|two|three|four) |(x) )?target (?:nonland permanent|creature|creatures|permanent|permanents)(?! you control)"#
     )
@@ -174,6 +174,7 @@ private enum Patterns {
     )
     static let lifeCost = Rx(#"^pay (\d+) life$"#)
     static let counterCost = Rx(#"^remove (an?|one|two|three|\d+) \+1/\+1 counters? from ~$"#)
+    static let additionalCost = Rx(#"^as an additional cost to cast ~, ([^.]+)\.$"#)
     static let anyCost = Rx(#"^([^:"]{1,90}): (.+)$"#)
     static let sacrificeCost = Rx(#"^sacrifice (?:(an?|one|two|three|four|five|\d+) )?(another |other )?([a-z\- ]+)$"#)
     static let tapCost = Rx(#"^tap (an?|one|two|three|four|five|\d+) (?:other )?untapped ([a-z\- ]+?)(?: you control)?$"#)
@@ -570,8 +571,11 @@ func readScaling(_ text: String) -> Scaling? {
     if let match = Patterns.scalingPower.first(text), let count = countPhrase(match[1]) {
         return Scaling(count: count, toughness: text.contains("toughness is equal to that number"))
     }
-    if let match = Patterns.scalingBonus.first(text), let count = countPhrase(match[1]) {
-        return Scaling(count: count)
+    if let match = Patterns.scalingBonus.first(text), let count = countPhrase(match[3]) {
+        let power = Int(match[1]) ?? 0
+        let toughness = Int(match[2]) ?? 0
+        guard power == toughness || power == 0 || toughness == 0, power + toughness > 0 else { return nil }
+        return Scaling(count: count, multiplier: max(power, toughness), power: power > 0, toughness: toughness > 0)
     }
     return nil
 }
@@ -668,7 +672,7 @@ private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
 
 extension EngineCard {
     /// Karta z dat (`CardPrinting`): čte přední stranu.
-    init(_ card: CardPrinting, commanderIdentity: Set<String> = []) {
+    init(_ card: CardPrinting, commanderIdentity: Set<String> = [], scripts: Bool = true) {
         let front = card.typeLine.components(separatedBy: " // ")[0]
         let shortName = card.name.components(separatedBy: " // ")[0]
         self.init(name: card.name)
@@ -735,7 +739,15 @@ extension EngineCard {
                 bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
                 paragraphs.remove(at: index + 1)
             }
-            if read(paragraph, bullets: bullets) {
+            if scripts, let script = CardScripts.lines[card.name]?[paragraph] {
+                // Ručně přepsaná věta (viz `CardScripts`): každý řádek musí engine přečíst.
+                if script.allSatisfy({ read($0, bullets: []) }) {
+                    known += 1
+                } else {
+                    unknown += 1
+                    unread.append(paragraph)
+                }
+            } else if read(paragraph, bullets: bullets) {
                 known += 1
             } else {
                 unknown += 1
@@ -783,6 +795,13 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
+        if let match = Patterns.additionalCost.first(paragraph) {
+            if match[1].hasPrefix("you may ") { return true }
+            guard let cost = activationCost(match[1]), cost.cost.total == 0, !cost.tap, !cost.sacrifice, !cost.extra.contains(.exileSelf)
+            else { return false }
+            castExtra = cost.extra
+            return true
+        }
         // Slovo schopnosti před modálním spouštěčem („Landfall — Whenever a land …, choose one —“).
         if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
            text[dash.upperBound...].hasPrefix("when") || text[dash.upperBound...].hasPrefix("at ") {

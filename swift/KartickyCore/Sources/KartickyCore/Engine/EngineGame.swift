@@ -957,6 +957,7 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
         touch(seat, card)
         if !model.isCreature {
             for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
