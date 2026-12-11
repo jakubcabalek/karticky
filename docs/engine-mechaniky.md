@@ -198,3 +198,9 @@ s pravidly navíc („roll two d20 and ignore the lower roll“) engine zatím n
 | Věta | Efekt |
 | --- | --- |
 | `whenever ~ attacks, roll a d20.` + `1—9 | …` `10—19 | …` `20 | …` | `.dice(sides: 20, rows:)` ve spouštěči |
+
+## Podmínky aktivace (CR 602.5b)
+
+„Activate only as a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen ve své
+hlavní fázi a každý permanent jednou za tah). Ověřuje „activate only if you control N or more …“ (i „a/an …“
+a „no …“) a „creatures you control have total power N or greater“. Schopnost s jinou podmínkou engine nečte.

@@ -163,6 +163,8 @@ private enum Patterns {
     static let emblem = Rx(#"(you get|target opponent gets|each opponent gets|target player gets) an emblem with ((?:"[^"]*"(?: and )?)+)\.?"#)
     static let diceRow = Rx(#"^(\d+)(?:—(\d+))? \| (.*)$"#)
     static let rollDie = Rx(#"roll a d(\d+)\.?$"#)
+    static let limitControls = Rx("^you control (\(numberPattern)|a|an|no) (?:or more )?([a-z ,/-]+?)$")
+    static let limitPower = Rx(#"^creatures you control have total power (\d+) or greater$"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -1552,9 +1554,11 @@ extension EngineCard {
             return !effects.isEmpty || isHarmless(match[2])
         }
         if let match = Patterns.anyCost.first(text), !match[2].hasPrefix("add "), let cost = activationCost(match[1]) {
-            let effects = parseEffects(match[2])
-            guard !effects.isEmpty else { return isHarmless(match[2]) }
+            guard let (body, limit) = activationLimit(match[2]) else { return false }
+            let effects = parseEffects(body)
+            guard !effects.isEmpty else { return isHarmless(body) }
             var ability = cost
+            ability.limit = limit
             ability.effects = effects
             activated.append(ability)
             return true
@@ -1566,9 +1570,11 @@ extension EngineCard {
                 if mana.isEmpty, costText == "{t}" { mana = scriptedMana(String(match[2].dropFirst(4))).map { ManaBit.mask($0) } }
                 return !mana.isEmpty || costText.contains("{t}")
             }
-            let effects = parseEffects(match[2])
-            guard !effects.isEmpty, !costText.contains("pay") else { return isHarmless(match[2]) }
+            guard let (body, limit) = activationLimit(match[2]) else { return false }
+            let effects = parseEffects(body)
+            guard !effects.isEmpty, !costText.contains("pay") else { return isHarmless(body) }
             var ability = Activated(effects: effects)
+            ability.limit = limit
             ability.cost = EngineCost(costText.replacingOccurrences(of: "{t}", with: ""))
             ability.tap = costText.contains("{t}")
             ability.sacrifice = costText.contains("sacrifice ~")
@@ -2001,6 +2007,35 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
     // Víc podtypů bez „or“ dává smysl jen u jedné bytosti („elf warrior“); víc než dva je spíš nepochopená věta.
     if filter.subtypes.count > 2 && !filter.any { return nil }
     return filter
+}
+
+/// Odtrhne větu „Activate only …“ (CR 602.5b) od efektu. `nil` = podmínka, kterou engine neumí ověřit (schopnost se pak
+/// nečte, aby ji AI nepoužívala, kdy nesmí).
+func activationLimit(_ body: String) -> (String, ActivationLimit?)? {
+    guard let range = body.range(of: "activate only ") else { return (body, nil) }
+    let effect = String(body[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+    let rest = String(body[range.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    var limit: ActivationLimit?
+    for part in rest.components(separatedBy: " and ") where !part.isEmpty {
+        let clause = part.hasPrefix("only ") ? String(part.dropFirst(5)) : part
+        switch clause {
+        case "as a sorcery", "once each turn", "during your turn", "once":
+            continue
+        default:
+            guard clause.hasPrefix("if "), limit == nil else { return nil }
+            let condition = String(clause.dropFirst(3))
+            if let match = Patterns.limitPower.first(condition) {
+                limit = .totalPower(Int(match[1]) ?? 1)
+            } else if let match = Patterns.limitControls.first(condition), let filter = permanentFilter(match[2]) {
+                let count = match[1]
+                limit = count == "no" ? .controls(filter, minimum: 0, maximum: 0)
+                    : .controls(filter, minimum: ["a", "an"].contains(count) ? 1 : number(count), maximum: nil)
+            } else {
+                return nil
+            }
+        }
+    }
+    return (effect, limit)
 }
 
 /// Náklad aktivované schopnosti po částech oddělených čárkou; `nil` = některé části engine nerozumí.

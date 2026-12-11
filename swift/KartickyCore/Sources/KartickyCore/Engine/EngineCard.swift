@@ -405,6 +405,17 @@ struct Activated: Hashable, Sendable {
     var effects: [Effect]
     /// Další části nákladu kromě many a tapnutí („sacrifice a creature“, „discard a card“, „pay 2 life“ …).
     var extra: [ExtraCost] = []
+    /// „Activate only if …“ (CR 602.5b): podmínka, bez které schopnost aktivovat nejde.
+    var limit: ActivationLimit?
+}
+
+/// Podmínka aktivace. „As a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen
+/// ve své hlavní fázi a každý permanent jednou za tah), takže se nezapisují.
+enum ActivationLimit: Hashable, Sendable {
+    /// „You control N or more [filtr]“ (`maximum`: „you control no creatures“ = nejvýš 0).
+    case controls(PermanentFilter, minimum: Int, maximum: Int?)
+    /// „Creatures you control have total power N or greater“.
+    case totalPower(Int)
 }
 
 /// Řádek tabulky výsledků hodu („10—19 | …“).

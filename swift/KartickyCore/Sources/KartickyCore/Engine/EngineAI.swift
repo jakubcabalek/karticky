@@ -1081,6 +1081,7 @@ extension EngineGame {
                 if case .pumpSelf(_, .fixed(let toughness), _) = effect { return toughness < 0 && permanent.toughness + toughness - permanent.damage <= 0 }
                 return false
             }) { continue }
+            if let limit = ability.limit, !allows(limit, seat: seat) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
@@ -1098,6 +1099,17 @@ extension EngineGame {
             if best == nil || value > best!.score { best = (ability, value) }
         }
         return best?.ability
+    }
+
+    /// Podmínka „activate only if …“ (CR 602.5b) teď platí.
+    func allows(_ limit: ActivationLimit, seat: Int) -> Bool {
+        switch limit {
+        case .controls(let filter, let minimum, let maximum):
+            let count = battlefield.filter { $0.controller == seat && matches(filter, $0) }.count
+            return count >= minimum && count <= (maximum ?? .max)
+        case .totalPower(let minimum):
+            return battlefield.filter { $0.controller == seat && $0.isCreature }.reduce(0) { $0 + max(0, $1.power) } >= minimum
+        }
     }
 
     /// Monstrosity a adapt: `nil`, když by nic neudělaly (už monstrózní / už má žetony +1/+1), jinak hodnota

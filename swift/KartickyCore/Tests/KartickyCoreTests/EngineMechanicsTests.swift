@@ -778,9 +778,9 @@ private let oddity = faced(
     #expect(model.back?.power == 8)
     #expect(model.back?.anthems.isEmpty == false)
     #expect(model.activated.first?.effects == [.transform])
-    // Podmíněné otočení engine nehraje jako bezpodmínečné.
+    // Podmíněné otočení: podmínka aktivace jde s ním (CR 602.5b).
     let keeper = EngineCard(card("Bloodline Keeper", "Creature — Vampire", "{2}{B}{B}", text: "{B}: Transform this creature. Activate only if you control five or more Vampires.", power: "3", toughness: "3"))
-    #expect(!keeper.activated.contains { $0.effects == [.transform] })
+    #expect(keeper.activated.first { $0.effects == [.transform] }?.limit == .controls(PermanentFilter(subtypes: ["vampire"]), minimum: 5, maximum: nil))
 }
 
 @Test func transformSwapsFacesAndBack() {
@@ -994,4 +994,28 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     let life = game.players[0].life
     game.apply([.dice(sides: 20, rows: gains)], controller: 0, source: nil, x: 0)
     #expect([life + 1, life + 2].contains(game.players[0].life))
+}
+
+// MARK: - Podmínky aktivace (CR 602.5b)
+
+@Test func activationLimitsAreReadAndRespected() {
+    let sorcery = EngineCard(card("Ludevic", "Creature — Human", "{1}{U}{R}", text: "{2}, {T}: Draw a card. Activate only as a sorcery and only once each turn.", power: "1", toughness: "1"))
+    #expect(sorcery.activated.first?.effects == [.draw(.fixed(1))] && sorcery.activated.first?.limit == nil)
+    let power = EngineCard(card("Garruk's Lair", "Land", "", text: "{2}{G}, {T}: Draw a card. Activate only if creatures you control have total power 8 or greater."))
+    #expect(power.activated.first?.limit == .totalPower(8))
+    // Podmínku, kterou engine neověří, raději nečte.
+    let unknown = EngineCard(card("Odd", "Artifact", "{2}", text: "{T}: Draw a card. Activate only if an opponent was dealt damage this turn."))
+    #expect(unknown.activated.isEmpty && !unknown.unread.isEmpty)
+
+    let game = table()
+    for _ in 0..<5 { put(game, forest) }
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let lair = put(game, card("Garruk's Lair", "Land", "", text: "{2}{G}, {T}: Draw a card. Activate only if creatures you control have total power 8 or greater."))
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.players[0].hand.isEmpty)
+    for _ in 0..<4 { put(game, bear) }
+    game.useAbilities(0)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.first { $0.id == lair }?.tapped == true)
 }
