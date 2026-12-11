@@ -189,6 +189,22 @@ enum Effect: Hashable, Sendable {
     case goad(Int)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
+    /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
+    /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
+    case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
+    /// Kopie instantu nebo sorcery na zásobníku (CR 707.10): N kopií nejvyššího takového kouzla
+    /// (`own`: jen kouzla hráče, který kopíruje). Kopie se neseslala a po vyhodnocení zmizí.
+    case copySpell(Int, own: Bool)
+    /// Manifest (CR 701.40): vrchní karta knihovny přijde lícem dolů jako 2/2; `dread` (CR 701.62): ze dvou vrchních
+    /// se vybere jedna, druhá jde do hřbitova; `cloak` (CR 701.58): navíc ward {2}.
+    case manifest(Amount, dread: Bool, cloak: Bool)
+    /// Hlasování mezi dvěma možnostmi (CR 701.38): will of the council (vyhraje většina, při shodě `tieWinner`)
+    /// nebo council's dilemma (efekt za každý hlas).
+    case vote(Vote)
+    /// „You get {E}{E}“: hráč dostane N energetických žetonů (CR 107.14, 122.1).
+    case energy(Amount)
+    /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
+    case voteExile
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -204,6 +220,45 @@ enum Effect: Hashable, Sendable {
         case .destroyAll, .damageAllCreatures, .weakenAll, .bounceAll: true
         default: false
         }
+    }
+}
+
+/// Hlasování o dvou možnostech (CR 701.38).
+struct Vote: Hashable, Sendable {
+    var labels: [String]
+    var options: [[Effect]]
+    /// Council's dilemma: efekt možnosti se provede za každý hlas pro ni.
+    var dilemma = false
+    /// Která možnost vyhraje při shodě („if … gets more votes or the vote is tied“).
+    var tieWinner = 1
+}
+
+/// Jak dlouho jde zahrát kartu vyhoštěnou z vršku knihovny (impulse).
+enum ImpulseWindow: Hashable, Sendable {
+    /// „You may play that card this turn“, „until end of turn“.
+    case thisTurn
+    /// „Until the end of your next turn“, „until your next end step“.
+    case nextTurn
+    /// „For as long as it remains exiled“, „until you exile another card with ~“.
+    case whileExiled
+}
+
+/// Která kouzla jde seslat z vršku knihovny (prázdné typy i podtypy = všechna).
+struct TopCast: Hashable, Sendable {
+    var types: CardTypes = []
+    /// Podtypy malými písmeny („merfolk“, „aura“, „equipment“).
+    var subtypes: [String] = []
+    /// I bezbarvá kouzla (Mystic Forge).
+    var colorless = false
+    var minPower: Int?
+
+    func allows(_ card: EngineCard) -> Bool {
+        if card.isLand { return false }
+        if let minimum = minPower, !card.isCreature || card.power < minimum { return false }
+        if types.isEmpty && subtypes.isEmpty && !colorless { return true }
+        if !types.isDisjoint(with: card.types) { return true }
+        if subtypes.contains(where: card.isType) { return true }
+        return colorless && card.cost.colored.isEmpty
     }
 }
 
@@ -283,6 +338,8 @@ enum ExtraCost: Hashable, Sendable {
     case exileSelf
     /// Tapni N netapnutých permanentů daného druhu, které ovládáš.
     case tapUntapped(PermanentFilter, count: Int)
+    /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
+    case payEnergy(Int)
 }
 
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
@@ -357,6 +414,8 @@ enum TriggerEvent: Hashable, Sendable {
     case groupCombatDamage
     /// „Whenever a commander an opponent controls dies“.
     case opponentCommanderDies
+    /// „When ~ is turned face up“ (CR 708.8).
+    case turnedFaceUp
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -388,6 +447,26 @@ struct EngineCard: Sendable {
     /// Na jaká kouzla spouštěč `.cast` reaguje (prázdné = všechna); `castExcept` = kromě těchhle.
     var castOnly: CardTypes = []
     var castExcept: CardTypes = []
+    /// Další filtr spouštěče `.cast`: barvy (stačí jedna), vícebarevné, bezbarvé, podtypy („dog“, „eldrazi“)
+    /// a „your first / second … spell each turn“ (`castNth`).
+    var castColors: ManaMask = 0
+    var castMulticolored = false
+    var castColorless = false
+    var castSubtypes: [String] = []
+    var castNth: Int?
+
+
+    /// Jestli spouštěč „whenever you cast …“ téhle karty reaguje na kouzlo `spell` (bez pořadí v tahu).
+    func castTriggers(on spell: EngineCard) -> Bool {
+        if !castOnly.isEmpty && castOnly.isDisjoint(with: spell.types) { return false }
+        if !castExcept.isDisjoint(with: spell.types) { return false }
+        if castHistoric && !spell.isHistoric { return false }
+        if castColors != 0 && spell.colors & castColors == 0 { return false }
+        if castMulticolored && spell.colors.nonzeroBitCount < 2 { return false }
+        if castColorless && spell.colors != 0 { return false }
+        if !castSubtypes.isEmpty && !castSubtypes.contains(where: spell.isType) { return false }
+        return true
+    }
     /// Kapitoly ságy (I, II, III …): první při příchodu, další v dalších tazích, po poslední se obětuje.
     var chapters: [[Effect]] = []
     var anthems: [Anthem] = []
@@ -413,6 +492,15 @@ struct EngineCard: Sendable {
     var returnsDying = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
+    /// Morph / megamorph / disguise (CR 702.37, 702.168): náklad otočení lícem nahoru; sesílá se lícem dolů za {3}.
+    var morph: EngineCost?
+    /// „While voting, you may vote an additional time“ (Tivit, The Valeyard).
+    var extraVote = false
+    /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
+    var megamorph = false
+    var disguise = false
+    /// Storm (CR 702.40): při seslání kopie za každé kouzlo seslané v tomto tahu před ním.
+    var storm = false
     var costReductions: [CostReduction] = []
     /// Honor Troll („that much life plus 1“), Rhox Faithmender („twice that much life“).
     var lifeBonus = 0
@@ -444,6 +532,8 @@ struct EngineCard: Sendable {
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
     var landsFromGraveyard = false
     var landsFromLibrary = false
+    /// „You may cast [druh] spells from the top of your library“ (Mystic Forge, Melek, Future Sight).
+    var castFromTop: TopCast?
     var isAura = false
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
@@ -500,7 +590,7 @@ struct EngineCard: Sendable {
     var isDraw: Bool {
         allEffects.contains { effect in
             switch effect {
-            case .draw, .eachPlayerDraws: true
+            case .draw, .eachPlayerDraws, .impulse: true
             default: false
             }
         }
