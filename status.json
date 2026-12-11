@@ -1,37 +1,37 @@
 {
   "corrections": {
     "9c3dcffb": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
     },
     "39afeb03": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
     },
     "f10c362a": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
     },
     "a1b48212": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
     },
     "78693d29": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
     },
     "34d8d88f": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Heraldic Banner engine dřív nebral jako zdroj many; teď je to ramp a pilot ho ve 3. tahu zahraje před líznutím."
     },
     "f93db673": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 127,
       "note": "Castle Locthwain bez Swampu teď přijde klepnutá a Mikaeus, the Lunarch za {W} (X = 0) se nepočítá jako seslatelný, takže pilot v 1. tahu zahraje napřed Castle."
     },
