@@ -48,6 +48,20 @@ public enum OpponentDecks {
             var k: [String]?
             var i: String?
             var v: Double?
+            /// Druh karty z MTGJSON (transform, modal_dfc, adventure, split …), u obyčejné chybí.
+            var y: String?
+            /// Druhá strana vícestranné karty.
+            var b: Face?
+        }
+
+        struct Face: Decodable {
+            var n: String
+            var t: String
+            var m: String?
+            var o: String?
+            var p: String?
+            var h: String?
+            var l: String?
         }
 
         struct Deck: Decodable {
@@ -90,6 +104,17 @@ public enum OpponentDecks {
             if let toughness = card.h { json["toughness"] = .string(toughness) }
             if let loyalty = card.l { json["loyalty"] = .string(loyalty) }
             if let value = card.v { json["cmc"] = .number(value) }
+            if let layout = card.y { json["layout"] = .string(layout) }
+            if let back = card.b {
+                // Stejný tvar jako u Scryfallu: texty stran spojené „//“, druhá strana navíc v `back`.
+                json["typeLine"] = .string(card.t + " // " + back.t)
+                json["oracleText"] = .string((card.o ?? "") + "\n//\n" + (back.o ?? ""))
+                var face: [String: JSONValue] = ["name": .string(back.n), "typeLine": .string(back.t), "manaCost": .string(back.m ?? "")]
+                if let power = back.p { face["power"] = .string(power) }
+                if let toughness = back.h { face["toughness"] = .string(toughness) }
+                if let loyalty = back.l { face["loyalty"] = .string(loyalty) }
+                json["back"] = .object(face)
+            }
             return CardPrinting(json: json)
         }
     }

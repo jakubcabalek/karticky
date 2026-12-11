@@ -44,9 +44,25 @@ async function get(path) {
   }
 }
 
-/** Jedna karta balíčku z MTGJSON → zhuštěný záznam. U dvoustranných karet přední strana. */
-function compact(card) {
+/** Druhá strana karty (MTGJSON side b): jméno strany, typ, cena, text, síla, odolnost, věrnost. */
+function face(card) {
+  const record = { n: card.faceName ?? card.name, t: card.type ?? '' };
+  if (card.manaCost) record.m = card.manaCost;
+  if (card.text) record.o = card.text;
+  if (card.power != null) record.p = String(card.power);
+  if (card.toughness != null) record.h = String(card.toughness);
+  if (card.loyalty != null) record.l = String(card.loyalty);
+  return record;
+}
+
+/**
+ * Jedna karta balíčku z MTGJSON → zhuštěný záznam. U vícestranných karet přední strana, druhá strana v `b`
+ * a druh karty (transform, modal_dfc, adventure, split, prepare …) v `y`.
+ */
+function compact(card, back) {
   const record = { n: card.name, t: card.type ?? '' };
+  if (card.layout && card.layout !== 'normal') record.y = card.layout;
+  if (back) record.b = face(back);
   if (card.manaCost) record.m = card.manaCost;
   if (card.text) record.o = card.text;
   if (card.power != null) record.p = String(card.power);
@@ -59,14 +75,18 @@ function compact(card) {
   return record;
 }
 
-/** Řádky jedné zóny: jméno → { karta, počet }. Zadní strany (side b…) se přeskočí. */
+/** Řádky jedné zóny: jméno → { karta, počet, druhá strana }. Druhá strana (side b) se nepočítá jako další karta. */
 function board(cards) {
   const rows = new Map();
+  const backs = new Map();
+  for (const card of cards ?? []) {
+    if (card.side === 'b' && !backs.has(card.name)) backs.set(card.name, card);
+  }
   for (const card of cards ?? []) {
     if (card.side && card.side !== 'a') continue;
     const row = rows.get(card.name);
     if (row) row.count += card.count ?? 1;
-    else rows.set(card.name, { card, count: card.count ?? 1 });
+    else rows.set(card.name, { card, count: card.count ?? 1, back: backs.get(card.name) });
   }
   return rows;
 }
@@ -83,10 +103,10 @@ const decks = [];
 const seen = new Set();
 const skipped = [];
 
-function indexOf(card) {
+function indexOf(card, back) {
   const known = cardIndex.get(card.name);
   if (known != null) return known;
-  cards.push(compact(card));
+  cards.push(compact(card, back));
   cardIndex.set(card.name, cards.length - 1);
   return cards.length - 1;
 }
@@ -113,8 +133,8 @@ for (const item of list) {
     name: item.name,
     set: item.code,
     released: item.releaseDate,
-    commander: [...commander.values()].map((row) => indexOf(row.card)),
-    main: [...main.values()].map((row) => [indexOf(row.card), row.count]),
+    commander: [...commander.values()].map((row) => indexOf(row.card, row.back)),
+    main: [...main.values()].map((row) => [indexOf(row.card, row.back), row.count]),
   });
 }
 
@@ -152,7 +172,7 @@ for (const item of duelList) {
     released: item.releaseDate,
     format: DUEL_TYPES[item.type],
     commander: [],
-    main: [...main.values()].map((row) => [indexOf(row.card), row.count]),
+    main: [...main.values()].map((row) => [indexOf(row.card, row.back), row.count]),
   });
 }
 const duelOutput = {
