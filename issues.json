@@ -548,5 +548,51 @@
         "choose a color. white creatures you control gain protection from the chosen color until end of turn."
       ]
     }
+  },
+  {
+    "id": "a05a0318-c287-4bfe-aa2b-128de71567b2",
+    "key": "engine:Windbrisk Heights",
+    "kind": "engine",
+    "card": "Windbrisk Heights",
+    "situation": "Party Time hraje zemi Windbrisk Heights (engine hraje jen část textu)",
+    "detail": [
+      "{w}, {t}: you may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „{w}, {t}: you may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:05:44.299Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "a49355c3",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:05:44.299Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "8f4baf5a-b911-45a3-bb25-7f88528e8c92",
+    "key": "engine:Winter, Cynical Opportunist",
+    "kind": "engine",
+    "card": "Winter, Cynical Opportunist",
+    "situation": "Death Toll sesílá Winter, Cynical Opportunist (engine hraje jen část textu)",
+    "detail": [
+      "delirium — at the beginning of your end step, you may exile any number of cards from your graveyard with four or more card types among them. if you do, put a permanent card from among them onto the battlefield with a finality counter on it."
+    ],
+    "question": "Co má v téhle situaci udělat text „delirium — at the beginning of your end step, you may exile any number of cards from your graveyard with four or more card types among them. if you do, put a permanent card from among them onto the battlefield with a finality counter on it.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:05:46.482Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "a49355c3",
+        "decision": 5,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:05:46.482Z"
+      }
+    ],
+    "answer": null
   }
 ]
