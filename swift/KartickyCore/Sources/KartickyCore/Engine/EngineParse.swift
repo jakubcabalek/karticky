@@ -140,9 +140,10 @@ private enum Patterns {
     )
     static let enterCounters = Rx("enters with (\(numberPattern)) \\+1/\\+1 counters? on it")
     static let raise = Rx(
-        #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
+        #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?( with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)( tapped)?"#
     )
-    static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
+    static let graveyardMaxValue = Rx(#"^with mana value (\d+) or less$"#)
+    static let reanimate = Rx(#"put target ([^.]*?) card( with [^.]*?)? from (your|a|any) graveyard onto the battlefield( tapped)?"#)
     static let millSelf = Rx("(?:^|, |then |\\. )(?:you )?mill (\(numberPattern)) cards?")
     static let scry = Rx(#"(?:^|, |then |\. |and )(scry|surveil) (\d+)"#)
     static let harmless = Rx(#"^(?:partner(?: with [^.]+)?|partner—[^.]+|choose a background|friends forever|doctor's companion|companion — [^.]+|~ can be your commander|a deck can have any number of cards named ~|(?:you may )?look at the top card of your library any time|play with the top card of your library revealed|(?:then )?shuffle(?: your library)?|(?:then )?(?:that player|its owner|their owners?|each player) shuffles?(?: (?:their|its|your) library)?)$"#)
@@ -313,6 +314,29 @@ func permFilter(_ text: String) -> PermFilter? {
 }
 
 /// Typy karet v knihovně nebo hřbitově („creature card“, „instant or sorcery card“; „card“ = jakákoli).
+/// Druh karty ve hřbitově („creature“, „artifact or enchantment“, „permanent“): `nil`, když je v popisu cokoli jiného
+/// (podtyp, „legendary“, „nonland“ …), co by engine při výběru nerespektoval.
+func graveyardTypes(_ text: String) -> CardTypes? {
+    let allowed: Set<String> = [
+        "creature", "artifact", "enchantment", "planeswalker", "instant", "sorcery", "land", "permanent", "or", "and/or",
+    ]
+    let words = text.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
+    guard words.allSatisfy(allowed.contains) else { return nil }
+    return cardTypes(text)
+}
+
+/// „ with mana value N or less“ za kartou ve hřbitově; `nil` = jiné omezení, které engine neumí.
+func graveyardLimit(_ text: String) -> GraveyardLimit? {
+    let clause = text.trimmingCharacters(in: .whitespaces)
+    if clause.isEmpty { return GraveyardLimit(max: nil) }
+    guard let match = Patterns.graveyardMaxValue.first(clause) else { return nil }
+    return GraveyardLimit(max: Int(match[1]))
+}
+
+struct GraveyardLimit {
+    var max: Int?
+}
+
 func cardTypes(_ text: String) -> CardTypes {
     var types: CardTypes = []
     if text.contains("permanent") { types.formUnion(.permanents) }
@@ -727,11 +751,17 @@ private func readEffects(_ text: String) -> [Effect] {
             // Victimize: obětování jedné bytosti engine nepočítá.
             effects += [.raise(.creature, toBattlefield: true, anyGraveyard: false), .raise(.creature, toBattlefield: true, anyGraveyard: false)]
         } else if let match = Patterns.raise.first(text) {
-            effects.append(.raise(
-                cardTypes(match[1]), toBattlefield: match[3] == "the battlefield", anyGraveyard: match[2] != "your"
-            ))
+            // Jen omezení, která engine ověří (druh karty, „with mana value N or less“); jinak se věta nečte.
+            // Návrat „… tapped“ engine nerozliší (karta by přišla odklepnutá): taková věta se nečte.
+            if let types = graveyardTypes(match[1]), let limit = graveyardLimit(match[2]), match[5].isEmpty {
+                effects.append(.raise(
+                    types, toBattlefield: match[4] == "the battlefield", anyGraveyard: match[3] != "your", maxValue: limit.max
+                ))
+            }
         } else if let match = Patterns.reanimate.first(text) {
-            effects.append(.raise(cardTypes(match[1]), toBattlefield: true, anyGraveyard: match[2] != "your"))
+            if let types = graveyardTypes(match[1]), let limit = graveyardLimit(match[2]), match[4].isEmpty {
+                effects.append(.raise(types, toBattlefield: true, anyGraveyard: match[3] != "your", maxValue: limit.max))
+            }
         } else if text.contains("return all creature cards from your graveyard to the battlefield") {
             effects.append(.massReanimate)
         }

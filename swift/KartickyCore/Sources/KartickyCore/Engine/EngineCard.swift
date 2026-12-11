@@ -214,7 +214,7 @@ enum Effect: Hashable, Sendable {
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
-    case raise(CardTypes, toBattlefield: Bool, anyGraveyard: Bool)
+    case raise(CardTypes, toBattlefield: Bool, anyGraveyard: Bool, maxValue: Int? = nil)
     case massReanimate
     /// Living Death: každý hráč obětuje bytosti a vrátí bytosti ze svého hřbitova.
     case livingDeath

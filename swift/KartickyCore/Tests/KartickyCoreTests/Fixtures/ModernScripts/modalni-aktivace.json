@@ -84,15 +84,6 @@
   ]
  },
  {
-  "n": "Phoenix Down",
-  "t": "Artifact",
-  "m": "{W}",
-  "o": "{1}{W}, {T}, Exile this artifact: Choose one —\n• Return target creature card with mana value 4 or less from your graveyard to the battlefield tapped.\n• Exile target Skeleton, Spirit, or Zombie.",
-  "read": [
-   "{1}{w}, {t}, exile ~: choose one —"
-  ]
- },
- {
   "n": "Tea, Earl Grey, Hot",
   "t": "Artifact — Food",
   "m": "{2}",

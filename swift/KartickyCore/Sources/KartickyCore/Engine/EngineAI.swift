@@ -202,13 +202,14 @@ extension EngineGame {
         return best?.index
     }
 
-    func graveyardChoice(_ seats: [Int], types: CardTypes, permanentOnly: Bool) -> (seat: Int, index: Int)? {
+    func graveyardChoice(_ seats: [Int], types: CardTypes, permanentOnly: Bool, maxValue: Int? = nil) -> (seat: Int, index: Int)? {
         var best: (seat: Int, index: Int, value: Double)?
         for seat in seats {
             for (index, card) in players[seat].graveyard.enumerated() {
                 let model = cards[card]
                 if !types.isEmpty && types.isDisjoint(with: model.types) { continue }
                 if permanentOnly && !model.isPermanent { continue }
+                if let maxValue, model.manaValue > maxValue { continue }
                 if model.isLand && !types.contains(.land) { continue }
                 let value = model.value + Double(model.manaValue) + Double(model.power)
                 if best == nil || value > best!.value { best = (seat, index, value) }
@@ -984,9 +985,9 @@ extension EngineGame {
             case .counters:
                 if myCreatures.isEmpty { return nil }
                 value = 30
-            case .raise(let types, let toBattlefield, let anyGraveyard):
+            case .raise(let types, let toBattlefield, let anyGraveyard, let maxValue):
                 let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [seat]
-                guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield) else { return nil }
+                guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield, maxValue: maxValue) else { return nil }
                 let found = cards[players[pick.seat].graveyard[pick.index]]
                 if found.manaValue < 3 && toBattlefield { return nil }
                 value = (toBattlefield ? 55 : 35) + Double(found.manaValue)

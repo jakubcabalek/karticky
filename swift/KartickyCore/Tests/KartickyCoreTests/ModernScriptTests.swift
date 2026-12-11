@@ -418,3 +418,33 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(!game.battlefield.contains { $0.id == id })
     #expect(game.players[0].graveyard.contains { game.cards[$0].name == "Catalyst Elemental" })
 }
+
+// MARK: - Návrat ze hřbitova jen s ověřitelným omezením
+
+@Test func graveyardReturnRespectsManaValueAndRejectsUnknownFilters() throws {
+    let unearth = sorcery("Return target creature card with mana value 3 or less from your graveyard to the battlefield.")
+    #expect(unearth.modes == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, maxValue: 3)]])
+    #expect(sorcery("Return target legendary creature card from your graveyard to the battlefield.").modes.isEmpty)
+    #expect(sorcery("Return target creature card with power 2 or less from your graveyard to the battlefield.").modes.isEmpty)
+    #expect(sorcery("Return target creature card from your graveyard to the battlefield tapped.").modes.isEmpty)
+
+    let game = try themeTable()
+    game.cards.append(EngineCard(CardPrinting(json: [
+        "id": .string("Huge"), "name": .string("Huge"), "typeLine": .string("Creature — Giant"), "manaCost": .string("{5}{G}"),
+        "power": .string("6"), "toughness": .string("6"),
+    ])))
+    let huge = game.cards.count - 1
+    game.cards.append(bear("Small", power: 2))
+    let small = game.cards.count - 1
+    game.players[0].graveyard = [huge, small]
+    game.apply([.raise(.creature, toBattlefield: true, anyGraveyard: false, maxValue: 3)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.card == small })
+    #expect(game.players[0].graveyard == [huge])
+}
+
+private func sorcery(_ text: String) -> EngineCard {
+    EngineCard(CardPrinting(json: [
+        "id": .string("Test Sorcery"), "name": .string("Test Sorcery"), "typeLine": .string("Sorcery"), "manaCost": .string("{B}"),
+        "oracleText": .string(text),
+    ]))
+}

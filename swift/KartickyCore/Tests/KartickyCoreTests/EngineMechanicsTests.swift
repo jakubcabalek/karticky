@@ -647,7 +647,10 @@ private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Leg
 
 @Test func graveyardAbilitiesAreRead() {
     let steel = EngineCard(card("Spectral Steel", "Enchantment — Aura", "{1}{W}", text: "Enchant creature\nEnchanted creature gets +2/+2.\n{1}{W}, Exile this card from your graveyard: Return another target Aura or Equipment card from your graveyard to your hand."))
-    #expect(steel.graveyardAbilities.count == 1)
+    // „Aura or Equipment“ jsou podtypy, které výběr ze hřbitova neověří: schopnost se nečte (přesné čtení).
+    #expect(steel.graveyardAbilities.isEmpty)
+    let relic = EngineCard(card("Relic Keeper", "Enchantment", "{1}{W}", text: "{1}{W}, Exile this card from your graveyard: Return another target artifact or enchantment card from your graveyard to your hand."))
+    #expect(relic.graveyardAbilities.count == 1)
     let fiend = EngineCard(card("Hellspark Fiend", "Creature — Elemental", "{1}{R}", text: "Haste\nUnearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)", power: "3", toughness: "1"))
     #expect(fiend.graveyardAbilities == [GraveyardAbility(cost: EngineCost("{1}{R}"), kind: .unearth)])
     let witness = EngineCard(card("Timeless Witness", "Creature — Human Shaman", "{2}{G}{G}", text: "When this creature enters, return target card from your graveyard to your hand.\nEternalize {5}{G}{G}", power: "2", toughness: "1"))
