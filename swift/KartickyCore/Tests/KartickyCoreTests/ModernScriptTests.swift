@@ -331,3 +331,40 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(game.players[1].graveyard == [land])
     #expect(game.players[1].library.first == dead)
 }
+
+// MARK: - Klíčové akce: explore, connive, bolster, support, karoo
+
+@Test func keywordActionsAreReadExactly() throws {
+    #expect(try modern("Jadelight Ranger").effects(.etb) == [.explore(2)])
+    #expect(try modern("Kang, Temporal Tyrant").effects(.attack) == [.connive])
+    #expect(try modern("Abzan Skycaptain").effects(.dies) == [.bolster(2)])
+    #expect(try modern("Gladehart Cavalry").effects(.etb).contains(.support(6)))
+    #expect(try modern("Azorius Chancery").effects(.etb) == [.returnLand])
+    // „It“ u spouštěče jiné bytosti není karta sama: věta zůstane nepřečtená.
+    #expect(themeEffects("whenever a creature you control enters, it explores.") == nil)
+    #expect(themeEffects("when ~ enters, it explores.") == [.explore(1)])
+}
+
+@Test func keywordActionsResolve() throws {
+    let game = try themeTable()
+    let scout = put(game, bear("Scout", power: 1), seat: 0)
+    let big = put(game, bear("Big", power: 4), seat: 0)
+    game.cards.append(basic("Forest", "G"))
+    let land = game.cards.count - 1
+    game.players[0].library.append(land)
+    let hand = game.players[0].hand.count
+    game.apply([.explore(1)], controller: 0, source: scout, x: 0)
+    #expect(game.players[0].hand.count == hand + 1 && game.players[0].hand.last == land)
+
+    game.apply([.bolster(2)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == scout }?.counters == 2)
+    game.apply([.support(1)], controller: 0, source: scout, x: 0)
+    #expect(game.battlefield.first { $0.id == big }?.counters == 1)
+
+    let forest = put(game, basic("Forest", "G"), seat: 0)
+    if let index = game.index(of: forest) { game.battlefield[index].tapped = true }
+    let karoo = put(game, try modern("Azorius Chancery"), seat: 0)
+    game.resolveStack()
+    #expect(!game.battlefield.contains { $0.id == forest })
+    #expect(game.battlefield.contains { $0.id == karoo })
+}

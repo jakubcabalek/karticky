@@ -57,11 +57,6 @@
   "Aminatou, Veil Piercer": {
     "each enchantment card in your hand has miracle. its miracle cost is equal to its mana cost reduced by {4}.": []
   },
-  "Anafenza, Kin-Tree Spirit": {
-    "whenever another nontoken creature you control enters, bolster 1.": [
-      "whenever another nontoken creature you control enters, put a +1/+1 counter on target creature you control."
-    ]
-  },
   "Ancient Cornucopia": {
     "whenever you cast a spell that's one or more colors, you may gain 1 life for each of that spell's colors. do this only once each turn.": [
       "whenever you cast a spell, you gain 1 life."

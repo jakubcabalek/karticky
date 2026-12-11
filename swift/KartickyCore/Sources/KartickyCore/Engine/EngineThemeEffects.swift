@@ -52,6 +52,12 @@ private enum ThemePatterns {
     /// Péče o hřbitov: „exile (up to one) target card from a graveyard“, „exile up to two target cards from a single graveyard“.
     static let graveExile = Rx(#"^exile (?:up to )?(?:(one|two|three|four) )?target cards? from (a|a single) graveyard\.$"#)
     static let graveBottom = Rx(#"^put target card from a graveyard on the bottom of its owner's library\.$"#)
+    /// Klíčové akce (CR 701): explore, connive, bolster, support; „karoo“ země vracejí zemi do ruky.
+    static let explore = Rx(#"^(it|~) explores(, then it explores again)?\.$"#)
+    static let connive = Rx(#"^(it|he|she|~) connives\.$"#)
+    static let bolster = Rx(#"^bolster (\d+)\.$"#)
+    static let support = Rx(#"^support (\d+)\.$"#)
+    static let returnLand = Rx(#"^return a land you control to its owner's hand\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -157,6 +163,23 @@ func themeEffects(_ text: String) -> [Effect]? {
     }
     if ThemePatterns.graveBottom.matches(body) {
         return [.graveyardHate(1, bottom: true)]
+    }
+    // „It“ ve spouštěči znamená kartu samu jen u hlavy „when(ever) ~ …“.
+    let selfSubject = { (word: String) in word == "~" || text.hasPrefix("when ~ ") || text.hasPrefix("whenever ~ ") }
+    if let match = ThemePatterns.explore.first(body), selfSubject(match[1]) {
+        return [.explore(match[2].isEmpty ? 1 : 2)]
+    }
+    if let match = ThemePatterns.connive.first(body), selfSubject(match[1]) {
+        return [.connive]
+    }
+    if let match = ThemePatterns.bolster.first(body) {
+        return [.bolster(Int(match[1]) ?? 1)]
+    }
+    if let match = ThemePatterns.support.first(body) {
+        return [.support(Int(match[1]) ?? 1)]
+    }
+    if ThemePatterns.returnLand.matches(body) {
+        return [.returnLand]
     }
     if ThemePatterns.fog.matches(body) {
         return [.fog]
@@ -315,6 +338,56 @@ extension EngineGame {
             if bottom { players[victim].library.insert(card, at: 0) }
         }
         func rank(_ card: Int) -> Int { (cards[card].isCreature ? 100 : 0) + cards[card].manaValue }
+    }
+
+    /// Explore (CR 701.44): země z vršku do ruky, jinak +1/+1 žeton; karta zůstane navrchu, pokud ji jde brzy zahrát.
+    func explore(_ seat: Int, times: Int, source: Int?) {
+        for _ in 0..<times {
+            guard let top = players[seat].library.last else { return }
+            if cards[top].isLand {
+                players[seat].hand.append(players[seat].library.removeLast())
+                continue
+            }
+            if let source, let index = index(of: source), battlefield[index].isCreature { addCounters(index, 1) }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            if cards[top].manaValue > lands + 2 { players[seat].graveyard.append(players[seat].library.removeLast()) }
+        }
+    }
+
+    /// Connive (CR 701.50): lízni a odhoď; za odhozenou nezemi +1/+1 žeton.
+    func connive(_ seat: Int, source: Int?) {
+        draw(seat, 1)
+        let before = players[seat].graveyard.count
+        discard(seat, 1)
+        guard players[seat].graveyard.count > before, let card = players[seat].graveyard.last, !cards[card].isLand,
+              let source, let index = index(of: source), battlefield[index].isCreature
+        else { return }
+        addCounters(index, 1)
+    }
+
+    /// Bolster (CR 701.39): N žetonů na moji bytost s nejmenší odolností (při shodě ta nejsilnější).
+    func bolster(_ seat: Int, count: Int) {
+        let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
+        guard let low = creatures.map(\.toughness).min(),
+              let pick = creatures.filter({ $0.toughness == low }).max(by: { threat($0) < threat($1) }),
+              let index = index(of: pick.id)
+        else { return }
+        addCounters(index, count)
+    }
+
+    /// Support N (CR 701.41): po žetonu na až N jiných bytostí (u bytosti „other“), nejsilnější napřed.
+    func support(_ seat: Int, count: Int, source: Int?) {
+        let others = battlefield.filter { $0.controller == seat && $0.isCreature && $0.id != source }
+            .sorted { threat($0) > threat($1) }.prefix(count).map(\.id)
+        for id in others { if let index = index(of: id) { addCounters(index, 1) } }
+    }
+
+    /// „Return a land you control to its owner's hand“ (karoo): klepnutá jiná země, jinak jakákoli jiná, jinak sama.
+    func returnLand(_ seat: Int, source: Int?) {
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }
+        let others = lands.filter { $0.id != source }
+        let pick = others.first { $0.tapped && cards[$0.card].basic } ?? others.first { $0.tapped } ?? others.first ?? lands.first
+        if let pick { remove(pick.id, to: .hand) }
     }
 
     /// „Target creature can't block this turn“: nejsilnější soupeřův bytost, která by mohla blokovat.

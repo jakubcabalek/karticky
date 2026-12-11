@@ -1978,6 +1978,16 @@ final class EngineGame {
             copySelf(source, seat: controller)
         case .digOnto(let dig):
             digOnto(controller, dig)
+        case .explore(let times):
+            explore(controller, times: times, source: source)
+        case .connive:
+            connive(controller, source: source)
+        case .bolster(let count):
+            bolster(controller, count: count)
+        case .support(let count):
+            support(controller, count: count, source: source)
+        case .returnLand:
+            returnLand(controller, source: source)
         case .untapSelf:
             if let source, let index = index(of: source) { battlefield[index].tapped = false }
         case .untapTarget(let types, let another):

@@ -312,6 +312,11 @@ enum Effect: Hashable, Sendable {
     case addColoredMana([ManaMask])
     case holdUntilNextTurn(Hold)
     case untapSelf
+    case explore(Int)
+    case connive
+    case bolster(Int)
+    case support(Int)
+    case returnLand
     case untapTarget(CardTypes, another: Bool)
     /// Karty ze soupeřova hřbitova do exilu (nebo dospod knihovny).
     case graveyardHate(Int, bottom: Bool)
