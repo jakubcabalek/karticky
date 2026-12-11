@@ -99,6 +99,8 @@ enum Count: Hashable, Sendable {
     case landCardsInGraveyard
     /// Tvoje aury na bojišti (Herald of Amity).
     case auras
+    /// Součet manových hodnot tvých nebytostních artefaktů (Metalwork Colossus).
+    case noncreatureArtifactValue
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
@@ -213,6 +215,24 @@ enum Effect: Hashable, Sendable {
     case monstrosity(Int)
     /// Klepni N soupeřových bytostí; neodklepnou se, dokud zdroj zůstane na bojišti (Shipbreaker Kraken).
     case tapLock(Int)
+    /// Odklepni své bytosti s žetonem (The Thirteenth Doctor).
+    case untapCountered
+    /// Bytost daného typu ze tvého hřbitova na bojiště (Sidar Jabari: „target Knight creature card“).
+    case raiseTribe(String)
+    /// Žetony na zdroj, který není bytost (charge, story, page, quest …).
+    case chargeSelf(Int)
+    /// Sundej ze zdroje všechny žetony a přidej tolik many libovolné barvy (Coalition Relic).
+    case manaFromCounters
+    /// Vyhraješ hru (Halo Fountain).
+    case winGame
+    /// Brotherhood (Struggle for Project Purity): každý soupeř lízne kartu, ty tolik, kolik jich lízli.
+    case opponentsDrawYouMatch
+    /// Ze soupeřových hřbitovů artefakt nebo bytost, která tam tento tah přišla z knihovny (Captain N'ghathrod).
+    case raiseMilled(CardTypes)
+    /// Cílová bytost má základní sílu a odolnost N/N do konce tahu (Octavia).
+    case setBase(Int)
+    /// Odkrývej vršek knihovny do první země, ta jde klepnutá na bojiště, zbytek pod knihovnu (Janice Rand).
+    case revealUntilLand
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -312,6 +332,8 @@ enum ExtraCost: Hashable, Sendable {
     case exileSelf
     /// Tapni N netapnutých permanentů daného druhu, které ovládáš.
     case tapUntapped(PermanentFilter, count: Int)
+    /// Odklepni N klepnutých permanentů daného druhu, které ovládáš (Halo Fountain).
+    case untapTapped(PermanentFilter, count: Int)
 }
 
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
@@ -324,18 +346,31 @@ struct PermanentFilter: Hashable, Sendable {
     /// Jen legendární permanenty; jen s manovou hodnotou aspoň tolik.
     var legendary = false
     var minValue: Int?
+    /// Historický permanent (artefakt, legenda nebo sága); velitel.
+    var historic = false
+    var commander = false
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
 struct Watch: Hashable, Sendable {
-    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped }
+    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped, sacrificed }
     enum Whose: Hashable, Sendable { case you, opponent, any }
     var event: Event
     var whose: Whose = .any
     var filter = PermanentFilter()
     /// „Whenever ~ becomes tapped“: jen zdroj sám.
     var selfOnly = false
+    /// Zdrojem efektů je permanent, kterého se událost týká („put a +1/+1 counter on it“).
+    var eventSource = false
     var effects: [Effect]
+}
+
+/// „~ costs {8} less if …“, „~ costs {X} less, where X is …“.
+enum SelfReduction: Hashable, Sendable {
+    /// Pevná sleva, když je počet aspoň `atLeast`.
+    case fixed(Int, Count, atLeast: Int)
+    /// Sleva o počet.
+    case counted(Count)
 }
 
 /// „Whenever you cast a Dog spell“, „whenever you cast a colorless spell“.
@@ -361,6 +396,8 @@ struct Attach: Hashable, Sendable {
     /// Aura na cizí bytost, která ji vyřadí (Pacifism) nebo oslabí.
     var hostile = false
     var pacify = false
+    /// Schopnost many pro bytost, ke které je připojená (Careful Cultivation: „{T}: Add {G}{G}“).
+    var mana: [ManaMask] = []
 }
 
 /// Protikouzlo: na jaká kouzla a jestli jde zaplatit („unless its controller pays {N}“).
@@ -398,6 +435,16 @@ enum TriggerEvent: Hashable, Sendable {
     case opponentCommanderDies
     /// „When ~ becomes monstrous“.
     case becomesMonstrous
+    /// „Whenever you draw your second card each turn“.
+    case secondDraw
+    /// „Whenever a +1/+1 counter is put on ~“: jednou za každý žeton.
+    case counterOnSelf
+    /// „Whenever one or more +1/+1 counters are put on another creature you control“.
+    case countersOnOther
+    /// „Whenever you create one or more creature tokens“.
+    case tokensCreated
+    /// „Whenever a creature attacks you or a planeswalker you control“: jednou za útočníka.
+    case attackedYou
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -467,6 +514,10 @@ struct EngineCard: Sendable {
     var changeling = false
     /// Klon přijde s tolika +1/+1 žetony navíc (Spark Double).
     var cloneCounters = 0
+    /// Filtr pro `.teamCombatDamage` (Research Thief: „artifact“), jako `groupDamageFilter`.
+    var teamDamageFilter: String?
+    /// Sleva na tuhle kartu samu: o kolik a za jakých podmínek (Octavia, Metalwork Colossus).
+    var selfReduction: SelfReduction?
     /// Spouštěče seslání s vlastním filtrem (podtyp, bezbarvé kouzlo), každý zvlášť (Rin and Seri: kočky i psi).
     var castWatches: [CastWatch] = []
 

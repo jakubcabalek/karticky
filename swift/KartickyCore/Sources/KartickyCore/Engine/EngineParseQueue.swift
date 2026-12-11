@@ -17,6 +17,19 @@ private enum QueuePatterns {
     static let twoTribeMana = Rx(#"^each ([a-z]+) and ([a-z]+) you control has "\{t\}: add (\{[wubrgc]\})\."\.?$"#)
     static let sparkDouble = Rx(#"^have ~ enter as a copy of a creature or planeswalker you control, except it enters with an additional \+1/\+1 counter on it"#)
     static let allTribeMana = Rx(#"^all ([a-z]+)s have "\{t\}: add (\{[wubrgc]\}|one mana of any color)\."\.?$"#)
+    static let untapCountered = Rx(#"untap each creature you control with a counter on it"#)
+    static let raiseTribe = Rx(#"return target ([a-z]+) creature card from your graveyard to the battlefield"#)
+    static let chargeSelf = Rx(#"put (a|an|one|two|three|\d+) ([a-z]+) counters? on ~"#)
+    static let setBase = Rx(#"has base power and toughness (\d+)/(\d+) until end of turn"#)
+    static let teamDamage = Rx(#"^whenever an? ([a-z]+) creature you control deals combat damage to a player$"#)
+    static let sacrificeHead = Rx(#"^whenever (you|a player) sacrifices? (?:an?|one or more) ([a-z]+)s?$"#)
+    static let commanderHead = Rx(#"^whenever (?:a commander you control|your commander) enters or attacks$"#)
+    static let enterKindCounters = Rx(#"^~ enters with (a|an|one|two|three) ([a-z]+) counters? on it\.?$"#)
+    static let selfReductionIf = Rx(#"^~ costs \{(\d+)\} less to cast if you have (\w+) or more ([^.]+?)\.?$"#)
+    static let selfReductionX = Rx(#"^~ costs \{x\} less to cast, where x is the total mana value of noncreature artifacts you control\.?$"#)
+    static let carefulCultivation = Rx(#"^as long as enchanted permanent is a creature, it gets \+(\d+)/\+(\d+) and has ([a-z]+) and "\{t\}: add ((?:\{[wubrgc]\})+)\."\.?$"#)
+    static let removeKindCounters = Rx(#"^remove (a|an|one|two|three|\d+) ([a-z]+) counters? from ~( and sacrifice it)?$"#)
+    static let untapCost = Rx(#"^untap (a|an|one|two|three|four|five|fifteen|\d+) tapped ([a-z]+?)s? you control$"#)
     static let castKind = Rx(#"^whenever you cast an? ([a-z]+) spell, (.+)$"#)
 }
 
@@ -37,6 +50,29 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
     if let match = QueuePatterns.monstrosity.first(text) { effects.append(.monstrosity(Int(match[1]) ?? 1)) }
     if let match = QueuePatterns.powerLoss.first(text) {
         effects.append(match[1] == "target opponent" ? .loseLifeTarget(.sourcePower) : .loseLifeOpponents(.sourcePower))
+    }
+    if QueuePatterns.untapCountered.matches(text) { effects.append(.untapCountered) }
+    if let match = QueuePatterns.raiseTribe.first(text), permanentFilter(match[1])?.subtype != nil {
+        effects.removeAll { if case .raise = $0 { true } else { false } }
+        effects.append(.raiseTribe(match[1]))
+    }
+    if let match = QueuePatterns.chargeSelf.first(text), !["+1/+1", "-1/-1", "loyalty"].contains(match[2]) {
+        effects.append(.chargeSelf(number(match[1])))
+    }
+    if text.contains("remove all"), text.contains("add one mana of any color for each") { effects.append(.manaFromCounters) }
+    if text.contains("you win the game") { effects.append(.winGame) }
+    if text.contains("each opponent draws a card"), text.contains("you draw a card for each card drawn this way") {
+        effects.removeAll { $0 == .draw(.fixed(1)) }
+        effects.append(.opponentsDrawYouMatch)
+    }
+    if text.contains("that was put there from their library this turn"), text.contains("onto the battlefield under your control") {
+        effects.removeAll { if case .raise = $0 { true } else { false } }
+        effects.append(.raiseMilled(cardTypes(text.components(separatedBy: " card in")[0])))
+    }
+    if let match = QueuePatterns.setBase.first(text), match[1] == match[2] { effects.append(.setBase(Int(match[1]) ?? 0)) }
+    if text.contains("reveal cards from the top of your library until you reveal a land card"),
+       text.contains("put that card onto the battlefield tapped") {
+        effects.append(.revealUntilLand)
     }
     // „… don't untap … for as long as you control ~“: zámek místo jednorázového stunu.
     if text.contains("for as long as you control ~"), text.contains("untap") {
@@ -73,7 +109,53 @@ extension Effect {
     }
 }
 
+/// Části nákladu aktivované schopnosti, které obecná gramatika nezná.
+func queueCost(_ part: String) -> (costs: [ExtraCost], sacrificeSelf: Bool)? {
+    if let match = QueuePatterns.removeKindCounters.first(part), match[2] != "+1/+1" {
+        return ([.removeCounters(number(match[1]))], !match[3].isEmpty)
+    }
+    if let match = QueuePatterns.untapCost.first(part), let filter = permanentFilter(match[2]) {
+        return ([.untapTapped(filter, count: number(match[1]))], false)
+    }
+    return nil
+}
+
 extension EngineCard {
+    /// Hlavičky spouštěčů z fronty (oběti, žetony položené na bytost, tvoje žetony, útok na tebe, druhé líznutí, velitel).
+    mutating func storeQueue(head: String, effects: [Effect]) -> Bool {
+        func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
+        switch head {
+        case "whenever a +1/+1 counter is put on ~": add(.counterOnSelf)
+        case "whenever one or more +1/+1 counters are put on another creature you control": add(.countersOnOther)
+        case "whenever you create one or more creature tokens": add(.tokensCreated)
+        case "whenever a creature attacks you or a planeswalker you control": add(.attackedYou)
+        case "whenever you draw your second card each turn": add(.secondDraw)
+        default:
+            if let match = QueuePatterns.teamDamage.first(head) {
+                teamDamageFilter = match[1]
+                add(.teamCombatDamage)
+            } else if let match = QueuePatterns.sacrificeHead.first(head) {
+                var filter = PermanentFilter()
+                if match[2] != "permanent" {
+                    guard let parsed = permanentFilter(match[2]) else { return false }
+                    filter = parsed
+                }
+                watches.append(Watch(event: .sacrificed, whose: match[1] == "you" ? .you : .any, filter: filter, effects: effects))
+            } else if QueuePatterns.commanderHead.matches(head) {
+                var filter = PermanentFilter()
+                filter.commander = true
+                // „Put a +1/+1 counter on it“: efekt se týká velitele, ne zdroje.
+                let onIt = effects.contains { if case .counters(_, .own) = $0 { true } else { false } }
+                for event in [Watch.Event.enters, .attacks] {
+                    watches.append(Watch(event: event, whose: .you, filter: filter, eventSource: onIt, effects: effects))
+                }
+            } else {
+                return false
+            }
+        }
+        return true
+    }
+
     /// Trvalé věty z fronty (sleva podle síly, žetony daného typu, klon se žetonem, spouštěče seslání podle podtypu).
     mutating func readQueueStatic(_ text: String) -> Bool {
         if let match = QueuePatterns.goreclaw.first(text) {
@@ -100,6 +182,29 @@ extension EngineCard {
             var anthem = Anthem(subtype: match[1])
             anthem.mana = match[2] == "one mana of any color" ? ManaBit.anyColor : ManaBit.mask([match[2].dropFirst().dropLast().uppercased()])
             anthems.append(anthem)
+            return true
+        }
+        if let match = QueuePatterns.enterKindCounters.first(text), match[2] != "+1/+1", !isCreature {
+            enterCounters = .fixed(number(match[1]))
+            return true
+        }
+        if let match = QueuePatterns.selfReductionIf.first(text), let what = countPhrase(match[3]), let atLeast = numberWords[match[2]] {
+            selfReduction = .fixed(Int(match[1]) ?? 0, what, atLeast: atLeast)
+            return true
+        }
+        if QueuePatterns.selfReductionX.matches(text) {
+            selfReduction = .counted(.noncreatureArtifactValue)
+            return true
+        }
+        if let match = QueuePatterns.carefulCultivation.first(text) {
+            var bonus = attach ?? Attach()
+            bonus.power += Int(match[1]) ?? 0
+            bonus.toughness += Int(match[2]) ?? 0
+            bonus.keywords.formUnion(Abilities.parse(match[3]))
+            bonus.mana = manaSymbols(match[4]).map { ManaBit.mask([$0.uppercased()]) }
+            attach = bonus
+            // Aura sama manu nedává (dává ji bytost, ke které je připojená).
+            mana = []
             return true
         }
         if QueuePatterns.sparkDouble.matches(text) {

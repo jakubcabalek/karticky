@@ -720,6 +720,24 @@ extension EngineGame {
                 value = players[seat].graveyard.contains { cards[$0].isCreature } ? 20 : nil
             case .monstrosity(let count):
                 value = 15 + 5 * Double(count)
+            case .revealUntilLand:
+                value = 60
+            case .untapCountered:
+                value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
+            case .raiseTribe(let subtype):
+                value = players[seat].graveyard.contains { cards[$0].isCreature && cards[$0].isType(subtype) } ? 70 : nil
+            case .chargeSelf(let count):
+                value = 18 + 2 * Double(count)
+            case .manaFromCounters:
+                value = 10
+            case .winGame:
+                value = 10_000
+            case .opponentsDrawYouMatch:
+                value = 30 + 10 * Double(opponents(of: seat).count)
+            case .raiseMilled:
+                value = 60
+            case .setBase(let size):
+                value = precombat ? 10 + 2 * Double(size) : nil
             case .tapLock(let count):
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
                 value = blockers > 0 ? 30 + Double(min(count, blockers)) * 6 : nil
@@ -828,7 +846,7 @@ extension EngineGame {
         if ability.tap { watch(.becomesTapped, permanent) }
         let leaves = ability.sacrifice || ability.extra.contains(.exileSelf)
         let source: Int? = leaves ? nil : permanent.id
-        if ability.sacrifice { remove(permanent.id, to: .graveyard) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
+        if ability.sacrifice { sacrifice(permanent.id) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
         push(ability.effects, controller: seat, source: source, x: x)
         resolveStack()
     }
@@ -1082,10 +1100,13 @@ extension EngineGame {
             guard count > 0, players[entry.defender].alive else { continue }
             let victims = battlefield.filter { $0.controller == entry.defender && $0.attachedTo == nil }
                 .sorted { threat($0) < threat($1) }.prefix(count).map(\.id)
-            for id in victims { remove(id, to: .graveyard) }
+            for id in victims { sacrifice(id) }
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
+        for entry in assignment where players[entry.defender].alive {
+            trigger(.attackedYou, of: entry.defender)
+        }
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
             push(cards[attacker.card].effects(.attack), controller: seat, source: attacker.id)
@@ -1172,7 +1193,7 @@ extension EngineGame {
         }
         for id in sacrificed where index(of: id) != nil {
             if let blocker = battlefield.first(where: { $0.id == id }) { note(blocker.controller, "obětuje \(cards[blocker.card].name) (Prsten)") }
-            remove(id, to: .graveyard)
+            sacrifice(id)
         }
         for index in battlefield.indices {
             battlefield[index].attacking = nil
@@ -1388,7 +1409,11 @@ extension EngineGame {
             for attached in battlefield where attached.attachedTo == entry.source.id && attached.controller == owner {
                 push(cards[attached.card].effects(.hostCombatDamage), controller: owner, source: entry.source.id)
             }
-            trigger(.teamCombatDamage, of: entry.source.controller)
+            for permanent in battlefield where permanent.controller == owner {
+                let model = cards[permanent.card]
+                guard let effects = model.triggers[.teamCombatDamage], groupMatches(model.teamDamageFilter, entry.source) else { continue }
+                push(effects, controller: owner, source: permanent.id)
+            }
             if isArmy(entry.source) { trigger(.armyCombatDamage, of: owner) }
             // Prsten úrovně 4: když nositel zraní hráče, každý soupeř ztratí 3 životy.
             if isRingBearer(entry.source, level: 4) { push([.loseLifeOpponents(.fixed(3))], controller: owner, source: entry.source.id) }
@@ -1432,6 +1457,8 @@ extension EngineGame {
             case let .tapUntapped(filter, count):
                 guard costCandidates(filter, seat: seat, source: source, untapped: true).count >= count else { return nil }
                 penalty += 4 * Double(count)
+            case let .untapTapped(filter, count):
+                guard tappedCandidates(filter, seat: seat, source: source).count >= count else { return nil }
             }
         }
         return penalty
@@ -1443,7 +1470,7 @@ extension EngineGame {
             switch cost {
             case let .sacrifice(filter, count):
                 let victims = costCandidates(filter, seat: seat, source: permanent, untapped: false).prefix(count).map(\.id)
-                for id in victims { remove(id, to: .graveyard) }
+                for id in victims { sacrifice(id) }
             case .discard(let count):
                 discard(seat, count)
             case .payLife(let life):
@@ -1457,6 +1484,10 @@ extension EngineGame {
                 for victim in costCandidates(filter, seat: seat, source: permanent, untapped: true).prefix(count) {
                     if let index = index(of: victim.id) { battlefield[index].tapped = true }
                     watch(.becomesTapped, victim)
+                }
+            case let .untapTapped(filter, count):
+                for victim in tappedCandidates(filter, seat: seat, source: permanent).prefix(count) {
+                    if let index = index(of: victim.id) { battlefield[index].tapped = false }
                 }
             }
         }

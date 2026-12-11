@@ -67,6 +67,29 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Cosmic Crucible", { $0.triggers[.upkeep] == [.addMana(fixed(4))] }),
     ("Esika, God of the Tree // The Prismatic Bridge", { $0.anthems.contains { $0.othersOnly && $0.keywords == .vigilance && $0.mana == ManaBit.anyColor } }),
     ("Rishkar, Peema Renegade", { $0.anthems.contains { $0.countersOnly && $0.mana == ManaBit.green } }),
+    ("Sidar Jabari of Zhalfir", { $0.triggers[.combatDamage] == [.raiseTribe("knight")] }),
+    ("The Thirteenth Doctor", { $0.triggers[.endStep] == [.untapCountered] }),
+    ("Research Thief", { $0.teamDamageFilter == "artifact" && $0.triggers[.teamCombatDamage] == [.draw(fixed(1))] }),
+    ("Fathom Mage", { $0.triggers[.counterOnSelf] == [.draw(fixed(1))] }),
+    ("Enduring Scalelord", { $0.triggers[.countersOnOther] == [.counters(fixed(1), .own)] }),
+    ("Merchant of Venom", { $0.watches.contains { $0.event == .sacrificed && $0.whose == .any && $0.effects == [.counters(fixed(1), .own)] } }),
+    ("Moonstone Eulogist", { $0.watches.contains { $0.event == .sacrificed && $0.whose == .you && $0.filter.types == .artifact } }),
+    ("Halo Fountain", { card in
+        card.support == .full && card.activated.contains { $0.effects == [.winGame] && $0.extra == [.untapTapped(PermanentFilter(types: .creature), count: 15)] }
+            && card.activated.contains { $0.effects == [.draw(fixed(1))] && $0.extra == [.untapTapped(PermanentFilter(types: .creature), count: 2)] }
+    }),
+    ("Staff of the Storyteller", { $0.triggers[.tokensCreated] == [.chargeSelf(1)] && $0.activated.contains { $0.extra == [.removeCounters(1)] } }),
+    ("Tome of Legends", { $0.enterCounters == fixed(1) && $0.watches.filter { $0.filter.commander && $0.effects == [.chargeSelf(1)] }.count == 2 }),
+    ("Coalition Relic", { $0.support == .full && $0.triggers[.upkeep] == [.manaFromCounters] && $0.activated.contains { $0.tap && $0.effects == [.chargeSelf(1)] } }),
+    ("Khalni Heart Expedition", { $0.support == .full && $0.activated.contains { $0.sacrifice && $0.extra == [.removeCounters(3)] } }),
+    ("Jean-Luc Picard, Luminary", { $0.watches.contains { $0.filter.historic && $0.filter.minValue == 3 && $0.filter.other && $0.effects == [.draw(fixed(1))] } }),
+    ("Captain N'ghathrod", { $0.triggers[.endStep] == [.raiseMilled([.artifact, .creature])] }),
+    ("Octavia, Living Thesis", { $0.selfReduction == .fixed(8, .graveyard(creaturesOnly: false, spellsOnly: true, all: false), atLeast: 8) && $0.triggers[.cast] == [.setBase(8)] }),
+    ("Metalwork Colossus", { $0.selfReduction == .counted(.noncreatureArtifactValue) }),
+    ("Struggle for Project Purity", { $0.support == .full && $0.triggers[.upkeep] == [.opponentsDrawYouMatch] }),
+    ("Careful Cultivation", { $0.attach?.mana == [ManaBit.green, ManaBit.green] && $0.attach?.toughness == 3 && $0.mana.isEmpty }),
+    ("Isperia, Supreme Judge", { $0.triggers[.attackedYou] == [.draw(fixed(1))] }),
+    ("Janice Rand, Essential Aide", { $0.watches.filter { $0.filter.commander && $0.eventSource && $0.effects == [.counters(fixed(1), .own), .revealUntilLand] }.count == 2 }),
 ]
 
 @Test func queueCards101To250DoWhatTheyShould() {
@@ -151,4 +174,111 @@ private func put(_ game: EngineGame, _ card: CardPrinting, seat: Int = 0) -> Int
     ))
     #expect(rishkar.anthems.first?.countersOnly == true)
     #expect(rishkar.anthems.first?.mana == ManaBit.green)
+}
+
+private func creature(_ name: String, _ power: Int, text: String = "", type: String = "Creature — Bear") -> CardPrinting {
+    printing(name, type, "{2}", text: text, power: String(power), toughness: String(power))
+}
+
+private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battlefield.first { $0.id == id } }
+
+@Test func thirdOfLifeIsRoundedUpForEachPlayer() {
+    let game = emptyTable()
+    game.players[0].life = 40
+    game.players[1].life = 20
+    game.players[2].life = 7
+    game.apply([.loseThirdOfLife], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].life == 26)
+    #expect(game.players[1].life == 13)
+    #expect(game.players[2].life == 4)
+}
+
+@Test func monstrosityHappensOnceAndLocksBlockers() {
+    let game = emptyTable()
+    let kraken = put(game, printing(
+        "Shipbreaker Kraken", "Creature — Kraken", "{6}{U}{U}",
+        text: "{6}{U}{U}: Monstrosity 4.\nWhen this creature becomes monstrous, tap up to four target creatures. Those creatures don't untap during their controllers' untap steps for as long as you control this creature.",
+        power: "6", toughness: "6"
+    ))
+    let victim = put(game, creature("Bear", 2), seat: 1)
+    game.apply([.monstrosity(4)], controller: 0, source: kraken, x: 0)
+    game.resolveStack()
+    #expect(permanent(game, kraken)?.counters == 4)
+    #expect(permanent(game, victim)?.tapped == true)
+    #expect(permanent(game, victim)?.lockedBy == kraken)
+    // Podruhé už nic.
+    game.apply([.monstrosity(4)], controller: 0, source: kraken, x: 0)
+    game.resolveStack()
+    #expect(permanent(game, kraken)?.counters == 4)
+}
+
+@Test func countersPutOnCreatureTriggerPerCounterAndOnOthers() {
+    let game = emptyTable()
+    let mage = put(game, creature("Fathom Mage", 1, text: "Whenever a +1/+1 counter is put on this creature, you may draw a card."))
+    let lord = put(game, creature("Enduring Scalelord", 4, text: "Whenever one or more +1/+1 counters are put on another creature you control, you may put a +1/+1 counter on this creature."))
+    let hand = game.players[0].hand.count
+    if let index = game.index(of: mage) { game.addCounters(index, 2) }
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand + 2)
+    #expect(permanent(game, lord)?.counters == 1)
+}
+
+@Test func sacrificesTriggerWatchers() {
+    let game = emptyTable()
+    let merchant = put(game, creature("Merchant of Venom", 2, text: "Whenever a player sacrifices a permanent, put a +1/+1 counter on this creature."))
+    let fodder = put(game, creature("Fodder", 1), seat: 1)
+    game.sacrifice(fodder)
+    game.resolveStack()
+    #expect(permanent(game, merchant)?.counters == 1)
+    #expect(permanent(game, fodder) == nil)
+}
+
+@Test func chargeCountersBecomeMana() {
+    let game = emptyTable()
+    let relic = put(game, printing("Coalition Relic", "Artifact", "{3}", text: "{T}: Add one mana of any color."))
+    game.apply([.chargeSelf(1)], controller: 0, source: relic, x: 0)
+    game.apply([.chargeSelf(1)], controller: 0, source: relic, x: 0)
+    game.apply([.manaFromCounters], controller: 0, source: relic, x: 0)
+    #expect(game.players[0].floating.count == 2)
+    #expect(permanent(game, relic)?.counters == 0)
+}
+
+@Test func untapCostUntapsTappedCreatures() {
+    let game = emptyTable()
+    let first = put(game, creature("A", 1))
+    let second = put(game, creature("B", 2))
+    for id in [first, second] { if let index = game.index(of: id) { game.battlefield[index].tapped = true } }
+    let cost: [ExtraCost] = [.untapTapped(PermanentFilter(types: .creature), count: 2)]
+    #expect(game.extraPenalty(cost, seat: 0, source: nil) != nil)
+    game.payExtra(cost, seat: 0, source: nil)
+    #expect(game.battlefield.allSatisfy { !$0.tapped })
+    #expect(game.extraPenalty(cost, seat: 0, source: nil) == nil)
+}
+
+@Test func brotherhoodDrawsAsManyAsOpponentsDid() {
+    let game = emptyTable()
+    let hands = game.players.map(\.hand.count)
+    game.apply([.opponentsDrawYouMatch], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.count == hands[0] + 3)
+    for seat in 1...3 { #expect(game.players[seat].hand.count == hands[seat] + 1) }
+}
+
+@Test func dyingCreaturePowerIsX() {
+    let game = emptyTable()
+    let kresh = put(game, printing("Kresh", "Legendary Creature — Lizard", "{R}{G}{B}", text: "", power: "3", toughness: "3"))
+    if let index = game.index(of: kresh) { game.cards[game.battlefield[index].card].triggers[.creatureDies] = [.counters(.x, .own)] }
+    let big = put(game, creature("Big", 5))
+    game.remove(big, to: .graveyard)
+    game.resolveStack()
+    #expect(permanent(game, kresh)?.counters == 5)
+}
+
+@Test func milledThisTurnCanBeReanimated() {
+    let game = emptyTable()
+    let ogre = creature("Ogre", 5)
+    game.cards.append(EngineCard(ogre))
+    game.players[1].library.append(game.cards.count - 1)
+    game.apply([.mill(.fixed(1))], controller: 0, source: nil, x: 0)
+    game.apply([.raiseMilled([.artifact, .creature])], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.controller == 0 && $0.owner == 1 && game.cards[$0.card].name == "Ogre" })
 }

@@ -203,6 +203,9 @@ struct EnginePlayer {
     var manaSpent = 0
     var cardsDrawn = 0
     var spellsCast = 0
+    /// Líznuto v tomhle tahu (pro „your second card each turn“) a karty, které tento tah šly z knihovny do hřbitova.
+    var drawnThisTurn = 0
+    var milledThisTurn: [Int] = []
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
     var plannedTurn = -1
     /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
@@ -463,6 +466,10 @@ final class EngineGame {
 
     func takeTurn(_ seat: Int) {
         players[seat].turns += 1
+        for index in players.indices {
+            players[index].drawnThisTurn = 0
+            players[index].milledThisTurn.removeAll()
+        }
         players[seat].landsPlayed = 0
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
@@ -551,7 +558,7 @@ final class EngineGame {
             if chapter >= chapters.count - 1 { finishedSagas.append(battlefield[index].id) }
         }
         resolveStack()
-        for id in finishedSagas { remove(id, to: .graveyard) }
+        for id in finishedSagas { sacrifice(id) }
     }
 
     private func endTurn() {
@@ -588,6 +595,9 @@ final class EngineGame {
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
         if count > 0 { trigger(.drawCard, of: seat) }
+        let before = players[seat].drawnThisTurn
+        players[seat].drawnThisTurn += max(0, count)
+        if before < 2 && players[seat].drawnThisTurn >= 2 { trigger(.secondDraw, of: seat) }
     }
 
     func gainLife(_ seat: Int, _ amount: Int) {
@@ -693,6 +703,8 @@ final class EngineGame {
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
+        // Žetony, se kterými bytost přichází, se taky „pokládají“ (pravidlo 122.6).
+        if permanent.isCreature && permanent.counters > 0 { countersPut(on: permanent, permanent.counters) }
         if printed != card {
             note(controller, "\(cards[printed].name) přichází jako kopie \(model.name)")
         } else {
@@ -724,6 +736,10 @@ final class EngineGame {
         if filter.nontoken && permanent.isToken { return false }
         if filter.tokenOnly && !permanent.isToken { return false }
         if filter.legendary && !cards[permanent.card].legendary { return false }
+        if filter.historic && !(cards[permanent.card].legendary || permanent.types.contains(.artifact) || cards[permanent.card].subtypes.contains("saga")) {
+            return false
+        }
+        if filter.commander && permanent.commanderSlot == nil { return false }
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         return true
     }
@@ -743,7 +759,7 @@ final class EngineGame {
                     case .any: break
                     }
                 }
-                push(watch.effects, controller: other.controller, source: other.id, x: max(0, permanent.power))
+                push(watch.effects, controller: other.controller, source: watch.eventSource ? permanent.id : other.id, x: max(0, permanent.power))
             }
         }
     }
@@ -852,6 +868,7 @@ final class EngineGame {
                 battlefield[index].bonusPower += attach.power
                 battlefield[index].bonusToughness += attach.toughness
                 battlefield[index].bonusKeywords.formUnion(attach.keywords)
+                if battlefield[index].mana.isEmpty { battlefield[index].bonusMana += attach.mana }
                 if attach.pacify { battlefield[index].pacified = true }
             }
         }
@@ -881,6 +898,7 @@ final class EngineGame {
             return EngineCost()
         }
         guard cost.generic > 0 else { return cost }
+        cost.generic = max(0, cost.generic - selfReduction(seat, cards[card]))
         for permanent in battlefield where permanent.controller == seat {
             for reduction in cards[permanent.card].costReductions where reduction.applies(to: cards[card], fromHand: fromHand) {
                 cost.generic = max(0, cost.generic - reduction.amount)
@@ -935,7 +953,7 @@ final class EngineGame {
             battlefield[source].tapped = true
             if battlefield[source].sacForMana { sacrificed.append(battlefield[source].id) }
         }
-        for id in sacrificed { remove(id, to: .nowhere) }
+        for id in sacrificed { sacrifice(id) }
         players[seat].manaSpent += used.count
         return true
     }
@@ -1205,6 +1223,9 @@ final class EngineGame {
         case .life: return max(0, players[seat].life)
         case .landCardsInGraveyard: return players[seat].graveyard.filter { cards[$0].isLand }.count
         case .auras: return mine { cards[$0.card].isAura }
+        case .noncreatureArtifactValue:
+            return battlefield.filter { $0.controller == seat && $0.types.contains(.artifact) && !$0.isCreature && !$0.isToken }
+                .reduce(0) { $0 + cards[$1.card].manaValue }
         case .graveyard(let creaturesOnly, let spellsOnly, let all):
             let seats = all ? Array(players.indices) : [seat]
             return seats.flatMap { players[$0].graveyard }.filter { card in
@@ -1334,7 +1355,7 @@ final class EngineGame {
                 for _ in 0..<count {
                     let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
                     guard let victim = creatures.min(by: { threat($0) < threat($1) }) else { break }
-                    remove(victim.id, to: .graveyard)
+                    sacrifice(victim.id)
                 }
             }
         case .steal(let filter):
@@ -1353,6 +1374,7 @@ final class EngineGame {
             cards.append(.token(power: power, toughness: toughness, keywords: keywords, subtype: subtype))
             let model = cards.count - 1
             for _ in 0..<count { enter(model, controller: controller, token: true) }
+            trigger(.tokensCreated, of: controller)
         case .treasure(let amount):
             var treasure = EngineCard.token(power: 0, toughness: 0, keywords: [], subtype: "Treasure")
             treasure.types = .artifact
@@ -1458,7 +1480,10 @@ final class EngineGame {
         case .mill(let amount):
             for seat in opponents(of: controller) {
                 for _ in 0..<min(value(amount), players[seat].library.count) {
-                    if let card = players[seat].library.popLast() { players[seat].graveyard.append(card) }
+                    if let card = players[seat].library.popLast() {
+                        players[seat].graveyard.append(card)
+                        players[seat].milledThisTurn.append(card)
+                    }
                 }
             }
         case .extraTurn:
@@ -1488,6 +1513,8 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
+        case .untapCountered, .raiseTribe, .revealUntilLand, .chargeSelf, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
+            applyQueue(effect, controller: controller, source: source)
         case .tapLock(let count):
             tapDown(controller, count: count, stun: false, lock: source)
         case .monstrosity(let count):
@@ -1542,7 +1569,9 @@ final class EngineGame {
     /// +1/+1 žetony na bytost i s Hardened Scales (+1) a zdvojením (Doubling Season, Branching Evolution).
     func addCounters(_ index: Int, _ count: Int) {
         guard count > 0 else { return }
-        battlefield[index].counters += boostedCounters(count, controller: battlefield[index].controller, creature: battlefield[index].isCreature)
+        let added = boostedCounters(count, controller: battlefield[index].controller, creature: battlefield[index].isCreature)
+        battlefield[index].counters += added
+        if battlefield[index].isCreature { countersPut(on: battlefield[index], added) }
     }
 
     func boostedCounters(_ count: Int, controller: Int, creature: Bool) -> Int {
@@ -1563,6 +1592,7 @@ final class EngineGame {
         guard let best = battlefield.filter({ $0.controller == seat && $0.isToken && $0.isCreature }).max(by: { threat($0) < threat($1) })
         else { return }
         enter(best.card, controller: seat, token: true)
+        trigger(.tokensCreated, of: seat)
         note(seat, "populate: \(cards[best.card].name)")
     }
 
@@ -1578,6 +1608,7 @@ final class EngineGame {
         cards.append(copy)
         let model = cards.count - 1
         for _ in 0..<min(count, 6) { enter(model, controller: seat, token: true) }
+        if copy.isCreature { trigger(.tokensCreated, of: seat) }
         note(seat, "kopíruje \(copy.name)" + (count > 1 ? " \(count)×" : ""))
     }
 

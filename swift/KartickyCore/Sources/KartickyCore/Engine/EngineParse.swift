@@ -613,7 +613,7 @@ func countPhrase(_ phrase: String) -> Count? {
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: true)
     case "cards in your graveyard", "card in your graveyard": return .graveyard(creaturesOnly: false, spellsOnly: false, all: false)
     case "cards in all graveyards", "card in all graveyards": return .graveyard(creaturesOnly: false, spellsOnly: false, all: true)
-    case "instant and sorcery cards in your graveyard", "instant and/or sorcery card in your graveyard":
+    case "instant and sorcery cards in your graveyard", "instant and/or sorcery card in your graveyard", "instant and/or sorcery cards in your graveyard":
         return .graveyard(creaturesOnly: false, spellsOnly: true, all: false)
     default: break
     }
@@ -815,6 +815,14 @@ extension EngineCard {
         if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
            text[dash.upperBound...].hasPrefix("when") || text[dash.upperBound...].hasPrefix("at ") {
             text = String(text[dash.upperBound...])
+        }
+        // „As ~ enters, choose Brotherhood or Enclave“ + odrážky: engine zvolí první možnost, které rozumí.
+        if !bullets.isEmpty, text.hasPrefix("as ~ enters, choose") {
+            for bullet in bullets {
+                let body = bullet.range(of: " — ").map { String(bullet[$0.upperBound...]) } ?? bullet
+                if read(body, bullets: []) { return true }
+            }
+            return false
         }
         if !bullets.isEmpty {
             // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
@@ -1196,6 +1204,7 @@ extension EngineCard {
     private mutating func store(trigger text: String, effects: [Effect]) -> Bool {
         guard let comma = text.firstIndex(of: ",") else { return false }
         let head = String(text[..<comma])
+        if storeQueue(head: head, effects: effects) { return true }
         func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
         func starts(_ prefixes: String...) -> Bool { prefixes.contains { head.hasPrefix($0) } }
         if starts("when you cast ~") {
@@ -1296,7 +1305,7 @@ extension EngineCard {
                 case .enters: add(.etb)
                 case .dies: add(.dies)
                 case .attacks: add(.attack)
-                case .becomesTapped: break
+                case .becomesTapped, .sacrificed: break
                 }
             }
         } else {
@@ -1423,6 +1432,8 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
             filter.nontoken = true
         } else if word == "legendary" {
             filter.legendary = true
+        } else if word == "historic" {
+            filter.historic = true
         } else if word == "token" {
             filter.tokenOnly = true
         } else if filter.subtype == nil, word.count > 2, word.allSatisfy({ $0.isLetter || $0 == "-" }),
@@ -1465,6 +1476,9 @@ func activationCost(_ text: String) -> Activated? {
         } else if let match = Patterns.tapCost.first(part), var filter = permanentFilter(match[2]) {
             filter.other = true
             ability.extra.append(.tapUntapped(filter, count: number(match[1])))
+        } else if let extra = queueCost(part) {
+            ability.extra += extra.costs
+            if extra.sacrificeSelf { ability.sacrifice = true }
         } else {
             return nil
         }

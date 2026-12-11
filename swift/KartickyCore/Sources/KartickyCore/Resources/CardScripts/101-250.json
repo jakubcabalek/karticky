@@ -35,5 +35,10 @@
     "benediction of the omnissiah — when ~ enters, draw a card.": [
       "when ~ enters, draw a card."
     ]
+  },
+  "Sidar Jabari of Zhalfir": {
+    "whenever sidar jabari deals combat damage to a player, return target knight creature card from your graveyard to the battlefield.": [
+      "whenever ~ deals combat damage to a player, return target knight creature card from your graveyard to the battlefield."
+    ]
   }
 }
