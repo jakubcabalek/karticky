@@ -1094,6 +1094,7 @@ extension EngineCard {
                 condition.minLife = Int(match[1])
                 text = Patterns.minLifeSuffix.replace(text, with: ".")
             }
+            readAsLongAs(&text, &condition)
             // „Goblins and Orcs you control have ward {2}“ (Saruman): ward pro zasažené bytosti.
             if let match = Patterns.wardAnthem.first(text) {
                 let kinds = match[2].replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
@@ -1118,7 +1119,12 @@ extension EngineCard {
                 parts = [String(text[..<range.lowerBound]), "creatures you control have " + text[range.upperBound...]]
             }
             for part in parts {
-                if let match = Patterns.selfBonus.first(part) {
+                if let keywords = selfKeywords(part) {
+                    var anthem = condition
+                    anthem.selfOnly = true
+                    anthem.keywords = keywords
+                    found.append(anthem)
+                } else if let match = Patterns.selfBonus.first(part) {
                     var anthem = condition
                     anthem.selfOnly = true
                     anthem.power = Int(match[1]) ?? 0
@@ -1142,6 +1148,10 @@ extension EngineCard {
                     anthem.minLife = condition.minLife
                     anthem.lifeAboveStart = condition.lifeAboveStart
                     anthem.needsCommander = condition.needsCommander
+                    anthem.minCount = condition.minCount
+                    anthem.minCountValue = condition.minCountValue
+                    anthem.minNoncreatureCasts = condition.minNoncreatureCasts
+                    if condition.untappedOnly { anthem.untappedOnly = true }
                     anthems.append(anthem)
                 }
                 return true
@@ -1216,6 +1226,14 @@ extension EngineCard {
             if once { body = String(body.dropLast(" this ability triggers only once each turn.".count)) }
             let effects = parseEffects(body)
             guard !effects.isEmpty else { return isHarmless(text) }
+            // X z permanentu nebo „jednou za tah“ umí jen obecný spouštěč: zkus ho dřív než pevné hlavy (Trostani).
+            if measure != nil || once, let comma = body.firstIndex(of: ","), var watch = watchHead(String(body[..<comma])) {
+                watch.effects = effects
+                watch.x = measure
+                watch.oncePerTurn = once
+                watches.append(watch)
+                return true
+            }
             let before = watches.count
             guard store(trigger: body, effects: effects) else { return false }
             if watches.count > before {

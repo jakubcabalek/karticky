@@ -742,6 +742,8 @@ extension EngineGame {
                 value = 25
             case .ifActiveHasMore:
                 value = 20
+            case .minusCounterNonColor:
+                value = 20
             case .doubleStrikeDistinctPowers:
                 value = 15
             case .menaceToAttackersOfOpponents:

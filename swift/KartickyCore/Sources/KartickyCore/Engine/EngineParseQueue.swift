@@ -7,6 +7,11 @@ import Foundation
 let chosenTypeMarker = "(chosen type)"
 
 private enum QueuePatterns {
+    static let asLongAsSuffix = Rx(#" as long as (.+?)\.?$"#)
+    static let asLongAsPrefix = Rx(#"^as long as ([^,]+), "#)
+    static let controlAtLeast = Rx(#"^you control (\w+) or more ([a-z ]+)$"#)
+    static let castAtLeast = Rx(#"^you've cast (\w+) or more noncreature spells this turn$"#)
+    static let selfKeywords = Rx(#"^~ has ([a-z ,]+?)\.?$"#)
     static let chosenTypeWatch = Rx(#"^whenever a creature you control of the chosen type (enters or attacks|enters|attacks), (.+)$"#)
     static let fetchBasic = Rx(#"search your library for a basic ([a-z]+) card, put it onto the battlefield( tapped)?"#)
     static let blinkOwn = Rx(#"exile target non-([a-z]+) creature you control, then return that card to the battlefield under your control"#)
@@ -14,6 +19,7 @@ private enum QueuePatterns {
     static let opponentEndStepMore = Rx(#"^at the beginning of each opponent's end step, if that player controls more (creatures|lands) than you, (.+)$"#)
     static let edictLostLife = Rx(#"each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control"#)
     static let distinctPowers = Rx(#"choose any number of creatures with different powers\. those creatures gain double strike until end of turn"#)
+    static let minusNonColor = Rx(#"put a -1/-1 counter on each non(white|blue|black|red|green) creature"#)
     static let thirdOfLife = Rx(#"each player loses a third of their life, rounded up"#)
     static let tribePump = Rx(#"(?:^|: |, |\. )([a-z]+s) you control get \+(\d+)/\+(\d+) until end of turn"#)
     static let whereX = Rx(#"where x is the number of ([^.,]+)"#)
@@ -62,6 +68,11 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
     if QueuePatterns.distinctPowers.matches(text) {
         effects.removeAll()
         effects.append(.doubleStrikeDistinctPowers)
+    }
+    if let match = QueuePatterns.minusNonColor.first(text) {
+        effects.removeAll { if case .weakenAll = $0 { true } else { false } }
+        let letter = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][match[1]]!
+        effects.append(.minusCounterNonColor(ManaBit.mask([letter])))
     }
     if QueuePatterns.thirdOfLife.matches(text) { effects.append(.loseThirdOfLife) }
     if text.contains("you control get"), let match = QueuePatterns.tribePump.first(text),
@@ -256,4 +267,30 @@ extension EngineCard {
         }
         return false
     }
+}
+
+/// „… as long as it's untapped / you control four or more artifacts / you've cast two or more noncreature spells this turn“:
+/// podmínku přesune do `condition` a z textu ji odstraní. Neznámou podmínku nechá v textu (věta pak zůstane nepřečtená).
+func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
+    let prefix = QueuePatterns.asLongAsPrefix.first(text)
+    guard let match = prefix ?? QueuePatterns.asLongAsSuffix.first(text) else { return }
+    let clause = match[1]
+    if clause == "it's untapped" || clause == "~ is untapped" {
+        condition.untappedOnly = true
+    } else if let count = QueuePatterns.controlAtLeast.first(clause), let what = countPhrase(count[2] + " you control") {
+        condition.minCount = what
+        condition.minCountValue = number(count[1])
+    } else if let casts = QueuePatterns.castAtLeast.first(clause) {
+        condition.minNoncreatureCasts = number(casts[1])
+    } else {
+        return
+    }
+    text = prefix != nil ? String(text.dropFirst(match[0].count)) : QueuePatterns.asLongAsSuffix.replace(text, with: ".")
+}
+
+/// „~ has hexproof“, „~ has double strike“: klíčová slova karty samotné.
+func selfKeywords(_ text: String) -> Abilities? {
+    guard let match = QueuePatterns.selfKeywords.first(text) else { return nil }
+    let keywords = Abilities.parse(match[1])
+    return keywords.isEmpty ? nil : keywords
 }

@@ -117,6 +117,10 @@ extension EngineGame {
                 enter(players[controller].library.remove(at: position), controller: controller, tapped: tapped)
             }
             players[controller].library.shuffle(using: &random)
+        case .minusCounterNonColor(let color):
+            for index in battlefield.indices where battlefield[index].isCreature && cards[battlefield[index].card].colors & color == 0 {
+                battlefield[index].counters -= 1
+            }
         case .doubleStrikeDistinctPowers:
             // Z každé síly jedna vlastní bytost: přednostně útočící, pak ta nejcennější.
             let mine = battlefield.filter { $0.controller == controller && $0.isCreature && $0.power > 0 }

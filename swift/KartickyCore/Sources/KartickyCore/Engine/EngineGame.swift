@@ -216,6 +216,8 @@ struct EnginePlayer {
     var milledThisTurn: [Int] = []
     /// Ztratil hráč v tomhle tahu život (Papalymo Totolymo)?
     var lostLifeThisTurn = false
+    /// Nebytostní kouzla seslaná v tomhle tahu (Lyse Hext).
+    var noncreatureCastThisTurn = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
     var plannedTurn = -1
     /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
@@ -483,8 +485,10 @@ final class EngineGame {
             players[index].drawnThisTurn = 0
             players[index].milledThisTurn.removeAll()
             players[index].lostLifeThisTurn = false
+            players[index].noncreatureCastThisTurn = 0
         }
         players[seat].landsPlayed = 0
+        if battlefield.contains(where: { cards[$0.card].anthems.contains { $0.minNoncreatureCasts != nil } }) { refreshStatics() }
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
             loggedEvents += 1
@@ -946,6 +950,8 @@ final class EngineGame {
                 if let minimum = anthem.minLife, players[seat].life < minimum { continue }
                 if let above = anthem.lifeAboveStart, players[seat].life < startingLife + above { continue }
                 if anthem.needsCommander && !battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) { continue }
+                if let what = anthem.minCount, count(what, for: seat) < anthem.minCountValue { continue }
+                if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
@@ -1114,6 +1120,10 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if !model.isCreature {
+            players[seat].noncreatureCastThisTurn += 1
+            if battlefield.contains(where: { cards[$0.card].anthems.contains { $0.minNoncreatureCasts != nil } }) { refreshStatics() }
+        }
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
         touch(seat, card)
         if !model.isCreature {
@@ -1636,7 +1646,7 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
-        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers:
+        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor:
             applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .chargeSelf, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)

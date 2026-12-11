@@ -99,6 +99,12 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Sigarda's Vanguard", { $0.triggers[.etb] == [.doubleStrikeDistinctPowers] && $0.triggers[.attack] == [.doubleStrikeDistinctPowers] }),
     ("Frontier Warmonger", { $0.triggers[.attackersVsOpponents] == [.menaceToAttackersOfOpponents] }),
     ("Papalymo Totolymo", { $0.support == .full && $0.activated.contains { $0.effects == [.edictLostLifeGreatestPower] && $0.sacrifice } }),
+    // Dávka 4: podmínky „as long as“ a další
+    ("Paradise Druid", { $0.anthems.contains { $0.selfOnly && $0.untappedOnly && $0.keywords == .hexproof } }),
+    ("Shimmer Dragon", { $0.anthems.contains { $0.selfOnly && $0.minCount == .artifacts && $0.minCountValue == 4 && $0.keywords == .hexproof } }),
+    ("Lyse Hext", { $0.anthems.contains { $0.selfOnly && $0.minNoncreatureCasts == 2 && $0.keywords == .doubleStrike } }),
+    ("Trostani, Selesnya's Voice", { $0.watches.contains { $0.x == .toughness && $0.filter.other && $0.effects == [.gainLife(.x)] } }),
+    ("Midnight Banshee", { $0.triggers[.upkeep] == [.minusCounterNonColor(ManaBit.black)] }),
     ("Janice Rand, Essential Aide", { $0.watches.filter { $0.filter.commander && $0.eventSource && $0.effects == [.counters(fixed(1), .own), .revealUntilLand] }.count == 2 }),
 ]
 
@@ -394,4 +400,46 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     put(game, creature("Goblin", 2, type: "Creature — Goblin"))
     game.resolveStack()
     #expect(game.players[0].hand.count == hand + 1)
+}
+
+// MARK: - Dávka 4
+
+@Test func asLongAsConditionsSwitchKeywordsOnAndOff() {
+    let game = emptyTable()
+    let druid = put(game, printings["Paradise Druid"]!)
+    #expect(permanent(game, druid)?.has(.hexproof) == true)
+    game.battlefield[game.index(of: druid)!].tapped = true
+    #expect(permanent(game, druid)?.has(.hexproof) == false)
+
+    let dragon = put(game, printings["Shimmer Dragon"]!)
+    #expect(permanent(game, dragon)?.has(.hexproof) == false)
+    for _ in 0..<4 { put(game, printing("Relic", "Artifact", "{1}", text: "")) }
+    #expect(permanent(game, dragon)?.has(.hexproof) == true)
+
+    let lyse = put(game, printings["Lyse Hext"]!)
+    #expect(permanent(game, lyse)?.has(.doubleStrike) == false)
+    game.players[0].noncreatureCastThisTurn = 2
+    game.refreshStatics()
+    #expect(permanent(game, lyse)?.has(.doubleStrike) == true)
+}
+
+@Test func trostaniGainsLifeEqualToToughness() {
+    let game = emptyTable()
+    put(game, printings["Trostani, Selesnya's Voice"]!)
+    game.resolveStack()
+    let life = game.players[0].life
+    put(game, printing("Wall", "Creature — Wall", "{2}", text: "", power: "0", toughness: "6"))
+    game.resolveStack()
+    #expect(game.players[0].life == life + 6)
+}
+
+@Test func midnightBansheeShrinksEveryNonblackCreatureForGood() {
+    let game = emptyTable()
+    let bear = put(game, creature("Bear", 2))
+    let shade = put(game, printing("Shade", "Creature — Shade", "{1}{B}", text: "", power: "2", toughness: "2"), seat: 1)
+    // Barvy bere engine z dat karty (pole colors); testovací karta je nemá, tak je doplníme.
+    game.cards[permanent(game, shade)!.card].colors = ManaBit.black
+    game.apply([.minusCounterNonColor(ManaBit.black)], controller: 0, source: nil, x: 0)
+    #expect(permanent(game, bear)?.counters == -1)
+    #expect(permanent(game, shade)?.counters == 0)
 }

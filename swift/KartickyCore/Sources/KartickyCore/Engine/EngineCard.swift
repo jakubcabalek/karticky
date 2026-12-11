@@ -255,6 +255,8 @@ enum Effect: Hashable, Sendable {
     case menaceToAttackersOfOpponents
     /// „Choose any number of creatures with different powers. Those creatures gain double strike until end of turn“ (Sigarda's Vanguard).
     case doubleStrikeDistinctPowers
+    /// „Put a -1/-1 counter on each nonblack creature“ (Midnight Banshee): trvalý žeton, i na vlastní bytosti.
+    case minusCounterNonColor(ManaMask)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -299,6 +301,11 @@ struct Anthem: Hashable, Sendable {
     var mana: ManaMask?
     /// „Goblins and Orcs you control have ward {2}“: ward s manou pro zasažené bytosti.
     var ward: Int?
+    /// „As long as you control four or more artifacts“: počet aspoň tolik.
+    var minCount: Count?
+    var minCountValue = 0
+    /// „As long as you've cast two or more noncreature spells this turn“.
+    var minNoncreatureCasts: Int?
 }
 
 /// Statická schopnost karty ve hřbitově, která dává tvým bytostem klíčová slova.
