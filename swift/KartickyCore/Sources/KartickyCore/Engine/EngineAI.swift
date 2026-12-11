@@ -664,6 +664,8 @@ extension EngineGame {
                 let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
                 guard let best = pool.map(threat).max(), best >= 3 else { break }
                 value = 45 + best * Double(count)
+            case .addMana(let count):
+                value = 10 + 5 * Double(amount(count))
             case .tapDown(let count, let stun):
                 // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count

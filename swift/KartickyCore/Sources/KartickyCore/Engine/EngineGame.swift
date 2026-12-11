@@ -154,6 +154,8 @@ struct Permanent {
     var bonusKeywords: Abilities = []
     /// Schopnosti jen pro klepnutou / odklepnutou bytost (Saryth: „other tapped creatures you control have deathtouch“).
     var tappedKeywords: Abilities = []
+    /// Mana z trvalých bonusů jiných karet (Gemhide Sliver, Rishkar …), přepočítá `refreshStatics`.
+    var bonusMana: [ManaMask] = []
     var untappedKeywords: Abilities = []
     var pacified = false
     var attachedTo: Int?
@@ -785,6 +787,7 @@ final class EngineGame {
             battlefield[index].bonusKeywords = []
             battlefield[index].tappedKeywords = []
             battlefield[index].untappedKeywords = []
+            battlefield[index].bonusMana = []
             battlefield[index].pacified = false
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
@@ -810,6 +813,7 @@ final class EngineGame {
                         battlefield[index].untappedKeywords.formUnion(anthem.keywords)
                         continue
                     }
+                    if let mana = anthem.mana, battlefield[index].mana.isEmpty { battlefield[index].bonusMana = [mana] }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
@@ -837,9 +841,11 @@ final class EngineGame {
             units.append(ManaAvailable(mask: mask, source: -1 - index))
         }
         for (index, permanent) in battlefield.enumerated()
-        where permanent.controller == seat && !permanent.tapped && !permanent.mana.isEmpty {
+        where permanent.controller == seat && !permanent.tapped && !(permanent.mana.isEmpty && permanent.bonusMana.isEmpty) {
             if permanent.isCreature && !permanent.canAct { continue }
-            for mask in permanent.mana { units.append(ManaAvailable(mask: mask, source: index)) }
+            for mask in permanent.mana.isEmpty ? permanent.bonusMana : permanent.mana {
+                units.append(ManaAvailable(mask: mask, source: index))
+            }
         }
         return units
     }
@@ -1426,6 +1432,8 @@ final class EngineGame {
             amass(controller, value(amount), subtype: subtype)
         case .ringTempts:
             temptRing(controller)
+        case .addMana(let amount):
+            players[controller].floating += Array(repeating: ManaBit.anyColor, count: min(10, value(amount)))
         case .tapDown(let count, let stun):
             tapDown(controller, count: count, stun: stun)
         case .goad(let count):

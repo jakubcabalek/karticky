@@ -38,3 +38,10 @@ seřazené podle počtu výskytů v partiích. Sloupce: pořadí karty, výskyty
 
 `swift test --filter CardScript` ověří, že každý soubor je platný JSON, každá věta v kartě opravdu je
 a po přepsání se přečte. `preconCoverageDoesNotDrop` hlídá celkové pokrytí; po dávce zvedni jeho mez.
+
+## Tvary, které gramatika umí navíc (dávka 101–250)
+
+- Mana ve spouštěči: `landfall — whenever a land you control enters, add one mana of any color.`,
+  `at the beginning of your upkeep, add four mana in any combination of colors.` (jde do zásoby a vydrží do konce fáze).
+- Propůjčená mana: `[other ][each ][typ ]creatures you control [with a counter on it ]have [schopnosti and ]"{t}: add {g}."`
+  (také `one mana of any color`), např. `sliver creatures you control have "{t}: add one mana of any color."`.

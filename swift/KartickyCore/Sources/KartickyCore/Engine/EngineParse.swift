@@ -186,6 +186,10 @@ private enum Patterns {
     static let attachHas = Rx(#"(?:equipped|enchanted) creature has ([^.]*)"#)
     static let castTrigger = Rx(#"^whenever you cast (?:or copy )?(?:a |an |your (?:first|second) )?([^,]*?)spells?[^,]*, (.+)$"#)
     static let trigger = Rx(#"^(when|whenever|at) ([^,]+), (.+)$"#)
+    static let addMana = Rx(#"\badd (one|two|three|four|five|x|\d+) mana (?:of any (?:one )?color|in any combination of colors)\.?$"#)
+    static let grantMana = Rx(
+        #"^(other )?(?:each |all )?([a-z]+ )?creatures? you control (with a counter on it )?(?:have|has) (?:([a-z, ]+) and )?"\{t\}: add (\{[wubrgc]\}|one mana of any color)\."\.?$"#
+    )
 }
 
 private let colorWords: Set<String> = ["white", "blue", "black", "red", "green", "colorless", "and", "artifact", "enchantment", "legendary", "snow"]
@@ -555,6 +559,8 @@ private func readEffects(_ text: String) -> [Effect] {
         let kind = match[1].isEmpty || numberWords[match[1]] != nil ? "zombies" : match[1]
         effects.append(.amass(amount(match[2]), subtype: kind.hasSuffix("s") ? String(kind.dropLast()) : kind))
     }
+    // „Add four mana in any combination of colors“ ve spouštěči: mana do zásoby (ne „for each counter removed“).
+    if text.contains("mana"), let match = Patterns.addMana.first(text) { effects.append(.addMana(amount(match[1]))) }
     // Jen jako efekt, ne v hlavičce spouštěče „Whenever the Ring tempts you, …“ (jinak by se svádění zacyklilo).
     if text.replacingOccurrences(of: "whenever the ring tempts you", with: "").contains("the ring tempts you") {
         effects.append(.ringTempts)
@@ -1012,6 +1018,14 @@ extension EngineCard {
         }
         if text.hasPrefix("creatures can't attack you unless their controller pays") {
             attackTax += Int(manaSymbols(text).first ?? "") ?? 2
+            return true
+        }
+        if let match = Patterns.grantMana.first(text) {
+            // „Other legendary creatures you control have vigilance and "{T}: Add one mana of any color."“
+            var anthem = anthem(match[1], match[2], keywords: match[4]) ?? Anthem(othersOnly: !match[1].isEmpty)
+            anthem.countersOnly = !match[3].isEmpty
+            anthem.mana = match[5] == "one mana of any color" ? ManaBit.anyColor : ManaBit.mask([match[5].dropFirst().dropLast().uppercased()])
+            anthems.append(anthem)
             return true
         }
         if !text.contains("until end of turn") {

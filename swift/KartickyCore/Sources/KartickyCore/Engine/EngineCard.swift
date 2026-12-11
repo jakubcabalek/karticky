@@ -187,6 +187,8 @@ enum Effect: Hashable, Sendable {
     case goad(Int)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
+    /// Mana navíc do zásoby (Lotus Cobra, Cosmic Crucible): N jednotek libovolné barvy, vydrží do konce fáze.
+    case addMana(Amount)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -227,6 +229,8 @@ struct Anthem: Hashable, Sendable {
     var minLife: Int?
     var lifeAboveStart: Int?
     var needsCommander = false
+    /// Schopnost many, kterou bonus dává („Slivers you control have "{T}: Add one mana of any color."“).
+    var mana: ManaMask?
 }
 
 /// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
