@@ -1,0 +1,368 @@
+[
+ {
+  "n": "Act of Aggression",
+  "t": "Instant",
+  "m": "{3}{R/P}{R/P}",
+  "o": "({R/P} can be paid with either {R} or 2 life.)\nGain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature an opponent controls until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Act of Treason",
+  "t": "Sorcery",
+  "m": "{2}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Angelsong",
+  "t": "Instant",
+  "m": "{1}{W}",
+  "o": "Prevent all combat damage that would be dealt this turn.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Catch // Release",
+  "t": "Sorcery // Sorcery",
+  "m": "{1}{U}{R} // {4}{R}{W}",
+  "o": "Gain control of target permanent until end of turn. Untap it. It gains haste until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nEach player sacrifices an artifact, a creature, an enchantment, a land, and a planeswalker of their choice.\nFuse (You may cast one or both halves of this card from your hand.)",
+  "read": [
+   "gain control of target permanent until end of turn. untap it. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Claim the Firstborn",
+  "t": "Sorcery",
+  "m": "{R}",
+  "o": "Gain control of target creature with mana value 3 or less until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature with mana value 3 or less until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Clinging Mists",
+  "t": "Instant",
+  "m": "{2}{G}",
+  "o": "Prevent all combat damage that would be dealt this turn.\nFateful hour — If you have 5 or less life, tap all attacking creatures. Those creatures don't untap during their controller's next untap step.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Conquering Manticore",
+  "t": "Creature — Manticore",
+  "m": "{4}{R}{R}",
+  "o": "Flying\nWhen this creature enters, gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.",
+  "p": "5",
+  "h": "5",
+  "read": [
+   "when ~ enters, gain control of target creature an opponent controls until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Darkness",
+  "t": "Instant",
+  "m": "{B}",
+  "o": "Prevent all combat damage that would be dealt this turn.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Enthralling Victor",
+  "t": "Creature — Human Warrior",
+  "m": "{3}{R}",
+  "o": "When this creature enters, gain control of target creature an opponent controls with power 2 or less until end of turn. Untap that creature. It gains haste until end of turn. (It can attack and {T} this turn.)",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, gain control of target creature an opponent controls with power 2 or less until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Eriette's Tempting Apple",
+  "t": "Legendary Artifact — Food",
+  "m": "{4}",
+  "o": "When Eriette's Tempting Apple enters, gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.\n{2}, {T}, Sacrifice Eriette's Tempting Apple: You gain 3 life.\n{2}, {T}, Sacrifice Eriette's Tempting Apple: Target opponent loses 3 life.",
+  "read": [
+   "when ~ enters, gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Fog",
+  "t": "Instant",
+  "m": "{G}",
+  "o": "Prevent all combat damage that would be dealt this turn.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Haze of Pollen",
+  "t": "Instant",
+  "m": "{1}{G}",
+  "o": "Prevent all combat damage that would be dealt this turn.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Hijack",
+  "t": "Sorcery",
+  "m": "{1}{R}{R}",
+  "o": "Gain control of target artifact or creature until end of turn. Untap it. It gains haste until end of turn.",
+  "read": [
+   "gain control of target artifact or creature until end of turn. untap it. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Holy Day",
+  "t": "Instant",
+  "m": "{W}",
+  "o": "Prevent all combat damage that would be dealt this turn.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Kami of False Hope",
+  "t": "Creature — Spirit",
+  "m": "{W}",
+  "o": "Sacrifice this creature: Prevent all combat damage that would be dealt this turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "sacrifice ~: prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Kari Zev's Expertise",
+  "t": "Sorcery",
+  "m": "{1}{R}{R}",
+  "o": "Gain control of target creature or Vehicle until end of turn. Untap it. It gains haste until end of turn.\nYou may cast a spell with mana value 2 or less from your hand without paying its mana cost.",
+  "read": [
+   "gain control of target creature or vehicle until end of turn. untap it. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Knight-Captain of Eos",
+  "t": "Creature — Human Knight",
+  "m": "{4}{W}",
+  "o": "When this creature enters, create two 1/1 white Soldier creature tokens.\n{W}, Sacrifice a Soldier: Prevent all combat damage that would be dealt this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{w}, sacrifice a soldier: prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Limits of Solidarity",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Lose Calm",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gains haste and menace until end of turn. (A creature with menace can't be blocked except by two or more creatures.)",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste and menace until end of turn."
+  ]
+ },
+ {
+  "n": "Malevolent Whispers",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn.\nMadness {3}{R} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gets +2/+0 and gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Mascot Interception",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "This spell costs {3} less to cast if it targets a creature token.\nGain control of target creature until end of turn. Untap that creature. It gets +2/+0 and gains haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gets +2/+0 and gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Metallic Mastery",
+  "t": "Sorcery",
+  "m": "{2}{R}",
+  "o": "Gain control of target artifact until end of turn. Untap that artifact. It gains haste until end of turn.",
+  "read": [
+   "gain control of target artifact until end of turn. untap that artifact. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Pause for Reflection",
+  "t": "Instant",
+  "m": "{2}{G}",
+  "o": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nPrevent all combat damage that would be dealt this turn.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Press into Service",
+  "t": "Sorcery",
+  "m": "{4}{R}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)\nGain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Root Snare",
+  "t": "Instant",
+  "m": "{1}{G}",
+  "o": "Prevent all combat damage that would be dealt this turn.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Sarkhan Vol",
+  "t": "Legendary Planeswalker — Sarkhan",
+  "m": "{2}{R}{G}",
+  "o": "[+1]: Creatures you control get +1/+1 and gain haste until end of turn.\n[−2]: Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.\n[−6]: Create five 4/4 red Dragon creature tokens with flying.",
+  "l": "4",
+  "read": [
+   "[−2]: gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Sauron, the Lidless Eye",
+  "t": "Legendary Creature — Avatar Horror",
+  "m": "{3}{B}{R}",
+  "o": "When Sauron enters, gain control of target creature an opponent controls until end of turn. Untap it. It gains haste until end of turn.\n{1}{B}{R}: Creatures you control get +2/+0 until end of turn. Each opponent loses 2 life.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "when ~ enters, gain control of target creature an opponent controls until end of turn. untap it. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Slave of Bolas",
+  "t": "Sorcery",
+  "m": "{3}{U/R}{B}",
+  "o": "Gain control of target creature. Untap that creature. It gains haste until end of turn. Sacrifice it at the beginning of the next end step.",
+  "read": [
+   "gain control of target creature. untap that creature. it gains haste until end of turn. sacrifice it at the beginning of the next end step."
+  ]
+ },
+ {
+  "n": "Song-Mad Treachery // Song-Mad Ruins",
+  "t": "Sorcery // Land",
+  "m": "{3}{R}{R} // ",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.\n//\nThis land enters tapped.\n{T}: Add {R}.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Spore Frog",
+  "t": "Creature — Frog",
+  "m": "{G}",
+  "o": "Sacrifice this creature: Prevent all combat damage that would be dealt this turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "sacrifice ~: prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Take for a Ride",
+  "t": "Sorcery",
+  "m": "{2}{R}",
+  "o": "Take for a Ride has flash as long as you've committed a crime this turn. (Targeting opponents, anything they control, and/or cards in their graveyards is a crime.)\nGain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Tentative Connection",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "This spell costs {3} less to cast if you control a creature with menace.\nGain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Traitorous Blood",
+  "t": "Sorcery",
+  "m": "{1}{R}{R}",
+  "o": "Gain control of target creature until end of turn. Untap it. It gains trample and haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap it. it gains trample and haste until end of turn."
+  ]
+ },
+ {
+  "n": "Traitorous Instinct",
+  "t": "Sorcery",
+  "m": "{3}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. Until end of turn, it gets +2/+0 and gains haste.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. until end of turn, it gets +2/+0 and gains haste."
+  ]
+ },
+ {
+  "n": "Turn Against",
+  "t": "Instant",
+  "m": "{4}{R}",
+  "o": "Devoid (This card has no color.)\nGain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Twisted Fealty",
+  "t": "Sorcery",
+  "m": "{2}{R}",
+  "o": "Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.\nCreate a Wicked Role token attached to up to one target creature. (If you control another Role on it, put that one into the graveyard. Enchanted creature gets +1/+1. When this token is put into a graveyard, each opponent loses 1 life.)",
+  "read": [
+   "gain control of target creature until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Winds of Qal Sisma",
+  "t": "Instant",
+  "m": "{1}{G}",
+  "o": "Prevent all combat damage that would be dealt this turn.\nFerocious — If you control a creature with power 4 or greater, instead prevent all combat damage that would be dealt this turn by creatures your opponents control.",
+  "read": [
+   "prevent all combat damage that would be dealt this turn."
+  ]
+ },
+ {
+  "n": "Wrangle",
+  "t": "Sorcery",
+  "m": "{1}{R}",
+  "o": "Gain control of target creature with power 4 or less until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "gain control of target creature with power 4 or less until end of turn. untap that creature. it gains haste until end of turn."
+  ]
+ },
+ {
+  "n": "Zealous Conscripts",
+  "t": "Creature — Human Warrior",
+  "m": "{4}{R}",
+  "o": "Haste\nWhen this creature enters, gain control of target permanent until end of turn. Untap that permanent. It gains haste until end of turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, gain control of target permanent until end of turn. untap that permanent. it gains haste until end of turn."
+  ]
+ }
+]
