@@ -79,13 +79,14 @@ button.big { width: 100%; padding: 10px; font-size: 15px; font-weight: 600; marg
 button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- Herní stůl ---------- */
-.game-area { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 14px; align-items: start; }
+.game-area { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 14px; align-items: start; }
 .game-head { margin-bottom: 6px; }
-.side { position: sticky; top: 64px; max-height: calc(100vh - 76px); display: flex; flex-direction: column; gap: 10px; }
+.side { position: sticky; top: 64px; max-height: calc(100vh - 76px); display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
-#decision { overflow: auto; flex: 0 1 auto; max-height: 55vh; }
-#history { overflow: hidden; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 200px; }
-.history-list { overflow: auto; flex: 1; margin-top: 6px; }
+/* Rozhodnutí se nikdy nezmenší: návrh, důvod i tlačítka jsou vidět celé, historie dostane zbytek. */
+#decision { flex: 0 0 auto; }
+#history { display: flex; flex-direction: column; flex: 1 0 auto; }
+.history-list { overflow: auto; max-height: 60vh; margin-top: 6px; }
 .snapshot-banner { background: #fff4d6; color: #5a4300; border: 1px solid #e5c165; border-radius: 8px; padding: 6px 10px; margin-bottom: 6px; }
 .snapshot-banner button { margin-left: 8px; padding: 2px 8px; }
 
@@ -213,3 +214,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .autoplay { margin-bottom: 12px; }
 .autoplay .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .report ul { margin: 4px 0 0 16px; padding: 0; }
+
+button.danger-outline { color: var(--bad); border-color: var(--bad); }
+
+#decision .action { font-size: 17px; }
+#decision .reason { font-size: 15px; }
