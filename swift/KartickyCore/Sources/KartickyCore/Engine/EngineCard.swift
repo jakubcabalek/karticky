@@ -435,6 +435,27 @@ struct EngineCard: Sendable {
     /// Na jaká kouzla spouštěč `.cast` reaguje (prázdné = všechna); `castExcept` = kromě těchhle.
     var castOnly: CardTypes = []
     var castExcept: CardTypes = []
+    /// Další filtr spouštěče `.cast`: barvy (stačí jedna), vícebarevné, bezbarvé, podtypy („dog“, „eldrazi“)
+    /// a „your first / second … spell each turn“ (`castNth`).
+    var castColors: ManaMask = 0
+    var castMulticolored = false
+    var castColorless = false
+    var castSubtypes: [String] = []
+    var castNth: Int?
+
+    /// Barvy karty podle manové ceny (CR 105.2, 202.2; barevné indikátory engine nezná).
+    var colors: ManaMask { cost.colored.reduce(0) { $0 | $1 } & ManaBit.anyColor }
+
+    /// Jestli spouštěč „whenever you cast …“ téhle karty reaguje na kouzlo `spell` (bez pořadí v tahu).
+    func castTriggers(on spell: EngineCard) -> Bool {
+        if !castOnly.isEmpty && castOnly.isDisjoint(with: spell.types) { return false }
+        if !castExcept.isDisjoint(with: spell.types) { return false }
+        if castColors != 0 && spell.colors & castColors == 0 { return false }
+        if castMulticolored && spell.colors.nonzeroBitCount < 2 { return false }
+        if castColorless && spell.colors != 0 { return false }
+        if !castSubtypes.isEmpty && !castSubtypes.contains(where: spell.isType) { return false }
+        return true
+    }
     /// Kapitoly ságy (I, II, III …): první při příchodu, další v dalších tazích, po poslední se obětuje.
     var chapters: [[Effect]] = []
     var anthems: [Anthem] = []

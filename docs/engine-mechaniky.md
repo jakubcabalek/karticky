@@ -62,3 +62,14 @@ všechny s nejvíc hlasy, hexproof ani ward nepomůžou (hlasování necílí). 
 | `each player votes for evidence or bribery. for each evidence vote, investigate. for each bribery vote, create a treasure token.` | `.vote` (dilemma) |
 | `each player votes for a nonland permanent you don't control. exile each permanent with the most votes or tied for most votes.` | `.voteExile` |
 | `while voting, you may vote an additional time.` | `extraVote` |
+
+## Barvy kouzel a pořadí v tahu u „whenever you cast“ (CR 105.2, 202.2)
+
+Barva karty se bere z manové ceny (hybrid má obě barvy, karta lícem dolů je bezbarvá).
+
+| Věta | Filtr |
+| --- | --- |
+| `whenever you cast a white spell, …` | `castColors` |
+| `whenever you cast a multicolored spell, …` / `a colorless spell` | `castMulticolored` / `castColorless` |
+| `whenever you cast a dog spell, …` | `castSubtypes` |
+| `whenever you cast your first instant or sorcery spell each turn, …` | `castNth = 1` (počítají se jen kouzla, na která filtr sedí) |

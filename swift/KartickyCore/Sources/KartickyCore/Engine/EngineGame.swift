@@ -209,6 +209,8 @@ struct EnginePlayer {
     var ringBearer: Int?
     /// Karty vyhoštěné impulsem, které jde zahrát (CR 601.3: seslat odjinud než z ruky jen s dovolením efektu).
     var playable: [PlayableExile] = []
+    /// Karty kouzel, která hráč seslal v tomto tahu (pro „your first / second spell each turn“).
+    var castThisTurn: [Int] = []
 }
 
 /// Karta v exilu, kterou hráč smí zahrát (impulse).
@@ -490,6 +492,7 @@ final class EngineGame {
         players[seat].turns += 1
         players[seat].landsPlayed = 0
         spellsThisTurn = 0
+        for index in players.indices { players[index].castThisTurn.removeAll() }
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
             loggedEvents += 1
@@ -1014,6 +1017,8 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if faceDown { cards.append(model) }
+        players[seat].castThisTurn.append(faceDown ? cards.count - 1 : card)
         let stormCount = spellsThisTurn
         spellsThisTurn += 1
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
@@ -1038,9 +1043,9 @@ final class EngineGame {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
                 continue
             }
-            guard let effects = source.triggers[.cast] else { continue }
-            if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
-            if !source.castExcept.isDisjoint(with: model.types) { continue }
+            guard let effects = source.triggers[.cast], source.castTriggers(on: model) else { continue }
+            // „Your first / second … spell each turn“: kolikáté takové kouzlo hráče v tomto tahu to je.
+            if let nth = source.castNth, players[seat].castThisTurn.filter({ source.castTriggers(on: cards[$0]) }).count != nth { continue }
             // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
             push(effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
         }

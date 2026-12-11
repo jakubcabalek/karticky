@@ -1213,15 +1213,9 @@ extension EngineCard {
             let what = match[1].trimmingCharacters(in: .whitespaces)
             let effects = parseEffects(match[2])
             guard !effects.isEmpty else { return false }
-            switch what {
-            case "": break
-            case "creature": castOnly = .creature
-            case "noncreature": castExcept = .creature
-            case "instant or sorcery": castOnly = [.instant, .sorcery]
-            case "artifact": castOnly = .artifact
-            case "enchantment": castOnly = .enchantment
-            default: return false
-            }
+            guard readCastFilter(what) else { return false }
+            if text.hasPrefix("whenever you cast your first") { castNth = 1 }
+            if text.hasPrefix("whenever you cast your second") { castNth = 2 }
             triggers[.cast, default: []] += effects
             if match[2].contains("that spell's mana value") { castValueX = true }
             return true
@@ -1232,6 +1226,37 @@ extension EngineCard {
             return store(trigger: text, effects: effects)
         }
         return isHarmless(text)
+    }
+
+    /// Druh kouzla ve „whenever you cast a/an [druh] spell“: typy, barvy, vícebarevné, bezbarvé, podtyp.
+    private mutating func readCastFilter(_ what: String) -> Bool {
+        switch what {
+        case "": return true
+        case "noncreature": castExcept = .creature; return true
+        case "instant or sorcery": castOnly = [.instant, .sorcery]; return true
+        default: break
+        }
+        let colorNames: [String: ManaMask] = [
+            "white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green,
+        ]
+        let words = what.split(separator: " ").map(String.init).filter { $0 != "or" && $0 != "and" }
+        for word in words {
+            if let color = colorNames[word] {
+                castColors |= color
+            } else if word == "multicolored" {
+                castMulticolored = true
+            } else if word == "colorless" {
+                castColorless = true
+            } else if ["creature", "artifact", "enchantment", "instant", "sorcery", "planeswalker"].contains(word) {
+                castOnly.formUnion(cardTypes(word))
+            } else if words.count == 1, !["legendary", "historic", "kicked", "modified", "outlaw", "party", "permanent", "nonland"].contains(word),
+                      !word.hasPrefix("non") {
+                castSubtypes.append(word)
+            } else {
+                return false
+            }
+        }
+        return true
     }
 
     private func anthem(_ other: String, _ kind: String, keywords: String) -> Anthem? {

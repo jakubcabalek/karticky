@@ -641,8 +641,7 @@ extension EngineGame {
             }
             if model.types.contains(.artifact), let effects = other.triggers[.artifactEnters] { value += worth(effects) }
             if model.types.contains(.enchantment), let effects = other.triggers[.enchantmentEnters] { value += worth(effects) }
-            if let effects = other.triggers[.cast], other.castOnly.isEmpty || !other.castOnly.isDisjoint(with: model.types),
-               other.castExcept.isDisjoint(with: model.types) {
+            if let effects = other.triggers[.cast], other.castTriggers(on: model) {
                 value += worth(effects)
             }
             for anthem in other.anthems where benefits(anthem, model) { value += anthemValue(anthem) }

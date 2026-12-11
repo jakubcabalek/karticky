@@ -428,3 +428,49 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     #expect(game.index(of: small) != nil)
     #expect(game.index(of: mine) != nil)
 }
+
+// MARK: - Barvy kouzel a pořadí v tahu u spouštěčů seslání (CR 105.2, 202.2, 603.2)
+
+@Test func castTriggerColorAndSubtypeFiltersAreRead() {
+    let splendor = model("Enchantment", "{3}{W}{W}", "Whenever you cast a white spell, you gain 1 life.")
+    #expect(splendor.castColors == ManaBit.white)
+    #expect(splendor.triggers[.cast] == [.gainLife(.fixed(1))])
+    #expect(splendor.unread.isEmpty)
+    let rin = model("Legendary Creature — Cat Dog", "{1}{R}{G}{W}", "Whenever you cast a Dog spell, create a 1/1 green Cat creature token.", power: "4", toughness: "4")
+    #expect(rin.castSubtypes == ["dog"])
+    let monument = model("Artifact", "{5}", "Whenever you cast a colorless spell, you gain 2 life.")
+    #expect(monument.castColorless)
+    let vision = model("Enchantment", "{3}{R}{R}", "Whenever you cast your first instant or sorcery spell each turn, copy that spell. You may choose new targets for the copy.")
+    #expect(vision.castNth == 1)
+    #expect(vision.castOnly == [.instant, .sorcery])
+    // Barva kouzla z manové ceny, hybrid má obě barvy.
+    #expect(model("Instant", "{1}{W/U}", "Draw a card.").colors == ManaBit.white | ManaBit.blue)
+    #expect(model("Artifact", "{3}", "Draw a card.").colors == 0)
+}
+
+@Test func colorCastTriggerOnlyFiresForThatColor() {
+    let game = table()
+    put(game, card("Sigarda's Splendor", "Enchantment", "{3}{W}{W}", text: "Whenever you cast a white spell, you gain 1 life."))
+    put(game, plains)
+    put(game, forest)
+    let white = add(game, card("Glimmer", "Sorcery", "{W}", text: "Draw a card."))
+    let green = add(game, card("Growth", "Sorcery", "{G}", text: "Draw a card."))
+    game.players[0].hand = [green, white]
+    let life = game.players[0].life
+    #expect(game.cast(0, card: green, handIndex: 0, commanderSlot: nil))
+    #expect(game.players[0].life == life)
+    #expect(game.cast(0, card: white, handIndex: 0, commanderSlot: nil))
+    #expect(game.players[0].life == life + 1)
+}
+
+@Test func firstSpellEachTurnTriggersOnlyOnce() {
+    let game = table()
+    put(game, card("Double Vision", "Enchantment", "{3}{R}{R}", text: "Whenever you cast your first instant or sorcery spell each turn, copy that spell. You may choose new targets for the copy."))
+    let spell = add(game, card("Free Draw", "Sorcery", "", text: "Draw a card."))
+    game.players[0].hand = [spell, spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 2)
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 3)
+}
