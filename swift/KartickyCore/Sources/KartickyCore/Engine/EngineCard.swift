@@ -136,6 +136,8 @@ enum CounterTarget: Hashable, Sendable {
 enum Effect: Hashable, Sendable {
     case draw(Amount)
     case eachPlayerDraws(Amount)
+    /// „You and target opponent each draw three cards“ (Secret Rendezvous): jeden soupeř lízne taky.
+    case opponentDraws(Amount)
     case discardSelf(Int)
     case opponentsDiscard(Int)
     case loseLifeOpponents(Amount)
@@ -510,6 +512,8 @@ struct EngineCard: Sendable {
     var loyalty = 0
     var keywords: Abilities = []
     var entersTapped = false
+    /// Check land („enters tapped unless you control a Swamp“): klepnutá, když hráč neovládá zemi s jedním z těchto podtypů.
+    var tappedUnless: [String] = []
     /// Co dá jedním klepnutím (prázdné = není zdroj many).
     var mana: [ManaMask] = []
     /// Efekty instantu nebo sorcery; víc režimů u „Choose one“.

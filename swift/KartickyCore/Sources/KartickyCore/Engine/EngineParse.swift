@@ -58,6 +58,10 @@ private func number(_ word: String) -> Int {
 
 private enum Patterns {
     static let reminder = Rx(#"\([^)]*\)"#)
+    static let tappedUnlessLand = Rx(
+        #"enters tapped unless you control an? (plains|island|swamp|mountain|forest)(?: or an? (plains|island|swamp|mountain|forest))?\."#
+    )
+    static let sharedDraw = Rx("you and (?:target opponent|target player|that player) each draw (\(numberPattern)|that many) cards?")
     static let counterSpell = Rx(#"counter target ([a-z, ]*?)spell"#)
     static let unlessPays = Rx(#"unless (?:its controller|that player|they) pays? \{(\d+|x)\}"#)
     static let destroyAll = Rx(#"(destroy|exile) (?:all|each) (?:other )?([^.]*?)(?:\.|$)"#)
@@ -429,7 +433,12 @@ private func readEffects(_ text: String) -> [Effect] {
     if let newHand {
         effects.append(.newHand(amount(newHand[2]), optional: text.contains("if you do")))
     }
-    if text.contains("draw"), newHand == nil {
+    if text.contains("draw"), newHand == nil, let match = Patterns.sharedDraw.first(text) {
+        // „You and target opponent each draw three cards“: líznu já i jeden soupeř (karty pro soupeře AI bere jako cenu).
+        let value: Amount = match[1] == "that many" ? .fixed(2) : amount(match[1])
+        effects.append(.draw(value))
+        effects.append(.opponentDraws(value))
+    } else if text.contains("draw"), newHand == nil {
         for match in Patterns.draw.all(text) {
             var value: Amount = match[2] == "that many" ? .fixed(2) : amount(match[2])
             if text.contains("card for each creature you control") { value = .perCreature }
@@ -793,6 +802,10 @@ extension EngineCard {
         toughness = Int(card.toughness ?? "") ?? (card.toughness != nil ? 3 : 0)
         loyalty = Int(card.json["loyalty"]?.stringValue ?? "") ?? (types.contains(.planeswalker) ? 3 : 0)
         entersTapped = KartickyCore.entersTapped(card)
+        // Check land (Castle Locthwain, Dragonskull Summit): klepnutá jen bez země daného typu (CR 614.1d).
+        if !entersTapped, let match = Patterns.tappedUnlessLand.first((card.oracleText ?? "").lowercased()) {
+            tappedUnless = [match[1], match[2]].filter { !$0.isEmpty }
+        }
         mana = manaProduction(card, commanderIdentity: commanderIdentity).map { ManaBit.mask($0) }
         for keyword in card.keywords {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
