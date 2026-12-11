@@ -705,6 +705,24 @@ extension EngineGame {
                 value = 45 + best * Double(count)
             case .addMana(let count):
                 value = 10 + 5 * Double(amount(count))
+            case .loseThirdOfLife:
+                // Vyplatí se, když mají soupeři dohromady víc životů než já.
+                let theirs = opponents(of: seat).map { players[$0].life }.reduce(0, +)
+                value = theirs > players[seat].life * 2 ? 40 : nil
+            case .pumpTribe(let subtype, let power, let toughness):
+                let tribe = myCreatures.filter { cards[$0.card].isType(subtype) && $0.canAct }.count
+                value = precombat && tribe > 0 ? 5 + Double(tribe * (power + toughness)) * 3 : nil
+            case .populate:
+                value = myCreatures.contains { $0.isToken } ? 35 : nil
+            case .adapt(let count):
+                value = 10 + 4 * Double(count)
+            case .graveToTop:
+                value = players[seat].graveyard.contains { cards[$0].isCreature } ? 20 : nil
+            case .monstrosity(let count):
+                value = 15 + 5 * Double(count)
+            case .tapLock(let count):
+                let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
+                value = blockers > 0 ? 30 + Double(min(count, blockers)) * 6 : nil
             case .tapDown(let count, let stun):
                 // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
@@ -778,6 +796,9 @@ extension EngineGame {
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
+            // Monstrosity a adapt už nic neudělají (bytost je monstrózní / žetony už má).
+            if ability.effects.contains(where: { if case .monstrosity = $0 { permanent.monstrous } else { false } }) { continue }
+            if ability.effects.contains(where: { if case .adapt = $0 { permanent.counters > 0 } else { false } }) { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),

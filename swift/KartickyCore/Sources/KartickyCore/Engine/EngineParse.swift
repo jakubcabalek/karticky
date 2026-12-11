@@ -39,19 +39,19 @@ final class Rx: @unchecked Sendable {
     }
 }
 
-private let numberWords: [String: Int] = [
+let numberWords: [String: Int] = [
     "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
     "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fifteen": 15, "twenty": 20,
 ]
 private let numberPattern = #"an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|x|\d+"#
 
-private func amount(_ word: String) -> Amount {
+func amount(_ word: String) -> Amount {
     let trimmed = word.trimmingCharacters(in: .whitespaces)
     if trimmed == "x" { return .x }
     return .fixed(numberWords[trimmed] ?? Int(trimmed) ?? 1)
 }
 
-private func number(_ word: String) -> Int {
+func number(_ word: String) -> Int {
     let trimmed = word.trimmingCharacters(in: .whitespaces)
     return numberWords[trimmed] ?? Int(trimmed) ?? 1
 }
@@ -195,7 +195,7 @@ private enum Patterns {
 private let colorWords: Set<String> = ["white", "blue", "black", "red", "green", "colorless", "and", "artifact", "enchantment", "legendary", "snow"]
 
 /// Typy permanentů, na které věta míří („artifact or enchantment“, „nonland permanent“).
-private func permFilter(_ text: String) -> PermFilter? {
+func permFilter(_ text: String) -> PermFilter? {
     var types: CardTypes = []
     if text.contains("permanent") {
         types = .permanents
@@ -223,7 +223,7 @@ private func permFilter(_ text: String) -> PermFilter? {
 }
 
 /// Typy karet v knihovně nebo hřbitově („creature card“, „instant or sorcery card“; „card“ = jakákoli).
-private func cardTypes(_ text: String) -> CardTypes {
+func cardTypes(_ text: String) -> CardTypes {
     var types: CardTypes = []
     if text.contains("permanent") { types.formUnion(.permanents) }
     if text.contains("creature") { types.insert(.creature) }
@@ -561,6 +561,7 @@ private func readEffects(_ text: String) -> [Effect] {
     }
     // „Add four mana in any combination of colors“ ve spouštěči: mana do zásoby (ne „for each counter removed“).
     if text.contains("mana"), let match = Patterns.addMana.first(text) { effects.append(.addMana(amount(match[1]))) }
+    queueEffects(text, &effects)
     // Jen jako efekt, ne v hlavičce spouštěče „Whenever the Ring tempts you, …“ (jinak by se svádění zacyklilo).
     if text.replacingOccurrences(of: "whenever the ring tempts you", with: "").contains("the ring tempts you") {
         effects.append(.ringTempts)
@@ -587,7 +588,7 @@ func readScaling(_ text: String) -> Scaling? {
 }
 
 /// Jednotné číslo podtypu („elves“ → „elf“, „faeries“ → „faerie“).
-private func singular(_ word: String) -> String {
+func singular(_ word: String) -> String {
     let irregular = ["elves": "elf", "dwarves": "dwarf", "wolves": "wolf", "faeries": "faerie", "zombies": "zombie", "mice": "mouse"]
     if let base = irregular[word] { return base }
     if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
@@ -604,6 +605,8 @@ func countPhrase(_ phrase: String) -> Count? {
     case "artifacts you control", "artifact you control": return .artifacts
     case "enchantments you control", "enchantment you control": return .enchantments
     case "your life total": return .life
+    case "land cards in your graveyard", "land card in your graveyard": return .landCardsInGraveyard
+    case "auras you control", "aura you control": return .auras
     case "creature cards in your graveyard", "creature card in your graveyard":
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: false)
     case "creature cards in all graveyards", "creature card in all graveyards":
@@ -1020,6 +1023,7 @@ extension EngineCard {
             attackTax += Int(manaSymbols(text).first ?? "") ?? 2
             return true
         }
+        if readQueueStatic(text) { return true }
         if let match = Patterns.grantMana.first(text) {
             // „Other legendary creatures you control have vigilance and "{T}: Add one mana of any color."“
             var anthem = anthem(match[1], match[2], keywords: match[4]) ?? Anthem(othersOnly: !match[1].isEmpty)
@@ -1268,6 +1272,8 @@ extension EngineCard {
             if head.hasPrefix("whenever ~ or another") { add(.dies) }
         } else if starts("whenever a commander an opponent controls dies", "whenever a commander an opponent controls is put into") {
             add(.opponentCommanderDies)
+        } else if starts("when ~ becomes monstrous") {
+            add(.becomesMonstrous)
         } else if starts("whenever the ring tempts you", "whenever you choose a creature as your ring-bearer") {
             add(.ringTempts)
         } else if starts("whenever an army you control deals combat damage to a player", "whenever an army you control deals combat damage to an opponent") {
@@ -1370,6 +1376,13 @@ func watchHead(_ head: String) -> Watch? {
     if head == "whenever ~ becomes tapped" || head == "whenever ~ attacks or becomes tapped" {
         return Watch(event: .becomesTapped, selfOnly: true, effects: [])
     }
+    // „… with mana value 4 or greater enters“: podmínka na hodnotu, zbytek jako obvykle.
+    var head = head
+    var minValue: Int?
+    if let range = head.range(of: #" with mana value (\d+) or greater"#, options: .regularExpression) {
+        minValue = Int(head[range].filter(\.isNumber))
+        head.removeSubrange(range)
+    }
     guard let match = Patterns.watchHead.first(head) else { return nil }
     let event: Watch.Event
     switch match[6] {
@@ -1380,6 +1393,7 @@ func watchHead(_ head: String) -> Watch? {
     default: return nil
     }
     guard var filter = permanentFilter(match[4]) else { return nil }
+    filter.minValue = minValue
     filter.other = match[2] == "another" || !match[3].isEmpty || !match[1].isEmpty
     if (match[6] == "dies" || match[6] == "die") && filter.types.isEmpty && filter.subtype == nil { filter.types = .creature }
     var whose: Watch.Whose = .any
@@ -1407,6 +1421,8 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
             continue
         } else if word == "nontoken" {
             filter.nontoken = true
+        } else if word == "legendary" {
+            filter.legendary = true
         } else if word == "token" {
             filter.tokenOnly = true
         } else if filter.subtype == nil, word.count > 2, word.allSatisfy({ $0.isLetter || $0 == "-" }),

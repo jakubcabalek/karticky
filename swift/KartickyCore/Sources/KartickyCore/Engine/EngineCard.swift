@@ -95,6 +95,10 @@ enum Count: Hashable, Sendable {
     /// Karty ve hřbitově: `creaturesOnly` jen bytosti, `spellsOnly` instanty a sorcery, `all` všechny hřbitovy.
     case graveyard(creaturesOnly: Bool, spellsOnly: Bool, all: Bool)
     case life
+    /// Karty zemí ve tvém hřbitově (Uurg).
+    case landCardsInGraveyard
+    /// Tvoje aury na bojišti (Herald of Amity).
+    case auras
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
@@ -110,6 +114,12 @@ enum Amount: Hashable, Sendable {
     case fixed(Int)
     case x
     case perCreature
+    /// „Half X, rounded down“ (Hydroid Krasis).
+    case halfX
+    /// „Where X is the number of …“: počet podle stolu.
+    case count(Count)
+    /// „Equal to ~'s power“: síla zdroje schopnosti.
+    case sourcePower
 
     var isX: Bool { self == .x }
 }
@@ -189,6 +199,20 @@ enum Effect: Hashable, Sendable {
     case tapDown(Int, stun: Bool)
     /// Mana navíc do zásoby (Lotus Cobra, Cosmic Crucible): N jednotek libovolné barvy, vydrží do konce fáze.
     case addMana(Amount)
+    /// Každý hráč ztratí třetinu životů, zaokrouhleno nahoru (Dire Fleet Ravager).
+    case loseThirdOfLife
+    /// „Dragons you control get +1/+0 until end of turn“: posílení jen bytostí daného typu.
+    case pumpTribe(String, power: Int, toughness: Int)
+    /// Populate / „copy of target token you control“: kopie nejlepšího vlastního žetonu bytosti.
+    case populate
+    /// Adapt N: N žetonů +1/+1 na zdroj, jen když žádné nemá.
+    case adapt(Int)
+    /// Karta daného typu z tvého hřbitova navrch knihovny (Mortuary Mire).
+    case graveToTop(CardTypes)
+    /// Monstrosity N: jen jednou, pak spustí „when ~ becomes monstrous“.
+    case monstrosity(Int)
+    /// Klepni N soupeřových bytostí; neodklepnou se, dokud zdroj zůstane na bojišti (Shipbreaker Kraken).
+    case tapLock(Int)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -243,9 +267,12 @@ struct CostReduction: Hashable, Sendable {
     var subtypes: [String] = []
     /// Jen kouzla seslaná odjinud než z ruky (velitel ze zóny velitele, cascade …).
     var notFromHand = false
+    /// Jen bytosti se silou aspoň tolik (Goreclaw: „with power 4 or greater“).
+    var minPower: Int?
 
     func applies(to card: EngineCard, fromHand: Bool) -> Bool {
         if notFromHand && fromHand { return false }
+        if let minPower, !card.isCreature || card.power < minPower { return false }
         if !types.isEmpty && types.isDisjoint(with: card.types) { return false }
         if !except.isDisjoint(with: card.types) { return false }
         if !subtypes.isEmpty && !subtypes.contains(where: card.subtypes.contains) { return false }
@@ -294,6 +321,9 @@ struct PermanentFilter: Hashable, Sendable {
     var nontoken = false
     var tokenOnly = false
     var other = false
+    /// Jen legendární permanenty; jen s manovou hodnotou aspoň tolik.
+    var legendary = false
+    var minValue: Int?
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
@@ -306,6 +336,19 @@ struct Watch: Hashable, Sendable {
     /// „Whenever ~ becomes tapped“: jen zdroj sám.
     var selfOnly = false
     var effects: [Effect]
+}
+
+/// „Whenever you cast a Dog spell“, „whenever you cast a colorless spell“.
+struct CastWatch: Hashable, Sendable {
+    var subtype: String?
+    var colorless = false
+    var effects: [Effect]
+
+    func matches(_ card: EngineCard) -> Bool {
+        if let subtype, !card.isType(subtype) { return false }
+        if colorless && (!card.cost.colored.isEmpty || card.isLand) { return false }
+        return true
+    }
 }
 
 /// Vybavení nebo aura: co dává tomu, k čemu je připojená.
@@ -353,6 +396,8 @@ enum TriggerEvent: Hashable, Sendable {
     case groupCombatDamage
     /// „Whenever a commander an opponent controls dies“.
     case opponentCommanderDies
+    /// „When ~ becomes monstrous“.
+    case becomesMonstrous
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -420,6 +465,10 @@ struct EngineCard: Sendable {
     var tribeEnterBonus: String?
     /// Changeling: má všechny typy bytostí.
     var changeling = false
+    /// Klon přijde s tolika +1/+1 žetony navíc (Spark Double).
+    var cloneCounters = 0
+    /// Spouštěče seslání s vlastním filtrem (podtyp, bezbarvé kouzlo), každý zvlášť (Rin and Seri: kočky i psi).
+    var castWatches: [CastWatch] = []
 
     /// Má spouštěče nebo lordí bonus, se kterými počítá `synergy` (aby se ostatní permanenty přeskočily).
     var isEngine = false
