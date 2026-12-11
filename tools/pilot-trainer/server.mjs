@@ -794,6 +794,26 @@ async function route(request, response) {
     }
   }
 
+  // Vysvětlení karty rovnou ze stolu: založí (nebo najde) položku „Engine neumí vyhodnotit efekt“ a uloží odpověď.
+  if (method === 'POST' && parts[1] === 'card-note') {
+    const { card, text, type, gameId, decision, round } = await body(request);
+    if (!card || !text?.trim()) throw httpError(400, 'Chybí karta nebo vysvětlení');
+    const game = gameId ? store.games.find((item) => item.id === gameId) : null;
+    const info = [...prepared.values()].flatMap((deck) => deck.cards).find((item) => item.name === card);
+    const issue = recordIssue({
+      kind: 'engine', card, situation: `Karta v partii: engine ${info?.support === 'none' ? 'kartě nerozumí' : 'hraje jen část textu'}`,
+      detail: info?.unread ?? [], question: 'Co má karta udělat a jak se hraje?', decision: decision ?? null, round: round ?? 0, seat: game?.seat ?? null,
+    }, game);
+    issue.answer = {
+      text: text.trim(), type: type === 'strategy' ? 'strategy' : 'rule', at: new Date().toISOString(), fromTable: true,
+      ...(type === 'strategy'
+        ? { context: { decks: game?.decks.map((deck) => deck.name), seat: game?.seat, round, gameId: game?.id, decision } }
+        : { verify: 'pending', oracleText: info?.oracleText ?? null, unread: info?.unread ?? [] }),
+    };
+    save('issues.json', store.issues);
+    return send(response, 200, { issue });
+  }
+
   if (method === 'POST' && parts[1] === 'issues' && parts[2] && parts[3] === 'answer') {
     const issue = store.issues.find((item) => item.id === parts[2]);
     if (!issue) throw httpError(404, 'Položka neexistuje');
