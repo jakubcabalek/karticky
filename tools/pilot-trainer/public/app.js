@@ -209,17 +209,25 @@ function row(cards, size, empty) {
   return cards.length ? cards.map((card) => tableCard(card, size)).join('') : `<span class="row-empty">${escape(empty)}</span>`;
 }
 
+// Hřbitov je veřejná zóna: celý obsah vidí oba hráči (nahoře naposledy odložená karta).
+function graveyard(names) {
+  if (!names.length) return '<div class="grave-open"><div class="pile-label">Hřbitov 0</div><span class="row-empty">prázdný</span></div>';
+  return `<div class="grave-open"><div class="pile-label">Hřbitov ${names.length}</div>
+      <div class="grave-cards">${names.slice().reverse().map((name, index) => {
+        const image = images.get(baseName(name));
+        return `<div class="grave-card ${index === 0 ? 'newest' : ''}" data-name="${escape(baseName(name))}">
+          ${image ? `<img src="${escape(image.small ?? image.normal)}" alt="" loading="lazy">` : '<span class="grave-thumb"></span>'}
+          <span>${escape(name)}</span></div>`;
+      }).join('')}</div></div>`;
+}
+
 function sidePiles(player, mine) {
-  const grave = player.graveyard;
-  const top = grave.at(-1);
   return `<div class="piles">
-      ${player.commandZone.length ? `<div class="pile"><div class="pile-label">Velitel</div>${player.commandZone.map((name) => tableCard({ name }, 'pile')).join('')}</div>` : ''}
-      <div class="pile"><div class="pile-label">Knihovna ${player.libraryCount}</div><div class="back pile-back"></div></div>
-      <div class="pile"><div class="pile-label">Hřbitov ${grave.length}</div>
-        ${top ? `<details class="grave"><summary>${tableCard({ name: top }, 'pile')}</summary>
-          <div class="grave-list">${grave.slice().reverse().map((name) => `<div class="grave-item" data-name="${escape(name)}">${escape(name)}</div>`).join('')}</div></details>`
-          : '<div class="empty-slot"></div>'}
+      <div class="pile-row">
+        ${player.commandZone.length ? `<div class="pile"><div class="pile-label">Velitel</div>${player.commandZone.map((name) => tableCard({ name }, 'pile')).join('')}</div>` : ''}
+        <div class="pile"><div class="pile-label">Knihovna ${player.libraryCount}</div><div class="back pile-back"></div></div>
       </div>
+      ${graveyard(player.graveyard)}
     </div>`;
 }
 

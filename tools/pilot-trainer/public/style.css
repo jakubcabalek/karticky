@@ -125,7 +125,15 @@ blockquote { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--acce
 .stack-pile .tcard.tapped + .tcard.tapped { margin-left: calc(var(--land-w) * -0.5); }
 .pile-count { position: absolute; top: 2px; right: -6px; background: #111; color: #fff; border-radius: 9px; font-size: 11px; padding: 0 6px; z-index: 2; }
 
-.piles { display: flex; gap: 8px; align-items: flex-start; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.12); }
+.piles { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; flex: none; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.12); }
+.pile-row { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.grave-open { display: flex; flex-direction: column; gap: 3px; width: 210px; }
+.grave-cards { display: flex; flex-direction: column; gap: 2px; max-height: 200px; overflow-y: auto; padding-right: 4px; }
+.me .grave-cards { max-height: 230px; }
+.grave-card { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.2; background: rgba(0,0,0,.25); border-radius: 5px; padding: 2px 6px 2px 2px; cursor: zoom-in; }
+.grave-card img, .grave-thumb { width: 20px; aspect-ratio: 63 / 88; border-radius: 2px; flex: none; object-fit: cover; background: #333; }
+.grave-card.newest { background: rgba(232,195,90,.22); }
+.grave-card:hover { background: rgba(255,255,255,.15); }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .pile-label { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #b7cbbf; white-space: nowrap; }
 .back { border-radius: 5%; aspect-ratio: 63 / 88; background: repeating-linear-gradient(45deg, #5a3a22 0 6px, #4a2e1a 6px 12px); border: 3px solid #2b1a0e; box-shadow: 0 2px 5px rgba(0,0,0,.5); position: relative; }
