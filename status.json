@@ -1,0 +1,76 @@
+{
+  "corrections": {
+    "9c3dcffb": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
+    },
+    "39afeb03": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
+    },
+    "f10c362a": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
+    },
+    "a1b48212": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
+    },
+    "78693d29": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Secret Rendezvous teď dá karty i soupeři a pilot to bere jako cenu, takže ho už nehraje. Ve stejné situaci ale pilot volí Heraldic Banner (oprava 34d8d88f), ne Sigarda's Splendor; komentář o removalu k situaci nesedí."
+    },
+    "34d8d88f": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Heraldic Banner engine dřív nebral jako zdroj many; teď je to ramp a pilot ho ve 3. tahu zahraje před líznutím."
+    },
+    "f93db673": {
+      "state": "in-pr",
+      "pr": 127,
+      "note": "Castle Locthwain bez Swampu teď přijde klepnutá a Mikaeus, the Lunarch za {W} (X = 0) se nepočítá jako seslatelný, takže pilot v 1. tahu zahraje napřed Castle."
+    },
+    "c1235462": {
+      "state": "wontfix",
+      "note": "Pilot hrál správně: Changeling Outcast nejde blokovat („can't be blocked“), takže Winter s deathtouch ho zablokovat nemůže."
+    },
+    "23026797": {
+      "state": "wontfix",
+      "note": "Zkušební záznam funkce trenéra (komentář „Test …“), ne skutečná oprava tahu."
+    },
+    "608c9efd": {
+      "state": "wontfix",
+      "note": "Zkušební záznam funkce trenéra (komentář „Test …“), ne skutečná oprava tahu."
+    },
+    "2f538491": {
+      "state": "wontfix",
+      "note": "Zkušební záznam funkce trenéra (komentář „Test …“), ne skutečná oprava tahu."
+    },
+    "92f02ee2": {
+      "state": "wontfix",
+      "note": "Zkušební záznam funkce trenéra (komentář „Test …“), ne skutečná oprava tahu."
+    }
+  },
+  "issues": {
+    "6612cff5-a998-4d35-8763-f93daa628639": {
+      "state": "merged",
+      "pr": 116,
+      "note": "Sigarda's Splendor: „whenever you cast a white spell, you gain 1 life“ už engine čte (PR 116, test colorCastTriggerOnlyFiresForThatColor). Odpověď sedí."
+    },
+    "6000c841-f595-4665-b248-3acd50e2c937": {
+      "state": "merged",
+      "pr": 119,
+      "note": "Notion Thief: náhrada líznutí už v main (PR 119, test notionThiefStealsExtraDraws). Odpověď sedí s Oracle textem."
+    },
+    "2d0e3f0b-d0a8-4180-b64e-a4c0c6f23eef": {
+      "state": "merged",
+      "pr": 119,
+      "note": "Saruman: ward {2} pro Goblins a Orcs už v main (PR 119, test wardGrantedToTribe); soupeř za zamíření platí {2}."
+    }
+  }
+}
