@@ -193,6 +193,15 @@ extension EngineGame {
         }
     }
 
+    /// Je zdroj vybavený / očarovaný / monstrózní?
+    func sourceIs(_ state: SourceState, _ permanent: Permanent) -> Bool {
+        switch state {
+        case .equipped: battlefield.contains { $0.attachedTo == permanent.id && cards[$0.card].attach?.equip != nil }
+        case .enchanted: battlefield.contains { $0.attachedTo == permanent.id && cards[$0.card].isAura }
+        case .monstrous: permanent.monstrous
+        }
+    }
+
     /// Typ bytosti, který AI zvolí: nejčastější podtyp bytostí v jeho knihovně, ruce a na bojišti.
     func favoriteCreatureType(_ seat: Int) -> String? {
         var tally: [String: Int] = [:]

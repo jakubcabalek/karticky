@@ -1254,7 +1254,14 @@ extension EngineCard {
                 parts = [String(text[..<range.lowerBound]), "creatures you control have " + text[range.upperBound...]]
             }
             for part in parts {
-                if let keywords = selfKeywords(part) {
+                if let bonus = selfBonusKeywords(part) {
+                    var anthem = condition
+                    anthem.selfOnly = true
+                    anthem.power = bonus.power
+                    anthem.toughness = bonus.toughness
+                    anthem.keywords = bonus.keywords
+                    found.append(anthem)
+                } else if let keywords = selfKeywords(part) {
                     var anthem = condition
                     anthem.selfOnly = true
                     anthem.keywords = keywords
@@ -1287,6 +1294,9 @@ extension EngineCard {
                     anthem.minCountValue = condition.minCountValue
                     anthem.minCountOthers = condition.minCountOthers
                     anthem.yourTurnOnly = condition.yourTurnOnly
+                    anthem.sourceState = condition.sourceState
+                    // Odklepnutí se mezi přepočty mění: podle něj jde jen schopnost, ne síla.
+                    if condition.untappedOnly && (anthem.power != 0 || anthem.toughness != 0) { return false }
                     anthem.minNoncreatureCasts = condition.minNoncreatureCasts
                     if condition.untappedOnly { anthem.untappedOnly = true }
                     // „Creatures you control of the chosen type“: podtyp dosadí permanent podle své volby.

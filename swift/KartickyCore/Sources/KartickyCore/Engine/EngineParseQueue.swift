@@ -12,6 +12,8 @@ private enum QueuePatterns {
     static let controlSome = Rx(#"^you control (a|an|another) ([^.]+)$"#)
     static let controlAtLeast = Rx(#"^you control (\w+) or more ([a-z ]+)$"#)
     static let castAtLeast = Rx(#"^you've cast (\w+) or more noncreature spells this turn$"#)
+    static let selfBonusKeywords = Rx(#"^~ gets \+(\d+)/\+(\d+) and has ([a-z ,]+?)\.?$"#)
+    static let sourceState = Rx(#"^~ is (equipped|enchanted|monstrous)$"#)
     static let selfKeywords = Rx(#"^~ has ([a-z ,]+?)\.?$"#)
     static let chosenTypeWatch = Rx(#"^whenever a creature you control of the chosen type (enters or attacks|enters|attacks), (.+)$"#)
     static let fetchBasic = Rx(#"search your library for a basic ([a-z]+) card, put it onto the battlefield( tapped)?"#)
@@ -304,6 +306,8 @@ func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
     guard let match = prefix ?? QueuePatterns.asLongAsSuffix.first(text) else { return }
     guard readCondition(match[1], &condition) else { return }
     text = prefix != nil ? String(text.dropFirst(match[0].count)) : QueuePatterns.asLongAsSuffix.replace(text, with: ".")
+    // „As long as ~ is equipped, it gets +1/+1“: „it“ je karta sama.
+    if prefix != nil && text.hasPrefix("it ") { text = "~ " + text.dropFirst(3) }
 }
 
 /// Podmínka věty („it's untapped“, „you control another artifact“, „you control four or more artifacts“,
@@ -311,6 +315,8 @@ func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
 func readCondition(_ clause: String, _ condition: inout Anthem) -> Bool {
     if clause == "it's untapped" || clause == "~ is untapped" {
         condition.untappedOnly = true
+    } else if let state = QueuePatterns.sourceState.first(clause) {
+        condition.sourceState = SourceState(rawValue: state[1])
     } else if let some = QueuePatterns.controlSome.first(clause), let filter = permanentFilter(some[2]) {
         condition.minCount = .permanents(filter)
         condition.minCountValue = 1
@@ -367,4 +373,11 @@ func onlyKeywords(_ text: String) -> Bool {
     var rest = text
     for (name, _) in Abilities.names { rest = rest.replacingOccurrences(of: name, with: "") }
     return rest.replacingOccurrences(of: ",", with: " ").split(separator: " ").allSatisfy { $0 == "and" }
+}
+
+/// „~ gets +1/+1 and has first strike“: bonus i schopnosti karty samotné.
+func selfBonusKeywords(_ text: String) -> (power: Int, toughness: Int, keywords: Abilities)? {
+    guard let match = QueuePatterns.selfBonusKeywords.first(text), onlyKeywords(match[3]) else { return nil }
+    let keywords = Abilities.parse(match[3])
+    return keywords.isEmpty ? nil : (Int(match[1]) ?? 0, Int(match[2]) ?? 0, keywords)
 }

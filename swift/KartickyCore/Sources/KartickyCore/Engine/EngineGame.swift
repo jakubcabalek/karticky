@@ -1024,6 +1024,7 @@ final class EngineGame {
                 }
                 if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
                 if anthem.yourTurnOnly && active != seat { continue }
+                if let state = anthem.sourceState, !sourceIs(state, permanent) { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
@@ -1803,6 +1804,7 @@ final class EngineGame {
             if let source, let index = index(of: source), !battlefield[index].monstrous {
                 battlefield[index].monstrous = true
                 addCounters(index, count)
+                refreshStatics()
                 push(cards[battlefield[index].card].effects(.becomesMonstrous), controller: controller, source: source)
             }
         case .addMana(let amount):

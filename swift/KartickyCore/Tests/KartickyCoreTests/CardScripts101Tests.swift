@@ -539,3 +539,14 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     let captain = EngineCard(printing("Captain", "Creature — Human", "{2}", text: "Creatures you control have first strike and equip abilities you activate cost {1} less to activate.", power: "2", toughness: "2"))
     #expect(captain.support != .full)
 }
+
+@Test func equippedConditionTurnsBonusOn() {
+    let game = emptyTable()
+    let squire = put(game, creature("Squire", 1, text: "As long as this creature is equipped, it gets +1/+1 and has first strike."))
+    #expect(permanent(game, squire)?.power == 1)
+    let sword = put(game, printing("Sword", "Artifact — Equipment", "{1}", text: "Equip {1}"))
+    game.battlefield[game.index(of: sword)!].attachedTo = squire
+    game.refreshStatics()
+    #expect(permanent(game, squire)?.power == 2)
+    #expect(permanent(game, squire)?.has(.firstStrike) == true)
+}

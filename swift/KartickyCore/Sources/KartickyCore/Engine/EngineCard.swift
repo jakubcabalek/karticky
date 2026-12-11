@@ -379,8 +379,15 @@ struct Anthem: Hashable, Sendable {
     var yourTurnOnly = false
     /// „White creatures you control“, „legendary creatures you control“: bytosti musí odpovídat filtru.
     var kind: PermanentFilter?
+    /// Podmínka na zdroj: „as long as ~ is equipped / enchanted / monstrous“.
+    var sourceState: SourceState?
     /// „As long as you've cast two or more noncreature spells this turn“.
     var minNoncreatureCasts: Int?
+}
+
+/// Stav zdroje, na kterém závisí statický bonus.
+enum SourceState: String, Hashable, Sendable {
+    case equipped, enchanted, monstrous
 }
 
 /// Statická schopnost karty ve hřbitově, která dává tvým bytostem klíčová slova.
