@@ -972,7 +972,7 @@ extension EngineGame {
                 return nil
             case .copySelf:
                 value = 50
-            case .addMana:
+            case .addColoredMana:
                 // Rituály pilot zatím nesesílá (vyplatí se jen jako most k dalšímu kouzlu); spouštěče manu přidají samy.
                 return nil
             case .digOnto(let dig):

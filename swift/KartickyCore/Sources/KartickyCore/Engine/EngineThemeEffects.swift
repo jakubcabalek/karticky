@@ -124,8 +124,8 @@ func themeEffects(_ text: String) -> [Effect]? {
         return [.tapDown(1, stun: false)]
     }
     if let match = ThemePatterns.addMana.first(body) {
-        if match[1] == "one mana of any color" { return [.addMana([ManaBit.anyColor])] }
-        return [.addMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
+        if match[1] == "one mana of any color" { return [.addColoredMana([ManaBit.anyColor])] }
+        return [.addColoredMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
     }
     if let match = ThemePatterns.holdOne.first(body), match[1].isEmpty != match[4].isEmpty {
         // „Until your next turn“ právě jednou: na začátku, nebo na konci věty.

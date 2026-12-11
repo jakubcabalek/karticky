@@ -1862,7 +1862,7 @@ final class EngineGame {
             graveyardHate(count, bottom: bottom, controller: controller)
         case .holdUntilNextTurn(let hold):
             applyHold(hold, controller: controller)
-        case .addMana(let masks):
+        case .addColoredMana(let masks):
             players[controller].floating += masks
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }

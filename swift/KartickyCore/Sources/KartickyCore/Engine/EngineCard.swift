@@ -241,7 +241,7 @@ enum Effect: Hashable, Sendable {
     /// „Look at the top N cards … you may put a [druh] card from among them onto the battlefield“.
     case digOnto(DigOnto)
     /// Mana jako efekt („when ~ enters, add {r}“): do zásoby hráče, propadne s koncem fáze.
-    case addMana([ManaMask])
+    case addColoredMana([ManaMask])
     case holdUntilNextTurn(Hold)
     case untapSelf
     case untapTarget(CardTypes, another: Bool)
