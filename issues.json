@@ -6968,5 +6968,28 @@
       }
     ],
     "answer": null
+  },
+  {
+    "id": "335337fe-ce3f-4ca1-a884-e0c062337a3c",
+    "key": "engine:Grim Hireling",
+    "kind": "engine",
+    "card": "Grim Hireling",
+    "situation": "Party Time sesílá Grim Hireling (engine hraje jen část textu)",
+    "detail": [
+      "{b}, sacrifice x treasures: target creature gets -x/-x until end of turn. activate only as a sorcery."
+    ],
+    "question": "Co má v téhle situaci udělat text „{b}, sacrifice x treasures: target creature gets -x/-x until end of turn. activate only as a sorcery.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:08:43.285Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "a49355c3",
+        "decision": 6,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:08:43.285Z"
+      }
+    ],
+    "answer": null
   }
 ]
