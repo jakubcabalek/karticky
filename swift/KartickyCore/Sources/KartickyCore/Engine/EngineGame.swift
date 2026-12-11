@@ -1878,6 +1878,12 @@ final class EngineGame {
             if let row = rows.first(where: { $0.low <= result && result <= $0.high }) {
                 apply(row.effects, controller: controller, source: source, x: x)
             }
+        case .explore(let onTarget):
+            explore(controller, creature: onTarget ? bestOwnCreature(controller) : source)
+        case .connive(let amount, let onTarget):
+            connive(controller, count: max(1, value(amount)), creature: onTarget ? bestOwnCreature(controller) : source)
+        case .discover(let limit):
+            discover(controller, limit: limit)
         case .prepare:
             // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.
             guard let source, let index = index(of: source), !battlefield[index].prepared,
@@ -2024,6 +2030,65 @@ final class EngineGame {
         push(cards[battlefield[index].card].effects(.mutates), controller: controller, source: target)
         refreshStatics()
         return true
+    }
+
+    func bestOwnCreature(_ seat: Int) -> Int? {
+        battlefield.filter { $0.controller == seat && $0.isCreature }.max { threat($0) < threat($1) }?.id
+    }
+
+    /// Explore (CR 701.44a). Nezemi nechá nahoře, jen když se brzy dá seslat.
+    func explore(_ seat: Int, creature: Int?) {
+        guard let top = players[seat].library.last else { return }
+        let model = cards[top]
+        if model.isLand {
+            players[seat].hand.append(players[seat].library.removeLast())
+            note(seat, "prozkoumává (explore): \(model.name) do ruky")
+        } else {
+            if let creature, let index = index(of: creature) { addCounters(index, 1) }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            let keep = model.manaValue <= lands + 2 && model.support != .none
+            if !keep { players[seat].graveyard.append(players[seat].library.removeLast()) }
+            note(seat, "prozkoumává (explore): \(model.name) \(keep ? "nechává nahoře" : "do hřbitova"), +1/+1")
+        }
+        refreshStatics()
+    }
+
+    /// Connive (CR 701.50a): žeton +1/+1 za každou odhozenou nezemi (i když bytost mezitím zmizela, žetony se nedají).
+    func connive(_ seat: Int, count: Int, creature: Int?) {
+        draw(seat, count)
+        let before = players[seat].graveyard.count
+        discard(seat, count)
+        let nonlands = players[seat].graveyard.suffix(from: min(before, players[seat].graveyard.count)).filter { !cards[$0].isLand }.count
+        if let creature, let index = index(of: creature), nonlands > 0 { addCounters(index, nonlands) }
+        refreshStatics()
+    }
+
+    /// Discover N (CR 701.57a): AI sešle nalezenou kartu zdarma, pokud jde o něco, čemu engine rozumí; jinak do ruky.
+    func discover(_ seat: Int, limit: Int) {
+        var exiled: [Int] = []
+        var found: Int?
+        while let card = players[seat].library.popLast() {
+            let model = cards[card]
+            if !model.isLand && model.manaValue <= limit {
+                found = card
+                break
+            }
+            exiled.append(card)
+        }
+        // Zbytek dospod v náhodném pořadí.
+        exiled.shuffle(using: &random)
+        players[seat].library.insert(contentsOf: exiled, at: 0)
+        guard let found else { return }
+        note(seat, "objevuje (discover \(limit)): \(cards[found].name)")
+        if cards[found].support != .none, cards[found].modes.first?.isEmpty != true || cards[found].isPermanent {
+            players[seat].playable.append(PlayableExile(card: found, window: .thisTurn, since: players[seat].turns, spellsOnly: true, free: true))
+            if !cast(seat, card: found, handIndex: nil, commanderSlot: nil, exileIndex: players[seat].playable.count - 1) {
+                players[seat].playable.removeLast()
+                players[seat].hand.append(found)
+            }
+        } else {
+            players[seat].hand.append(found)
+        }
     }
 
     /// Index modelu druhé strany karty v `cards` (přidá se jednou).

@@ -986,6 +986,13 @@ extension EngineGame {
                     return sum + weight * (score(row.effects, seat: seat, x: x, precombat: precombat) ?? 0)
                 }
                 value = total > 0 ? total : nil
+            case .explore:
+                value = 30
+            case .connive(let count, _):
+                value = 25 + 5 * Double(amount(count))
+            case .discover(let limit):
+                // Kouzlo zdarma: zhruba hodnota karty dané manové hodnoty.
+                value = 30 + 10 * Double(limit)
             case .prepare:
                 // Kopie kouzla navíc (CR 723.3c).
                 value = 25

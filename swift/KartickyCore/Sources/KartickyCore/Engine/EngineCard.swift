@@ -254,6 +254,14 @@ enum Effect: Hashable, Sendable {
     case transform
     /// Prepare (CR 723.3a): zdroj se stane připraveným; jeho hráč smí seslat kopii prepare kouzla (druhé strany).
     case prepare
+    /// Explore (CR 701.44): odhal vrchní kartu; země do ruky, jinak žeton +1/+1 a kartu nech nahoře nebo do hřbitova.
+    /// `onTarget`: tvá nejlepší bytost, jinak zdroj.
+    case explore(onTarget: Bool)
+    /// Connive N (CR 701.50): lízni N, odhoď N, za každou odhozenou nezemi žeton +1/+1.
+    case connive(Amount, onTarget: Bool)
+    /// Discover N (CR 701.57): vyhosť shora až po nezemi s manovou hodnotou ≤ N, sešli ji zdarma (nebo do ruky),
+    /// zbytek dospod knihovny.
+    case discover(Int)
     /// Hod kostkou s tabulkou výsledků (CR 706.2): efekt řádku, do kterého padne výsledek.
     case dice(sides: Int, rows: [DiceRow])
     /// Emblém (CR 114): objekt v zóně velitele se schopnostmi z textu v uvozovkách (`opponents`: dostane ho každý soupeř).

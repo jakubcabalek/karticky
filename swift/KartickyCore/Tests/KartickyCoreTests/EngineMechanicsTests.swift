@@ -1019,3 +1019,45 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     #expect(game.players[0].hand.count == 1)
     #expect(game.battlefield.first { $0.id == lair }?.tapped == true)
 }
+
+// MARK: - Explore, connive, discover (CR 701.44, 701.50, 701.57)
+
+@Test func exploreConniveAndDiscoverAreRead() {
+    #expect(parseEffects("when ~ enters, it explores.") == [.explore(onTarget: false)])
+    #expect(parseEffects("target creature you control connives.") == [.connive(.fixed(1), onTarget: true)])
+    #expect(parseEffects("discover 3.") == [.discover(3)])
+}
+
+@Test func exploreLandGoesToHandOtherwiseCounter() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.players[0].library = [add(game, bear), add(game, forest)]
+    game.apply([.explore(onTarget: false)], controller: 0, source: bearId, x: 0)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 0)
+    game.apply([.explore(onTarget: false)], controller: 0, source: bearId, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 1)
+    #expect(game.players[0].hand.count == 1)
+}
+
+@Test func conniveCountsNonlandDiscards() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.players[0].library = [add(game, forest), add(game, bear)]
+    game.apply([.connive(.fixed(1), onTarget: false)], controller: 0, source: bearId, x: 0)
+    // Lízne medvěda (vršek knihovny), odhodí ho (jediná karta) a dostane žeton.
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.battlefield.first { $0.id == bearId }?.counters == 1)
+}
+
+@Test func discoverCastsFirstCheapNonland() {
+    let game = table()
+    let big = add(game, general)
+    let small = add(game, bear)
+    let land = add(game, forest)
+    game.players[0].library = [big, small, land]
+    game.apply([.discover(3)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.card == small })
+    // Země šla dospod, velká bytost zůstala.
+    #expect(game.players[0].library.first == land && game.players[0].library.contains(big))
+}

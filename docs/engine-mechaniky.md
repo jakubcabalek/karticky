@@ -204,3 +204,11 @@ s pravidly navíc („roll two d20 and ignore the lower roll“) engine zatím n
 „Activate only as a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen ve své
 hlavní fázi a každý permanent jednou za tah). Ověřuje „activate only if you control N or more …“ (i „a/an …“
 a „no …“) a „creatures you control have total power N or greater“. Schopnost s jinou podmínkou engine nečte.
+
+## Explore, connive, discover (CR 701.44, 701.50, 701.57)
+
+| Věta | Efekt |
+| --- | --- |
+| `when ~ enters, it explores.` / `target creature you control explores.` | `.explore` (země do ruky, jinak +1/+1; nezemi AI nechá nahoře, jen když ji brzy sešle) |
+| `target creature you control connives.` / `~ connives 2.` | `.connive` (lízni, odhoď, +1/+1 za odhozenou nezemi) |
+| `discover 3.` | `.discover(3)` (kouzlo zdarma, zbytek dospod v náhodném pořadí) |

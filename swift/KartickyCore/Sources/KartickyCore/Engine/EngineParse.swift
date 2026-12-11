@@ -165,6 +165,9 @@ private enum Patterns {
     static let rollDie = Rx(#"roll a d(\d+)\.?$"#)
     static let limitControls = Rx("^you control (\(numberPattern)|a|an|no) (?:or more )?([a-z ,/-]+?)$")
     static let limitPower = Rx(#"^creatures you control have total power (\d+) or greater$"#)
+    static let explore = Rx(#"(~|it|target creature you control) explores"#)
+    static let connive = Rx(#"(~|it|target creature you control) connives(?: (\d+|x))?"#)
+    static let discover = Rx(#"discover (\d+)"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -620,6 +623,16 @@ private func readEffects(_ text: String) -> [Effect] {
     if text.contains("transform"), Patterns.transformSelf.matches(text) { effects.append(.transform) }
     // Prepare (CR 723.3a): jen bez podmínky „if …“, kterou engine u spouštěčů neověřuje.
     if text.contains("~ becomes prepared"), !text.contains(" if ") { effects.append(.prepare) }
+    // Explore, connive, discover (CR 701.44, 701.50, 701.57).
+    if text.contains("explores"), let match = Patterns.explore.first(text), !text.contains("whenever") {
+        effects.append(.explore(onTarget: match[1].hasPrefix("target")))
+    }
+    if text.contains("connives"), let match = Patterns.connive.first(text), !text.contains("where x is") {
+        effects.append(.connive(match[2].isEmpty ? .fixed(1) : amount(match[2]), onTarget: match[1].hasPrefix("target")))
+    }
+    if text.contains("discover"), let match = Patterns.discover.first(text) {
+        effects.append(.discover(Int(match[1]) ?? 1))
+    }
     // Monstrosity a adapt (CR 701.37, 701.46); „monstrosity X, where X is …“ bez {X} v nákladu: odhad 3.
     if let match = Patterns.monstrosity.first(text) {
         let count: Amount = match[3].isEmpty ? amount(match[2]) : .fixed(3)
