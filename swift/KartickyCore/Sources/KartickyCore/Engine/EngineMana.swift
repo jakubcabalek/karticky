@@ -41,6 +41,11 @@ struct EngineCost: Hashable, Sendable {
 
     var total: Int { generic + colored.count }
 
+    /// Součet dvou cen (cena kouzla a kicker).
+    static func + (lhs: EngineCost, rhs: EngineCost) -> EngineCost {
+        EngineCost(generic: lhs.generic + rhs.generic, colored: lhs.colored + rhs.colored, hasX: lhs.hasX || rhs.hasX)
+    }
+
     init(generic: Int = 0, colored: [ManaMask] = [], hasX: Bool = false) {
         self.generic = generic
         self.colored = colored

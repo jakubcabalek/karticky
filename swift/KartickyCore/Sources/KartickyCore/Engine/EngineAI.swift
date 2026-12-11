@@ -339,6 +339,7 @@ extension EngineGame {
             if !castBest(seat, precombat: precombat) { break }
         }
         guard !finished, players[seat].alive else { return }
+        suspendCards(seat)
         useGraveyard(seat, precombat: precombat)
         levelClasses(seat)
         useAbilities(seat)
@@ -555,6 +556,8 @@ extension EngineGame {
         var prepared: Int?
         /// Mutate (CR 702.140): id bytosti, na kterou se karta sloučí.
         var mutateOnto: Int?
+        /// S kickerem (CR 702.33).
+        var kicked = false
         /// Sesláno za alternativní cenu (CR 118.9).
         var alternative = false
         var x = 0
@@ -574,7 +577,7 @@ extension EngineGame {
         var seen = Set<Int>()
         func consider(
             _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
-            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil, alternative: Bool = false
+            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false, alternative: Bool = false
         ) {
             let real = card
             let card = adventure ?? card
@@ -585,7 +588,9 @@ extension EngineGame {
                 : alternative ? (model.altCost?.cost ?? model.cost)
                 : mutateOnto != nil ? (model.mutate ?? model.cost)
                 : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
-            let base = cost.total + tax
+            let kicker = kicked ? model.kicker : nil
+            if kicked && kicker == nil { return }
+            let base = cost.total + tax + (kicker?.total ?? 0)
             guard base <= available else { return }
             var x = 0
             if model.cost.hasX && !free {
@@ -593,6 +598,13 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if kicked {
+                // Kicker se vyplatí, jen když přidá něco, co má cenu.
+                guard let extra = score(model.kickedEffects + model.kickedEnters, seat: seat, x: x, precombat: precombat), extra > 0
+                else { return }
+                play.kicked = true
+                play.score += extra
+            }
             if let mutateOnto {
                 // Sloučená bytost může hned útočit a spustí „whenever this creature mutates“ (ETB ne).
                 play.mutateOnto = mutateOnto
@@ -628,12 +640,14 @@ extension EngineGame {
             if fromTop { play.score += 3 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
-            guard enginePayment(cost, extra: tax + x, units: units) != nil else { return }
+            guard enginePayment(kicker.map { cost + $0 } ?? cost, extra: tax + x, units: units) != nil else { return }
             plays.append(play)
         }
-        for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
+        // Karta bez manové ceny se z ruky normálně seslat nedá (CR 202.1b).
+        for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !cards[card].noManaCost && !seen.contains(card) {
             seen.insert(card)
             consider(card, handIndex: index, commanderSlot: nil)
+            if cards[card].kicker != nil { consider(card, handIndex: index, commanderSlot: nil, kicked: true) }
             // Alternativní cena ve vlastním tahu (podmínka „not your turn“ tu neplatí).
             if let alt = cards[card].altCost, !alt.notYourTurn { consider(card, handIndex: index, commanderSlot: nil, alternative: true) }
         }
@@ -700,7 +714,8 @@ extension EngineGame {
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
                     exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
-                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto
+                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto,
+                    kicked: option.kicked, alternative: option.alternative
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -713,7 +728,8 @@ extension EngineGame {
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
             graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
-            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto, alternative: play.alternative
+            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto,
+            kicked: play.kicked, alternative: play.alternative
         )
     }
 
@@ -1107,6 +1123,13 @@ extension EngineGame {
                     return sum + weight * (score(row.effects, seat: seat, x: x, precombat: precombat) ?? 0)
                 }
                 value = total > 0 ? total : nil
+            case .explore:
+                value = 30
+            case .connive(let count, _):
+                value = 25 + 5 * Double(amount(count))
+            case .discover(let limit):
+                // Kouzlo zdarma: zhruba hodnota karty dané manové hodnoty.
+                value = 30 + 10 * Double(limit)
             case .prepare:
                 // Kopie kouzla navíc (CR 723.3c).
                 value = 25
@@ -1202,6 +1225,7 @@ extension EngineGame {
                 if case .pumpSelf(_, .fixed(let toughness), _) = effect { return toughness < 0 && permanent.toughness + toughness - permanent.damage <= 0 }
                 return false
             }) { continue }
+            if let limit = ability.limit, !allows(limit, seat: seat) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
             if case .animate(let power, _, _)? = ability.effects.first {
@@ -1226,6 +1250,17 @@ extension EngineGame {
             if best == nil || value > best!.score { best = (ability, value) }
         }
         return best?.ability
+    }
+
+    /// Podmínka „activate only if …“ (CR 602.5b) teď platí.
+    func allows(_ limit: ActivationLimit, seat: Int) -> Bool {
+        switch limit {
+        case .controls(let filter, let minimum, let maximum):
+            let count = battlefield.filter { $0.controller == seat && matches(filter, $0) }.count
+            return count >= minimum && count <= (maximum ?? .max)
+        case .totalPower(let minimum):
+            return battlefield.filter { $0.controller == seat && $0.isCreature }.reduce(0) { $0 + max(0, $1.power) } >= minimum
+        }
     }
 
     /// Monstrosity a adapt: `nil`, když by nic neudělaly (už monstrózní / už má žetony +1/+1), jinak hodnota
@@ -1268,6 +1303,17 @@ extension EngineGame {
             guard let next = base.classLevels.first(where: { $0.level == permanent.classLevel + 1 }),
                   canPay(seat, next.cost) else { continue }
             gainClassLevel(permanent.id)
+        }
+    }
+
+    /// Suspend (CR 702.62): karty, které jinak seslat nejde nebo jsou daleko nad manou, když je na suspend mana.
+    private func suspendCards(_ seat: Int) {
+        var index = 0
+        while index < players[seat].hand.count, !finished, players[seat].alive {
+            let model = cards[players[seat].hand[index]]
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            guard let suspend = model.suspend, model.noManaCost || model.manaValue > lands + 2, canPay(seat, suspend.cost),
+                  suspendCard(seat, handIndex: index) else { index += 1; continue }
         }
     }
 

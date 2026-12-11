@@ -335,6 +335,14 @@ enum Effect: Hashable, Sendable {
     case transform
     /// Prepare (CR 723.3a): zdroj se stane připraveným; jeho hráč smí seslat kopii prepare kouzla (druhé strany).
     case prepare
+    /// Explore (CR 701.44): odhal vrchní kartu; země do ruky, jinak žeton +1/+1 a kartu nech nahoře nebo do hřbitova.
+    /// `onTarget`: tvá nejlepší bytost, jinak zdroj.
+    case explore(onTarget: Bool)
+    /// Connive N (CR 701.50): lízni N, odhoď N, za každou odhozenou nezemi žeton +1/+1.
+    case connive(Amount, onTarget: Bool)
+    /// Discover N (CR 701.57): vyhosť shora až po nezemi s manovou hodnotou ≤ N, sešli ji zdarma (nebo do ruky),
+    /// zbytek dospod knihovny.
+    case discover(Int)
     /// Hod kostkou s tabulkou výsledků (CR 706.2): efekt řádku, do kterého padne výsledek.
     case dice(sides: Int, rows: [DiceRow])
     /// Emblém (CR 114): objekt v zóně velitele se schopnostmi z textu v uvozovkách (`opponents`: dostane ho každý soupeř).
@@ -509,6 +517,17 @@ struct Activated: Hashable, Sendable {
     var effects: [Effect]
     /// Další části nákladu kromě many a tapnutí („sacrifice a creature“, „discard a card“, „pay 2 life“ …).
     var extra: [ExtraCost] = []
+    /// „Activate only if …“ (CR 602.5b): podmínka, bez které schopnost aktivovat nejde.
+    var limit: ActivationLimit?
+}
+
+/// Podmínka aktivace. „As a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen
+/// ve své hlavní fázi a každý permanent jednou za tah), takže se nezapisují.
+enum ActivationLimit: Hashable, Sendable {
+    /// „You control N or more [filtr]“ (`maximum`: „you control no creatures“ = nejvýš 0).
+    case controls(PermanentFilter, minimum: Int, maximum: Int?)
+    /// „Creatures you control have total power N or greater“.
+    case totalPower(Int)
 }
 
 /// Řádek tabulky výsledků hodu („10—19 | …“).
@@ -895,6 +914,16 @@ struct EngineCard: Sendable {
     var castFromTop: TopCast?
     /// Mutate (CR 702.140): alternativní cena za seslání na tvou ne-lidskou bytost.
     var mutate: EngineCost?
+    /// Kicker (CR 702.33): dodatečná cena; `kickedEffects` se přidají ke kouzlu, `kickedEnters` při příchodu permanentu.
+    var kicker: EngineCost?
+    /// Suspend N—{cost} (CR 702.62): z ruky do exilu s N časovými žetony, po posledním seslání zdarma.
+    var suspend: (count: Int, cost: EngineCost)?
+    /// Karta bez manové ceny (CR 202.1b) jde seslat jen jinak než za manu (suspend, efekt „without paying“).
+    var noManaCost = false
+    /// Bohové z Therosu (CR 700.5): „as long as your devotion to [barvy] is less than N, ~ isn't a creature“.
+    var devotionCreature: (colors: ManaMask, minimum: Int)?
+    var kickedEffects: [Effect] = []
+    var kickedEnters: [Effect] = []
     /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
     var layout = ""
     /// Druhá strana (nejvýš jedna), když ji data mají.
