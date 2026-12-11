@@ -2927,5 +2927,1035 @@
     "pilotIssues": [],
     "dataIssues": [],
     "suspicious": []
+  },
+  {
+    "id": "40cd5e3b",
+    "at": "2026-12-11T01:10:39.427Z",
+    "gameId": "4e93eb6f",
+    "seed": 887159980,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:BlastFromThePast_WHO",
+        "name": "Blast from the Past",
+        "version": null
+      },
+      {
+        "id": "precon:VelociRampTor_LCC",
+        "name": "Veloci-Ramp-Tor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Veloci-Ramp-Tor",
+    "rounds": 22,
+    "decisions": 64,
+    "engineIssues": [
+      {
+        "id": "7dacd389-9777-4a6a-9ce5-fdbee53bfa97",
+        "card": "Etali, Primal Storm",
+        "situation": "Prismari Performance sesílá Etali, Primal Storm (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "cd07c4fe-bbac-4c0e-a5b3-02b992549f99",
+        "card": "Sarah Jane Smith",
+        "situation": "Blast from the Past sesílá Sarah Jane Smith (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "11a5d30e-6a53-460d-be4b-7bb649860b4b",
+        "card": "Vrestin, Menoptra Leader",
+        "situation": "Blast from the Past sesílá Vrestin, Menoptra Leader (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "34c1e493-7b77-434c-84b4-2f4d773a8737",
+        "card": "Thunderherd Migration",
+        "situation": "Veloci-Ramp-Tor sesílá Thunderherd Migration (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "32afe51b-b71f-4e3b-a290-951747ead155",
+        "card": "Adric, Mathematical Genius",
+        "situation": "Blast from the Past sesílá Adric, Mathematical Genius (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "53314c22-f8b2-46d4-89c5-9300406311ec",
+        "card": "Pantlaza, Sun-Favored",
+        "situation": "Veloci-Ramp-Tor sesílá Pantlaza, Sun-Favored (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4cc06f9a-7aa8-4d4c-8327-c5555d216f4c",
+        "card": "The Eighth Doctor",
+        "situation": "Blast from the Past sesílá The Eighth Doctor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1c034963-a6fd-4b94-8742-1a12984d5f17",
+        "card": "The Sixth Doctor",
+        "situation": "Blast from the Past sesílá The Sixth Doctor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6391f5c5-86cd-4fb1-8e70-99b9519afd09",
+        "card": "Romana II",
+        "situation": "Blast from the Past sesílá Romana II (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "44cf6cbb-578d-4762-a953-6f27f42b016a",
+        "card": "Wayward Swordtooth",
+        "situation": "Veloci-Ramp-Tor sesílá Wayward Swordtooth (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "83035d10-c619-478f-8ca9-af0824b26667",
+        "situation": "1. hlavní fáze: An Unearthly Child nebo Tegan Jovanka",
+        "new": true
+      },
+      {
+        "id": "e76bc2b3-ca0f-4342-b3f4-02bd177a3774",
+        "situation": "1. hlavní fáze: Nyssa of Traken nebo The Eighth Doctor",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "bb7eac07",
+    "at": "2026-12-11T01:10:39.516Z",
+    "gameId": "72edee6f",
+    "seed": 878100008,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:DraconicRage_AFC",
+        "name": "Draconic Rage",
+        "version": null
+      },
+      {
+        "id": "precon:ForcesOfTheImperium_40K",
+        "name": "Forces of the Imperium",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Forces of the Imperium",
+    "rounds": 15,
+    "decisions": 34,
+    "engineIssues": [
+      {
+        "id": "d4accdc9-a211-44f2-8769-2f6798d78333",
+        "card": "Anger",
+        "situation": "The Hosts of Mordor sesílá Anger (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "28d40282-7518-425b-b39f-d93bcf23411a",
+        "card": "Rile",
+        "situation": "Draconic Rage sesílá Rile (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "137d8946-9545-4dee-b769-e260d856ec0c",
+        "card": "Barbarian Class",
+        "situation": "Draconic Rage sesílá Barbarian Class (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1d2e8969-5625-45e0-af2f-1a63d0ebdb77",
+        "card": "Sicarian Infiltrator",
+        "situation": "Forces of the Imperium sesílá Sicarian Infiltrator (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "a022c3be",
+    "at": "2026-12-11T01:10:39.584Z",
+    "gameId": "234afa2f",
+    "seed": 563067843,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:AuraOfCourage_AFC",
+        "name": "Aura of Courage",
+        "version": null
+      },
+      {
+        "id": "precon:PartyTime_CLB",
+        "name": "Party Time",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Party Time",
+    "rounds": 18,
+    "decisions": 41,
+    "engineIssues": [
+      {
+        "id": "3a4ec8b5-15f0-49e5-b490-cebbabf9e516",
+        "card": "Nalia de'Arnise",
+        "situation": "Party Time sesílá Nalia de'Arnise (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "97126a97-1e81-4cee-acf7-4522aca809b7",
+        "card": "Folk Hero",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Folk Hero (engine kartě nerozumí)",
+        "new": false
+      },
+      {
+        "id": "ae8a1f71-2472-4b48-b075-0412e32b99ca",
+        "card": "Ebony Fly",
+        "situation": "Aura of Courage sesílá Ebony Fly (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2abe7693-f5e3-49bd-8c0a-9ff45027eadd",
+        "card": "Fey Steed",
+        "situation": "Aura of Courage sesílá Fey Steed (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "af7bdb95-05d4-48c9-bc57-fb326be630ec",
+        "card": "Galepowder Mage",
+        "situation": "Party Time sesílá Galepowder Mage (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "98ecccb4-fa21-44df-affb-a7a313417154",
+        "card": "Shambling Vent",
+        "situation": "Party Time hraje zemi Shambling Vent (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "576943a3-cd88-4f61-87cc-31791bf40f52",
+        "card": "Gonti, Lord of Luxury",
+        "situation": "Party Time sesílá Gonti, Lord of Luxury (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ae96abc2-d50d-4fff-b1e7-832adbb822b9",
+        "card": "Mirror Entity",
+        "situation": "Party Time sesílá Mirror Entity (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fe66bf70-46b3-4f60-a821-682d33d14a0c",
+        "card": "Burakos, Party Leader",
+        "situation": "Party Time sesílá Burakos, Party Leader (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d365f1dc-e8d7-452e-ab04-d34548c04798",
+        "card": "Galea, Kindler of Hope",
+        "situation": "Aura of Courage sesílá Galea, Kindler of Hope (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 13, 15: Aura of Courage předal prioritu, i když mohl seslat galea, kindler of hope ze zóny velitele (Nechává si 3 many na protikouzlo.)."
+    ]
+  },
+  {
+    "id": "c6c7fbb2",
+    "at": "2026-12-11T01:10:39.672Z",
+    "gameId": "d8ddfef6",
+    "seed": 934545212,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:ReapTheTides_CMR",
+        "name": "Reap the Tides",
+        "version": null
+      },
+      {
+        "id": "precon:SquirreledAway_BLC",
+        "name": "Squirreled Away",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Squirreled Away",
+    "rounds": 25,
+    "decisions": 80,
+    "engineIssues": [
+      {
+        "id": "fcfee318-e83e-4f5b-8a5c-1a3d27a7c99d",
+        "card": "Ravenous Squirrel",
+        "situation": "Squirreled Away sesílá Ravenous Squirrel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a0e61f26-a37f-4daa-9f8f-d0cdb77225d8",
+        "card": "Hazel of the Rootbloom",
+        "situation": "Squirreled Away sesílá Hazel of the Rootbloom (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "bf4a6081-1a78-44b5-b86f-f29f5affd39e",
+        "card": "Moonstone Eulogist",
+        "situation": "Squirreled Away sesílá Moonstone Eulogist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f4c171d5-b4a7-4e8d-9ced-80bb46aa75b7",
+        "card": "Chittering Witch",
+        "situation": "Squirreled Away sesílá Chittering Witch (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c8d94eee-4b37-4f69-8f9b-b7232a5850c6",
+        "card": "Coral Atoll",
+        "situation": "Reap the Tides hraje zemi Coral Atoll (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a36d61a8-317e-4ded-905c-8cfb0d738090",
+        "card": "Jungle Basin",
+        "situation": "Reap the Tides hraje zemi Jungle Basin (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "713eb26e-9f07-47ba-af79-4f28a90e490e",
+        "card": "Trench Behemoth",
+        "situation": "Reap the Tides sesílá Trench Behemoth (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "82c20545-7471-489e-830b-5de3502508e8",
+        "card": "Grim Backwoods",
+        "situation": "Squirreled Away hraje zemi Grim Backwoods (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "40c50e22-3840-4bd0-9d91-4092c14e0557",
+        "card": "Beledros Witherbloom",
+        "situation": "Squirreled Away sesílá Beledros Witherbloom (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "87d3ddea-b2f3-4f89-9835-00993d3a7de2",
+        "card": "Shipbreaker Kraken",
+        "situation": "Reap the Tides sesílá Shipbreaker Kraken (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6fb2bd91-02df-40ec-af72-8d01e6fe4908",
+        "card": "Ior Ruin Expedition",
+        "situation": "Reap the Tides sesílá Ior Ruin Expedition (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "b8dbcfe3-7b55-483f-b83e-a2426a65f6da",
+        "card": "Stormtide Leviathan",
+        "situation": "Reap the Tides sesílá Stormtide Leviathan (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c0705e0b-52e3-4e4b-974b-a816f97f86b5",
+        "card": "Insatiable Frugivore",
+        "situation": "Squirreled Away sesílá Insatiable Frugivore (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4f80e754-ac28-4657-880d-3432155d5f0b",
+        "card": "Stumpsquall Hydra",
+        "situation": "Reap the Tides sesílá Stumpsquall Hydra (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "ca011104-5625-48a6-8ecf-7cb8c83d3125",
+        "situation": "1. hlavní fáze: Fact or Fiction nebo Growth Spiral",
+        "new": true
+      },
+      {
+        "id": "b74bca57-0f84-4805-9c7d-bab8a55ad531",
+        "situation": "1. hlavní fáze: Coiling Oracle nebo Ramunap Excavator",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 17, 21: Squirreled Away předal prioritu, i když mohl seslat tear asunder (Šetří removal: na stole soupeře není dost velká hrozba (největší 10.3, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "48a36b9c",
+    "at": "2026-12-11T01:10:39.785Z",
+    "gameId": "39a9a58a",
+    "seed": 945002620,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:TheFantasticFour_MSC",
+        "name": "The Fantastic Four",
+        "version": null
+      },
+      {
+        "id": "precon:MishraSBurnishedBanner_BRC",
+        "name": "Mishra's Burnished Banner",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "The Fantastic Four",
+    "rounds": 44,
+    "decisions": 150,
+    "engineIssues": [
+      {
+        "id": "1072aad6-6963-4800-a505-6176bc2fae55",
+        "card": "Padeem, Consul of Innovation",
+        "situation": "Mishra's Burnished Banner sesílá Padeem, Consul of Innovation (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b5eb569d-c7e4-476e-935e-57d137df85e8",
+        "card": "Master Transmuter",
+        "situation": "Mishra's Burnished Banner sesílá Master Transmuter (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "478674dc-368b-4657-9dc5-59cec9f9bcce",
+        "card": "Annie Joins Up",
+        "situation": "The Fantastic Four sesílá Annie Joins Up (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5bb3b916-81b7-40ea-bf21-47d0c52d5f64",
+        "card": "Mishra, Eminent One",
+        "situation": "Mishra's Burnished Banner sesílá Mishra, Eminent One (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4af3e1a3-0d53-425c-b927-6ba36e403db5",
+        "card": "The Fantasticar",
+        "situation": "The Fantastic Four sesílá The Fantasticar (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "580e3799-5a24-43a9-8a8e-b7227a6a1147",
+        "card": "Ashnod the Uncaring",
+        "situation": "Mishra's Burnished Banner sesílá Ashnod the Uncaring (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4116c3b6-81d6-4766-9289-8a818d7b4e01",
+        "card": "Cosmic Crucible",
+        "situation": "The Fantastic Four sesílá Cosmic Crucible (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "771452cd-a914-4338-82bb-95bed580cd18",
+        "card": "Metalwork Colossus",
+        "situation": "Mishra's Burnished Banner sesílá Metalwork Colossus (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0b54ab98-2da6-4729-b8a2-d575a5818b9f",
+        "card": "Wondrous Crucible",
+        "situation": "Mishra's Burnished Banner sesílá Wondrous Crucible (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2fef1fc6-36f5-4597-84d8-e6c1ee8a1fea",
+        "card": "Silas Renn, Seeker Adept",
+        "situation": "Mishra's Burnished Banner sesílá Silas Renn, Seeker Adept (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "72cc7b43-d3dd-4667-a1ec-9d3b598d485e",
+        "card": "Mind's Dilation",
+        "situation": "The Fantastic Four sesílá Mind's Dilation (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "7a59fc1c-162c-4121-a017-5f4f637de5e3",
+        "card": "Lithoform Engine",
+        "situation": "Mishra's Burnished Banner sesílá Lithoform Engine (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "b461aa37-d657-4358-b18b-b36619c40b42",
+        "card": "Farid, Enterprising Salvager",
+        "situation": "Mishra's Burnished Banner sesílá Farid, Enterprising Salvager (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "17226406-978b-4b92-a00d-25502626164f",
+        "card": "Mnemonic Sphere",
+        "situation": "Mishra's Burnished Banner sesílá Mnemonic Sphere (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "276ef6e0-cd08-4b4d-855d-32a745e4a5c4",
+        "card": "Oni-Cult Anvil",
+        "situation": "Mishra's Burnished Banner sesílá Oni-Cult Anvil (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "3a745e99-88ef-4fdb-b9e5-6d2fd582c4a8",
+        "card": "Council of Reeds",
+        "situation": "The Fantastic Four sesílá Council of Reeds (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "28bb636d-4d24-437a-bbc3-ac2c252fd8dd",
+        "card": "Mister Fantastic",
+        "situation": "The Fantastic Four sesílá Mister Fantastic (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "87715ba0-faa5-4d61-8461-811deef97966",
+        "card": "Dragon Man, Reformed Robot",
+        "situation": "The Fantastic Four sesílá Dragon Man, Reformed Robot (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1430cb2d-1366-4ee3-8104-f61a95c2eb0e",
+        "card": "Mirrorworks",
+        "situation": "Mishra's Burnished Banner sesílá Mirrorworks (engine kartě nerozumí)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 10, 16: The Fantastic Four předal prioritu, i když mohl seslat bovine intervention → prophetic prism (mishra's burnished banner) (Šetří removal: na stole soupeře není dost velká hrozba (největší 8.2, práh 3.5).).",
+      "Kola 18, 22, 24, 26, 28: The Fantastic Four předal prioritu, i když mohl seslat hull breach – režim 1 → prophetic prism (mishra's burnished banner) (Šetří removal: na stole soupeře není dost velká hrozba (největší 8.2, práh 3.5).).",
+      "Kolo 33: Mishra's Burnished Banner předal prioritu, i když mohl seslat bedevil → the fantasticar (the fantastic four) (Šetří removal: na stole soupeře není dost velká hrozba (největší 7.5, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "ae463700",
+    "at": "2026-12-11T01:10:39.892Z",
+    "gameId": "9f7dfec4",
+    "seed": 994522430,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:OddsAndEnds_SLD",
+        "name": "Odds and Ends",
+        "version": null
+      },
+      {
+        "id": "precon:TrickyTerrain_M3C",
+        "name": "Tricky Terrain",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Odds and Ends",
+    "rounds": 23,
+    "decisions": 58,
+    "engineIssues": [
+      {
+        "id": "aab966a1-e118-4f10-bef2-7e079eccf422",
+        "card": "Oblivion Stone",
+        "situation": "Bedecked Brokers sesílá Oblivion Stone (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "151156db-42ab-46fa-8254-ab39adfd8e96",
+        "card": "Thespian's Stage",
+        "situation": "Tricky Terrain hraje zemi Thespian's Stage (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e1c3f270-4680-409d-9adc-d08f96a87b08",
+        "card": "Poison Dart Frog",
+        "situation": "Tricky Terrain sesílá Poison Dart Frog (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "9aa4a218-9dd8-4dcb-b047-50b5bafdb888",
+        "card": "Skyclave Relic",
+        "situation": "Odds and Ends sesílá Skyclave Relic (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "48cb85d1-c73b-4e49-8f27-df190ca3c6cc",
+        "card": "Omo, Queen of Vesuva",
+        "situation": "Tricky Terrain sesílá Omo, Queen of Vesuva (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "373d6ad6-9581-42ae-ba74-502ac78c3be5",
+        "card": "Thief of Sanity",
+        "situation": "Odds and Ends sesílá Thief of Sanity (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "edacbc44-a548-43b1-a453-40d407f45ef1",
+        "card": "Rampant Frogantua",
+        "situation": "Tricky Terrain sesílá Rampant Frogantua (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1f83233c-8eb2-4142-b7ba-439a2a2a4526",
+        "card": "Coalition Relic",
+        "situation": "Odds and Ends sesílá Coalition Relic (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "79575308-8dbd-4736-a6d8-70ca6ebb2255",
+        "card": "Hydroid Krasis",
+        "situation": "Tricky Terrain sesílá Hydroid Krasis (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f0684840-d931-46d4-820f-e9ea05efc3ef",
+        "card": "Dazzling Sphinx",
+        "situation": "Odds and Ends sesílá Dazzling Sphinx (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4941128a-f52d-4799-bd58-37b27c0a2a83",
+        "card": "Inniaz, the Gale Force",
+        "situation": "Odds and Ends sesílá Inniaz, the Gale Force (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e3ffeb43-7732-4627-aeff-ca4c70794457",
+        "card": "Chaos Wand",
+        "situation": "Odds and Ends sesílá Chaos Wand (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "fad7f3aa-54c7-4e43-9477-836fc0ce44ee",
+        "card": "Lumbering Falls",
+        "situation": "Tricky Terrain hraje zemi Lumbering Falls (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "caaea66e",
+    "at": "2026-12-11T01:10:39.979Z",
+    "gameId": "868a23a1",
+    "seed": 859613167,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RebellionRising_ONC",
+        "name": "Rebellion Rising",
+        "version": null
+      },
+      {
+        "id": "reg:giada",
+        "name": "Giada",
+        "version": 1
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Giada",
+    "rounds": 26,
+    "decisions": 86,
+    "engineIssues": [
+      {
+        "id": "6612cff5-a998-4d35-8763-f93daa628639",
+        "card": "Sigarda's Splendor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sigarda's Splendor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "fbf0c6f8-2360-4d3d-827b-56a20cc50853",
+        "card": "Breathkeeper Seraph",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) dává na bojiště Breathkeeper Seraph (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "b555f81d-f8a9-4d72-8eae-6d9091139a58",
+        "card": "Serra Paragon",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Serra Paragon (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "474ea898-e5e8-4fd6-a89a-f9bdfc386def",
+        "card": "Reprieve",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Reprieve (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "ed6c3428-587b-44d1-83b5-b947381fe504",
+        "card": "Lightstall Inquisitor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Lightstall Inquisitor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "f8b630c9-0b38-460e-aad1-c6394c453d03",
+        "card": "Soul-Guide Lantern",
+        "situation": "Rebellion Rising sesílá Soul-Guide Lantern (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4d0d8a0f-6a87-4c6e-9c75-c05ea19f7981",
+        "card": "Neyali, Suns' Vanguard",
+        "situation": "Rebellion Rising sesílá Neyali, Suns' Vanguard (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 5, 7, 9, 11, 13, 19, 21, 23, 25: Rebellion Rising předal prioritu, i když mohl seslat flawless maneuver (Pilot u karty teď nenašel přínos (skóre nevzniklo).)."
+    ]
+  },
+  {
+    "id": "04467505",
+    "at": "2026-12-11T01:10:40.071Z",
+    "gameId": "74442a20",
+    "seed": 861154021,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:SilverquillStatement_C21",
+        "name": "Silverquill Statement",
+        "version": null
+      },
+      {
+        "id": "precon:DeepClueSea_MKC",
+        "name": "Deep Clue Sea",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Silverquill Statement",
+    "rounds": 23,
+    "decisions": 73,
+    "engineIssues": [
+      {
+        "id": "ecbb4869-f58d-4087-ab72-e25e2e8f5580",
+        "card": "Breena, the Demagogue",
+        "situation": "Silverquill Statement sesílá Breena, the Demagogue (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "e6983c8a-3b21-4bf0-9ce3-5a61e702b379",
+        "card": "Coveted Jewel",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Coveted Jewel (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "79575308-8dbd-4736-a6d8-70ca6ebb2255",
+        "card": "Hydroid Krasis",
+        "situation": "Tricky Terrain sesílá Hydroid Krasis (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "073d4799-b51b-4245-ad20-85886a5ef6cf",
+        "card": "Deathbringer Liege",
+        "situation": "Silverquill Statement sesílá Deathbringer Liege (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7bd70ccf-07e2-421a-9653-69c82b74bb2c",
+        "card": "Junk Winder",
+        "situation": "Deep Clue Sea sesílá Junk Winder (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7c0d07a5-ad98-4a26-941d-eeff53ad3613",
+        "card": "Guardian Archon",
+        "situation": "Silverquill Statement sesílá Guardian Archon (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6c622558-b64c-43bd-b8a7-c7262ed1005f",
+        "card": "Alandra, Sky Dreamer",
+        "situation": "Deep Clue Sea sesílá Alandra, Sky Dreamer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "945ff2e5-7267-475b-9110-5d0ee74b36bf",
+        "card": "Necropolis Regent",
+        "situation": "Silverquill Statement sesílá Necropolis Regent (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5c0b84ff-8dd2-4f37-9a2b-ed5e1400735e",
+        "card": "Orzhov Advokist",
+        "situation": "Silverquill Statement sesílá Orzhov Advokist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "965b00a6-bbdd-4b17-a89e-624317521999",
+        "card": "Fain, the Broker",
+        "situation": "Silverquill Statement sesílá Fain, the Broker (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "6964b27b",
+    "at": "2026-12-11T01:10:40.156Z",
+    "gameId": "121a2f89",
+    "seed": 398827745,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:GrowingThreat_MOC",
+        "name": "Growing Threat",
+        "version": null
+      },
+      {
+        "id": "precon:QuantumQuandrix_C21",
+        "name": "Quantum Quandrix",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Quantum Quandrix",
+    "rounds": 31,
+    "decisions": 76,
+    "engineIssues": [
+      {
+        "id": "e1dc91fe-370b-439e-8715-a1b78795aec8",
+        "card": "Geometric Nexus",
+        "situation": "Quantum Quandrix sesílá Geometric Nexus (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "e903dafc-8f14-46b8-80f2-336b7672a33d",
+        "card": "Brimaz, Blight of Oreskos",
+        "situation": "Growing Threat sesílá Brimaz, Blight of Oreskos (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3b4e249a-22e9-4115-a848-4ed26beb5bb8",
+        "card": "Phyrexian Scriptures",
+        "situation": "Growing Threat sesílá Phyrexian Scriptures (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "52524b15-e294-4398-8cf8-adc03b7c4945",
+        "card": "Incubation Druid",
+        "situation": "Quantum Quandrix sesílá Incubation Druid (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "613f440f-1cf3-4a5b-9dd0-379fcd4a6b5a",
+        "card": "Oran-Rief, the Vastwood",
+        "situation": "Quantum Quandrix hraje zemi Oran-Rief, the Vastwood (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "18212592-3039-498b-bba4-5576125ab925",
+        "card": "Plaxcaster Frogling",
+        "situation": "Quantum Quandrix sesílá Plaxcaster Frogling (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b53be230-b4b9-4066-af2f-88468dd5dbe4",
+        "card": "Keskit, the Flesh Sculptor",
+        "situation": "Growing Threat sesílá Keskit, the Flesh Sculptor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "bce1dab1-dd10-4c9c-b50b-02079af43965",
+        "card": "Adrix and Nev, Twincasters",
+        "situation": "Quantum Quandrix sesílá Adrix and Nev, Twincasters (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "52ea90dc-544f-46fd-912f-52d73d8d0741",
+        "card": "Hydra Broodmaster",
+        "situation": "Quantum Quandrix sesílá Hydra Broodmaster (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "35eef4f1-4f54-42f4-9182-060665abd3a7",
+        "card": "Arashi, the Sky Asunder",
+        "situation": "Quantum Quandrix sesílá Arashi, the Sky Asunder (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "47677dce-d43f-46f1-876f-b86f829085f2",
+        "card": "Forgotten Ancient",
+        "situation": "Quantum Quandrix sesílá Forgotten Ancient (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3f11d7c1-7f2f-40a1-a086-b9f11a14ce38",
+        "card": "Darksteel Splicer",
+        "situation": "Growing Threat sesílá Darksteel Splicer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ce2f25b2-e862-4781-a250-c53d6d16623c",
+        "card": "Shattered Angel",
+        "situation": "Growing Threat sesílá Shattered Angel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "68dc1c7e-5537-41c2-a92c-f046603d1acc",
+        "card": "Compleated Huntmaster",
+        "situation": "Growing Threat sesílá Compleated Huntmaster (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "17d8355e-e72d-4a1a-b806-c44334f1672e",
+        "situation": "1. hlavní fáze: Yawgmoth's Vile Offering nebo Phyrexian Delver",
+        "new": true
+      },
+      {
+        "id": "6dc27bdd-e4a0-4099-a579-2b08bea4b70d",
+        "situation": "1. hlavní fáze: Darksteel Splicer nebo Phyrexian Delver",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 20: Growing Threat předal prioritu, i když mohl seslat victimize (Pilot u karty teď nenašel přínos (skóre nevzniklo).).",
+      "Kolo 31: Quantum Quandrix předal prioritu, i když mohl seslat perplexing test – režim 1 (Šetří removal: na stole soupeře není dost velká hrozba (největší 7.0, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "4a0baa07",
+    "at": "2026-12-11T01:10:40.257Z",
+    "gameId": "38af83d5",
+    "seed": 857001981,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RidersOfRohan_LTC",
+        "name": "Riders of Rohan",
+        "version": null
+      },
+      {
+        "id": "precon:ArcaneMaelstrom_C20",
+        "name": "Arcane Maelstrom",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "8fae2ae",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Riders of Rohan",
+    "rounds": 20,
+    "decisions": 46,
+    "engineIssues": [
+      {
+        "id": "49f3c70b-4b95-49ce-8b1b-14f599c308e4",
+        "card": "Harsh Mentor",
+        "situation": "Riders of Rohan sesílá Harsh Mentor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "c34d31c6-9743-472a-9aa0-54bd3716b944",
+        "card": "Fiend Hunter",
+        "situation": "Riders of Rohan sesílá Fiend Hunter (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "f4fda6a9-834d-4396-9c0e-39098ea20231",
+        "card": "Fealty to the Realm",
+        "situation": "Riders of Rohan sesílá Fealty to the Realm (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "93dfc309-1e9c-46c1-84c5-54cb183bffb3",
+        "card": "Halimar Depths",
+        "situation": "Arcane Maelstrom hraje zemi Halimar Depths (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "8eb49636-51a1-4c89-bc61-7557b75a1433",
+        "card": "Archivist of Gondor",
+        "situation": "Riders of Rohan sesílá Archivist of Gondor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "edfb309f-7d30-49c7-8b4d-f9b380d50834",
+        "card": "Kalamax, the Stormsire",
+        "situation": "Arcane Maelstrom sesílá Kalamax, the Stormsire (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b973e2fd-301d-46b8-8bb3-2d825b3e98fc",
+        "card": "Lavabrink Floodgates",
+        "situation": "Arcane Maelstrom sesílá Lavabrink Floodgates (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "eb18a495-d0d1-41e5-8079-58357e6fbd89",
+        "situation": "1. hlavní fáze: Lossarnach Captain nebo Harsh Mentor",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": []
   }
 ]
