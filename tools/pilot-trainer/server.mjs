@@ -734,11 +734,21 @@ async function route(request, response) {
         }
         case 'correct': {
           if (!current.pending) throw httpError(409, 'Partie nečeká na rozhodnutí');
-          if (!current.pending.options.some((option) => option.id === input.optionId)) throw httpError(400, 'Taková akce v seznamu enginu není');
+          const listed = current.pending.options.some((option) => option.id === input.optionId);
+          // Vlastní sestava boje (attack:… / block:…): legálnost ověří engine při přehrání.
+          const combat = current.pending.combat && /^(attack|block):/.test(String(input.optionId)) && String(input.optionId).startsWith(current.pending.combat.kind);
+          if (!listed && !combat) throw httpError(400, 'Taková akce v seznamu enginu není');
+          const before = [...game.choices];
           correction = correctionFrom(game, current, { kind: 'action', optionId: input.optionId, comment: input.comment });
+          result = await runGame(game, { choices: [...before, input.optionId] });
+          if (result.invalidChoice === current.pending.index) {
+            await runGame(game, { choices: before });
+            throw httpError(400, 'Tahle sestava boje není podle pravidel legální (engine ji odmítl). Zkontroluj, kdo smí koho blokovat, a menace.');
+          }
+          const played = result.steps[current.pending.index];
+          if (!correction.correction && played) correction.correction = { id: played.chosenId, label: played.chosenLabel, target: null, custom: true };
           store.corrections.push(correction);
           save('corrections.json', store.corrections);
-          result = await runGame(game, { choices: [...game.choices, input.optionId] });
           break;
         }
         case 'rules': {

@@ -193,3 +193,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .grave-card.newest { background: rgba(255,211,107,.25); font-weight: 600; }
 .text-card .tc-name { padding-left: 0; }
 .count-badge { top: auto; bottom: 22%; }
+
+.combat-builder { flex-direction: column; border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 6px; }
+.combat-table { border-collapse: collapse; margin: 4px 0 2px 22px; font-size: 13px; }
+.combat-table td { padding: 2px 6px 2px 0; }

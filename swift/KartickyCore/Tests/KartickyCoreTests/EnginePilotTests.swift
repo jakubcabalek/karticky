@@ -146,3 +146,29 @@ private var precons: [Deck] {
     #expect(next.steps.first?.chosenId == other)
     #expect(next.steps.first?.corrected == true)
 }
+
+/// Partie s lvy (nic jiného než bytosti) do prvního útoku sledovaného hráče.
+private func firstAttack(seed: UInt64) -> (choices: [String], pending: PilotDecision)? {
+    var choices: [String] = []
+    for _ in 0..<60 {
+        let run = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: seed, seat: 0, choices: choices, pauseOnIssues: false)
+        guard let pending = run.pending else { return nil }
+        if pending.kind == "attack", pending.combat?.units.isEmpty == false { return (choices, pending) }
+        choices.append(pending.options[pending.suggested].id)
+    }
+    return nil
+}
+
+@Test func customAttackIsPlayedAndIllegalOneRejected() throws {
+    let (choices, pending) = try #require(firstAttack(seed: 4))
+    let combat = try #require(pending.combat)
+    #expect(combat.kind == "attack")
+    let unit = try #require(combat.units.first)
+    let target = try #require(unit.targets.first)
+    let custom = "attack:\(unit.id)>\(target.id)"
+    let run = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: 4, seat: 0, choices: choices + [custom], pauseOnIssues: false)
+    #expect(run.invalidChoice == nil)
+    #expect(run.steps[pending.index].chosenId == custom)
+    let illegal = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: 4, seat: 0, choices: choices + ["attack:99999>\(target.id)"], pauseOnIssues: false)
+    #expect(illegal.invalidChoice == pending.index)
+}

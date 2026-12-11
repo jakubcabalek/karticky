@@ -433,6 +433,7 @@ function renderDecision() {
       ${others.length ? `<details class="alts"><summary>Zvažované jiné možnosti (${others.length})</summary>
         ${others.map((option) => `<div class="alt">${optionLine(option)}<div class="small muted">Proč ne: ${escape(option.whyNot ?? noReason)}</div></div>`).join('')}</details>` : ''}
     </div>
+    ${pending.combat ? `<div class="small muted">Do boje můžeš zasáhnout: „Opravit tah“ → vlastní sestava ${pending.combat.kind === 'attack' ? 'útočníků' : 'blokařů'}.</div>` : ''}
     <div class="actions">
       <button id="confirm" class="primary">Potvrdit tah</button>
       <button id="fix">Opravit tah</button>
@@ -443,6 +444,7 @@ function renderDecision() {
       ${pending.options.map((option, index) => index === pending.suggested ? '' : `
         <label class="option"><input type="radio" name="option" value="${escape(option.id)}"> <span>${optionLine(option)}
         ${option.factors.length ? `<br><small class="muted">${escape(option.factors.join(' · '))}</small>` : ''}</span></label>`).join('')}
+      ${pending.combat ? combatBuilder(pending) : ''}
       <label class="option rules"><input type="radio" name="option" value="__rules"> <span><strong>Chyba pravidel</strong> – správná akce v seznamu chybí nebo engine špatně vyhodnocuje efekt</span></label>
       <label class="block" id="expected-wrap" hidden>Očekávaný výsledek podle pravidel
         <textarea name="expected" rows="3" placeholder="Např. Swords to Plowshares má vyhnat bytost a její ovladač získá životy rovné její síle."></textarea></label>
@@ -460,13 +462,15 @@ function renderDecision() {
     autoLoop();
   };
   const form = $('#fix-form');
-  form.addEventListener('change', () => {
+  form.addEventListener('change', (event) => {
+    if (event.target.matches('[data-combat-unit]')) form.querySelector('input[value="__combat"]').checked = true;
     $('#expected-wrap').hidden = form.option.value !== '__rules';
   });
   form.onsubmit = (event) => {
     event.preventDefault();
-    const choice = form.option.value;
+    let choice = form.option.value;
     if (!choice) { toast('Vyber akci nebo „Chyba pravidel“.'); return; }
+    if (choice === '__combat') choice = combatChoice(pending);
     guarded(async () => {
       if (choice === '__rules') {
         if (!form.expected.value.trim()) throw new Error('Popiš očekávaný výsledek.');
@@ -481,6 +485,42 @@ function renderDecision() {
       await refresh();
     });
   };
+}
+
+// ---------- Vlastní sestava boje ----------
+
+/// „attack:12>1,15>1“ / „block:7>12“ → mapa bytost → cíl.
+function parseCombat(id) {
+  const map = new Map();
+  for (const part of String(id).replace(/^(attack|block):/, '').split(',').filter(Boolean)) {
+    const [unit, target] = part.split('>').map(Number);
+    map.set(unit, target);
+  }
+  return map;
+}
+
+function combatBuilder(pending) {
+  const { combat } = pending;
+  const preset = parseCombat(pending.options[pending.suggested].id);
+  const attack = combat.kind === 'attack';
+  return `
+    <div class="option combat-builder">
+      <label><input type="radio" name="option" value="__combat"> <strong>Vlastní sestava ${attack ? 'útoku' : 'bloků'}</strong></label>
+      ${attack ? '' : `<div class="small muted">Útočí: ${combat.attackers.map((item) => escape(item.name)).join(', ')}${combat.menace.length ? ' · menace: potřebuje aspoň dva blokaře' : ''}</div>`}
+      <table class="combat-table">${combat.units.map((unit) => `
+        <tr><td data-card="${escape(unit.name)}">${escape(unit.name)} <span class="muted">${unit.power}/${unit.toughness}</span></td>
+          <td><select data-combat-unit="${unit.id}">
+            <option value="">${attack ? 'neútočí' : 'neblokuje'}</option>
+            ${unit.targets.map((target) => `<option value="${target.id}" ${preset.get(unit.id) === target.id ? 'selected' : ''}>${attack ? 'útočí na' : 'blokuje'} ${escape(target.name)}</option>`).join('')}
+          </select></td></tr>`).join('')}
+      </table>
+      <div class="small muted">Engine sestavu ověří podle pravidel; nelegální odmítne a partie zůstane stát.</div>
+    </div>`;
+}
+
+function combatChoice(pending) {
+  const parts = $$('[data-combat-unit]').filter((select) => select.value !== '').map((select) => `${select.dataset.combatUnit}>${select.value}`);
+  return `${pending.combat.kind}:${parts.sort().join(',')}`;
 }
 
 async function autoLoop() {

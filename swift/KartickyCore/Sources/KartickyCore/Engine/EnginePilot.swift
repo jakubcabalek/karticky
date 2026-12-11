@@ -83,6 +83,33 @@ public struct PilotView: Codable, Sendable, Hashable {
     public var events: [String]
 }
 
+/// Bytost v boji pro vlastní sestavu útoku nebo bloků (opravu „kecání do kombatu“).
+public struct PilotCombatUnit: Codable, Sendable, Hashable {
+    /// Id permanentu (stejné při každém přehrání partie).
+    public var id: Int
+    public var name: String
+    public var power: Int
+    public var toughness: Int
+    /// Kam může jít: u útoku id hráčů, u bloků id útočníků, které smí blokovat.
+    public var targets: [PilotCombatTarget]
+}
+
+public struct PilotCombatTarget: Codable, Sendable, Hashable {
+    public var id: Int
+    public var name: String
+}
+
+/// Vlastní sestava boje: uživatel přiřadí každé bytosti cíl, id volby je „attack:útočník>hráč,…“ nebo „block:blokař>útočník,…“.
+public struct PilotCombat: Codable, Sendable, Hashable {
+    /// attack / block
+    public var kind: String
+    public var units: [PilotCombatUnit]
+    /// U bloků: útočníci s menace (potřebují aspoň dva blokaře).
+    public var menace: [Int]
+    /// U bloků: všichni útočníci (i ti, které nikdo blokovat nemůže).
+    public var attackers: [PilotCombatTarget]
+}
+
 public struct PilotDecision: Codable, Sendable, Hashable {
     /// Pořadí rozhodnutí sledovaného hráče v partii (od 0).
     public var index: Int
@@ -98,6 +125,8 @@ public struct PilotDecision: Codable, Sendable, Hashable {
     /// Stručné zdůvodnění z pohledu hráče, složené z faktorů pilota (pilot sám text nepíše).
     public var reason: String
     public var view: PilotView
+    /// U útoku a bloků: bytosti a jejich možné cíle pro vlastní sestavu.
+    public var combat: PilotCombat?
 }
 
 /// Zamítnutá možnost v historii: co a proč ne.
@@ -298,9 +327,10 @@ final class PilotSession {
     /// `view` a `stop` se zavolají, jen když se partie u rozhodnutí zastaví.
     func decide(
         decider: Int, kind: String, phase: String, moment: Moment, options: [PilotOption], suggested: Int, reason: String,
-        view: () -> PilotView, stop: () -> Void
+        view: () -> PilotView, stop: () -> Void, combat: PilotCombat? = nil, custom: ((String) -> PilotOption?)? = nil
     ) -> Int {
-        guard !stopped, options.count > 1 else { return suggested }
+        guard !stopped, options.count > 1 || combat != nil else { return suggested }
+        var options = options
         let watched = decider == seat
         let index = steps.count
         // Stůl před rozhodnutím (pohled sledovaného hráče; ruka soupeře zůstává skrytá).
@@ -326,6 +356,11 @@ final class PilotSession {
         issuesBeforeDecision = issues.count
         if index < choices.count {
             if let pick = options.firstIndex(where: { $0.id == choices[index] }) { return record(pick) }
+            // Vlastní sestava boje (není mezi navrženými možnostmi): engine ji ověří a zahraje, když je legální.
+            if let option = custom?(choices[index]) {
+                options.append(option)
+                return record(options.count - 1)
+            }
             invalidChoice = index
         } else if auto > 0 {
             // Rozhodnutí, na kterém partie stála (index == choices.count), už uživatel viděl i se zastavením:
@@ -344,7 +379,7 @@ final class PilotSession {
         }
         pending = PilotDecision(
             index: index, seat: seat, kind: kind, turn: moment.turn, round: moment.round, phase: phase,
-            options: options, suggested: suggested, reason: reason, view: view()
+            options: options, suggested: suggested, reason: reason, view: view(), combat: combat
         )
         stopped = true
         stop()
@@ -546,7 +581,10 @@ extension EngineGame {
     }
 
     /// Jedno rozhodnutí hráče `seat` přes trénink. Vrací index zvolené možnosti.
-    func pilotDecide(_ seat: Int, kind: String, phase: String, options: [PilotOption], suggested: Int, reason: String) -> Int {
+    func pilotDecide(
+        _ seat: Int, kind: String, phase: String, options: [PilotOption], suggested: Int, reason: String,
+        combat: PilotCombat? = nil, custom: ((String) -> PilotOption?)? = nil
+    ) -> Int {
         guard let pilot else { return suggested }
         let moment = PilotSession.Moment(
             turn: players[active].turns, round: turnCount, logEvent: log?.last?.events.count ?? 0, names: names, cards: cards
@@ -557,7 +595,8 @@ extension EngineGame {
             stop: {
                 pilot.log = pilot.maskedLog(self)
                 self.finished = true
-            }
+            },
+            combat: combat, custom: custom
         )
     }
 
@@ -868,8 +907,44 @@ extension EngineGame {
         if !lastPlanningScores.isEmpty, plans(seat), !lethal {
             reason += " Potvrdilo to zkušební dohrání do mého dalšího tahu."
         }
-        let pick = pilotDecide(seat, kind: "attack", phase: "boj: útok", options: options, suggested: 0, reason: reason)
-        return sets[pick]
+        let combat = PilotCombat(
+            kind: "attack",
+            units: ready.map { creature in
+                PilotCombatUnit(
+                    id: creature.id, name: cards[creature.card].name, power: creature.power, toughness: creature.toughness,
+                    targets: others.filter { players[$0].alive }.map { PilotCombatTarget(id: $0, name: names[$0]) }
+                )
+            },
+            menace: [], attackers: []
+        )
+        var customSet: [(id: Int, defender: Int)]?
+        let pick = pilotDecide(
+            seat, kind: "attack", phase: "boj: útok", options: options, suggested: 0, reason: reason, combat: ready.isEmpty ? nil : combat,
+            custom: { id in
+                guard let set = self.parseAttack(id, ready: ready, defenders: others) else { return nil }
+                customSet = set
+                return PilotOption(
+                    id: self.attackId(set), label: self.attackLabel(set) + " (vlastní sestava)", target: set.first.map { self.names[$0.defender] },
+                    factors: set.isEmpty ? [] : ["\(set.count) útočníků, síla \(self.attackPowerOf(set))"]
+                )
+            }
+        )
+        return pick < sets.count ? sets[pick] : (customSet ?? ai)
+    }
+
+    /// „attack:12>1,15>1“ → útočníci a napadení hráči; nil, když sestava není legální.
+    private func parseAttack(_ id: String, ready: [Permanent], defenders: [Int]) -> [(id: Int, defender: Int)]? {
+        guard id.hasPrefix("attack:") else { return nil }
+        let body = id.dropFirst("attack:".count)
+        var set: [(id: Int, defender: Int)] = []
+        for part in body.split(separator: ",") {
+            let pieces = part.split(separator: ">")
+            guard pieces.count == 2, let attacker = Int(pieces[0]), let defender = Int(pieces[1]),
+                  ready.contains(where: { $0.id == attacker }), defenders.contains(defender), players[defender].alive,
+                  !set.contains(where: { $0.id == attacker }) else { return nil }
+            set.append((attacker, defender))
+        }
+        return set
     }
 
     /// Bloky: návrh AI (už je zapsaný na bojišti), nebo jiná sestava. Vrací páry útočník–blokař.
@@ -898,7 +973,7 @@ extension EngineGame {
         }
         var sets = [ai]
         for option in [[], everything] where !sets.contains(where: { id($0) == id(option) }) { sets.append(option) }
-        guard sets.count > 1 else { return ai }
+        // I s jedinou navrženou sestavou se partie zastaví: uživatel může bloky sestavit sám (`combat`).
         let incoming = attackers.reduce(0) { $0 + max(0, $1.power) }
         let life = players[seat].life
         let options = sets.enumerated().map { offset, pairs -> PilotOption in
@@ -927,8 +1002,41 @@ extension EngineGame {
         } else {
             reason = "Blokuju tam, kde útočníka zabiju nebo ustojím: \(label(ai).replacingOccurrences(of: "Bloky: ", with: ""))."
         }
-        let pick = pilotDecide(seat, kind: "block", phase: "boj: blokování", options: options, suggested: 0, reason: reason)
-        return sets[pick]
+        let mine = battlefield.filter { $0.controller == seat && $0.isCreature }
+        let combat = PilotCombat(
+            kind: "block",
+            units: mine.compactMap { blocker in
+                let targets = attackers.filter { canBlock(blocker, $0) }
+                guard !targets.isEmpty else { return nil }
+                return PilotCombatUnit(
+                    id: blocker.id, name: cards[blocker.card].name, power: blocker.power, toughness: blocker.toughness,
+                    targets: targets.map { PilotCombatTarget(id: $0.id, name: "\(cards[$0.card].name) \($0.power)/\($0.toughness)") }
+                )
+            },
+            menace: attackers.filter { $0.has(.menace) }.map(\.id),
+            attackers: attackers.map { PilotCombatTarget(id: $0.id, name: "\(cards[$0.card].name) \($0.power)/\($0.toughness) → \(names[$0.attacking ?? seat])") }
+        )
+        var customPairs: [(attacker: Int, blocker: Int)]?
+        let pick = pilotDecide(
+            seat, kind: "block", phase: "boj: blokování", options: options, suggested: 0, reason: reason, combat: combat,
+            custom: { choice in
+                guard choice.hasPrefix("block:") else { return nil }
+                var pairs: [(attacker: Int, blocker: Int)] = []
+                for part in choice.dropFirst("block:".count).split(separator: ",") {
+                    let pieces = part.split(separator: ">")
+                    guard pieces.count == 2, let blockerId = Int(pieces[0]), let attackerId = Int(pieces[1]),
+                          let blocker = self.battlefield.first(where: { $0.id == blockerId && $0.controller == seat }),
+                          let attacker = attackers.first(where: { $0.id == attackerId }), self.canBlock(blocker, attacker),
+                          !pairs.contains(where: { $0.blocker == blockerId }) else { return nil }
+                    pairs.append((attackerId, blockerId))
+                }
+                // Menace: buď nikdo, nebo aspoň dva blokaři.
+                for attacker in attackers where attacker.has(.menace) && pairs.filter({ $0.attacker == attacker.id }).count == 1 { return nil }
+                customPairs = pairs
+                return PilotOption(id: id(pairs), label: label(pairs) + " (vlastní sestava)", factors: ["útočí celkem síla \(incoming)"])
+            }
+        )
+        return pick < sets.count ? sets[pick] : (customPairs ?? ai)
     }
 
     /// Cíl efektu při vyhodnocení (`bestTarget` / `bestKill`): návrh AI, jiný legální cíl, nebo žádný.
