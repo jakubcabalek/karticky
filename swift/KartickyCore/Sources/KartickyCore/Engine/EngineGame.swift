@@ -184,6 +184,8 @@ struct Permanent {
     var animation: Animation?
     /// „Can't block this turn“.
     var cantBlock = false
+    /// Účinky „until your next turn“ (`EngineThemeEffects`), započtené v `refreshStatics`.
+    var untilNextTurn: [HeldEffect] = []
     /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
     var borrowedFrom: Int?
     var sacrificeAtEnd = false
@@ -564,6 +566,10 @@ final class EngineGame {
         }
         for index in battlefield.indices where battlefield[index].goadedBy == seat {
             battlefield[index].goadedBy = nil
+        }
+        if battlefield.contains(where: { $0.untilNextTurn.contains { $0.seat == seat } }) {
+            for index in battlefield.indices { battlefield[index].untilNextTurn.removeAll { $0.seat == seat } }
+            refreshStatics()
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
             if cards[battlefield[index].card].noUntap {
@@ -1014,6 +1020,11 @@ final class EngineGame {
             battlefield[index].untappedKeywords = []
             battlefield[index].pacified = false
             battlefield[index].bonusWard = 0
+            for held in battlefield[index].untilNextTurn {
+                battlefield[index].bonusPower -= held.hold.power
+                battlefield[index].bonusToughness -= held.hold.toughness
+                if held.hold.pacify { battlefield[index].pacified = true }
+            }
         }
         // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
         for seat in players.indices where players[seat].alive {
@@ -1843,6 +1854,8 @@ final class EngineGame {
             copySelf(source, seat: controller)
         case .digOnto(let dig):
             digOnto(controller, dig)
+        case .holdUntilNextTurn(let hold):
+            applyHold(hold, controller: controller)
         case .addMana(let masks):
             players[controller].floating += masks
         case .goad(let count):

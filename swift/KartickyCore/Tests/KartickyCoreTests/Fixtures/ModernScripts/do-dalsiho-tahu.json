@@ -1,0 +1,84 @@
+[
+ {
+  "n": "Garruk, Veiled Butcher",
+  "t": "Legendary Planeswalker — Garruk",
+  "m": "{3}{B}{B}",
+  "o": "If a creature an opponent controls would die, exile it instead.\n[+2]: Up to one target creature gets -4/-1 until your next turn.\n[−2]: Each player sacrifices a creature of their choice. If you sacrificed a creature this way, create a 4/4 green Beast creature token with trample.\n[−3]: Each opponent discards two cards. For each opponent who didn't discard two nonland cards this way, you draw a card.",
+  "l": "5",
+  "read": [
+   "[+2]: up to one target creature gets -4/-1 until your next turn."
+  ]
+ },
+ {
+  "n": "Jace, the Perfected Mind",
+  "t": "Legendary Planeswalker — Jace",
+  "m": "{2}{U}{U/P}",
+  "o": "Compleated ({U/P} can be paid with {U} or 2 life. If life was paid, this planeswalker enters with two fewer loyalty counters.)\n[+1]: Until your next turn, up to one target creature gets -3/-0.\n[−2]: Target player mills three cards. Then if a graveyard has twenty or more cards in it, you draw three cards. Otherwise, you draw a card.\n[−X]: Target player mills three times X cards.",
+  "l": "5",
+  "read": [
+   "[+1]: until your next turn, up to one target creature gets -3/-0."
+  ]
+ },
+ {
+  "n": "Kaito, Dancing Shadow",
+  "t": "Legendary Planeswalker — Kaito",
+  "m": "{2}{U}{B}",
+  "o": "Whenever one or more creatures you control deal combat damage to a player, you may return one of them to its owner's hand. If you do, you may activate loyalty abilities of Kaito twice this turn rather than only once.\n[+1]: Up to one target creature can't attack or block until your next turn.\n[0]: Draw a card.\n[−2]: Create a 2/2 colorless Drone artifact creature token with deathtouch and \"When this token leaves the battlefield, each opponent loses 2 life and you gain 2 life.\"",
+  "l": "3",
+  "read": [
+   "[+1]: up to one target creature can't attack or block until your next turn."
+  ]
+ },
+ {
+  "n": "Liliana, the Last Hope",
+  "t": "Legendary Planeswalker — Liliana",
+  "m": "{1}{B}{B}",
+  "o": "[+1]: Up to one target creature gets -2/-1 until your next turn.\n[−2]: Mill two cards, then you may return a creature card from your graveyard to your hand.\n[−7]: You get an emblem with \"At the beginning of your end step, create X 2/2 black Zombie creature tokens, where X is two plus the number of Zombies you control.\"",
+  "l": "3",
+  "read": [
+   "[+1]: up to one target creature gets -2/-1 until your next turn."
+  ]
+ },
+ {
+  "n": "Mouth of the Storm",
+  "t": "Creature — Elemental",
+  "m": "{6}{U}",
+  "o": "Flying\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nWhen this creature enters, creatures your opponents control get -3/-0 until your next turn.",
+  "p": "6",
+  "h": "6",
+  "read": [
+   "when ~ enters, creatures your opponents control get -3/-0 until your next turn."
+  ]
+ },
+ {
+  "n": "Mu Yanling, Celestial Wind",
+  "t": "Legendary Planeswalker — Yanling",
+  "m": "{4}{U}{U}",
+  "o": "[+1]: Until your next turn, up to one target creature gets -5/-0.\n[−3]: Return up to two target creatures to their owners' hands.\n[−7]: Creatures you control with flying get +5/+5 until end of turn.",
+  "l": "5",
+  "read": [
+   "[+1]: until your next turn, up to one target creature gets -5/-0."
+  ]
+ },
+ {
+  "n": "Oko, Lorwyn Liege // Oko, Shadowmoor Scion",
+  "t": "Legendary Planeswalker — Oko // Legendary Planeswalker — Oko",
+  "m": "{2}{U} // ",
+  "o": "At the beginning of your first main phase, you may pay {G}. If you do, transform Oko.\n[+2]: Up to one target creature gains all creature types. (This effect doesn't end.)\n[+1]: Target creature gets -2/-0 until your next turn.\n//\nAt the beginning of your first main phase, you may pay {U}. If you do, transform Oko.\n[−1]: Mill three cards. You may put a permanent card from among them into your hand.\n[−3]: Create two 3/3 green Elk creature tokens.\n[−6]: Choose a creature type. You get an emblem with \"Creatures you control of the chosen type get +3/+3 and have vigilance and hexproof.\"",
+  "l": "3",
+  "read": [
+   "[+1]: target creature gets -2/-0 until your next turn."
+  ]
+ },
+ {
+  "n": "Spara's Adjudicators",
+  "t": "Creature — Cat Citizen",
+  "m": "{2}{G}{W}{U}",
+  "o": "When this creature enters, target creature an opponent controls can't attack or block until your next turn.\n{2}, Exile this card from your hand: Target land gains \"{T}: Add {G}, {W}, or {U}\" until this card is cast from exile. You may cast this card for as long as it remains exiled.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "when ~ enters, target creature an opponent controls can't attack or block until your next turn."
+  ]
+ }
+]

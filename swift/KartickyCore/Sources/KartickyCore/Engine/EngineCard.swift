@@ -242,6 +242,7 @@ enum Effect: Hashable, Sendable {
     case digOnto(DigOnto)
     /// Mana jako efekt („when ~ enters, add {r}“): do zásoby hráče, propadne s koncem fáze.
     case addMana([ManaMask])
+    case holdUntilNextTurn(Hold)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)

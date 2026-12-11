@@ -65,7 +65,7 @@ extension EngineGame {
 
     /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
-    private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+    func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.emblem { return false }
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
         switch wardOf(permanent) {
@@ -977,6 +977,17 @@ extension EngineGame {
                 return nil
             case .digOnto(let dig):
                 value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
+            case .holdUntilNextTurn(let hold):
+                let theirs = battlefield.filter { $0.controller != seat && $0.isCreature }
+                guard !theirs.isEmpty else { break }
+                if hold.toughness > 0, let id = bestKill(seat, filter: .creature, damage: hold.toughness, minimumThreat: Self.removalThreshold, toughnessOnly: true),
+                   let target = battlefield.first(where: { $0.id == id }) {
+                    value = 50 + threat(target)
+                } else if hold.all {
+                    value = 15 + Double(theirs.count * hold.power) * 3
+                } else {
+                    value = 20 + Double(hold.pacify ? 10 : hold.power * 2)
+                }
             case .cantBlock:
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count

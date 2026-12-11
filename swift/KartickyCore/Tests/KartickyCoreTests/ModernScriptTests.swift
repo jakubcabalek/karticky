@@ -272,3 +272,32 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     game.apply(try modern("Caustic Hound").effects(.dies), controller: 0, source: nil, x: 0)
     #expect(game.players.map(\.life) == life.map { $0 - 4 })
 }
+
+// MARK: - Do tvého dalšího tahu
+
+@Test func untilYourNextTurnIsReadExactly() throws {
+    #expect(activates(try modern("Liliana, the Last Hope"), .holdUntilNextTurn(Hold(power: 2, toughness: 1, pacify: false, all: false))))
+    #expect(activates(try modern("Jace, the Perfected Mind"), .holdUntilNextTurn(Hold(power: 3, toughness: 0, pacify: false, all: false))))
+    #expect(try modern("Spara's Adjudicators").effects(.etb) == [.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))])
+    #expect(try modern("Mouth of the Storm").effects(.etb) == [.holdUntilNextTurn(Hold(power: 3, toughness: 0, pacify: false, all: true))])
+    // „Until your next turn“ dvakrát nebo vůbec: věta sem nepatří.
+    #expect(themeEffects("until your next turn, target creature gets -2/-0 until your next turn.") == nil)
+    #expect(themeEffects("target creature gets -2/-0.") == nil)
+}
+
+@Test func untilYourNextTurnLastsThroughTheOpponentsTurn() throws {
+    let game = try themeTable()
+    let small = put(game, bear("Small", power: 1), seat: 1)
+    let big = put(game, bear("Big", power: 5), seat: 1)
+    // -2/-1 zabije bytost s odolností 1.
+    game.apply([.holdUntilNextTurn(Hold(power: 2, toughness: 1, pacify: false, all: false))], controller: 0, source: nil, x: 0)
+    game.checkState()
+    #expect(!game.battlefield.contains { $0.id == small })
+    // „Can't attack or block“ na nejsilnější bytost, drží přes soupeřův tah a končí na začátku mého.
+    game.apply([.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == true)
+    game.takeTurn(1)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == true)
+    game.takeTurn(0)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == false)
+}

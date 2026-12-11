@@ -40,6 +40,11 @@ private enum ThemePatterns {
     static let tapOrUntap = Rx(#"^tap or untap target (?:creature|permanent|nonland permanent)\.$"#)
     /// Mana jako efekt spouštěče nebo kouzla: „add {r}{r}.“, „add one mana of any color.“
     static let addMana = Rx(#"^add ((?:\{[wubrgc]\})+|one mana of any color)\.$"#)
+    /// „Until your next turn“ (CR 611.2b): -N/-M nebo „can't attack or block“ na jedné soupeřově bytosti, -N/-M všem soupeřovým.
+    static let holdOne = Rx(
+        #"^(until your next turn, )?(?:up to one )?target creature(?: an opponent controls)? (?:gets -(\d+)/-(\d+)|can't attack or block)( until your next turn)?\.$"#
+    )
+    static let holdAll = Rx(#"^creatures (?:your opponents control|you don't control) get -(\d+)/-(\d+) until your next turn\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -115,6 +120,14 @@ func themeEffects(_ text: String) -> [Effect]? {
         if match[1] == "one mana of any color" { return [.addMana([ManaBit.anyColor])] }
         return [.addMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
     }
+    if let match = ThemePatterns.holdOne.first(body), match[1].isEmpty != match[4].isEmpty {
+        // „Until your next turn“ právě jednou: na začátku, nebo na konci věty.
+        if match[2].isEmpty { return [.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))] }
+        return [.holdUntilNextTurn(Hold(power: Int(match[2]) ?? 0, toughness: Int(match[3]) ?? 0, pacify: false, all: false))]
+    }
+    if let match = ThemePatterns.holdAll.first(body) {
+        return [.holdUntilNextTurn(Hold(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0, pacify: false, all: true))]
+    }
     if ThemePatterns.fog.matches(body) {
         return [.fog]
     }
@@ -137,6 +150,20 @@ func themeHarmless(_ text: String) -> Bool {
 }
 
 /// „Look at the top N cards … put a [druh] card from among them onto the battlefield“.
+/// „Until your next turn“: soupeřova bytost (nebo všechny) dostane -power/-toughness, případně nesmí útočit ani blokovat.
+struct Hold: Hashable, Sendable {
+    var power: Int
+    var toughness: Int
+    var pacify: Bool
+    var all: Bool
+}
+
+/// Účinek „until your next turn“ na permanentu: kdo ho způsobil (končí na začátku jeho tahu) a jaký je.
+struct HeldEffect: Hashable, Sendable {
+    var seat: Int
+    var hold: Hold
+}
+
 struct DigOnto: Hashable, Sendable {
     var count: Int
     var types: CardTypes
@@ -215,6 +242,26 @@ extension EngineGame {
             battlefield[index].baseKeywords = animation.baseKeywords
             battlefield[index].animation = nil
         }
+    }
+
+    /// „Until your next turn“: cíl je bytost, kterou účinek zabije, jinak nejsilnější soupeřova bytost.
+    func applyHold(_ hold: Hold, controller seat: Int) {
+        var targets: [Int] = []
+        if hold.all {
+            targets = battlefield.filter { $0.controller != seat && $0.isCreature }.map(\.id)
+        } else if hold.toughness > 0, let id = bestKill(seat, filter: .creature, damage: hold.toughness, toughnessOnly: true) {
+            targets = [id]
+        } else {
+            let candidates = battlefield.filter {
+                $0.controller != seat && $0.isCreature && targetable($0, by: seat) && !(hold.pacify && $0.pacified)
+            }
+            if let best = candidates.max(by: { threat($0) < threat($1) }) { targets = [best.id] }
+        }
+        for id in targets {
+            guard let index = index(of: id) else { continue }
+            battlefield[index].untilNextTurn.append(HeldEffect(seat: seat, hold: hold))
+        }
+        refreshStatics()
     }
 
     /// „Target creature can't block this turn“: nejsilnější soupeřův bytost, která by mohla blokovat.
