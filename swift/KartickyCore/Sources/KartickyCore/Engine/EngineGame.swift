@@ -152,6 +152,9 @@ struct Permanent {
     var bonusPower = 0
     var bonusToughness = 0
     var bonusKeywords: Abilities = []
+    /// Schopnosti jen pro klepnutou / odklepnutou bytost (Saryth: „other tapped creatures you control have deathtouch“).
+    var tappedKeywords: Abilities = []
+    var untappedKeywords: Abilities = []
     var pacified = false
     var attachedTo: Int?
     var usedAbility = false
@@ -161,7 +164,9 @@ struct Permanent {
 
     var power: Int { basePower + counters + tempPower + bonusPower }
     var toughness: Int { baseToughness + counters + tempToughness + bonusToughness }
-    var keywords: Abilities { baseKeywords.union(tempKeywords).union(bonusKeywords) }
+    var keywords: Abilities {
+        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+    }
     var isCreature: Bool { types.contains(.creature) }
     func has(_ keyword: Abilities) -> Bool { keywords.contains(keyword) }
     var canAct: Bool { !sick || has(.haste) }
@@ -696,10 +701,40 @@ final class EngineGame {
                 push(effects, controller: controller, source: other.id)
             }
         }
+        if let entered = battlefield.first(where: { $0.id == id }) { watch(.enters, entered) }
         if model.types.contains(.artifact) { trigger(.artifactEnters, of: controller, except: id) }
         if model.types.contains(.enchantment) { trigger(.enchantmentEnters, of: controller, except: id) }
         checkCombo(controller, resolved: nil)
         return id
+    }
+
+    /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
+    func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
+        if !filter.types.isEmpty && filter.types.isDisjoint(with: permanent.types) { return false }
+        if let subtype = filter.subtype, !cards[permanent.card].isType(subtype) { return false }
+        if filter.nontoken && permanent.isToken { return false }
+        if filter.tokenOnly && !permanent.isToken { return false }
+        return true
+    }
+
+    /// Obecné spouštěče (`Watch`) ostatních permanentů na událost `permanent`u.
+    func watch(_ event: Watch.Event, _ permanent: Permanent) {
+        for other in battlefield where players[other.controller].alive {
+            for watch in cards[other.card].watches where watch.event == event {
+                if watch.selfOnly {
+                    guard other.id == permanent.id else { continue }
+                } else {
+                    if watch.filter.other && other.id == permanent.id { continue }
+                    guard matches(watch.filter, permanent) else { continue }
+                    switch watch.whose {
+                    case .you: if permanent.controller != other.controller { continue }
+                    case .opponent: if permanent.controller == other.controller { continue }
+                    case .any: break
+                    }
+                }
+                push(watch.effects, controller: other.controller, source: other.id)
+            }
+        }
     }
 
     /// Permanent opustí bojiště. Velitel jde do zóny velitele, žeton zmizí, umírající bytost spustí „dies“.
@@ -727,6 +762,12 @@ final class EngineGame {
                 }
             }
         }
+        if destination == .graveyard && permanent.isCreature && permanent.commanderSlot != nil {
+            for other in battlefield where other.controller != permanent.controller && players[other.controller].alive {
+                if let effects = cards[other.card].triggers[.opponentCommanderDies] { push(effects, controller: other.controller, source: other.id) }
+            }
+        }
+        if destination == .graveyard { watch(.dies, permanent) }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
             for other in battlefield where other.controller == permanent.controller {
@@ -756,6 +797,8 @@ final class EngineGame {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0
             battlefield[index].bonusKeywords = []
+            battlefield[index].tappedKeywords = []
+            battlefield[index].untappedKeywords = []
             battlefield[index].pacified = false
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
@@ -773,6 +816,14 @@ final class EngineGame {
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
+                    if anthem.tappedOnly {
+                        battlefield[index].tappedKeywords.formUnion(anthem.keywords)
+                        continue
+                    }
+                    if anthem.untappedOnly {
+                        battlefield[index].untappedKeywords.formUnion(anthem.keywords)
+                        continue
+                    }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
@@ -920,6 +971,7 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
         touch(seat, card)
         if !model.isCreature {
             for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {

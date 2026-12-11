@@ -380,6 +380,10 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if !model.castExtra.isEmpty {
+                guard let penalty = extraPenalty(model.castExtra, seat: seat, source: nil, inHand: handIndex != nil) else { return }
+                play.score -= penalty
+            }
             play.handIndex = handIndex
             play.commanderSlot = commanderSlot
             play.graveyardIndex = graveyardIndex
@@ -729,7 +733,7 @@ extension EngineGame {
     }
 
     /// Vybavení, aktivované schopnosti a planeswalkery po seslání kouzel.
-    private func useAbilities(_ seat: Int) {
+    func useAbilities(_ seat: Int) {
         var rounds = 0
         var acted = true
         while acted && rounds < 12 && !finished && players[seat].alive {
@@ -770,12 +774,14 @@ extension EngineGame {
                 continue
             }
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
-            if ability.sacrifice && threat(permanent) > 3 { continue }
+            if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
+            guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),
-                  let value = score(ability.effects, seat: seat, x: x, precombat: true), value >= 20
+                  let raw = score(ability.effects, seat: seat, x: x, precombat: true), raw - penalty >= 20
             else { continue }
+            let value = raw - penalty
             if best == nil || value > best!.score { best = (ability, value) }
         }
         return best?.ability
@@ -795,8 +801,11 @@ extension EngineGame {
             if ability.tap { battlefield[index].tapped = true }
         }
         note(seat, "aktivuje \(cards[permanent.card].name)")
-        let source: Int? = ability.sacrifice ? nil : permanent.id
-        if ability.sacrifice { remove(permanent.id, to: .graveyard) }
+        payExtra(ability.extra, seat: seat, source: permanent.id)
+        if ability.tap { watch(.becomesTapped, permanent) }
+        let leaves = ability.sacrifice || ability.extra.contains(.exileSelf)
+        let source: Int? = leaves ? nil : permanent.id
+        if ability.sacrifice { remove(permanent.id, to: .graveyard) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
         push(ability.effects, controller: seat, source: source, x: x)
         resolveStack()
     }
@@ -1062,6 +1071,8 @@ extension EngineGame {
             for attached in battlefield where attached.attachedTo == attacker.id && attached.controller == seat {
                 push(cards[attached.card].effects(.hostAttacks), controller: seat, source: attacker.id)
             }
+            watch(.attacks, attacker)
+            if !attacker.has(.vigilance) { watch(.becomesTapped, attacker) }
         }
         resolveStack()
         guard !finished, players[seat].alive else { return endCombat() }
@@ -1361,5 +1372,70 @@ extension EngineGame {
         }
         checkState()
         resolveStack()
+    }
+
+    // MARK: - Nemanové náklady
+
+    /// Kandidáti na obětování / tapnutí pro náklad: nejméně cenné nejdřív.
+    private func costCandidates(_ filter: PermanentFilter, seat: Int, source: Permanent?, untapped: Bool) -> [Permanent] {
+        battlefield.filter { permanent in
+            permanent.controller == seat && (!filter.other || permanent.id != source?.id)
+                && (!untapped || (!permanent.tapped && permanent.id != source?.id))
+                && matches(filter, permanent)
+        }.sorted { threat($0) < threat($1) }
+    }
+
+    /// Kolik bodů skóre náklad stojí; `nil` = teď ho nejde (nebo nemá smysl) zaplatit.
+    /// `source` je permanent se schopností, u kouzla `nil` (`inHand` = kouzlo je ještě v ruce).
+    func extraPenalty(_ extra: [ExtraCost], seat: Int, source: Permanent?, inHand: Bool = false) -> Double? {
+        var penalty = 0.0
+        for cost in extra {
+            switch cost {
+            case let .sacrifice(filter, count):
+                let victims = costCandidates(filter, seat: seat, source: source, untapped: false).prefix(count)
+                guard victims.count == count else { return nil }
+                penalty += victims.reduce(0) { $0 + 8 + 4 * threat($1) }
+            case .discard(let count):
+                guard players[seat].hand.count - (inHand ? 1 : 0) >= count else { return nil }
+                penalty += 20 * Double(count)
+            case .payLife(let life):
+                guard players[seat].life > life + 8 else { return nil }
+                penalty += 2 * Double(life)
+            case .removeCounters(let count):
+                guard let source, source.counters >= count else { return nil }
+                penalty += 8 * Double(count)
+            case .exileSelf:
+                guard source != nil else { return nil }
+            case let .tapUntapped(filter, count):
+                guard costCandidates(filter, seat: seat, source: source, untapped: true).count >= count else { return nil }
+                penalty += 4 * Double(count)
+            }
+        }
+        return penalty
+    }
+
+    func payExtra(_ extra: [ExtraCost], seat: Int, source: Int?) {
+        let permanent = source.flatMap { id in battlefield.first { $0.id == id } }
+        for cost in extra {
+            switch cost {
+            case let .sacrifice(filter, count):
+                let victims = costCandidates(filter, seat: seat, source: permanent, untapped: false).prefix(count).map(\.id)
+                for id in victims { remove(id, to: .graveyard) }
+            case .discard(let count):
+                discard(seat, count)
+            case .payLife(let life):
+                loseLife(seat, life, cause: .lifeLoss)
+            case .removeCounters(let count):
+                if let source, let index = index(of: source) { battlefield[index].counters -= count }
+                refreshStatics()
+            case .exileSelf:
+                break
+            case let .tapUntapped(filter, count):
+                for victim in costCandidates(filter, seat: seat, source: permanent, untapped: true).prefix(count) {
+                    if let index = index(of: victim.id) { battlefield[index].tapped = true }
+                    watch(.becomesTapped, victim)
+                }
+            }
+        }
     }
 }

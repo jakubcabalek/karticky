@@ -8,7 +8,7 @@ let package = Package(
     platforms: [.iOS(.v18), .macOS(.v14)],
     products: [.library(name: "KartickyCore", targets: ["KartickyCore"])],
     targets: [
-        .target(name: "KartickyCore", resources: [.copy("Resources/OpponentDecks.json"), .copy("Resources/DuelDecks.json"), .copy("Resources/UpgradeCards.json")]),
+        .target(name: "KartickyCore", resources: [.copy("Resources/OpponentDecks.json"), .copy("Resources/DuelDecks.json"), .copy("Resources/UpgradeCards.json"), .copy("Resources/CardScripts")]),
         .testTarget(
             name: "KartickyCoreTests",
             dependencies: ["KartickyCore"],

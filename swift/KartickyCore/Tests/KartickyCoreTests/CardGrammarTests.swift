@@ -1,0 +1,150 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+private func card(_ name: String, _ type: String, _ cost: String = "", text: String, power: String? = nil, toughness: String? = nil) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "colorIdentity": .array([]), "keywords": .array([]), "oracleText": .string(text),
+    ]
+    if let power { json["power"] = .string(power) }
+    if let toughness { json["toughness"] = .string(toughness) }
+    return CardPrinting(json: json)
+}
+
+private let forest = card("Forest", "Basic Land — Forest", text: "({T}: Add {G}.)")
+private let bear = card("Grizzly Bears", "Creature — Bear", "{1}{G}", text: "", power: "2", toughness: "2")
+private let general = card("Big Boss", "Legendary Creature — Giant", "{3}{G}", text: "", power: "7", toughness: "7")
+
+private func table() -> EngineGame {
+    let deck = Deck(
+        id: "D", name: "D", format: "commander",
+        commander: [CardEntry(key: entryKey(general.id, .nonfoil), card: general, quantity: 1, finish: .nonfoil, addedAt: nil)],
+        main: [forest, bear].map { CardEntry(key: entryKey($0.id, .nonfoil), card: $0, quantity: 50, finish: .nonfoil, addedAt: nil) },
+        createdAt: "", updatedAt: ""
+    )
+    return EngineGame(decks: Array(repeating: EngineDeck(deck), count: 4), seed: 1)
+}
+
+@discardableResult
+private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int {
+    game.cards.append(EngineCard(printing))
+    let id = game.enter(game.cards.count - 1, controller: seat)
+    if let index = game.index(of: id) { game.battlefield[index].sick = false }
+    return id
+}
+
+// MARK: - Obecná gramatika spouštěčů
+
+@Test func genericTriggerHeadsAreRead() {
+    let vulture = EngineCard(card("Vulture", "Creature — Bird", "{2}{B}", text: "Whenever a creature an opponent controls dies, you gain 2 life.", power: "2", toughness: "2"))
+    #expect(vulture.unread.isEmpty)
+    #expect(vulture.watches.first?.whose == .opponent)
+    #expect(vulture.watches.first?.event == .dies)
+
+    let captain = EngineCard(card("Captain", "Creature — Human Knight", "{2}{W}", text: "Whenever a Knight you control attacks, you gain 1 life.", power: "2", toughness: "2"))
+    #expect(captain.unread.isEmpty)
+    #expect(captain.watches.first?.filter.subtype == "knight")
+    #expect(captain.watches.first?.event == .attacks)
+
+    let engine = EngineCard(card("Engine", "Artifact", "{2}", text: "Whenever ~ becomes tapped, draw a card."))
+    #expect(engine.watches.first?.selfOnly == true)
+
+    let smith = EngineCard(card("Smith", "Creature — Dwarf", "{1}{R}", text: "Whenever an artifact creature you control enters, you gain 1 life.", power: "1", toughness: "1"))
+    #expect(smith.watches.first?.filter.types == [.artifact, .creature])
+
+    // Neznámé slovo v podmětu: raději nepřečíst než hádat.
+    let odd = EngineCard(card("Odd", "Creature — Elf", "{G}", text: "Whenever a multicolored creature you control enters, you gain 1 life.", power: "1", toughness: "1"))
+    #expect(odd.watches.isEmpty)
+}
+
+@Test func genericTriggersFireInGame() {
+    let game = table()
+    put(game, card("Vulture", "Creature — Bird", "{2}{B}", text: "Whenever a creature an opponent controls dies, you gain 2 life.", power: "2", toughness: "2"), seat: 0)
+    let mine = put(game, bear, seat: 0)
+    let theirs = put(game, bear, seat: 1)
+    let life = game.players[0].life
+    game.remove(mine, to: .graveyard)
+    game.resolveStack()
+    #expect(game.players[0].life == life)
+    game.remove(theirs, to: .graveyard)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 2)
+
+    put(game, card("Herald", "Creature — Angel", "{3}{W}", text: "Whenever another Bear enters, you gain 3 life.", power: "2", toughness: "2"), seat: 0)
+    put(game, bear, seat: 2)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 5)
+}
+
+// MARK: - Obecná gramatika nákladů
+
+@Test func genericActivationCostsAreRead() {
+    let altar = EngineCard(card("Altar", "Artifact", "{2}", text: "{1}, Sacrifice another creature: Draw two cards."))
+    #expect(altar.unread.isEmpty)
+    #expect(altar.activated.first?.extra == [.sacrifice(PermanentFilter(types: .creature, other: true), count: 1)])
+    #expect(altar.activated.first?.cost.total == 1)
+
+    let pact = EngineCard(card("Pact", "Enchantment", "{1}{B}", text: "Pay 2 life, Discard a card: Draw two cards."))
+    #expect(pact.activated.first?.extra == [.payLife(2), .discard(1)])
+
+    let hydra = EngineCard(card("Hydra", "Creature — Hydra", "{2}{G}", text: "Remove a +1/+1 counter from ~: Draw a card.", power: "0", toughness: "0"))
+    #expect(hydra.activated.first?.extra == [.removeCounters(1)])
+
+    let relic = EngineCard(card("Relic", "Artifact", "{1}", text: "{T}, Exile ~: Draw a card."))
+    #expect(relic.activated.first?.extra == [.exileSelf])
+    #expect(relic.activated.first?.tap == true)
+
+    let lodge = EngineCard(card("Lodge", "Artifact", "{3}", text: "Tap two untapped artifacts you control: Draw a card."))
+    #expect(lodge.activated.first?.extra == [.tapUntapped(PermanentFilter(types: .artifact, other: true), count: 2)])
+
+    // Energie a podobné symboly engine neumí zaplatit: věta zůstane nepřečtená.
+    let coil = EngineCard(card("Coil", "Artifact", "{1}", text: "Pay {E}{E}: Draw a card."))
+    #expect(coil.activated.isEmpty)
+}
+
+@Test func sacrificeCostIsPaidInGame() {
+    let game = table()
+    put(game, card("Altar", "Artifact", "{2}", text: "Sacrifice another creature: Draw two cards."), seat: 0)
+    let fodder = put(game, bear, seat: 0)
+    let hand = game.players[0].hand.count
+    game.useAbilities(0)
+    #expect(game.index(of: fodder) == nil)
+    #expect(game.players[0].hand.count == hand + 2)
+}
+
+// MARK: - Pokrytí
+
+/// Podíl karet ze všech preconů, kterým engine plně rozumí. Hlídá, aby pokrytí neklesalo; při zlepšení se mez zvedne.
+@Test func preconCoverageDoesNotDrop() {
+    var seen = Set<String>()
+    var full = 0
+    var none = 0
+    for deck in OpponentDecks.all + OpponentDecks.duel {
+        for entry in deck.deck.commander + deck.deck.main where seen.insert(entry.card.name).inserted {
+            switch EngineCard(entry.card).support {
+            case .full: full += 1
+            case .none: none += 1
+            case .partial: break
+            }
+        }
+    }
+    let total = Double(seen.count)
+    print("Pokrytí: \(seen.count) karet, plně \(full) (\(Int(100 * Double(full) / total)) %), vůbec \(none)")
+    #expect(Double(full) / total >= 0.50)
+    #expect(Double(none) / total <= 0.078)
+}
+
+@Test func selfGrantPhrasesAreRead() {
+    #expect(parseEffects("~ gains indestructible until end of turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
+    #expect(parseEffects("~ can't be blocked this turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable)])
+    #expect(parseEffects("regenerate ~.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
+}
+
+@Test func spellAdditionalCostsAreReadAndPaid() {
+    let harrow = EngineCard(card("Harrow", "Instant", "{2}{G}", text: "As an additional cost to cast this spell, sacrifice a land.\nSearch your library for up to two basic land cards, put them onto the battlefield, then shuffle."))
+    #expect(harrow.castExtra == [.sacrifice(PermanentFilter(types: .land), count: 1)])
+    #expect(harrow.unread.isEmpty)
+    let storm = EngineCard(card("Storm Artist", "Creature — Human", "{1}{R}", text: "This creature gets +1/+0 for each artifact you control.", power: "1", toughness: "1"))
+    #expect(storm.scaling == Scaling(count: .artifacts, multiplier: 1, power: true, toughness: false))
+}
