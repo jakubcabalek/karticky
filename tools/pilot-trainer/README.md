@@ -23,6 +23,11 @@ už sestavený, `--offline` nestahuje chybějící karty ze Scryfallu. Port: `PO
 - **Zdůvodnění**: pilot text nepíše. Panel ukazuje jeho skóre a faktory (odhad, synergie, velitel, ramp …)
   a z nich složené zdůvodnění; u kouzel i skóre zkušebního dohrání tahu, když rozhodovalo.
 - **Cíl**: engine vybírá cíle až při vyhodnocení. Panel ukazuje cíl, na který by efekt mířil teď.
+- **Stůl**: obrázky karet ze Scryfallu jako při skutečné hře – soupeř nahoře (země vzadu, ruka jen jako rubové
+  strany), ty dole s rukou v řadě. Klepnuté karty jsou otočené, stejné země na sobě (×3), síla/odolnost
+  a stav (žeton, nemoc z vyvolání, velitel) u karty. Karta z návrhu pilota svítí modře, jeho cíl červeně,
+  „!“ = engine kartu nehraje celou. Najetí myší ukáže kartu zvětšenou a co z ní engine nečte. Obrázky jsou
+  celé karty (s řádkem autora a copyrightu), odkazy na ně server jednou zjistí přes `/cards/collection`.
 
 ## Data (mimo repozitář)
 
@@ -36,6 +41,7 @@ už sestavený, `--offline` nestahuje chybějící karty ze Scryfallu. Port: `PO
   text), pilot si není jistý (zkušební dohrání dvě nejlepší kouzla nerozlišilo), chybí data o kartě; odpovědi
   (pravidlo k ověření proti Oracle textu, nebo strategická rada s kontextem),
 - `decks/*.txt` – vlastní balíčky (text z Moxfieldu / Archidektu), `scryfall-cards.json` – dotažené karty,
+  `card-images.json` – odkazy na obrázky karet (Scryfall CDN),
 - `export-latest.json` – poslední export (stejný jako tlačítko „Export do JSON“).
 
 Balíčky v `tools/pilot-trainer/decks/*.txt` jsou v repozitáři (první řádek `# Název`).

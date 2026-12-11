@@ -88,6 +88,7 @@ async function loadCards(game) {
     const info = await api(`/api/deck/${encodeURIComponent(deck.id)}`);
     for (const card of info.cards) state.cards.set(card.name, card);
   }
+  ensureImages([...state.cards.keys()]);
 }
 
 function show(payload) {
@@ -115,38 +116,145 @@ async function openGame(id, decision) {
 
 // ---------- Partie ----------
 
-function cardTitle(name) {
-  const card = state.cards.get(name);
-  if (!card) return name;
-  const support = card.support === 'full' ? '' : card.support === 'partial' ? '\n\n⚠ Engine hraje jen část textu.' : '\n\n⚠ Engine kartě nerozumí.';
-  const unread = card.unread?.length ? `\nNečte: ${card.unread.join(' | ')}` : '';
-  return `${card.name} ${card.manaCost}\n${card.typeLine}\n\n${card.oracleText}${support}${unread}`;
+// ---------- Herní stůl ----------
+
+const images = new Map();
+const imageRequests = new Set();
+
+// Obrázky karet ze serveru (ten je jednou stáhne ze Scryfallu a uloží); po načtení se stůl překreslí.
+async function ensureImages(names) {
+  const missing = [...new Set(names)].filter((name) => name && !images.has(name) && !imageRequests.has(name));
+  if (!missing.length) return;
+  missing.forEach((name) => imageRequests.add(name));
+  try {
+    const found = await api('/api/images', { body: { names: missing } });
+    for (const [name, image] of Object.entries(found)) images.set(name, image);
+    renderGame();
+  } catch { /* bez obrázků zůstanou rámečky se jménem */ } finally {
+    missing.forEach((name) => imageRequests.delete(name));
+  }
 }
 
-function cardChip(card) {
-  const name = typeof card === 'string' ? card : card.name;
-  const support = typeof card === 'string' ? state.cards.get(name.replace(/ \(daň.*$/, ''))?.support : card.support;
-  return `<span class="card ${card.tapped ? 'tapped' : ''} support-${support ?? 'full'}" title="${escape(cardTitle(name.replace(/ \(daň.*$/, '')))}">${escape(name)}${card.detail ? ` <small>${escape(card.detail)}</small>` : ''}</span>`;
+const baseName = (name) => String(name).replace(/ \(daň.*$/, '');
+// Jméno hráče bez dovětku v závorce („Giada – andělé (Jakubův balíček, …)“ → „Giada – andělé“).
+const shortName = (name) => String(name).replace(/ \([^()]*\)$/, '');
+function shortenNames(text, view) {
+  return view.players.reduce((value, player) => value.split(player.name).join(shortName(player.name)), String(text));
 }
 
-function zone(label, cards, empty = '—') {
-  return `<div class="zone"><span class="zone-label">${escape(label)}</span>${cards.length ? cards.map(cardChip).join('') : `<span class="muted">${empty}</span>`}</div>`;
+// „3/2, klepnutá, nemoc z vyvolání, žeton“ → síla/odolnost, žeton a zbytek jako štítky.
+function parseDetail(detail) {
+  const parts = (detail ?? '').split(', ').filter(Boolean);
+  const pt = parts.find((part) => /^-?\d+\/-?\d+$/.test(part));
+  const token = parts.includes('žeton');
+  const tags = parts.filter((part) => part !== pt && part !== 'žeton' && part !== 'klepnutá');
+  return { pt, token, tags };
 }
 
-function renderPlayer(player, mine) {
-  return `
-    <div class="player-head">
-      <strong>${escape(player.name)}</strong>${mine ? ' <span class="badge">trénovaný pilot</span>' : ''}
-      <span class="stat">❤ ${player.life}</span>${player.poison ? `<span class="stat">☠ ${player.poison}</span>` : ''}
-      <span class="stat">ruka ${player.handCount}</span><span class="stat">knihovna ${player.libraryCount}</span>
-      <span class="stat">mana ${player.manaAvailable}${player.manaColors ? ` (${player.manaColors})` : ''}</span>
+function isCreature(card) {
+  const info = state.cards.get(baseName(card.name));
+  return info ? /Creature/.test(info.typeLine) : !!parseDetail(card.detail).pt;
+}
+
+function highlightNames() {
+  const pending = state.result?.pending;
+  if (!pending) return { suggested: null, target: null };
+  const option = pending.options[pending.suggested];
+  return { suggested: option.card ?? null, target: option.target ? option.target.replace(/ \([^()]*\)$/, '') : null };
+}
+
+// Jedna karta na stole: obrázek ze Scryfallu, nebo rámeček se jménem (žetony, karty bez obrázku).
+function tableCard(card, size = 'board') {
+  const name = baseName(card.name);
+  const info = state.cards.get(name);
+  const image = images.get(name);
+  const { pt, token, tags } = parseDetail(card.detail);
+  const marks = highlightNames();
+  const classes = ['tcard', `sz-${size}`, card.tapped ? 'tapped' : '', `support-${card.support ?? info?.support ?? 'full'}`,
+    marks.suggested === name ? 'suggested' : '', marks.target === name ? 'targeted' : ''].filter(Boolean).join(' ');
+  const face = image
+    ? `<img src="${escape(image.normal)}" alt="${escape(name)}" loading="lazy">`
+    : `<div class="frame ${token ? 'token' : ''}"><div class="fname">${escape(name)}</div><div class="ftype">${escape(info?.typeLine ?? (token ? 'Žeton' : ''))}</div>
+       <div class="ftext">${escape((info?.oracleText ?? '').slice(0, 140))}</div></div>`;
+  const tax = card.name !== name ? card.name.slice(name.length).trim() : '';
+  return `<div class="${classes}" data-name="${escape(name)}" data-detail="${escape(card.detail ?? '')}">
+      <div class="inner">${face}
+        ${pt ? `<span class="pt">${escape(pt)}</span>` : ''}
+        ${card.support && card.support !== 'full' ? `<span class="warn-dot" title="Engine kartu nehraje celou">!</span>` : ''}
+      </div>
+      ${tags.length || tax || token ? `<div class="tags">${token ? '<span>žeton</span>' : ''}${tags.map((tag) => `<span>${escape(tag)}</span>`).join('')}${tax ? `<span>${escape(tax)}</span>` : ''}</div>` : ''}
+    </div>`;
+}
+
+// Stejné země vedle sebe do jednoho sloupku (Plains ×5), jako se pokládají na stůl.
+function landStacks(lands) {
+  const groups = new Map();
+  for (const land of lands) {
+    const key = `${land.name}|${land.tapped}|${land.detail ?? ''}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(land);
+  }
+  return [...groups.values()].map((group) => `<div class="stack-pile" style="--n:${group.length}">
+      ${group.map((land) => tableCard(land, 'land')).join('')}
+      ${group.length > 1 ? `<span class="pile-count">×${group.length}</span>` : ''}
+    </div>`).join('');
+}
+
+function row(cards, size, empty) {
+  return cards.length ? cards.map((card) => tableCard(card, size)).join('') : `<span class="row-empty">${escape(empty)}</span>`;
+}
+
+function sidePiles(player, mine) {
+  const grave = player.graveyard;
+  const top = grave.at(-1);
+  return `<div class="piles">
+      ${player.commandZone.length ? `<div class="pile"><div class="pile-label">Velitel</div>${player.commandZone.map((name) => tableCard({ name }, 'pile')).join('')}</div>` : ''}
+      <div class="pile"><div class="pile-label">Knihovna ${player.libraryCount}</div><div class="back pile-back"></div></div>
+      <div class="pile"><div class="pile-label">Hřbitov ${grave.length}</div>
+        ${top ? `<details class="grave"><summary>${tableCard({ name: top }, 'pile')}</summary>
+          <div class="grave-list">${grave.slice().reverse().map((name) => `<div class="grave-item" data-name="${escape(name)}">${escape(name)}</div>`).join('')}</div></details>`
+          : '<div class="empty-slot"></div>'}
+      </div>
+    </div>`;
+}
+
+function playerBar(player, mine, active, hiddenHand = '') {
+  return `<div class="pbar ${mine ? 'mine' : ''} ${active ? 'active' : ''}">
+      <span class="pname" title="${escape(player.name)}">${escape(shortName(player.name))}</span>
+      ${mine ? '<span class="badge">trénovaný pilot</span>' : ''}
+      ${active ? '<span class="badge turn-badge">na tahu</span>' : ''}
+      <span class="life">❤ ${player.life}</span>
+      ${player.poison ? `<span class="poison">☠ ${player.poison}</span>` : ''}
+      <span class="mana">mana ${player.manaAvailable}${player.manaColors ? ` <span class="pips">${player.manaColors.split('').map((c) => `<i class="pip pip-${c}">${c}</i>`).join('')}</span>` : ''}</span>
+      <span class="muted">ruka ${player.handCount}</span>
       ${player.alive ? '' : '<span class="badge bad">vyřazen</span>'}
-    </div>
-    ${zone('Velitel', player.commandZone, 'na bojišti / jinde')}
-    ${zone('Bojiště', player.battlefield)}
-    ${zone('Země', player.lands)}
-    ${mine ? zone('Ruka', player.hand ?? []) : `<div class="zone"><span class="zone-label">Ruka</span><span class="muted">${player.handCount} skrytých karet</span></div>`}
-    ${zone('Hřbitov', player.graveyard)}`;
+      ${hiddenHand}
+    </div>`;
+}
+
+function renderSide(player, mine, active) {
+  const creatures = player.battlefield.filter(isCreature);
+  const others = player.battlefield.filter((card) => !isCreature(card));
+  const hand = mine
+    ? `<div class="hand">${(player.hand ?? []).map((card) => tableCard(card, 'hand')).join('') || '<span class="row-empty">prázdná ruka</span>'}</div>`
+    : `<div class="hidden-hand" title="Soupeřova ruka zůstává skrytá">${Array.from({ length: player.handCount }, () => '<div class="back hand-back"></div>').join('')}</div>`;
+  const lands = `<div class="row lands">${landStacks(player.lands) || '<span class="row-empty">žádné země</span>'}</div>`;
+  // Bytosti v přední řadě, ostatní permanenty (artefakty, enchantmenty …) vedle nich, země vzadu.
+  const front = `<div class="row creatures">${row(creatures, 'board', 'žádné bytosti')}${others.length ? `<span class="row-gap"></span>${row(others, 'board', '')}` : ''}</div>`;
+  const field = `<div class="field"><div class="rows">${mine ? front + lands : lands + front}</div>${sidePiles(player, mine)}</div>`;
+  return mine
+    ? `${field}${playerBar(player, mine, active)}${hand}`
+    : `${playerBar(player, mine, active, hand)}${field}`;
+}
+
+function viewNames(view) {
+  const names = [];
+  for (const player of view.players) {
+    for (const card of [...player.battlefield, ...player.lands, ...(player.hand ?? [])]) names.push(baseName(card.name));
+    for (const name of [...player.commandZone, ...player.graveyard]) names.push(baseName(name));
+  }
+  for (const item of view.stack) names.push(baseName(typeof item === 'string' ? item : item.name));
+  return names;
 }
 
 function renderGame() {
@@ -157,16 +265,23 @@ function renderGame() {
   $('#game-head').innerHTML = `
     <div><strong>${escape(deckNames[0])}</strong> vs. <strong>${escape(deckNames[1])}</strong> · seed ${game.seed} · partie ${escape(game.id)}
     ${game.forkOf ? `<span class="muted">(větev z ${escape(game.forkOf.gameId)}, před rozhodnutím #${game.forkOf.decision + 1})</span>` : ''}</div>
-    ${view ? `<div class="turn">Tah ${view.turn} hráče ${escape(view.players[view.activeSeat].name)} · kolo ${view.round} · <strong>${escape(view.phase)}</strong>${view.monarch != null ? ` · monarcha: ${escape(view.players[view.monarch].name)}` : ''}</div>` : ''}
     ${result.finished ? `<div class="banner">Partie skončila: ${result.winner != null ? `vyhrál ${escape(deckNames[result.winner])}` : 'nerozhodně (limit tahů)'}</div>` : ''}`;
   if (view) {
     const me = view.players[game.seat];
     const opponent = view.players[1 - game.seat];
-    $('#opponent').innerHTML = renderPlayer(opponent, false);
-    $('#me').innerHTML = renderPlayer(me, true);
+    $('#opponent').innerHTML = renderSide(opponent, false, view.activeSeat === opponent.seat);
+    $('#me').innerHTML = renderSide(me, true, view.activeSeat === me.seat);
     $('#middle').innerHTML = `
-      ${zone('Stack', view.stack, 'prázdný')}
-      <div class="events"><span class="zone-label">Tento tah</span>${view.events.map((event) => `<div>${escape(event)}</div>`).join('') || '<span class="muted">—</span>'}</div>`;
+      <div class="phase-strip">
+        <span class="turn-big">Kolo ${view.round} · tah ${view.turn} · na tahu ${escape(shortName(view.players[view.activeSeat].name))}</span>
+        <span class="phase-big">${escape(view.phase)}</span>
+        ${view.monarch != null ? `<span class="badge">monarcha: ${escape(view.players[view.monarch].name)}</span>` : ''}
+      </div>
+      <div class="mid-grid">
+        <div class="stack-zone"><div class="pile-label">Stack</div>${view.stack.length ? view.stack.map((item) => tableCard(typeof item === 'string' ? { name: item } : item, 'pile')).join('') : '<span class="row-empty">prázdný</span>'}</div>
+        <div class="events"><div class="pile-label">Tento tah</div>${view.events.map((event) => `<div>${escape(shortenNames(event, view))}</div>`).join('') || '<span class="muted">—</span>'}</div>
+      </div>`;
+    ensureImages(viewNames(view));
   }
   $('#log').innerHTML = (result.log ?? []).map((turn) => `
     <div class="log-turn"><strong>Kolo ${turn.round} – ${escape(turn.player)} (tah ${turn.number})</strong>
@@ -174,6 +289,24 @@ function renderGame() {
   renderDecision();
   renderHistory();
 }
+
+// Náhled karty při najetí myší: velký obrázek a jak jí engine rozumí.
+function showPreview(target) {
+  const box = $('#preview');
+  const name = target?.dataset.name;
+  if (!name) { box.hidden = true; return; }
+  const info = state.cards.get(name);
+  const image = images.get(name);
+  const support = !info ? '' : info.support === 'full' ? '' : info.support === 'partial'
+    ? `<div class="pv-warn">⚠ Engine hraje jen část textu.${info.unread?.length ? `<br>Nečte: ${escape(info.unread.join(' | '))}` : ''}</div>`
+    : '<div class="pv-warn">⚠ Engine kartě nerozumí.</div>';
+  box.innerHTML = `${image ? `<img src="${escape(image.large ?? image.normal)}" alt="">` : ''}
+    <div class="pv-text"><strong>${escape(name)}</strong> ${escape(info?.manaCost ?? '')}<br><span class="muted">${escape(info?.typeLine ?? '')}</span>
+    ${!image && info?.oracleText ? `<p>${escape(info.oracleText)}</p>` : ''}
+    ${target.dataset.detail ? `<div class="muted">${escape(target.dataset.detail)}</div>` : ''}${support}</div>`;
+  box.hidden = false;
+}
+document.addEventListener('mouseover', (event) => showPreview(event.target.closest?.('[data-name]')));
 
 function optionLine(option) {
   return `${escape(option.label)}${option.target ? ` <span class="target">→ cíl: ${escape(option.target)}</span>` : ''}${option.score != null ? ` <span class="score">${option.score.toFixed(1)}</span>` : ''}`;
@@ -393,3 +526,12 @@ $('#new-game').onsubmit = (event) => {
 $('#games').onchange = (event) => { if (event.target.value) openGame(event.target.value); };
 
 refresh().catch((error) => toast(error.message));
+
+document.addEventListener('mousemove', (event) => {
+  const box = $('#preview');
+  if (box.hidden) return;
+  const width = box.offsetWidth, height = box.offsetHeight;
+  const left = event.clientX + 20 + width > innerWidth ? event.clientX - width - 20 : event.clientX + 20;
+  box.style.left = `${Math.max(8, left)}px`;
+  box.style.top = `${Math.max(8, Math.min(innerHeight - height - 8, event.clientY - height / 2))}px`;
+});

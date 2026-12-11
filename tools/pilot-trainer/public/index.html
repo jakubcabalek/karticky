@@ -30,9 +30,11 @@
     <div id="game-area" class="game-area" hidden>
       <div class="board">
         <div id="game-head" class="game-head"></div>
-        <div id="opponent" class="player"></div>
-        <div id="middle" class="middle"></div>
-        <div id="me" class="player me"></div>
+        <div class="table">
+          <div id="opponent" class="side opponent"></div>
+          <div id="middle" class="middle"></div>
+          <div id="me" class="side me"></div>
+        </div>
         <details class="log"><summary>Průběh partie</summary><div id="log"></div></details>
       </div>
       <aside class="decision">
@@ -55,6 +57,7 @@
     <div id="issues"></div>
   </section>
 
+  <div id="preview" class="preview" hidden></div>
   <div id="toast" class="toast" hidden></div>
   <script src="/app.js" type="module"></script>
 </body>
