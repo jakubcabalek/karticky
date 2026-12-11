@@ -828,3 +828,38 @@ private let oddity = faced(
     #expect(land != nil && land!.types.contains(.land))
     #expect(game.players[0].hand.isEmpty)
 }
+
+// MARK: - Adventure (CR 715)
+
+private let lovestruck = faced(
+    "Lovestruck Beast // Heart's Desire", "Creature — Beast Noble", "{2}{G}",
+    text: "This creature can't attack unless you control a 1/1 creature.\n//\nCreate a 1/1 white Human creature token.",
+    power: "5", toughness: "5", layout: "adventure",
+    back: ["name": .string("Heart's Desire"), "typeLine": .string("Sorcery — Adventure"), "manaCost": .string("{G}")]
+)
+
+@Test func adventureGoesToExileAndCreatureIsCastLater() {
+    let game = table()
+    put(game, forest)
+    let beast = add(game, lovestruck)
+    game.players[0].hand = [beast]
+    #expect(game.cast(0, card: beast, handIndex: 0, commanderSlot: nil, adventure: true))
+    // Žeton 1/1 z adventure, karta v exilu s povolením seslat bytost.
+    #expect(game.battlefield.contains { $0.isToken && $0.power == 1 })
+    #expect(game.players[0].playable.map(\.card) == [beast])
+    #expect(!game.players[0].graveyard.contains(beast))
+    // Bytost z exilu.
+    for _ in 0..<3 { put(game, forest) }
+    #expect(game.cast(0, card: beast, handIndex: nil, commanderSlot: nil, exileIndex: 0))
+    #expect(game.battlefield.contains { $0.card == beast && $0.power == 5 })
+}
+
+@Test func aiPlaysAdventureFirstWhenItCannotCastCreature() {
+    let game = table()
+    put(game, forest)
+    let beast = add(game, lovestruck)
+    game.players[0].hand = [beast]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].playable.map(\.card) == [beast])
+}

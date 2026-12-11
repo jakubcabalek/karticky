@@ -659,6 +659,11 @@ extension EngineGame {
             label = "Seslat \(model.name) lícem dolů za {3}"
             factors.append("lícem dolů 2/2, otočení za \(model.morph.map { "\($0.total)" } ?? "?") many")
         }
+        if play.adventure, let side = side(play.card) {
+            id += ":adventure"
+            label = "Seslat \(cards[side].name) (adventure \(model.name))"
+            factors.append("bytost pak půjde seslat z exilu")
+        }
         if play.mode > 0 { id += ":rezim\(play.mode)" }
         if model.modes.count > 1 { label += " – režim \(play.mode + 1)" }
         if play.x > 0 { label += " (X = \(play.x))" }
@@ -720,7 +725,7 @@ extension EngineGame {
         var choices: [Play?] = []
         let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
         for play in plays + unplannedPlays(seat, except: plays) {
-            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown }
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure }
             var option = castOption(seat, play, planned: isPlanned, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             if isPlanned, play.card != ai.card || play.mode != ai.mode {
@@ -740,7 +745,7 @@ extension EngineGame {
         ))
         choices.append(nil)
         let suggested = choices.firstIndex {
-            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown
+            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure
                 && $0?.exileIndex == ai.exileIndex && $0?.fromTop == ai.fromTop
         } ?? 0
         let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"

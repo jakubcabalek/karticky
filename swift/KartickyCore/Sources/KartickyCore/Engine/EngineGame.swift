@@ -273,6 +273,8 @@ struct StackItem {
     var exileAfter = false
     /// Kouzlo seslané lícem dolů za {3} (morph, megamorph, disguise).
     var faceDown = false
+    /// Seslané jako adventure (CR 715.3): po vyhodnocení do exilu, odkud jde seslat bytost.
+    var adventure = false
 }
 
 enum Destination {
@@ -324,6 +326,8 @@ final class EngineGame {
     private var stackGuard = 0
     /// Kouzla seslaná v tomto tahu všemi hráči (storm, CR 702.40a).
     var spellsThisTurn = 0
+    /// Model druhé strany karty v `cards` (adventure, transform), aby se nepřidával pořád znovu.
+    var sides: [Int: Int] = [:]
     private(set) var turnCount = 0
     /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
     var resolvingEffects = 0
@@ -431,6 +435,7 @@ final class EngineGame {
         maxTurns = other.maxTurns
         stackGuard = other.stackGuard
         spellsThisTurn = other.spellsThisTurn
+        sides = other.sides
         turnCount = other.turnCount
         resolvingEffects = other.resolvingEffects
         duel = other.duel
@@ -1149,17 +1154,21 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
+        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
+        adventure: Bool = false
     ) -> Bool {
+        // Adventure (CR 715.3): kouzlo má jen vlastnosti druhé poloviny karty.
+        let adventureSide = adventure ? side(card) : nil
+        if adventure && adventureSide == nil { return false }
         // Lícem dolů je to bezbarvé bezejmenné kouzlo bytosti 2/2 bez schopností (CR 708.4).
-        let model = faceDown ? EngineCard.faceDown(ward: false) : cards[card]
+        let model = faceDown ? EngineCard.faceDown(ward: false) : cards[adventureSide ?? card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
-            : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+            : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && !faceDown && model.convoke
-            ? spellCost(seat, card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
+            ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
         guard free || pay(seat, cost, extra: tax + x) else { return false }
         for id in convokers(seat).prefix(max(0, convoked)) {
             if let index = index(of: id) { battlefield[index].tapped = true }
@@ -1178,7 +1187,7 @@ final class EngineGame {
         }
         players[seat].spellsCast += 1
         if faceDown { cards.append(model) }
-        players[seat].castThisTurn.append(faceDown ? cards.count - 1 : card)
+        players[seat].castThisTurn.append(faceDown ? cards.count - 1 : adventureSide ?? card)
         let stormCount = spellsThisTurn
         spellsThisTurn += 1
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
@@ -1192,7 +1201,8 @@ final class EngineGame {
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
             uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil, faceDown: faceDown
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil, faceDown: faceDown,
+            adventure: adventure
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1222,11 +1232,11 @@ final class EngineGame {
     @discardableResult
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
-        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
+        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
-            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown
+            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure
         ) else { return false }
         resolveStack()
         return true
@@ -1284,6 +1294,16 @@ final class EngineGame {
         let model = cards[card]
         if item.faceDown {
             enterFaceDown(card, controller: item.controller, upCost: model.morph, megamorph: model.megamorph, ward: model.disguise)
+            return
+        }
+        if item.adventure {
+            // CR 715.4: vyhodnocené adventure jde do exilu a bytost z něj jde později seslat.
+            apply(item.effects, controller: item.controller, source: nil, x: item.x)
+            if players[item.controller].alive {
+                players[item.controller].playable.append(
+                    PlayableExile(card: card, window: .whileExiled, since: players[item.controller].turns, spellsOnly: true)
+                )
+            }
             return
         }
         if model.isPermanent {
@@ -1851,6 +1871,15 @@ final class EngineGame {
         battlefield[index].baseToughness = model.toughness
         battlefield[index].baseKeywords = model.keywords
         battlefield[index].mana = model.mana
+    }
+
+    /// Index modelu druhé strany karty v `cards` (přidá se jednou).
+    func side(_ card: Int) -> Int? {
+        if let known = sides[card] { return known }
+        guard let back = cards[card].back else { return nil }
+        cards.append(back)
+        sides[card] = cards.count - 1
+        return cards.count - 1
     }
 
     /// Transform (CR 701.27, 712.8): přední strana ↔ druhá. Nové věrnosti dostane planeswalker z druhé strany

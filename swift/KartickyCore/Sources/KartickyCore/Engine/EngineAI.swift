@@ -511,6 +511,8 @@ extension EngineGame {
         var exileIndex: Int?
         var fromTop = false
         var faceDown = false
+        /// Adventure (CR 715): seslat druhou polovinu karty.
+        var adventure = false
         var x = 0
         var mode = 0
         var score: Double
@@ -527,8 +529,11 @@ extension EngineGame {
         var plays: [Play] = []
         var seen = Set<Int>()
         func consider(
-            _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false
+            _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
+            adventure: Int? = nil
         ) {
+            let real = card
+            let card = adventure ?? card
             let model = cards[card]
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
             let free = exileIndex.map { players[seat].playable[$0].free } ?? false
@@ -542,6 +547,12 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if adventure != nil {
+                // Adventure dává kartu navíc: bytost zůstane k seslání z exilu.
+                play.card = real
+                play.adventure = true
+                play.score += 6
+            }
             if !model.castExtra.isEmpty {
                 guard let penalty = extraPenalty(model.castExtra, seat: seat, source: nil, inHand: handIndex != nil) else { return }
                 play.score -= penalty
@@ -582,6 +593,11 @@ extension EngineGame {
             play.faceDown = true
             plays.append(play)
         }
+        for (index, card) in players[seat].hand.enumerated() where cards[card].layout == "adventure" {
+            if let side = side(card), !cards[side].isPermanent {
+                consider(card, handIndex: index, commanderSlot: nil, adventure: side)
+            }
+        }
         for (index, entry) in players[seat].playable.enumerated() where !cards[entry.card].isLand {
             consider(entry.card, handIndex: nil, commanderSlot: nil, exileIndex: index)
         }
@@ -611,7 +627,8 @@ extension EngineGame {
                 game.cast(
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
-                    exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown
+                    exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
+                    adventure: option.adventure
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -623,7 +640,8 @@ extension EngineGame {
         }
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
-            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown
+            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
+            adventure: play.adventure
         )
     }
 

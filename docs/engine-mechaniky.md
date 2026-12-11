@@ -148,3 +148,10 @@ engine nepostaví. Otočený permanent má model druhé strany, karta zůstává
 | `exile ~, then return her to the battlefield transformed under her owner's control.` | `.transform` (zjednodušeně, CR 712.14a) |
 | `{b}: transform ~. activate only if …` | engine nečte (podmínku neumí ověřit) |
 | modal_dfc se zemí vzadu | AI zahraje zadní stranu jako zemi, když nemá jinou a přední strana je daleko |
+
+## Adventure (CR 715)
+
+Karta s `layout` adventure a druhou polovinou (instant nebo sorcery) jde seslat jako adventure: kouzlo má jen
+vlastnosti druhé poloviny (cena, efekty, spouštěče seslání). Po vyhodnocení jde karta do exilu s povolením seslat
+bytost (`playable`, okno `whileExiled`), při zrušení kouzla do hřbitova. AI dává adventure malý bonus, protože
+karta zůstane k seslání.
