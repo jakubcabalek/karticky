@@ -275,10 +275,6 @@ enum Effect: Hashable, Sendable {
     case setBase(Int)
     /// Odkrývej vršek knihovny do první země, ta jde klepnutá na bojiště, zbytek pod knihovnu (Janice Rand).
     case revealUntilLand
-    /// „You may exile target non-angel creature you control, then return that card to the battlefield under your control“ (Restoration Angel).
-    case blinkOwn(except: String?)
-    /// „Exile another target creature. Return that card … under its owner's control at the beginning of the next end step“ (Galepowder Mage).
-    case exileUntilEndStep
     /// Podmínka spouštěče na konci soupeřova tahu: „if that player controls more creatures / lands than you“ (Keeper of the Accord).
     case ifActiveHasMore(Count, [Effect])
     /// „Search your library for a basic Plains card, put it onto the battlefield (tapped)“: jen základní země s tím podtypem.

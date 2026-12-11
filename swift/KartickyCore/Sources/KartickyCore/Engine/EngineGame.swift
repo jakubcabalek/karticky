@@ -1711,6 +1711,7 @@ final class EngineGame {
             for pick in flickerTargets(controller, flicker, source: source) {
                 guard let index = index(of: pick.id) else { continue }
                 let permanent = battlefield[index]
+                if permanent.controller != controller { payWard(controller, pick.id) }
                 remove(pick.id, to: .exile)
                 // Žeton v exilu zaniká, velitel jde do příkazové zóny (CR 111.7, 903.9a).
                 guard !permanent.isToken, permanent.commanderSlot == nil else { continue }
@@ -1964,7 +1965,7 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
-        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
+        case .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
             applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)

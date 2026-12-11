@@ -347,7 +347,9 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     let scout = put(game, creature("Scout", 1, text: "When this creature enters, draw a card."))
     game.resolveStack()
     let hand = game.players[0].hand.count
-    game.apply([.blinkOwn(except: "angel")], controller: 0, source: nil, x: 0)
+    var angel = Flicker(filter: .creature, own: true, yourControl: true)
+    angel.filter?.excludedSubtypes = ["angel"]
+    game.apply([.flicker(angel)], controller: 0, source: nil, x: 0)
     game.resolveStack()
     #expect(permanent(game, scout) == nil)
     #expect(game.battlefield.contains { game.cards[$0.card].name == "Scout" })
@@ -357,7 +359,7 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
 @Test func galepowderMageExilesUntilNextEndStep() {
     let game = emptyTable()
     let wall = put(game, creature("Wall", 4), seat: 1)
-    game.apply([.exileUntilEndStep], controller: 0, source: nil, x: 0)
+    game.apply([.flicker(Flicker(filter: .creature, delayed: true))], controller: 0, source: nil, x: 0)
     #expect(permanent(game, wall) == nil)
     game.returnDelayed()
     #expect(game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Wall" })

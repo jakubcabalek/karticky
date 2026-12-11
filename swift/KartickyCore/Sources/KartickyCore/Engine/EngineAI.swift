@@ -103,10 +103,17 @@ extension EngineGame {
         for permanent in battlefield where permanent.id != source && matches(filter, permanent) {
             if permanent.controller == seat {
                 guard permanent.commanderSlot == nil, !permanent.isToken else { continue }
-                let value = etbValue(permanent, seat: seat)
+                // Návrat něco dá: spouštěč příchodu, nebo zbavení zranění a −1/−1 žetonů (nový objekt, CR 400.7).
+                var value = etbValue(permanent, seat: seat)
+                if permanent.isCreature && (permanent.damage > 0 || permanent.counters < 0) { value += 10 + Double(permanent.damage) }
                 if value > 0 { options.append((permanent.id, value)) }
-            } else if !flicker.own, permanent.isToken, targetable(permanent, by: seat) {
-                options.append((permanent.id, 40 + threat(permanent)))
+            } else if !flicker.own, permanent.commanderSlot == nil, targetable(permanent, by: seat) {
+                // Soupeřův žeton zmizí; jeho karta zmizí do konce tahu (blokující v tomhle boji).
+                if permanent.isToken {
+                    options.append((permanent.id, 40 + threat(permanent)))
+                } else if flicker.delayed && permanent.isCreature {
+                    options.append((permanent.id, 20 + threat(permanent)))
+                }
             }
         }
         return Array(options.sorted { $0.value > $1.value }.prefix(flicker.count))
@@ -1013,7 +1020,7 @@ extension EngineGame {
                 value = players[seat].graveyard.contains { cards[$0].isCreature } ? 20 : nil
             case .revealUntilLand:
                 value = 60
-            case .blinkOwn, .exileUntilEndStep, .fetchBasic:
+            case .fetchBasic:
                 value = 25
             case .ifActiveHasMore:
                 value = 20
