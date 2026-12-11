@@ -907,3 +907,45 @@ private let skypainter = faced(
     #expect(game.battlefield.first { $0.id == id }?.prepared == false)
     #expect(game.players[0].hand.count >= 1)
 }
+
+// MARK: - Mutate (CR 702.140, 725)
+
+private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}", text: "Flash\nMutate {U} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nWhenever this creature mutates, draw a card.", power: "4", toughness: "3")
+
+@Test func mutateMergesAndTriggers() {
+    let model = EngineCard(pouncer)
+    #expect(model.mutate == EngineCost("{U}"))
+    #expect(model.effects(.mutates) == [.draw(.fixed(1))])
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let bearId = put(game, card("Flying Bear", "Creature — Bear", "{1}{G}", text: "Flying", power: "2", toughness: "2"))
+    let shark = add(game, pouncer)
+    game.players[0].hand = [shark]
+    game.players[0].floating = [ManaBit.anyColor]
+    #expect(game.cast(0, card: shark, handIndex: 0, commanderSlot: nil, mutateOnto: bearId))
+    let merged = game.battlefield.first { $0.id == bearId }!
+    // Žralok nahoře (4/3), schopnosti obou, tentýž permanent, který už může útočit.
+    #expect(merged.power == 4 && merged.has(.flying) && merged.canAct)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.filter { $0.controller == 0 && $0.isCreature }.count == 1)
+    // Při smrti jdou do hřbitova obě karty.
+    game.remove(bearId, to: .graveyard)
+    #expect(game.players[0].graveyard.count == 2)
+}
+
+@Test func mutateOnHumanIsNotAllowedAndAiMutates() {
+    let game = table()
+    let human = put(game, card("Villager", "Creature — Human", "{G}", power: "1", toughness: "1"))
+    #expect(!game.canMutate(onto: game.battlefield.first { $0.id == human }!, seat: 0))
+
+    let ai = table()
+    ai.players[0].library = (0..<5).map { _ in add(ai, forest) }
+    put(ai, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)"))
+    let bearId = put(ai, bear)
+    let shark = add(ai, pouncer)
+    ai.players[0].hand = [shark]
+    ai.active = 0
+    ai.mainPhase(0, precombat: true)
+    #expect(ai.battlefield.first { $0.id == bearId }?.power == 4)
+}

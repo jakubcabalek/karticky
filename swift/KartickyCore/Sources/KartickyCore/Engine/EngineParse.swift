@@ -141,6 +141,7 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let mutate = Rx(#"^mutate ((?:\{[^}]+\})+)\.?$"#)
     static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
     static let manifest = Rx("(manifest dread|manifests?|cloaks?) (?:the top (?:(\(numberPattern)) )?cards? of (?:your|their) library|(twice))?")
     static let voteWill = Rx(
@@ -1204,6 +1205,15 @@ extension EngineCard {
             megamorph = match[1] == "megamorph"
             disguise = match[1] == "disguise"
             return true
+        }
+        if let match = Patterns.mutate.first(text) {
+            mutate = EngineCost(match[1])
+            return true
+        }
+        if text.hasPrefix("whenever ~ mutates, ") {
+            let effects = parseEffects(String(text.dropFirst("whenever ~ mutates, ".count)))
+            triggers[.mutates, default: []] += effects
+            return !effects.isEmpty
         }
         if text.hasPrefix("when ~ is turned face up, ") {
             let effects = parseEffects(String(text.dropFirst("when ~ is turned face up, ".count)))

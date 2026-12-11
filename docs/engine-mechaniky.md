@@ -166,3 +166,14 @@ permanentu z bojiště možnost zmizí.
 | --- | --- |
 | `when ~ enters, ~ becomes prepared.` | `.prepare` |
 | `at the beginning of your upkeep, if …, ~ becomes prepared.` | engine nečte (podmínku „if“ u spouštěčů neověřuje) |
+
+## Mutate (CR 702.140, 725)
+
+Bytost seslaná za mutate cenu se sloučí s tvou ne-lidskou bytostí: nahoru jde silnější (síla, odolnost, typ),
+sloučený permanent má schopnosti všech karet, zůstává tentýž objekt (může útočit, pokud mohl) a nespouští ETB.
+Při odchodu jdou všechny jeho karty do téže zóny.
+
+| Věta | Efekt |
+| --- | --- |
+| `mutate {u}` | `mutate` (cena) |
+| `whenever ~ mutates, draw a card.` | spouštěč `.mutates` |

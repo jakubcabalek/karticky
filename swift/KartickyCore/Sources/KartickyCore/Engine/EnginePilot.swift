@@ -659,7 +659,11 @@ extension EngineGame {
             label = "Seslat \(model.name) lícem dolů za {3}"
             factors.append("lícem dolů 2/2, otočení za \(model.morph.map { "\($0.total)" } ?? "?") many")
         }
-        if play.prepared != nil, let side = side(play.card) {
+        if let host = play.mutateOnto, let target = battlefield.first(where: { $0.id == host }) {
+            id += ":mutate"
+            label = "Seslat \(model.name) za mutate na \(cards[target.card].name)"
+            factors.append("sloučí se s bytostí, která už může útočit")
+        } else if play.prepared != nil, let side = side(play.card) {
             id += ":pripraveno"
             label = "Seslat kopii \(cards[side].name) (připravený \(model.name))"
             factors.append("kopie prepare kouzla, karta navíc")
@@ -729,7 +733,7 @@ extension EngineGame {
         var choices: [Play?] = []
         let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
         for play in plays + unplannedPlays(seat, except: plays) {
-            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared }
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared && $0.mutateOnto == play.mutateOnto }
             var option = castOption(seat, play, planned: isPlanned, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             if isPlanned, play.card != ai.card || play.mode != ai.mode {
@@ -749,7 +753,7 @@ extension EngineGame {
         ))
         choices.append(nil)
         let suggested = choices.firstIndex {
-            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared
+            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared && $0?.mutateOnto == ai.mutateOnto
                 && $0?.exileIndex == ai.exileIndex && $0?.fromTop == ai.fromTop
         } ?? 0
         let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"

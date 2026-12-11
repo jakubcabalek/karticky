@@ -540,6 +540,8 @@ enum TriggerEvent: Hashable, Sendable {
     case turnedFaceUp
     /// „When ~ becomes monstrous“ (CR 701.37b).
     case becomesMonstrous
+    /// „Whenever this creature mutates“ (CR 702.140d).
+    case mutates
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -671,6 +673,8 @@ struct EngineCard: Sendable {
     var landsFromLibrary = false
     /// „You may cast [druh] spells from the top of your library“ (Mystic Forge, Melek, Future Sight).
     var castFromTop: TopCast?
+    /// Mutate (CR 702.140): alternativní cena za seslání na tvou ne-lidskou bytost.
+    var mutate: EngineCost?
     /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
     var layout = ""
     /// Druhá strana (nejvýš jedna), když ji data mají.
@@ -751,4 +755,19 @@ struct EngineCard: Sendable {
     }
 
     var isRemoval: Bool { counter != nil || allEffects.contains { $0.isRemoval || $0.isWipe } }
+}
+
+extension EngineCard {
+    /// Sloučený permanent (CR 725.1, 702.140c): vlastnosti horní karty a schopnosti všech kart.
+    func merged(with under: EngineCard) -> EngineCard {
+        var result = self
+        result.keywords.formUnion(under.keywords)
+        for (event, effects) in under.triggers { result.triggers[event, default: []] += effects }
+        result.activated += under.activated
+        result.anthems += under.anthems
+        result.watches += under.watches
+        result.mana += under.mana
+        result.hasStatics = result.hasStatics || under.hasStatics
+        return result
+    }
 }

@@ -151,6 +151,8 @@ struct Permanent {
     var transformed = false
     /// Připravený (CR 723.3a): hráč smí seslat kopii jeho prepare kouzla.
     var prepared = false
+    /// Další karty sloučeného permanentu (mutate, CR 725): při odchodu jdou do stejné zóny.
+    var mergedCards: [Int] = []
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
@@ -279,6 +281,8 @@ struct StackItem {
     var adventure = false
     /// Kopie (prepare kouzlo, CR 723.3c): po vyhodnocení nebo zrušení nikam nejde (CR 707.10a).
     var copy = false
+    /// Mutate (CR 702.140): permanent, na který se bytost sloučí.
+    var mutateOnto: Int?
 }
 
 enum Destination {
@@ -916,6 +920,14 @@ final class EngineGame {
                 }
             }
         }
+        // Sloučený permanent (mutate): ostatní jeho karty jdou do téže zóny (CR 725.4), i když je nahoře token.
+        if players[permanent.owner].alive {
+            switch destination {
+            case .graveyard: players[permanent.owner].graveyard += permanent.mergedCards
+            case .hand: players[permanent.owner].hand += permanent.mergedCards
+            case .exile, .nowhere: break
+            }
+        }
         if destination == .graveyard && permanent.isCreature && permanent.commanderSlot != nil {
             for other in battlefield where other.controller != permanent.controller && players[other.controller].alive {
                 if let effects = cards[other.card].triggers[.opponentCommanderDies] { push(effects, controller: other.controller, source: other.id) }
@@ -1159,8 +1171,9 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false, prepared: Int? = nil
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil
     ) -> Bool {
+        if mutateOnto != nil && cards[card].mutate == nil { return false }
         // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
         let adventureSide = adventure || prepared != nil ? side(card) : nil
         if (adventure || prepared != nil) && adventureSide == nil { return false }
@@ -1172,6 +1185,7 @@ final class EngineGame {
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
+            : mutateOnto != nil ? cards[card].mutate!
             : graveyardIndex != nil ? (model.flashback ?? model.cost)
             : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
@@ -1213,7 +1227,7 @@ final class EngineGame {
         stack.append(StackItem(
             uid: nextId, controller: seat, card: prepared != nil ? adventureSide : card, effects: effects, source: nil, x: x,
             commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil || prepared != nil,
-            faceDown: faceDown, adventure: adventure, copy: prepared != nil
+            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1243,11 +1257,13 @@ final class EngineGame {
     @discardableResult
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
-        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil
+        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
+        mutateOnto: Int? = nil
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
-            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared
+            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
+            mutateOnto: mutateOnto
         ) else { return false }
         resolveStack()
         return true
@@ -1307,6 +1323,7 @@ final class EngineGame {
             enterFaceDown(card, controller: item.controller, upCost: model.morph, megamorph: model.megamorph, ward: model.disguise)
             return
         }
+        if let target = item.mutateOnto, mutate(card, onto: target, controller: item.controller) { return }
         if item.adventure {
             // CR 715.4: vyhodnocené adventure jde do exilu a bytost z něj jde později seslat.
             apply(item.effects, controller: item.controller, source: nil, x: item.x)
@@ -1889,6 +1906,35 @@ final class EngineGame {
         battlefield[index].baseToughness = model.toughness
         battlefield[index].baseKeywords = model.keywords
         battlefield[index].mana = model.mana
+    }
+
+    /// Ne-lidská bytost, kterou hráč vlastní (CR 702.140a: cíl mutate).
+    func canMutate(onto permanent: Permanent, seat: Int) -> Bool {
+        permanent.owner == seat && permanent.controller == seat && permanent.isCreature && !permanent.faceDown
+            && !cards[permanent.card].isType("human") && !permanent.has(.shroud)
+    }
+
+    /// Sloučení (CR 702.140c, 725): nahoru jde silnější bytost, sloučený permanent má schopnosti všech karet
+    /// a zůstává tentýž objekt (bez nemoci z vyvolání, pokud ji neměl). `false` = cíl už neplatí, bytost přijde normálně.
+    func mutate(_ card: Int, onto target: Int, controller: Int) -> Bool {
+        guard let index = index(of: target), canMutate(onto: battlefield[index], seat: controller) else { return false }
+        let current = cards[battlefield[index].card]
+        let incoming = cards[card]
+        let onTop = incoming.power + incoming.toughness >= current.power + current.toughness
+        let previousTop = battlefield[index].printed ?? battlefield[index].card
+        become(index, model: onTop ? incoming.merged(with: current) : current.merged(with: incoming))
+        if onTop {
+            // Token dospod: sloučený permanent už token není (CR 111.13 se týká jen horní části).
+            if !battlefield[index].isToken { battlefield[index].mergedCards.append(previousTop) }
+            battlefield[index].isToken = false
+            battlefield[index].printed = card
+        } else {
+            battlefield[index].mergedCards.append(card)
+        }
+        note(controller, "\(incoming.name) mutuje na \(current.name) (\(onTop ? "nahoru" : "dospod"))")
+        push(cards[battlefield[index].card].effects(.mutates), controller: controller, source: target)
+        refreshStatics()
+        return true
     }
 
     /// Index modelu druhé strany karty v `cards` (přidá se jednou).

@@ -515,6 +515,8 @@ extension EngineGame {
         var adventure = false
         /// Kopie prepare kouzla připraveného permanentu (CR 723.3c): id permanentu.
         var prepared: Int?
+        /// Mutate (CR 702.140): id bytosti, na kterou se karta sloučí.
+        var mutateOnto: Int?
         var x = 0
         var mode = 0
         var score: Double
@@ -532,7 +534,7 @@ extension EngineGame {
         var seen = Set<Int>()
         func consider(
             _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
-            adventure: Int? = nil, prepared: Int? = nil
+            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil
         ) {
             let real = card
             let card = adventure ?? card
@@ -540,6 +542,7 @@ extension EngineGame {
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
             let free = exileIndex.map { players[seat].playable[$0].free } ?? false
             let cost = free ? EngineCost()
+                : mutateOnto != nil ? (model.mutate ?? model.cost)
                 : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
             let base = cost.total + tax
             guard base <= available else { return }
@@ -549,7 +552,11 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
-            if let prepared {
+            if let mutateOnto {
+                // Sloučená bytost může hned útočit a spustí „whenever this creature mutates“ (ETB ne).
+                play.mutateOnto = mutateOnto
+                play.score += 10 + 0.5 * (score(model.effects(.mutates), seat: seat, x: 0, precombat: precombat) ?? 0)
+            } else if let prepared {
                 // Kopie prepare kouzla nic z ruky nestojí.
                 play.card = real
                 play.prepared = prepared
@@ -605,6 +612,12 @@ extension EngineGame {
                 consider(card, handIndex: index, commanderSlot: nil, adventure: side)
             }
         }
+        // Mutate na nejlepší vlastní ne-lidskou bytost, která už může útočit.
+        if let host = battlefield.filter({ canMutate(onto: $0, seat: seat) }).max(by: { (threat($0) + ($0.canAct ? 5 : 0)) < (threat($1) + ($1.canAct ? 5 : 0)) }) {
+            for (index, card) in players[seat].hand.enumerated() where cards[card].mutate != nil {
+                consider(card, handIndex: index, commanderSlot: nil, mutateOnto: host.id)
+            }
+        }
         for permanent in battlefield where permanent.controller == seat && permanent.prepared {
             let real = permanent.printed ?? permanent.card
             if let side = side(real) { consider(real, handIndex: nil, commanderSlot: nil, adventure: side, prepared: permanent.id) }
@@ -639,7 +652,7 @@ extension EngineGame {
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
                     exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
-                    adventure: option.adventure, prepared: option.prepared
+                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -652,7 +665,7 @@ extension EngineGame {
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
             graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
-            adventure: play.adventure, prepared: play.prepared
+            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto
         )
     }
 
