@@ -1,14 +1,23 @@
 // Trénink pilota – klient. Bez knihoven: stav z /api/state, partie přes /api/games/…
+// Stůl je pohled trénovaného hráče: jeho ruka, veřejné zóny obou hráčů; soupeřova ruka jen jako rubem nahoru.
 
 const $ = (selector, root = document) => root.querySelector(selector);
-const state = { data: null, game: null, result: null, lastView: null, cards: new Map(), auto: false, busy: false };
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const state = {
+  data: null, game: null, result: null, lastView: null, cards: new Map(), auto: false, busy: false,
+  snapshot: null, openGraves: new Set(), import: null,
+};
 
-const kindNames = { land: 'Země', cast: 'Kouzlo', attack: 'Útok', block: 'Bloky' };
+const kindNames = {
+  mulligan: 'Mulligan', land: 'Země', cast: 'Kouzlo', pass: 'Předání priority', target: 'Cíl', counter: 'Protikouzlo',
+  attack: 'Útok', block: 'Bloky',
+};
 const issueKinds = [
   ['engine', 'Engine neumí vyhodnotit efekt'],
   ['pilot', 'Pilot si není jistý, jak kartu použít'],
   ['data', 'Chybí data o kartě'],
 ];
+const noReason = 'Pilot důvod neposkytl.';
 
 function escape(text) {
   return String(text ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -22,7 +31,7 @@ async function api(path, options = {}) {
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
   const value = await response.json();
-  if (!response.ok) throw new Error(value.error || `HTTP ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error(value.error || `HTTP ${response.status}`), value);
   return value;
 }
 
@@ -31,7 +40,7 @@ function toast(text) {
   box.textContent = text;
   box.hidden = false;
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { box.hidden = true; }, 4000);
+  toast.timer = setTimeout(() => { box.hidden = true; }, 5000);
 }
 
 async function guarded(work) {
@@ -46,54 +55,99 @@ async function guarded(work) {
   } finally {
     state.busy = false;
     document.body.classList.remove('busy');
-    renderDecision();
+    if (state.result) renderDecision();
   }
 }
 
 // ---------- Načtení ----------
 
+function allDecks() {
+  const { registry, precons } = state.data;
+  return [...registry, ...precons];
+}
+
+function deckLabel(deck) {
+  const commanders = deck.commanders?.length ? ` – ${deck.commanders.join(' + ')}` : '';
+  const version = deck.versions?.length > 1 ? ` (v${deck.version})` : '';
+  return `${deck.name}${version}${commanders}`;
+}
+
 async function refresh() {
   state.data = await api('/api/state');
-  const { version, decks, games, corrections, issues, dataDir } = state.data;
+  const { version, registry, precons, games, corrections, issues, dataDir, lastPair } = state.data;
   $('#version').textContent = `engine ${version.engine}${version.engineDirty ? ' (neuložené změny)' : ''} · pilot ${version.pilot} · commit ${version.commit ?? '?'} (${version.branch ?? '?'})`;
   $('#data-dir').textContent = dataDir;
   $('#corrections-count').textContent = corrections.length || '';
-  const open = issues.filter((issue) => !issue.answer).length;
-  $('#issues-count').textContent = open || '';
+  $('#decks-count').textContent = registry.length || '';
+  $('#issues-count').textContent = issues.filter((issue) => !issue.answer).length || '';
+  const group = (label, items) => items.length ? `<optgroup label="${escape(label)}">${items.map((deck) =>
+    `<option value="${escape(deck.id)}">${escape(deckLabel(deck))}</option>`).join('')}</optgroup>` : '';
   for (const id of ['deckA', 'deckB']) {
     const select = $(`#${id}`);
-    if (select.options.length) continue;
-    const own = decks.filter((deck) => deck.kind === 'text');
-    const commander = decks.filter((deck) => deck.kind === 'precon' && deck.format === 'commander');
-    const duel = decks.filter((deck) => deck.kind === 'precon' && deck.format !== 'commander');
-    const group = (label, items) => `<optgroup label="${escape(label)}">${items.map((deck) =>
-      `<option value="${escape(deck.id)}">${escape(deck.name)}${deck.commanders?.length ? ` – ${escape(deck.commanders.join(' + '))}` : ''}</option>`).join('')}</optgroup>`;
-    select.innerHTML = group('Tvoje balíčky', own) + group('Commander precony', commander) + group('Balíčky na 60 karet', duel);
+    const previous = select.value;
+    select.innerHTML = group('Moje balíčky (registr)', registry)
+      + group('Commander precony', precons.filter((deck) => deck.format === 'commander'))
+      + group('Balíčky na 60 karet', precons.filter((deck) => deck.format !== 'commander'));
+    if (previous && allDecks().some((deck) => deck.id === previous)) select.value = previous;
   }
   if (!refresh.defaults) {
     refresh.defaults = true;
-    const giada = decks.find((deck) => deck.id === 'text:giada-angels');
-    const mordor = decks.find((deck) => deck.id === 'precon:TheHostsOfMordor_LTC');
-    if (giada) $('#deckA').value = giada.id;
-    if (mordor) $('#deckB').value = mordor.id;
+    const has = (id) => allDecks().some((deck) => deck.id === id);
+    if (lastPair && has(lastPair.deckA) && has(lastPair.deckB)) {
+      $('#deckA').value = lastPair.deckA;
+      $('#deckB').value = lastPair.deckB;
+      $('#seat').value = String(lastPair.seat ?? 0);
+    } else {
+      if (registry[0]) $('#deckA').value = registry[0].id;
+      if (has('precon:TheHostsOfMordor_LTC')) $('#deckB').value = 'precon:TheHostsOfMordor_LTC';
+    }
   }
   $('#games').innerHTML = '<option value="">—</option>' + games.map((game) =>
     `<option value="${game.id}" ${state.game?.id === game.id ? 'selected' : ''}>${escape(game.id)} · ${escape(game.decks.map((deck) => deck.name).join(' vs. '))} · seed ${game.seed} · ${game.choices.length} rozhodnutí${game.forkOf ? ` (větev z ${game.forkOf.gameId} #${game.forkOf.decision + 1})` : ''}</option>`).join('');
+  await checkLaunch();
+  renderDecks();
   renderCorrections();
   renderIssues();
 }
 
+// ---------- Spuštění testu ----------
+
+function deckInfo(deck, check) {
+  if (!deck) return '';
+  const format = check?.format === 'commander' || deck.format === 'commander' ? 'Commander' : '60 karet';
+  const count = deck.cardCount != null ? `${deck.cardCount} karet` : '';
+  const link = deck.url ? ` · <a href="${escape(deck.url)}" target="_blank" rel="noopener">odkaz</a>` : '';
+  return `
+    <div class="small"><strong>${escape(deck.name)}</strong> · ${format}${count ? ` · ${count}` : ''}${link}</div>
+    <div class="small muted">${deck.commanders?.length ? `Commander: ${escape(deck.commanders.join(' + '))}` : 'bez commandera'}</div>
+    ${check?.error ? `<div class="small bad-text">Nejde spustit: ${escape(check.error)}</div>` : ''}
+    ${(check?.warnings ?? []).map((warning) => `<div class="small warn-text">⚠ ${escape(warning)}</div>`).join('')}`;
+}
+
+async function checkLaunch() {
+  const deckA = $('#deckA').value;
+  const deckB = $('#deckB').value;
+  if (!deckA || !deckB) return;
+  const check = await api(`/api/launch-check?deckA=${encodeURIComponent(deckA)}&deckB=${encodeURIComponent(deckB)}`);
+  const find = (id) => allDecks().find((deck) => deck.id === id);
+  $('#deckA-info').innerHTML = deckInfo(find(deckA), check.A);
+  $('#deckB-info').innerHTML = deckInfo(find(deckB), check.B);
+  $('#launch').disabled = !check.ok;
+}
+
+for (const id of ['deckA', 'deckB']) $(`#${id}`).onchange = () => checkLaunch().catch((error) => toast(error.message));
+
 async function loadCards(game) {
-  for (const deck of game.decks) {
-    const info = await api(`/api/deck/${encodeURIComponent(deck.id)}`);
-    for (const card of info.cards) state.cards.set(card.name, card);
-  }
+  const { cards } = await api(`/api/game-cards/${game.id}`);
+  for (const card of cards) state.cards.set(card.name, card);
 }
 
 function show(payload) {
   state.game = payload.game;
   state.result = payload.result;
+  state.snapshot = null;
   if (payload.result.pending) state.lastView = payload.result.pending.view;
+  else if (payload.result.history?.length) state.lastView = payload.result.history.at(-1).view ?? state.lastView;
   $('#game-area').hidden = false;
   $('#empty-game').hidden = true;
   renderGame();
@@ -113,67 +167,209 @@ async function openGame(id, decision) {
   });
 }
 
-// ---------- Partie ----------
+// ---------- Karty ----------
 
-function cardTitle(name) {
-  const card = state.cards.get(name);
-  if (!card) return name;
-  const support = card.support === 'full' ? '' : card.support === 'partial' ? '\n\n⚠ Engine hraje jen část textu.' : '\n\n⚠ Engine kartě nerozumí.';
-  const unread = card.unread?.length ? `\nNečte: ${card.unread.join(' | ')}` : '';
-  return `${card.name} ${card.manaCost}\n${card.typeLine}\n\n${card.oracleText}${support}${unread}`;
+const cleanName = (name) => name.replace(/ \(daň.*$/, '');
+
+function cardMeta(name) {
+  return state.cards.get(cleanName(name)) ?? state.cards.get(cleanName(name).split(' // ')[0]);
 }
 
-function cardChip(card) {
+/// Jedna karta na stole: obrázek (když je), jinak rámeček se jménem; klepnutá je otočená.
+function cardTile(card, { size = 'md', count = 1, highlight = false } = {}) {
   const name = typeof card === 'string' ? card : card.name;
-  const support = typeof card === 'string' ? state.cards.get(name.replace(/ \(daň.*$/, ''))?.support : card.support;
-  return `<span class="card ${card.tapped ? 'tapped' : ''} support-${support ?? 'full'}" title="${escape(cardTitle(name.replace(/ \(daň.*$/, '')))}">${escape(name)}${card.detail ? ` <small>${escape(card.detail)}</small>` : ''}</span>`;
-}
-
-function zone(label, cards, empty = '—') {
-  return `<div class="zone"><span class="zone-label">${escape(label)}</span>${cards.length ? cards.map(cardChip).join('') : `<span class="muted">${empty}</span>`}</div>`;
-}
-
-function renderPlayer(player, mine) {
+  const meta = cardMeta(name);
+  const detail = typeof card === 'string' ? (name.match(/\((daň[^)]*)\)/)?.[1] ?? '') : card.detail ?? '';
+  const support = (typeof card === 'string' ? meta?.support : card.support) ?? 'full';
+  const tapped = typeof card !== 'string' && card.tapped;
+  const pt = detail.match(/^(-?\d+)\/(-?\d+)/)?.[0];
+  const badges = detail.split(', ').filter((part) => part && part !== pt && part !== 'klepnutá');
+  const image = meta?.image;
   return `
-    <div class="player-head">
-      <strong>${escape(player.name)}</strong>${mine ? ' <span class="badge">trénovaný pilot</span>' : ''}
-      <span class="stat">❤ ${player.life}</span>${player.poison ? `<span class="stat">☠ ${player.poison}</span>` : ''}
-      <span class="stat">ruka ${player.handCount}</span><span class="stat">knihovna ${player.libraryCount}</span>
-      <span class="stat">mana ${player.manaAvailable}${player.manaColors ? ` (${player.manaColors})` : ''}</span>
+    <div class="tile ${size} ${tapped ? 'tapped' : ''} ${highlight ? 'highlight' : ''} support-${support}" data-card="${escape(cleanName(name))}" data-detail="${escape(detail)}">
+      <div class="face ${image ? 'has-image' : 'text-card'}" ${image ? `style="background-image:url('${escape(image)}')"` : ''}>
+        ${image ? '' : `<div class="tc-name">${escape(cleanName(name))}</div><div class="tc-cost">${escape(meta?.manaCost ?? '')}</div><div class="tc-type">${escape(meta?.typeLine ?? (detail.includes('žeton') ? 'Žeton' : ''))}</div>`}
+        ${pt ? `<div class="pt">${escape(pt)}</div>` : ''}
+        ${count > 1 ? `<div class="count-badge">×${count}</div>` : ''}
+        ${support !== 'full' ? `<div class="support-badge" title="${support === 'partial' ? 'Engine hraje jen část textu' : 'Engine kartě nerozumí'}">⚠</div>` : ''}
+        ${badges.length ? `<div class="badges">${badges.map((badge) => `<span>${escape(badge)}</span>`).join('')}</div>` : ''}
+      </div>
+    </div>`;
+}
+
+function cardBack(size = 'sm', label = '') {
+  return `<div class="tile ${size} back"><div class="face back-face">${label ? `<span>${escape(label)}</span>` : ''}</div></div>`;
+}
+
+/// Stejné karty (typicky základní země) ve stejném stavu jdou na jednu hromádku s počtem.
+function grouped(cards) {
+  const groups = [];
+  for (const card of cards) {
+    const last = groups.find((item) => item.card.name === card.name && item.card.tapped === card.tapped && item.card.detail === card.detail);
+    if (last && !card.detail?.includes('/')) last.count += 1;
+    else groups.push({ card, count: 1 });
+  }
+  return groups;
+}
+
+function showPreview(target) {
+  const box = $('#preview');
+  const name = target.dataset.card;
+  const meta = cardMeta(name);
+  const support = meta?.support === 'partial' ? '<div class="warn-text">⚠ Engine hraje jen část textu.</div>'
+    : meta?.support === 'none' ? '<div class="bad-text">⚠ Engine kartě nerozumí.</div>' : '';
+  box.innerHTML = `
+    ${meta?.image ? `<img src="${escape(meta.image)}" alt="">` : ''}
+    <div class="pv-text">
+      <strong>${escape(name)}</strong> <span class="muted">${escape(meta?.manaCost ?? '')}</span>
+      <div class="muted small">${escape(meta?.typeLine ?? '')}</div>
+      ${target.dataset.detail ? `<div class="small">Teď: ${escape(target.dataset.detail)}</div>` : ''}
+      ${meta?.oracleText ? `<p class="small oracle">${escape(meta.oracleText)}</p>` : ''}
+      ${support}
+      ${meta?.unread?.length ? `<div class="small muted">Engine nečte: ${escape(meta.unread.join(' | '))}</div>` : ''}
+      <div class="tiny muted">Data o kartách: Scryfall</div>
+    </div>`;
+  box.hidden = false;
+  const rect = target.getBoundingClientRect();
+  const width = box.offsetWidth;
+  const left = rect.right + 12 + width < window.innerWidth ? rect.right + 12 : Math.max(8, rect.left - width - 12);
+  box.style.left = `${left}px`;
+  box.style.top = `${Math.max(8, Math.min(window.innerHeight - box.offsetHeight - 8, rect.top - 40))}px`;
+}
+
+document.addEventListener('mouseover', (event) => {
+  const target = event.target.closest('[data-card]');
+  if (target) showPreview(target);
+  else $('#preview').hidden = true;
+});
+
+// ---------- Stůl ----------
+
+const phaseTrack = [
+  ['mulligan', 'Mulligan'], ['start', 'Začátek tahu'], ['main1', '1. hlavní'], ['attack', 'Útok'], ['block', 'Bloky'],
+  ['main2', '2. hlavní'], ['end', 'Konec'],
+];
+
+function phaseKey(phase) {
+  if (phase === 'mulligan') return 'mulligan';
+  if (phase.startsWith('boj: útok')) return 'attack';
+  if (phase.startsWith('boj: blok')) return 'block';
+  if (phase.startsWith('2.')) return 'main2';
+  if (phase.startsWith('1.') || phase.startsWith('hlavní')) return 'main1';
+  return null;
+}
+
+function renderPlayerArea(player, { mine, active, highlightCard }) {
+  const creatures = player.battlefield.filter((card) => /^-?\d+\/-?\d+/.test(card.detail ?? ''));
+  const others = player.battlefield.filter((card) => !creatures.includes(card));
+  const grave = player.graveyard;
+  const graveOpen = state.openGraves.has(player.seat);
+  const handCards = mine
+    ? (player.hand ?? []).map((card) => cardTile(card, { size: 'hand', highlight: highlightCard === card.name })).join('')
+    : Array.from({ length: Math.min(player.handCount, 12) }, () => cardBack('sm')).join('') + (player.handCount > 12 ? `<span class="muted">+${player.handCount - 12}</span>` : '');
+  const row = (cards, label, empty) => `
+    <div class="bf-row">
+      <span class="row-label">${label}</span>
+      <div class="cards">${cards.length ? grouped(cards).map(({ card, count }) => cardTile(card, { count })).join('') : `<span class="empty">${empty}</span>`}</div>
+    </div>`;
+  const side = `
+    <div class="side-zones">
+      <div class="pile">
+        <span class="zone-label">Knihovna</span>
+        ${cardBack('md', String(player.libraryCount))}
+      </div>
+      <div class="pile grave ${grave.length ? 'clickable' : ''}" data-grave="${player.seat}" title="${grave.length ? 'Klikni pro celý hřbitov' : ''}">
+        <span class="zone-label">Hřbitov (${grave.length})</span>
+        ${grave.length ? cardTile(grave.at(-1), { size: 'md' }) : '<div class="tile md empty-slot"><div class="face"></div></div>'}
+      </div>
+      <div class="pile">
+        <span class="zone-label">Velitel</span>
+        ${player.commandZone.length ? player.commandZone.map((name) => cardTile(name, { size: 'md' })).join('') : '<div class="tile md empty-slot"><div class="face"><small>v zóně není</small></div></div>'}
+      </div>
+    </div>`;
+  const graveList = graveOpen && grave.length ? `
+    <div class="grave-open">
+      <div class="zone-label">Hřbitov – ${escape(player.name)} (${grave.length}, nejnovější vpravo)</div>
+      <div class="cards wrap">${grave.map((name) => cardTile(name, { size: 'sm' })).join('')}</div>
+    </div>` : '';
+  const header = `
+    <div class="player-bar ${active ? 'active' : ''}">
+      <span class="life" title="životy">${player.life}</span>
+      <strong>${escape(player.name)}</strong>
+      ${mine ? '<span class="badge">trénovaný pilot</span>' : '<span class="badge muted-badge">soupeř</span>'}
+      ${active ? '<span class="badge good">na tahu</span>' : ''}
+      ${player.poison ? `<span class="stat">☠ ${player.poison} jedu</span>` : ''}
+      <span class="stat">mana ${player.manaAvailable}${player.manaColors ? ` ${manaPips(player.manaColors)}` : ''}</span>
+      <span class="stat">ruka ${player.handCount}</span>
       ${player.alive ? '' : '<span class="badge bad">vyřazen</span>'}
+    </div>`;
+  const battlefield = `
+    <div class="battlefield">
+      ${mine ? row(creatures, 'Bytosti', 'žádné bytosti') + row(others, 'Ostatní', '—') + row(player.lands, 'Země', 'žádné země')
+        : row(player.lands, 'Země', 'žádné země') + row(others, 'Ostatní', '—') + row(creatures, 'Bytosti', 'žádné bytosti')}
+    </div>`;
+  const hand = `<div class="hand ${mine ? 'mine' : 'theirs'}">${handCards || '<span class="empty">prázdná ruka</span>'}</div>`;
+  return mine
+    ? `<div class="seat me">${graveList}<div class="seat-main">${battlefield}${side}</div>${hand}${header}</div>`
+    : `<div class="seat opponent">${header}${hand}<div class="seat-main">${battlefield}${side}</div>${graveList}</div>`;
+}
+
+function manaPips(colors) {
+  return [...colors].map((color) => `<span class="pip pip-${color}">${color}</span>`).join('');
+}
+
+function renderTable() {
+  const { game, result } = state;
+  const step = state.snapshot;
+  const view = step?.view ?? result.pending?.view ?? state.lastView;
+  const table = $('#table');
+  if (!view) { table.innerHTML = '<p class="muted pad">Stůl zatím není k dispozici.</p>'; return; }
+  const me = view.players[game.seat];
+  const opponents = view.players.filter((player) => player.seat !== game.seat);
+  const pending = step ? null : result.pending;
+  const proposed = pending ? pending.options[pending.suggested] : step ? { card: step.suggestedId.startsWith('cast:') ? step.suggestedId.slice(5).split(':')[0] : null } : null;
+  const current = phaseKey(view.phase);
+  table.innerHTML = `
+    ${opponents.map((player) => renderPlayerArea(player, { mine: false, active: view.activeSeat === player.seat })).join('')}
+    <div class="center-strip">
+      <div class="phases">${phaseTrack.map(([key, label]) => `<span class="phase ${key === current ? 'now' : ''}">${label}</span>`).join('')}</div>
+      <div class="turn-info">Kolo ${view.round} · tah ${view.turn} hráče <strong>${escape(view.players[view.activeSeat]?.name ?? '')}</strong> · ${escape(view.phase)}
+        ${view.monarch != null ? ` · 👑 monarcha: ${escape(view.players[view.monarch].name)}` : ''}</div>
+      <div class="stack"><span class="zone-label">Zásobník</span>${view.stack.length ? view.stack.map((name) => cardTile(name, { size: 'sm' })).join('') : '<span class="empty">prázdný</span>'}</div>
     </div>
-    ${zone('Velitel', player.commandZone, 'na bojišti / jinde')}
-    ${zone('Bojiště', player.battlefield)}
-    ${zone('Země', player.lands)}
-    ${mine ? zone('Ruka', player.hand ?? []) : `<div class="zone"><span class="zone-label">Ruka</span><span class="muted">${player.handCount} skrytých karet</span></div>`}
-    ${zone('Hřbitov', player.graveyard)}`;
+    ${renderPlayerArea(me, { mine: true, active: view.activeSeat === game.seat, highlightCard: proposed?.card })}`;
+  for (const pile of $$('[data-grave]', table)) {
+    pile.onclick = () => {
+      const seat = Number(pile.dataset.grave);
+      if (state.openGraves.has(seat)) state.openGraves.delete(seat); else state.openGraves.add(seat);
+      renderTable();
+    };
+  }
+  const banner = $('#snapshot-banner');
+  if (step) {
+    banner.hidden = false;
+    banner.innerHTML = `Prohlížíš stůl <strong>před rozhodnutím</strong> hráče ${escape(step.player)} · kolo ${step.round} · ${escape(step.phase)}:
+      ${escape(kindNames[step.kind] ?? step.kind)} → ${escape(step.chosenLabel)} <button id="back-live">Zpět na aktuální stav</button>`;
+    $('#back-live').onclick = () => { state.snapshot = null; renderGame(); };
+  } else {
+    banner.hidden = true;
+  }
 }
 
 function renderGame() {
   const { game, result } = state;
   if (!game) return;
-  const view = result.pending?.view ?? state.lastView;
-  const deckNames = game.decks.map((deck) => deck.name);
+  const deckNames = game.decks.map((deck) => `${deck.name}${deck.version ? ` v${deck.version}` : ''}`);
   $('#game-head').innerHTML = `
     <div><strong>${escape(deckNames[0])}</strong> vs. <strong>${escape(deckNames[1])}</strong> · seed ${game.seed} · partie ${escape(game.id)}
     ${game.forkOf ? `<span class="muted">(větev z ${escape(game.forkOf.gameId)}, před rozhodnutím #${game.forkOf.decision + 1})</span>` : ''}</div>
-    ${view ? `<div class="turn">Tah ${view.turn} hráče ${escape(view.players[view.activeSeat].name)} · kolo ${view.round} · <strong>${escape(view.phase)}</strong>${view.monarch != null ? ` · monarcha: ${escape(view.players[view.monarch].name)}` : ''}</div>` : ''}
     ${result.finished ? `<div class="banner">Partie skončila: ${result.winner != null ? `vyhrál ${escape(deckNames[result.winner])}` : 'nerozhodně (limit tahů)'}</div>` : ''}`;
-  if (view) {
-    const me = view.players[game.seat];
-    const opponent = view.players[1 - game.seat];
-    $('#opponent').innerHTML = renderPlayer(opponent, false);
-    $('#me').innerHTML = renderPlayer(me, true);
-    $('#middle').innerHTML = `
-      ${zone('Stack', view.stack, 'prázdný')}
-      <div class="events"><span class="zone-label">Tento tah</span>${view.events.map((event) => `<div>${escape(event)}</div>`).join('') || '<span class="muted">—</span>'}</div>`;
-  }
-  $('#log').innerHTML = (result.log ?? []).map((turn) => `
-    <div class="log-turn"><strong>Kolo ${turn.round} – ${escape(turn.player)} (tah ${turn.number})</strong>
-    ${turn.events.map((event) => `<div>${escape(event)}</div>`).join('')}</div>`).join('');
+  renderTable();
   renderDecision();
   renderHistory();
 }
+
+// ---------- Rozhodnutí ----------
 
 function optionLine(option) {
   return `${escape(option.label)}${option.target ? ` <span class="target">→ cíl: ${escape(option.target)}</span>` : ''}${option.score != null ? ` <span class="score">${option.score.toFixed(1)}</span>` : ''}`;
@@ -190,19 +386,21 @@ function renderDecision() {
     return;
   }
   const suggestion = pending.options[pending.suggested];
+  const others = pending.options.filter((_, index) => index !== pending.suggested);
   box.innerHTML = `
     <h2>Rozhodnutí #${pending.index + 1} · ${escape(kindNames[pending.kind] ?? pending.kind)}</h2>
     <div class="muted small">${escape(pending.view.players[pending.seat].name)} · tah ${pending.turn} · kolo ${pending.round} · ${escape(pending.phase)}</div>
     ${result.pauseReason ? `<div class="banner warn">Automatické hraní zastaveno. ${escape(result.pauseReason)} – zapsáno v „K dořešení“.</div>` : ''}
     ${result.invalidChoice != null ? `<div class="banner warn">Volba u rozhodnutí #${result.invalidChoice + 1} v téhle verzi enginu neexistuje, partie se zastavila tam.</div>` : ''}
     <div class="proposal">
-      <div class="label">Návrh pilota</div>
+      <div class="label">Co chce zahrát</div>
       <div class="action">${optionLine(suggestion)}</div>
       ${suggestion.target ? '<div class="muted small">Cíl vybírá engine až při vyhodnocení; tohle je jeho cíl v aktuální pozici.</div>' : ''}
-      <div class="label">Zdůvodnění</div>
-      <p class="reason">${escape(pending.reason)}</p>
-      <div class="muted small">Pilot text nepíše; zdůvodnění je složené z jeho skóre a faktorů:</div>
-      <div class="factors">${suggestion.factors.map((factor) => `<span class="chip">${escape(factor)}</span>`).join('') || '<span class="muted small">faktory nejsou k dispozici</span>'}</div>
+      <div class="label">Proč</div>
+      <p class="reason">${escape(pending.reason || noReason)}</p>
+      <div class="factors">${suggestion.factors.map((factor) => `<span class="chip">${escape(factor)}</span>`).join('')}</div>
+      ${others.length ? `<details class="alts"><summary>Zvažované jiné možnosti (${others.length})</summary>
+        ${others.map((option) => `<div class="alt">${optionLine(option)}<div class="small muted">Proč ne: ${escape(option.whyNot ?? noReason)}</div></div>`).join('')}</details>` : ''}
     </div>
     <div class="actions">
       <button id="confirm" class="primary">Potvrdit tah</button>
@@ -210,16 +408,16 @@ function renderDecision() {
       ${autoButton}
     </div>
     <form id="fix-form" class="fix" hidden>
-      <div class="label">Vyber jinou legální akci (${pending.options.length - 1} dalších ze seznamu enginu)</div>
+      <div class="label">Vyber jinou legální akci (${others.length} dalších ze seznamu enginu)</div>
       ${pending.options.map((option, index) => index === pending.suggested ? '' : `
         <label class="option"><input type="radio" name="option" value="${escape(option.id)}"> <span>${optionLine(option)}
         ${option.factors.length ? `<br><small class="muted">${escape(option.factors.join(' · '))}</small>` : ''}</span></label>`).join('')}
       <label class="option rules"><input type="radio" name="option" value="__rules"> <span><strong>Chyba pravidel</strong> – správná akce v seznamu chybí nebo engine špatně vyhodnocuje efekt</span></label>
       <label class="block" id="expected-wrap" hidden>Očekávaný výsledek podle pravidel
         <textarea name="expected" rows="3" placeholder="Např. Swords to Plowshares má vyhnat bytost a její ovladač získá životy rovné její síle."></textarea></label>
-      <label class="block">Komentář pro pilota
+      <label class="block">Proč je tvůj tah lepší (komentář pro pilota)
         <textarea name="comment" rows="3" placeholder="Např. Ten removal si nech na commandera, tuhle bytost můžeme blokovat."></textarea></label>
-      <button type="submit" class="primary">Uložit opravu</button>
+      <button type="submit" class="primary">Uložit opravu a zahrát</button>
     </form>`;
   $('#confirm').onclick = () => guarded(async () => {
     show(await api(`/api/games/${game.id}/act`, { body: { action: 'confirm' } }));
@@ -270,20 +468,226 @@ async function autoLoop() {
   renderDecision();
 }
 
+// ---------- Historie ----------
+
+/// Rozhodnutí obou hráčů proložená automatickými kroky podle pravidel (záznam enginu), po kolech.
 function renderHistory() {
-  const steps = state.result?.steps ?? [];
-  const corrected = new Set(state.data?.corrections.filter((item) => item.gameId === state.game.id).map((item) => item.decision));
-  $('#history').innerHTML = `<h3>Rozhodnutí v partii (${steps.length})</h3>` + steps.slice().reverse().map((step) => `
-    <div class="step ${step.corrected ? 'corrected' : ''}">
-      <div><strong>#${step.index + 1}</strong> kolo ${step.round} · ${escape(step.phase)}
-      ${corrected.has(step.index) ? '<span class="badge">oprava</span>' : ''}</div>
-      <div>${escape(step.chosenLabel)}</div>
-      ${step.corrected ? `<div class="muted small">pilot navrhoval: ${escape(step.suggestedLabel)}</div>` : ''}
-      <button class="link" data-rewind="${step.index}">Vrátit se před toto rozhodnutí</button>
-    </div>`).join('');
-  for (const button of document.querySelectorAll('[data-rewind]')) {
+  const { result, game } = state;
+  const history = result.history ?? [];
+  const log = result.log ?? [];
+  const corrections = new Map((state.data?.corrections ?? []).filter((item) => item.gameId === game.id && item.kind === 'action').map((item) => [item.decision, item]));
+  const stepHtml = (step, position) => {
+    const correction = step.watched ? corrections.get(step.index) : null;
+    return `
+    <div class="step ${step.watched ? 'watched' : 'opponent'} ${step.corrected ? 'corrected' : ''} ${state.snapshot === step ? 'viewing' : ''}">
+      <div class="step-head">
+        <span class="badge ${step.watched ? '' : 'muted-badge'}">${escape(step.player)}</span>
+        <strong>${escape(kindNames[step.kind] ?? step.kind)}</strong>${step.watched ? ` <span class="muted">#${step.index + 1}</span>` : ''}
+        <span class="muted small">${escape(step.phase)}</span>
+        ${step.corrected ? '<span class="badge warn">opraveno</span>' : ''}
+      </div>
+      <div><span class="label-inline">Co chce zahrát:</span> ${escape(step.suggestedLabel)}${step.suggestedTarget ? ` <span class="target">→ ${escape(step.suggestedTarget)}</span>` : ''}</div>
+      <div class="small"><span class="label-inline">Proč:</span> ${escape(step.reason || noReason)}</div>
+      ${step.corrected ? `<div class="fixline"><span class="label-inline">Zahráno místo toho:</span> ${escape(step.chosenLabel)}${correction?.comment ? `<div class="small">„${escape(correction.comment)}“</div>` : ''}</div>` : ''}
+      ${step.alternatives?.length ? `<details class="alts small"><summary>Zvažoval i (${step.alternatives.length})</summary>${step.alternatives.map((alt) =>
+        `<div>${escape(alt.label)} – <span class="muted">${escape(alt.whyNot ?? noReason)}</span></div>`).join('')}</details>` : ''}
+      <div class="step-actions">
+        ${step.view ? `<button class="link" data-show="${position}">Ukázat stůl</button>` : ''}
+        ${step.watched ? `<button class="link" data-rewind="${step.index}">Vrátit se před toto rozhodnutí</button>` : ''}
+      </div>
+    </div>`;
+  };
+  const auto = (text) => `<div class="auto-step">⚙ ${escape(text)}</div>`;
+  const event = (text) => `<div class="event">${escape(text)}</div>`;
+  const parts = [];
+  const mulligans = history.map((step, position) => ({ step, position })).filter(({ step }) => step.round === 0);
+  if (mulligans.length) parts.push(`<details open class="round"><summary>Před hrou – mulligan</summary>${mulligans.map(({ step, position }) => stepHtml(step, position)).join('')}</details>`);
+  const lastRounds = log.length - 3;
+  log.forEach((turn, offset) => {
+    const steps = history.map((step, position) => ({ step, position })).filter(({ step }) => step.round === turn.round);
+    const lines = [auto('Začátek tahu → odtapnutí permanentů, údržba, lízání karty')];
+    turn.events.forEach((text, index) => {
+      for (const { step, position } of steps.filter(({ step }) => step.logEvent === index)) lines.push(stepHtml(step, position));
+      lines.push(event(text));
+    });
+    for (const { step, position } of steps.filter(({ step }) => step.logEvent >= turn.events.length)) lines.push(stepHtml(step, position));
+    parts.push(`<details class="round" ${offset >= lastRounds ? 'open' : ''}><summary>Kolo ${turn.round} – ${escape(turn.player)} (jeho ${turn.number}. tah)</summary>${lines.join('')}</details>`);
+  });
+  $('#history').innerHTML = `<h3>Historie partie (${history.length} rozhodnutí obou hráčů)</h3>
+    <div class="muted small">⚙ = automatický krok podle pravidel. „Ukázat stůl“ zobrazí bojiště, ruku a hřbitovy v okamžiku rozhodnutí.</div>
+    <div class="history-list">${parts.join('') || '<p class="muted">Zatím nic.</p>'}</div>`;
+  const list = $('.history-list');
+  if (!state.snapshot) list.scrollTop = list.scrollHeight;
+  for (const button of $$('[data-rewind]', $('#history'))) {
     button.onclick = () => openGame(state.game.id, Number(button.dataset.rewind));
   }
+  for (const button of $$('[data-show]', $('#history'))) {
+    button.onclick = () => {
+      state.snapshot = history[Number(button.dataset.show)];
+      renderTable();
+      renderHistoryMarks();
+      $('#table').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  }
+}
+
+function renderHistoryMarks() {
+  const history = state.result.history ?? [];
+  for (const button of $$('[data-show]', $('#history'))) {
+    button.closest('.step').classList.toggle('viewing', history[Number(button.dataset.show)] === state.snapshot);
+  }
+}
+
+// ---------- Balíčky ----------
+
+function renderDecks() {
+  const query = $('#deck-search').value.trim().toLowerCase();
+  const list = state.data.registry.filter((deck) => !query
+    || deck.name.toLowerCase().includes(query) || deck.commanders.some((name) => name.toLowerCase().includes(query)));
+  $('#deck-list').innerHTML = list.length ? list.map((deck) => `
+    <article class="item deck-item">
+      ${deck.commanders[0] ? cardTile(deck.commanders[0], { size: 'sm' }) : ''}
+      <div class="deck-body">
+        <div class="item-head"><strong>${escape(deck.name)}</strong> · ${deck.format === 'commander' ? 'Commander' : deck.format === 'duel' ? '60 karet' : 'formát neurčen'}
+          · ${deck.cardCount ?? '?'} karet · verze ${deck.version}${deck.versions.length > 1 ? ` z ${deck.versions.length}` : ''}</div>
+        <div class="small">${deck.commanders.length ? `Commander: ${escape(deck.commanders.join(' + '))}` : '<span class="muted">bez commandera</span>'}
+          ${deck.url ? ` · <a href="${escape(deck.url)}" target="_blank" rel="noopener">${escape(deck.url)}</a>` : ` · <span class="muted">${escape(deck.source?.kind === 'repo' ? 'z repozitáře' : 'vložený text')}</span>`}</div>
+        ${deck.unknown?.length ? `<div class="small bad-text">Neznámé karty: ${escape(deck.unknown.join(', '))}</div>` : ''}
+        ${deck.warnings.none.length ? `<div class="small warn-text">Engine nerozumí: ${escape(deck.warnings.none.join(', '))}</div>` : ''}
+        ${deck.warnings.partial.length ? `<div class="small muted">Engine hraje jen zčásti (${deck.warnings.partial.length}): ${escape(deck.warnings.partial.slice(0, 8).join(', '))}${deck.warnings.partial.length > 8 ? '…' : ''}</div>` : ''}
+        <div class="actions">
+          <button data-use="${escape(deck.id)}" data-slot="deckA">Použít jako A</button>
+          <button data-use="${escape(deck.id)}" data-slot="deckB">Použít jako B</button>
+          <button data-reimport="${escape(deck.registryId)}">Nová verze</button>
+        </div>
+      </div>
+    </article>`).join('') : `<p class="muted">${query ? 'Nic neodpovídá hledání.' : 'Registr je prázdný. Importuj balíček.'}</p>`;
+  for (const button of $$('[data-use]')) {
+    button.onclick = () => {
+      $(`#${button.dataset.slot}`).value = button.dataset.use;
+      selectTab('game');
+      checkLaunch().catch((error) => toast(error.message));
+    };
+  }
+  for (const button of $$('[data-reimport]')) {
+    button.onclick = () => {
+      const deck = state.data.registry.find((item) => item.registryId === button.dataset.reimport);
+      openImport({ target: deck.registryId, input: deck.url ?? '' });
+    };
+  }
+}
+
+$('#deck-search').oninput = () => renderDecks();
+$('#import-open').onclick = () => openImport({});
+
+function openImport({ target = null, input = '' }) {
+  state.import = { target, stage: 'input', input, error: null };
+  renderImport();
+  $('#import').scrollIntoView({ behavior: 'smooth' });
+}
+
+function renderImport() {
+  const box = $('#import');
+  const imp = state.import;
+  if (!imp) { box.hidden = true; return; }
+  box.hidden = false;
+  const targetDeck = imp.target ? state.data.registry.find((deck) => deck.registryId === imp.target) : null;
+  if (imp.stage === 'input') {
+    box.innerHTML = `
+      <h2>${targetDeck ? `Nová verze: ${escape(targetDeck.name)}` : 'Importovat balíček'}</h2>
+      <p class="small muted">Vlož veřejný odkaz (Archidekt nebo Moxfield) nebo celý decklist, např. „1 Sol Ring“ na řádek. Nebo nahraj .txt.</p>
+      <textarea id="import-input" rows="8" placeholder="https://archidekt.com/decks/…  nebo  1 Sol Ring">${escape(imp.input)}</textarea>
+      ${imp.error ? `<div class="banner warn">${escape(imp.error)}${imp.fallback ? '<br><strong>Vlož místo odkazu textový export decklistu.</strong>' : ''}</div>` : ''}
+      <div class="actions">
+        <button id="import-load" class="primary">Načíst náhled</button>
+        <label class="button">Nahrát .txt <input id="import-file" type="file" accept=".txt,text/plain" hidden></label>
+        <button id="import-cancel">Zrušit</button>
+      </div>`;
+    const load = (input, fileName) => guarded(async () => {
+      imp.input = input;
+      try {
+        const preview = await api('/api/import/preview', { body: { input, fileName } });
+        Object.assign(imp, { stage: 'preview', error: null, ...preview, omitted: new Set(), fixes: {}, format: preview.preview.format ?? '', commander: '' });
+        if (!imp.target && preview.existing?.length) imp.target = null;
+      } catch (error) {
+        imp.error = error.message;
+        imp.fallback = error.fallback;
+      }
+      renderImport();
+    });
+    $('#import-load').onclick = () => load($('#import-input').value);
+    $('#import-file').onchange = async (event) => {
+      const file = event.target.files[0];
+      if (file) load(await file.text(), file.name);
+    };
+    $('#import-cancel').onclick = () => { state.import = null; renderImport(); };
+    return;
+  }
+  const { preview, warnings } = imp;
+  const sections = [['commander', 'Commander'], ['main', 'Hlavní balíček'], ['sideboard', 'Sideboard (nehraje se)'], ['maybeboard', 'Maybeboard (nehraje se)'], ['tokens', 'Tokeny (nehrají se)'], ['other', 'Další sekce (nehrají se)']];
+  const bad = [...preview.lines.filter((line) => !line.known), ...preview.unreadable];
+  const supportMark = (line) => !line.known ? '<span class="badge bad">neznámá</span>' : line.support === 'none' ? '<span class="badge warn">engine nerozumí</span>' : line.support === 'partial' ? '<span class="badge muted-badge">zčásti</span>' : '';
+  box.innerHTML = `
+    <h2>Náhled importu</h2>
+    <div class="grid2">
+      <label class="block">Název <input id="imp-name" value="${escape(imp.name)}"></label>
+      <div class="small muted">${imp.source.kind === 'link' ? `Zdroj: <a href="${escape(imp.source.url)}" target="_blank" rel="noopener">${escape(imp.source.url)}</a>` : imp.source.kind === 'file' ? `Soubor ${escape(imp.source.fileName)}` : 'Vložený text'}</div>
+    </div>
+    <div class="grid2">
+      <label class="block">Formát
+        <select id="imp-format">
+          <option value="" ${!imp.format ? 'selected' : ''}>— vyber —</option>
+          <option value="commander" ${imp.format === 'commander' ? 'selected' : ''}>Commander</option>
+          <option value="duel" ${imp.format === 'duel' ? 'selected' : ''}>60 karet (duel)</option>
+        </select>
+        <span class="small muted">${escape(preview.formatNote ?? '')}</span>
+      </label>
+      ${imp.format === 'commander' && !preview.commanders.length ? `
+        <label class="block">Commander (v decklistu není označený)
+          <select id="imp-commander"><option value="">— vyber —</option>${preview.commanderCandidates.map((name) => `<option ${imp.commander === name ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select></label>`
+        : `<div class="small">${preview.commanders.length ? `Commander: <strong>${escape(preview.commanders.join(' + '))}</strong>` : ''}</div>`}
+    </div>
+    <div class="small">Počty: ${Object.entries(preview.counts).map(([key, value]) => `${escape(sections.find(([id]) => id === key)?.[1] ?? key)} ${value}`).join(' · ')}</div>
+    ${bad.length ? `<div class="banner warn">Nerozpoznané řádky (${bad.length}): oprav název, nebo řádek vědomě vynech.
+      ${bad.map((line) => `<div class="fix-row"><code>${escape(line.raw)}</code>
+        <input data-fix-row="${line.row}" value="${escape(imp.fixes[line.row] ?? line.raw)}">
+        <label><input type="checkbox" data-omit-row="${line.row}" ${imp.omitted.has(line.row) ? 'checked' : ''}> vynechat</label></div>`).join('')}
+      <button id="imp-recheck">Zkontrolovat opravy</button></div>` : ''}
+    ${warnings.none.length || warnings.partial.length ? `<div class="small warn-text">Engine je zná, ale neumí odehrát celé: ${escape([...warnings.none, ...warnings.partial].join(', '))}. Uložit jde i tak.</div>` : ''}
+    <div class="sections">${sections.map(([key, title]) => {
+      const lines = preview.lines.filter((line) => line.section === key);
+      return lines.length ? `<div class="section"><div class="label">${title} (${lines.reduce((sum, line) => sum + line.quantity, 0)})</div>${lines.map((line) => `<div class="small">${line.quantity} ${escape(line.name)} ${supportMark(line)}</div>`).join('')}</div>` : '';
+    }).join('')}</div>
+    ${imp.existing?.length ? `<div class="banner">Tenhle odkaz už v registru je: ${imp.existing.map((deck) => `<label><input type="radio" name="imp-target" value="${escape(deck.id)}" ${imp.target === deck.id ? 'checked' : ''}> uložit jako novou verzi „${escape(deck.name)}“ (teď ${deck.versions} verzí)</label>`).join(' ')}
+      <label><input type="radio" name="imp-target" value="" ${!imp.target ? 'checked' : ''}> uložit jako samostatný balíček</label></div>` : ''}
+    <div class="actions">
+      <button id="imp-save" class="primary">${imp.target ? 'Uložit novou verzi' : 'Uložit do registru'}</button>
+      <button id="imp-back">Zpět</button>
+    </div>`;
+  $('#imp-format').onchange = (event) => { imp.format = event.target.value; imp.name = $('#imp-name').value; renderImport(); };
+  if ($('#imp-commander')) $('#imp-commander').onchange = (event) => { imp.commander = event.target.value; };
+  $('#imp-name').oninput = (event) => { imp.name = event.target.value; };
+  for (const input of $$('[data-fix-row]')) input.oninput = () => { imp.fixes[input.dataset.fixRow] = input.value; };
+  for (const box2 of $$('[data-omit-row]')) box2.onchange = () => { if (box2.checked) imp.omitted.add(Number(box2.dataset.omitRow)); else imp.omitted.delete(Number(box2.dataset.omitRow)); };
+  for (const radio of $$('[name="imp-target"]')) radio.onchange = () => { imp.target = radio.value || null; renderImport(); };
+  const fixedText = () => imp.text.split('\n').map((line, row) => imp.fixes[row] ?? line).join('\n');
+  if ($('#imp-recheck')) $('#imp-recheck').onclick = () => guarded(async () => {
+    const source = imp.source;
+    const preview2 = await api('/api/import/preview', { body: { input: fixedText() } });
+    Object.assign(imp, { text: preview2.text, preview: preview2.preview, warnings: preview2.warnings, fixes: {}, source });
+    renderImport();
+  });
+  $('#imp-back').onclick = () => { imp.stage = 'input'; renderImport(); };
+  $('#imp-save').onclick = () => guarded(async () => {
+    const { deck } = await api('/api/import/save', { body: {
+      name: $('#imp-name').value, text: fixedText(), source: imp.source, format: imp.format,
+      commanders: imp.commander ? [imp.commander] : [], omitted: [...imp.omitted], target: imp.target,
+    } });
+    state.import = null;
+    renderImport();
+    toast(`Uloženo: ${deck.name} (verze ${deck.version}, ${deck.cardCount} karet)`);
+    await refresh();
+  });
 }
 
 // ---------- Opravy ----------
@@ -373,19 +777,28 @@ function renderIssues() {
 // ---------- Záložky a start ----------
 
 function selectTab(name) {
-  for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-selected', String(button.dataset.tab === name));
-  for (const section of document.querySelectorAll('.tab')) section.hidden = section.id !== `tab-${name}`;
+  for (const button of $$('[data-tab]')) button.setAttribute('aria-selected', String(button.dataset.tab === name));
+  for (const section of $$('.tab')) section.hidden = section.id !== `tab-${name}`;
 }
 
-for (const button of document.querySelectorAll('[data-tab]')) button.onclick = () => selectTab(button.dataset.tab);
+for (const button of $$('[data-tab]')) button.onclick = () => selectTab(button.dataset.tab);
 
 $('#new-game').onsubmit = (event) => {
   event.preventDefault();
   const form = event.target;
   guarded(async () => {
-    const payload = await api('/api/games', { body: { deckA: form.deckA.value, deckB: form.deckB.value, seat: form.seat.value, seed: form.seed.value } });
-    await loadCards(payload.game);
-    show(payload);
+    try {
+      const payload = await api('/api/games', { body: { deckA: form.deckA.value, deckB: form.deckB.value, seat: form.seat.value, seed: form.seed.value } });
+      await loadCards(payload.game);
+      show(payload);
+    } catch (error) {
+      if (error.check) {
+        const find = (id) => allDecks().find((deck) => deck.id === id);
+        $('#deckA-info').innerHTML = deckInfo(find(form.deckA.value), error.check.A);
+        $('#deckB-info').innerHTML = deckInfo(find(form.deckB.value), error.check.B);
+      }
+      throw error;
+    }
     await refresh();
   });
 };

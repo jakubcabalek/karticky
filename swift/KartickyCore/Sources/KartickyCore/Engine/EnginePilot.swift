@@ -131,6 +131,8 @@ public struct PilotStep: Codable, Sendable, Hashable {
     public var corrected: Bool
     /// Další legální možnosti a proč je pilot nevybral (nejvýš 5).
     public var alternatives: [PilotAlternative]
+    /// Stůl ve chvíli rozhodnutí z pohledu sledovaného hráče (jeho ruka, veřejné zóny obou hráčů), bez událostí tahu.
+    public var view: PilotView?
 }
 
 /// Problém, který engine nebo pilot zapsal během partie.
@@ -180,6 +182,10 @@ public struct PilotCardInfo: Codable, Sendable, Hashable {
     public var oracleText: String
     public var support: String
     public var unread: [String]
+    /// Obrázek karty (Scryfall, velikost normal), když ho data mají.
+    public var image: String?
+    public var power: String?
+    public var toughness: String?
 }
 
 public enum PilotTrainer {
@@ -227,7 +233,8 @@ public enum PilotTrainer {
             let printing = printings[card.name]
             return PilotCardInfo(
                 name: card.name, typeLine: printing?.typeLine ?? "", manaCost: printing?.manaCost ?? "",
-                oracleText: printing?.oracleText ?? "", support: card.support.rawValue, unread: card.unread
+                oracleText: printing?.oracleText ?? "", support: card.support.rawValue, unread: card.unread,
+                image: printing?.imageNormal?.absoluteString, power: printing?.power, toughness: printing?.toughness
             )
         }
     }
@@ -296,6 +303,9 @@ final class PilotSession {
         guard !stopped, options.count > 1 else { return suggested }
         let watched = decider == seat
         let index = steps.count
+        // Stůl před rozhodnutím (pohled sledovaného hráče; ruka soupeře zůstává skrytá).
+        var snapshot = view()
+        snapshot.events = []
         func record(_ pick: Int) -> Int {
             let alternatives = options.indices.filter { $0 != pick }.prefix(5).map {
                 PilotAlternative(label: options[$0].label + (options[$0].target.map { " → \($0)" } ?? ""), whyNot: options[$0].whyNot)
@@ -305,7 +315,7 @@ final class PilotSession {
                 turn: moment.turn, round: moment.round, phase: phase, logEvent: moment.logEvent,
                 suggestedId: options[suggested].id, suggestedLabel: options[suggested].label, suggestedTarget: options[suggested].target,
                 reason: reason, chosenId: options[pick].id, chosenLabel: options[pick].label, corrected: pick != suggested,
-                alternatives: Array(alternatives)
+                alternatives: Array(alternatives), view: snapshot
             )
             history.append(step)
             if watched { steps.append(step) }

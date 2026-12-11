@@ -11,6 +11,7 @@
     <h1>Trénink pilota</h1>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="game" aria-selected="true">Partie</button>
+      <button role="tab" data-tab="decks">Balíčky <span id="decks-count" class="count"></span></button>
       <button role="tab" data-tab="corrections">Opravy <span id="corrections-count" class="count"></span></button>
       <button role="tab" data-tab="issues">K dořešení <span id="issues-count" class="count"></span></button>
     </nav>
@@ -18,29 +19,46 @@
   </header>
 
   <section id="tab-game" class="tab">
-    <form id="new-game" class="toolbar">
-      <label>Balíček A <select name="deckA" id="deckA"></select></label>
-      <label>Balíček B <select name="deckB" id="deckB"></select></label>
-      <label>Trénuji pilota <select name="seat" id="seat"><option value="0">balíčku A</option><option value="1">balíčku B</option></select></label>
-      <label>Seed <input name="seed" id="seed" type="number" min="0" placeholder="náhodný" size="10"></label>
-      <button type="submit" class="primary">Nová partie</button>
-      <label class="push">Uložené partie <select id="games"></select></label>
+    <form id="new-game" class="launch">
+      <div class="pick">
+        <label>Balíček A <select name="deckA" id="deckA"></select></label>
+        <div id="deckA-info" class="deck-info"></div>
+      </div>
+      <div class="pick">
+        <label>Balíček B <select name="deckB" id="deckB"></select></label>
+        <div id="deckB-info" class="deck-info"></div>
+      </div>
+      <div class="pick narrow">
+        <label>Trénuji pilota <select name="seat" id="seat"><option value="0">balíčku A</option><option value="1">balíčku B</option></select></label>
+        <label>Seed <input name="seed" id="seed" type="number" min="0" placeholder="náhodný"></label>
+      </div>
+      <div class="pick narrow">
+        <button type="submit" class="primary big" id="launch">Spustit test</button>
+        <label>Uložené partie <select id="games"></select></label>
+      </div>
     </form>
 
     <div id="game-area" class="game-area" hidden>
-      <div class="board">
+      <div class="table-wrap">
         <div id="game-head" class="game-head"></div>
-        <div id="opponent" class="player"></div>
-        <div id="middle" class="middle"></div>
-        <div id="me" class="player me"></div>
-        <details class="log"><summary>Průběh partie</summary><div id="log"></div></details>
+        <div id="snapshot-banner" class="snapshot-banner" hidden></div>
+        <div id="table" class="table"></div>
       </div>
-      <aside class="decision">
-        <div id="decision"></div>
-        <div id="history"></div>
+      <aside class="side">
+        <div id="decision" class="panel"></div>
+        <div id="history" class="panel"></div>
       </aside>
     </div>
-    <p id="empty-game" class="muted">Vyber dva balíčky, pilota, kterého chceš trénovat, a spusť partii.</p>
+    <p id="empty-game" class="muted">Vyber dva balíčky, pilota, kterého chceš trénovat, a spusť test.</p>
+  </section>
+
+  <section id="tab-decks" class="tab" hidden>
+    <div class="toolbar">
+      <input id="deck-search" type="search" placeholder="Hledat podle názvu nebo commandera" size="40">
+      <button id="import-open" class="primary">Importovat balíček</button>
+    </div>
+    <div id="import" class="panel import" hidden></div>
+    <div id="deck-list"></div>
   </section>
 
   <section id="tab-corrections" class="tab" hidden>
@@ -55,6 +73,7 @@
     <div id="issues"></div>
   </section>
 
+  <div id="preview" class="card-preview" hidden></div>
   <div id="toast" class="toast" hidden></div>
   <script src="/app.js" type="module"></script>
 </body>

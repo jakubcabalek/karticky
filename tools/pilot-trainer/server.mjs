@@ -476,7 +476,8 @@ async function runGame(game, { auto = 0, choices = game.choices } = {}) {
   await Promise.all(game.decks.map((deck) => prepareRef(snapshotRef(deck))));
   const result = await engine.call('run', { decks: game.decks.map(snapshotRef), seed: game.seed, seat: game.seat, choices, auto });
   // Historie všech rozhodnutí obou hráčů (s důvody) zůstane u partie i pro pozdější procházení.
-  game.history = result.history;
+  // Stůl u kroků (view) se neukládá: při otevření partie se přehraje znovu.
+  game.history = result.history.map(({ view, ...step }) => step);
   // Volby = všechna rozhodnutí, která partie opravdu prošla (včetně automatických).
   game.choices = result.steps.map((step) => step.chosenId);
   game.updatedAt = new Date().toISOString();
