@@ -368,3 +368,16 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(!game.battlefield.contains { $0.id == forest })
     #expect(game.battlefield.contains { $0.id == karoo })
 }
+
+// MARK: - Aktivované modální schopnosti
+
+@Test func modalActivatedAbilitiesSplitIntoModes() throws {
+    // Umezawa's Jitte: „-1/-1“ a „gain 2 life“; „equipped creature gets +2/+2“ engine nečte, takže ho pilot nevolí.
+    let jitte = try modern("Umezawa's Jitte")
+    #expect(jitte.activated.map(\.effects) == [[.weaken(.fixed(1))], [.gainLife(.fixed(2))]])
+    #expect(jitte.activated.allSatisfy { $0.extra == [.removeNamed("charge", 1)] })
+    let bow = try modern("Bow of Nylea")
+    #expect(bow.activated.count == 3 && bow.activated.allSatisfy { $0.tap && $0.cost == EngineCost("{1}{g}") })
+    // Obětování sebe sama v ceně platí pro každý režim.
+    #expect(try modern("Goblin Cratermaker").activated.allSatisfy(\.sacrifice))
+}

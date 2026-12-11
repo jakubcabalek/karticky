@@ -1271,6 +1271,18 @@ extension EngineCard {
                 if bullets.contains(where: { $0.contains("counter target") }) { readCounter(bullets.joined(separator: " ")) }
                 return !parsed.isEmpty
             }
+            // Aktivovaná modální schopnost („{1}{g}, {t}: choose one —“): každá aktivace volí jeden režim (CR 700.2),
+            // takže jde o samostatné schopnosti se stejnou cenou. Režimy, kterým engine nerozumí, pilot nezvolí.
+            if text.hasSuffix(": choose one —"), let colon = text.range(of: ": ", options: .backwards),
+               !text.hasPrefix("when"), !text.hasPrefix("at "), let cost = activationCost(String(text[..<colon.lowerBound])) {
+                guard !parsed.isEmpty else { return false }
+                for effects in parsed {
+                    var ability = cost
+                    ability.effects = effects
+                    activated.append(ability)
+                }
+                return true
+            }
             guard let chosen = parsed.first else { return false }
             return store(trigger: text, effects: chosen)
         }

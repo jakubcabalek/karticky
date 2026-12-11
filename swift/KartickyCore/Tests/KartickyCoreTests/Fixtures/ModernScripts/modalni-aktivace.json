@@ -1,0 +1,124 @@
+[
+ {
+  "n": "Bow of Nylea",
+  "t": "Legendary Enchantment Artifact",
+  "m": "{1}{G}{G}",
+  "o": "Attacking creatures you control have deathtouch.\n{1}{G}, {T}: Choose one —\n• Put a +1/+1 counter on target creature.\n• Bow of Nylea deals 2 damage to target creature with flying.\n• You gain 3 life.\n• Put up to four target cards from your graveyard on the bottom of your library in any order.",
+  "read": [
+   "{1}{g}, {t}: choose one —"
+  ]
+ },
+ {
+  "n": "Breya's Apprentice",
+  "t": "Artifact Creature — Human Artificer",
+  "m": "{2}{R}",
+  "o": "When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.\n{T}, Sacrifice an artifact: Choose one —\n• Exile the top card of your library. Until the end of your next turn, you may play that card.\n• Target creature gets +2/+0 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{t}, sacrifice an artifact: choose one —"
+  ]
+ },
+ {
+  "n": "Breya, Etherium Shaper",
+  "t": "Legendary Artifact Creature — Human",
+  "m": "{W}{U}{B}{R}",
+  "o": "When Breya enters, create two 1/1 blue Thopter artifact creature tokens with flying.\n{2}, Sacrifice two artifacts: Choose one —\n• Breya deals 3 damage to target player or planeswalker.\n• Target creature gets -4/-4 until end of turn.\n• You gain 5 life.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{2}, sacrifice two artifacts: choose one —"
+  ]
+ },
+ {
+  "n": "Cankerbloom",
+  "t": "Creature — Phyrexian Fungus",
+  "m": "{1}{G}",
+  "o": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "{1}, sacrifice ~: choose one —"
+  ]
+ },
+ {
+  "n": "Goblin Cratermaker",
+  "t": "Creature — Goblin Warrior",
+  "m": "{1}{R}",
+  "o": "{1}, Sacrifice this creature: Choose one —\n• This creature deals 2 damage to target creature.\n• Destroy target colorless nonland permanent.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}, sacrifice ~: choose one —"
+  ]
+ },
+ {
+  "n": "Insidious Fungus",
+  "t": "Creature — Fungus",
+  "m": "{G}",
+  "o": "{2}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Draw a card. Then you may put a land card from your hand onto the battlefield tapped.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{2}, sacrifice ~: choose one —"
+  ]
+ },
+ {
+  "n": "Koma, Cosmos Serpent",
+  "t": "Legendary Creature — Serpent",
+  "m": "{3}{G}{G}{U}{U}",
+  "o": "This spell can't be countered.\nAt the beginning of each upkeep, create a 3/3 blue Serpent creature token named Koma's Coil.\nSacrifice another Serpent: Choose one —\n• Tap target permanent. Its activated abilities can't be activated this turn.\n• Koma gains indestructible until end of turn.",
+  "p": "6",
+  "h": "6",
+  "read": [
+   "sacrifice another serpent: choose one —"
+  ]
+ },
+ {
+  "n": "Lost Jitte",
+  "t": "Legendary Artifact — Equipment",
+  "m": "{1}",
+  "o": "Whenever equipped creature deals combat damage, put a charge counter on Lost Jitte.\nRemove a charge counter from Lost Jitte: Choose one —\n• Untap target land.\n• Target creature can't block this turn.\n• Put a +1/+1 counter on equipped creature.\nEquip {1}",
+  "read": [
+   "remove a charge counter from ~: choose one —"
+  ]
+ },
+ {
+  "n": "Phoenix Down",
+  "t": "Artifact",
+  "m": "{W}",
+  "o": "{1}{W}, {T}, Exile this artifact: Choose one —\n• Return target creature card with mana value 4 or less from your graveyard to the battlefield tapped.\n• Exile target Skeleton, Spirit, or Zombie.",
+  "read": [
+   "{1}{w}, {t}, exile ~: choose one —"
+  ]
+ },
+ {
+  "n": "Tea, Earl Grey, Hot",
+  "t": "Artifact — Food",
+  "m": "{2}",
+  "o": "When this artifact enters, draw a card.\n{2}, {T}, Sacrifice this artifact: Choose one —\n• This artifact deals 2 damage to target opponent.\n• You gain 3 life.",
+  "read": [
+   "{2}, {t}, sacrifice ~: choose one —"
+  ]
+ },
+ {
+  "n": "Ulasht, the Hate Seed",
+  "t": "Legendary Creature — Hellion Hydra",
+  "m": "{2}{R}{G}",
+  "o": "Ulasht enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter on it for each other green creature you control.\n{1}, Remove a +1/+1 counter from Ulasht: Choose one —\n• Ulasht deals 1 damage to target creature.\n• Create a 1/1 green Saproling creature token.",
+  "p": "0",
+  "h": "0",
+  "read": [
+   "{1}, remove a +1/+1 counter from ~: choose one —"
+  ]
+ },
+ {
+  "n": "Umezawa's Jitte",
+  "t": "Legendary Artifact — Equipment",
+  "m": "{2}",
+  "o": "Whenever equipped creature deals combat damage, put two charge counters on Umezawa's Jitte.\nRemove a charge counter from Umezawa's Jitte: Choose one —\n• Equipped creature gets +2/+2 until end of turn.\n• Target creature gets -1/-1 until end of turn.\n• You gain 2 life.\nEquip {2}",
+  "read": [
+   "remove a charge counter from ~: choose one —"
+  ]
+ }
+]
