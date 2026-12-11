@@ -293,14 +293,20 @@ function renderPlayerArea(player, { mine, active, marks = {} }) {
   const creatures = player.battlefield.filter((card) => /^-?\d+\/-?\d+/.test(card.detail ?? ''));
   const others = player.battlefield.filter((card) => !creatures.includes(card));
   const grave = player.graveyard;
-  const graveOpen = state.openGraves.has(player.seat);
   const handCards = mine
     ? (player.hand ?? []).map((card) => cardTile(card, { size: 'hand', highlight: marks.card === card.name })).join('')
     : Array.from({ length: Math.min(player.handCount, 12) }, () => cardBack('sm')).join('') + (player.handCount > 12 ? `<span class="muted">+${player.handCount - 12}</span>` : '');
   const row = (cards, label, empty) => `
     <div class="bf-row">
       <span class="row-label">${label}</span>
-      <div class="cards">${cards.length ? grouped(cards).map(({ card, count }) => cardTile(card, { count, highlight: marks.card === card.name, targeted: marks.target === card.name })).join('') : `<span class="empty">${empty}</span>`}</div>
+      <div class="cards">${cards.length ? grouped(cards).map(({ card, count }) => cardTile(card, { count, targeted: marks.target === card.name })).join('') : `<span class="empty">${empty}</span>`}</div>
+    </div>`;
+  // Bytosti v přední řadě, artefakty a enchantmenty vedle nich, země vzadu (u soupeře nahoře).
+  const front = `
+    <div class="bf-row">
+      <span class="row-label">Bytosti a další</span>
+      <div class="cards">${creatures.length ? grouped(creatures).map(({ card, count }) => cardTile(card, { count, targeted: marks.target === card.name })).join('') : '<span class="empty">žádné bytosti</span>'}
+        ${others.length ? `<span class="row-gap"></span>${grouped(others).map(({ card, count }) => cardTile(card, { count, targeted: marks.target === card.name })).join('')}` : ''}</div>
     </div>`;
   const side = `
     <div class="side-zones">
@@ -308,20 +314,19 @@ function renderPlayerArea(player, { mine, active, marks = {} }) {
         <span class="zone-label">Knihovna</span>
         ${cardBack('md', String(player.libraryCount))}
       </div>
-      <div class="pile grave ${grave.length ? 'clickable' : ''}" data-grave="${player.seat}" title="${grave.length ? 'Klikni pro celý hřbitov' : ''}">
+      <div class="pile grave">
         <span class="zone-label">Hřbitov (${grave.length})</span>
-        ${grave.length ? cardTile(grave.at(-1), { size: 'md' }) : '<div class="tile md empty-slot"><div class="face"></div></div>'}
+        <div class="grave-column" title="Nejnovější nahoře">
+          ${grave.length ? grave.slice().reverse().map((name, index) => `<div class="grave-card ${index === 0 ? 'newest' : ''}" data-card="${escape(cleanName(name))}">
+            ${imageOf(name) ? `<img src="${escape(imageOf(name))}" alt="">` : '<span class="grave-thumb"></span>'}<span>${escape(name)}</span></div>`).join('')
+            : '<div class="empty small">prázdný</div>'}
+        </div>
       </div>
       <div class="pile">
         <span class="zone-label">Velitel</span>
         ${player.commandZone.length ? player.commandZone.map((name) => cardTile(name, { size: 'md', highlight: marks.card === cleanName(name) })).join('') : '<div class="tile md empty-slot"><div class="face"><small>v zóně není</small></div></div>'}
       </div>
     </div>`;
-  const graveList = graveOpen && grave.length ? `
-    <div class="grave-open">
-      <div class="zone-label">Hřbitov – ${escape(player.name)} (${grave.length}, nejnovější vpravo)</div>
-      <div class="cards wrap">${grave.map((name) => cardTile(name, { size: 'sm' })).join('')}</div>
-    </div>` : '';
   const header = `
     <div class="player-bar ${active ? 'active' : ''}">
       <span class="life" title="životy">${player.life}</span>
@@ -335,13 +340,12 @@ function renderPlayerArea(player, { mine, active, marks = {} }) {
     </div>`;
   const battlefield = `
     <div class="battlefield">
-      ${mine ? row(creatures, 'Bytosti', 'žádné bytosti') + row(others, 'Ostatní', '—') + row(player.lands, 'Země', 'žádné země')
-        : row(player.lands, 'Země', 'žádné země') + row(others, 'Ostatní', '—') + row(creatures, 'Bytosti', 'žádné bytosti')}
+      ${mine ? front + row(player.lands, 'Země', 'žádné země') : row(player.lands, 'Země', 'žádné země') + front}
     </div>`;
   const hand = `<div class="hand ${mine ? 'mine' : 'theirs'}">${handCards || '<span class="empty">prázdná ruka</span>'}</div>`;
   return mine
-    ? `<div class="seat me">${graveList}<div class="seat-main">${battlefield}${side}</div>${hand}${header}</div>`
-    : `<div class="seat opponent">${header}${hand}<div class="seat-main">${battlefield}${side}</div>${graveList}</div>`;
+    ? `<div class="seat me"><div class="seat-main">${battlefield}${side}</div>${hand}${header}</div>`
+    : `<div class="seat opponent">${header}${hand}<div class="seat-main">${battlefield}${side}</div></div>`;
 }
 
 function manaPips(colors) {
@@ -372,13 +376,6 @@ function renderTable() {
       <div class="stack"><span class="zone-label">Zásobník</span>${view.stack.length ? view.stack.map((name) => cardTile(name, { size: 'sm' })).join('') : '<span class="empty">prázdný</span>'}</div>
     </div>
     ${renderPlayerArea(me, { mine: true, active: view.activeSeat === game.seat, marks })}`;
-  for (const pile of $$('[data-grave]', table)) {
-    pile.onclick = () => {
-      const seat = Number(pile.dataset.grave);
-      if (state.openGraves.has(seat)) state.openGraves.delete(seat); else state.openGraves.add(seat);
-      renderTable();
-    };
-  }
   const banner = $('#snapshot-banner');
   if (step) {
     banner.hidden = false;

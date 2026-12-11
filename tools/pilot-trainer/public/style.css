@@ -109,7 +109,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .battlefield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .bf-row { display: flex; align-items: center; gap: 6px; min-height: 40px; }
 .row-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: rgba(242,239,230,.5); }
-.cards { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 4px 2px; min-height: 40px; }
+.cards { display: flex; gap: 6px; align-items: center; overflow-x: auto; padding: 18px 2px 4px; min-height: 40px; }
 .cards.wrap { flex-wrap: wrap; overflow: visible; }
 .side-zones { display: flex; gap: 8px; align-items: flex-start; }
 .pile { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -129,14 +129,16 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .stack { display: flex; align-items: center; gap: 6px; }
 
 /* Karta: poměr 63 × 88 mm */
-.tile { position: relative; flex: none; transition: transform .15s; }
-.tile.xs { width: 34px; } .tile.sm { width: 50px; } .tile.md { width: 72px; } .tile.hand { width: 96px; }
+.tile { position: relative; flex: none; transition: transform .15s; --w: 72px; width: var(--w); }
+.tile.xs { --w: 34px; } .tile.sm { --w: 50px; } .tile.md { --w: 72px; } .tile.hand { --w: 96px; }
 .tile .face { width: 100%; aspect-ratio: 63 / 88; border-radius: 5%; background: #2b2b2b center / cover no-repeat; box-shadow: 0 2px 5px rgba(0,0,0,.5);
   position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,.6); }
-.tile.tapped { transform: rotate(90deg); margin: 0 14%; }
+/* Klepnutá karta leží napříč: místo na stole je široké jako výška karty. */
+.tile.tapped { width: calc(var(--w) * 88 / 63); height: calc(var(--w) * 88 / 63); }
+.tile.tapped .face { position: absolute; width: var(--w); left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg); }
+.row-gap { width: 18px; flex: none; }
 .tile.highlight .face { outline: 3px solid #ffd36b; outline-offset: 1px; box-shadow: 0 0 14px #ffd36b; }
 .tile.highlight { transform: translateY(-16px); }
-.tile.tapped.highlight { transform: rotate(90deg); }
 .tile.targeted .face { outline: 3px solid #ff5a4f; outline-offset: 1px; box-shadow: 0 0 14px #ff5a4f; }
 .text-card { background: linear-gradient(160deg, #e9e3d3, #c9bfa5) !important; color: #222; padding: 4px; display: flex; flex-direction: column; gap: 2px; font-size: 9px; line-height: 1.15; }
 .tile.hand .text-card, .tile.md .text-card { font-size: 10px; }
@@ -184,3 +186,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .import input:not([type]) , .import #imp-name { width: 100%; }
 
 @media (max-width: 1100px) { .game-area { grid-template-columns: 1fr; } .side { position: static; max-height: none; } .launch { grid-template-columns: 1fr 1fr; } }
+
+.grave-column { width: 150px; max-height: 210px; overflow-y: auto; background: rgba(0,0,0,.22); border-radius: 6px; padding: 3px; display: flex; flex-direction: column; gap: 2px; }
+.grave-card { display: flex; align-items: center; gap: 5px; font-size: 11px; padding: 1px 3px; border-radius: 4px; cursor: help; }
+.grave-card img, .grave-thumb { width: 22px; aspect-ratio: 63 / 88; border-radius: 2px; object-fit: cover; flex: none; background: #c9bfa5; }
+.grave-card.newest { background: rgba(255,211,107,.25); font-weight: 600; }
+.text-card .tc-name { padding-left: 0; }
+.count-badge { top: auto; bottom: 22%; }
