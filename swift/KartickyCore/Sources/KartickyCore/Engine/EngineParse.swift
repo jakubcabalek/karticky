@@ -116,6 +116,7 @@ private enum Patterns {
         "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
             + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached| equal to)"#
     )
+    static let flicker = Rx(#"(?:^|, )exile (~|it|(?:(up to (?:one|two) |another |other )*target |up to (?:one|two) (?:other )?target )([^.]*?))(?:, then|\.) return (?:it|that card|them|those cards) to the battlefield( tapped)? under (its owner's|their owners?'?s?|your) control( with a \+1/\+1 counter on it)?( at the beginning of the next end step)?\.$"#)
     static let artifactToken = Rx("creates? (\(numberPattern)) (?:tapped )?(clue|food|blood) tokens?")
     static let investigate = Rx(#"(?:^|, |then |\. |and )investigates?(?: (twice|three times))?"#)
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
@@ -331,6 +332,17 @@ func parseEffects(_ text: String) -> [Effect] {
     if let match = Patterns.payThen.first(text) {
         let inner = parseEffects(match[2])
         return inner.isEmpty ? [] : [.payThen(EngineCost(match[1]), inner)]
+    }
+    if let match = Patterns.flicker.first(text) {
+        var flicker = Flicker(delayed: !match[7].isEmpty, tapped: !match[4].isEmpty, counter: !match[6].isEmpty, yourControl: match[5] == "your")
+        if match[1] != "~" && match[1] != "it" {
+            let what = match[3].replacingOccurrences(of: "you control", with: "").trimmingCharacters(in: .whitespaces)
+            guard let filter = permFilter(what) else { return [] }
+            flicker.filter = filter
+            flicker.own = match[3].contains("you control")
+            flicker.count = match[1].contains("up to two") ? 2 : 1
+        }
+        return [.flicker(flicker)]
     }
     let selfOnly = text.components(separatedBy: ", ").last ?? text
     if selfOnly == "sacrifice ~." || text == "sacrifice ~." { return [.sacrificeSelf] }
