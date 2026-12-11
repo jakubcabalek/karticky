@@ -1,1 +1,424 @@
-[]
+[
+  {
+    "id": "a8c4eb24",
+    "at": "2026-12-11T01:06:07.838Z",
+    "gameId": "2197b1fe",
+    "seed": 426451018,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "version": 1
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "rounds": 15,
+    "decisions": 36,
+    "engineIssues": [
+      {
+        "id": "d4accdc9-a211-44f2-8769-2f6798d78333",
+        "card": "Anger",
+        "situation": "The Hosts of Mordor sesílá Anger (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b555f81d-f8a9-4d72-8eae-6d9091139a58",
+        "card": "Serra Paragon",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Serra Paragon (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a045518c-94e6-4811-a18c-bebda79cef05",
+        "card": "Everflowing Chalice",
+        "situation": "The Hosts of Mordor sesílá Everflowing Chalice (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b6dafea5-a5f4-4a52-9534-8d7542483c4a",
+        "card": "Siege-Gang Commander",
+        "situation": "The Hosts of Mordor sesílá Siege-Gang Commander (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4ffa44b3-3c46-4e59-a8b4-c174a7f64655",
+        "card": "Treason of Isengard",
+        "situation": "The Hosts of Mordor sesílá Treason of Isengard (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c14d628a-2b24-47f7-954f-ce6996ffbf3f",
+        "card": "Firemane Commando",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Firemane Commando (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4876fc8d-7a4f-4370-ab8b-a1a90cd2fd1e",
+        "card": "Inferno Titan",
+        "situation": "The Hosts of Mordor sesílá Inferno Titan (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d39270f2-4ac0-4bb2-9ff6-c31cc381dbd5",
+        "card": "Moria Scavenger",
+        "situation": "The Hosts of Mordor sesílá Moria Scavenger (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b6b6bc89-6006-4224-834c-85139749c231",
+        "card": "Sephara, Sky's Blade",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sephara, Sky's Blade (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 6: The Hosts of Mordor: ⚠︎ Anger hraje jen zčásti, nehraje: „as long as ~ is in your graveyard and you control a mountain, creatures you control have haste.“",
+      "Kolo 7: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Serra Paragon hraje jen zčásti, nehraje: „once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or l“",
+      "Kolo 8: The Hosts of Mordor: ⚠︎ Everflowing Chalice hraje jen zčásti, nehraje: „~ enters with a charge counter on it for each time it was kicked.“",
+      "Kolo 8: The Hosts of Mordor: ⚠︎ Siege-Gang Commander hraje jen zčásti, nehraje: „{1}{r}, sacrifice a goblin: ~ deals 2 damage to any target.“",
+      "Kolo 10: The Hosts of Mordor: ⚠︎ Treason of Isengard hraje jen zčásti, nehraje: „put up to one target instant or sorcery card from your graveyard on top of your library.“",
+      "Kolo 11: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Firemane Commando hraje jen zčásti, nehraje: „whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.“",
+      "Kolo 12: The Hosts of Mordor: ⚠︎ Inferno Titan hraje jen zčásti, nehraje: „whenever ~ enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets.“",
+      "Kolo 14: The Hosts of Mordor: ⚠︎ Moria Scavenger hraje jen zčásti, nehraje: „{t}, discard a card: draw a card. if the discarded card was a creature card, amass orcs 1.“",
+      "Kolo 15: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Sephara, Sky's Blade hraje jen zčásti, nehraje: „you may pay {w} and tap four untapped creatures you control with flying rather than pay ~'s mana cost.“"
+    ]
+  },
+  {
+    "id": "b87f0306",
+    "at": "2026-12-11T01:06:07.884Z",
+    "gameId": "1ab3ed85",
+    "seed": 209024917,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "version": 1
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "The Hosts of Mordor",
+    "rounds": 15,
+    "decisions": 41,
+    "engineIssues": [
+      {
+        "id": "6612cff5-a998-4d35-8763-f93daa628639",
+        "card": "Sigarda's Splendor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sigarda's Splendor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "092a421c-581a-4876-899a-9fc924588a5b",
+        "card": "Sauron, Lord of the Rings",
+        "situation": "The Hosts of Mordor sesílá Sauron, Lord of the Rings (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "0a99dc25-d272-4192-aa71-c38748a671b5",
+        "card": "Karoo",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) hraje zemi Karoo (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "97126a97-1e81-4cee-acf7-4522aca809b7",
+        "card": "Folk Hero",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Folk Hero (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "fcd6e173-bd12-4b70-bd65-0e4528578f05",
+        "card": "The Balrog of Moria",
+        "situation": "The Hosts of Mordor dává na bojiště The Balrog of Moria (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c4bd1033-428b-48ba-9e7d-8d9e907a5249",
+        "card": "Righteous Valkyrie",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Righteous Valkyrie (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2fc0635c-0317-4624-a38d-3e85157ec00f",
+        "card": "Archangel of Tithes",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Archangel of Tithes (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 3: The Hosts of Mordor předal prioritu, i když mohl seslat reanimate (Pilot u karty teď nenašel přínos (skóre nevzniklo).).",
+      "Kolo 5: The Hosts of Mordor předal prioritu, i když mohl seslat reanimate (Pilot u karty teď nenašel přínos (skóre nevzniklo).).",
+      "Kolo 11: The Hosts of Mordor předal prioritu, i když mohl seslat lidless gaze (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 4: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Karoo hraje jen zčásti, nehraje: „when ~ enters, sacrifice it unless you return an untapped plains you control to its owner's hand.“",
+      "Kolo 6: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Folk Hero v simulaci nic nedělá, nehraje: „commander creatures you own have \"whenever you cast a spell that shares a creature type with ~, draw a card. this abilit“",
+      "Kolo 10: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Kindred Judgment v simulaci nic nedělá, nehraje: „choose a creature type. destroy all creatures that aren't of the chosen type.“",
+      "Kolo 10: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Sigarda's Splendor hraje jen zčásti, nehraje: „whenever you cast a white spell, you gain 1 life.“",
+      "Kolo 11: The Hosts of Mordor: ⚠︎ The Balrog of Moria hraje jen zčásti, nehraje: „when you cycle ~, create two treasure tokens.“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Righteous Valkyrie hraje jen zčásti, nehraje: „whenever another angel or cleric you control enters, you gain life equal to that creature's toughness.“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Archangel of Tithes hraje jen zčásti, nehraje: „as long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for e“",
+      "Kolo 13: The Hosts of Mordor: ⚠︎ Sauron, Lord of the Rings hraje jen zčásti, nehraje: „whenever a commander an opponent controls dies, the ring tempts you.“"
+    ]
+  },
+  {
+    "id": "a10f3c62",
+    "at": "2026-12-11T01:06:07.923Z",
+    "gameId": "030bcfe8",
+    "seed": 718722813,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "version": 1
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "rounds": 10,
+    "decisions": 23,
+    "engineIssues": [
+      {
+        "id": "6612cff5-a998-4d35-8763-f93daa628639",
+        "card": "Sigarda's Splendor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sigarda's Splendor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "2d0e3f0b-d0a8-4180-b64e-a4c0c6f23eef",
+        "card": "Saruman, the White Hand",
+        "situation": "The Hosts of Mordor sesílá Saruman, the White Hand (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "b381271d-da32-42e2-900c-251ae5066e70",
+        "card": "The Black Gate",
+        "situation": "The Hosts of Mordor hraje zemi The Black Gate (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "88c58f31-758d-44b6-a165-677912a849e8",
+        "card": "Exemplar of Light",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Exemplar of Light (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 5: The Hosts of Mordor předal prioritu, i když mohl seslat reanimate (Pilot u karty teď nenašel přínos (skóre nevzniklo).).",
+      "Kolo 9: The Hosts of Mordor předal prioritu, i když mohl seslat reanimate (Pilot u karty teď nenašel přínos (skóre nevzniklo).).",
+      "Kolo 7: The Hosts of Mordor: ⚠︎ The Black Gate hraje jen zčásti, nehraje: „{1}{b}, {t}: choose a player with the most life or tied for most life. target creature can't be blocked by creatures tha“",
+      "Kolo 7: The Hosts of Mordor: ⚠︎ Saruman, the White Hand hraje jen zčásti, nehraje: „goblins and orcs you control have ward {2}.“",
+      "Kolo 8: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Exemplar of Light hraje jen zčásti, nehraje: „whenever you put one or more +1/+1 counters on ~, draw a card. this ability triggers only once each turn.“",
+      "Kolo 10: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Sigarda's Splendor hraje jen zčásti, nehraje: „whenever you cast a white spell, you gain 1 life.“"
+    ]
+  },
+  {
+    "id": "87e0049b",
+    "at": "2026-12-11T01:06:07.964Z",
+    "gameId": "62ab59d4",
+    "seed": 193585597,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "version": 1
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "rounds": 12,
+    "decisions": 28,
+    "engineIssues": [
+      {
+        "id": "6612cff5-a998-4d35-8763-f93daa628639",
+        "card": "Sigarda's Splendor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sigarda's Splendor (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "6000c841-f595-4665-b248-3acd50e2c937",
+        "card": "Notion Thief",
+        "situation": "The Hosts of Mordor sesílá Notion Thief (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "c14d628a-2b24-47f7-954f-ce6996ffbf3f",
+        "card": "Firemane Commando",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Firemane Commando (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "85837c83-c8b0-409b-9503-9777d6058d1d",
+        "card": "Lord of the Nazgûl",
+        "situation": "The Hosts of Mordor sesílá Lord of the Nazgûl (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "474ea898-e5e8-4fd6-a89a-f9bdfc386def",
+        "card": "Reprieve",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Reprieve (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 7: The Hosts of Mordor: ⚠︎ Notion Thief hraje jen zčásti, nehraje: „if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips t“",
+      "Kolo 8: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Firemane Commando hraje jen zčásti, nehraje: „whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.“",
+      "Kolo 11: The Hosts of Mordor: ⚠︎ Lord of the Nazgûl hraje jen zčásti, nehraje: „wraiths you control have protection from ring-bearers.“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Sigarda's Splendor hraje jen zčásti, nehraje: „whenever you cast a white spell, you gain 1 life.“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Reprieve hraje jen zčásti, nehraje: „return target spell to its owner's hand.“"
+    ]
+  },
+  {
+    "id": "c6f7372c",
+    "at": "2026-12-11T01:06:08.006Z",
+    "gameId": "eeb5f998",
+    "seed": 512336977,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "version": 1
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "rounds": 16,
+    "decisions": 54,
+    "engineIssues": [
+      {
+        "id": "2d0e3f0b-d0a8-4180-b64e-a4c0c6f23eef",
+        "card": "Saruman, the White Hand",
+        "situation": "The Hosts of Mordor sesílá Saruman, the White Hand (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "fbf0c6f8-2360-4d3d-827b-56a20cc50853",
+        "card": "Breathkeeper Seraph",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) dává na bojiště Breathkeeper Seraph (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "092a421c-581a-4876-899a-9fc924588a5b",
+        "card": "Sauron, Lord of the Rings",
+        "situation": "The Hosts of Mordor sesílá Sauron, Lord of the Rings (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "2fc0635c-0317-4624-a38d-3e85157ec00f",
+        "card": "Archangel of Tithes",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Archangel of Tithes (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "88c58f31-758d-44b6-a165-677912a849e8",
+        "card": "Exemplar of Light",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Exemplar of Light (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "85837c83-c8b0-409b-9503-9777d6058d1d",
+        "card": "Lord of the Nazgûl",
+        "situation": "The Hosts of Mordor sesílá Lord of the Nazgûl (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "8993f6d3-6578-497e-9695-eb1d3010cb65",
+        "card": "Archaeomancer's Map",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Archaeomancer's Map (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ed6c3428-587b-44d1-83b5-b947381fe504",
+        "card": "Lightstall Inquisitor",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Lightstall Inquisitor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d6112a10-48bb-45dc-9143-b810d89a9b54",
+        "card": "Basalt Monolith",
+        "situation": "The Hosts of Mordor sesílá Basalt Monolith (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "03f48a7f-eeec-449b-ba1d-fc2a7170f744",
+        "situation": "1. hlavní fáze: Breathkeeper Seraph nebo Archangel of Tithes",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 15: The Hosts of Mordor předal prioritu, i když mohl seslat lidless gaze (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 6: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Exemplar of Light hraje jen zčásti, nehraje: „whenever you put one or more +1/+1 counters on ~, draw a card. this ability triggers only once each turn.“",
+      "Kolo 8: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Archaeomancer's Map hraje jen zčásti, nehraje: „whenever a land an opponent controls enters, if that player controls more lands than you, you may put a land card from y“",
+      "Kolo 9: The Hosts of Mordor: ⚠︎ Saruman, the White Hand hraje jen zčásti, nehraje: „goblins and orcs you control have ward {2}.“",
+      "Kolo 10: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Lightstall Inquisitor hraje jen zčásti, nehraje: „when ~ enters, each opponent exiles a card from their hand and may play that card for as long as it remains exiled. each“",
+      "Kolo 11: The Hosts of Mordor: ⚠︎ Basalt Monolith hraje jen zčásti, nehraje: „~ doesn't untap during your untap step.“",
+      "Kolo 11: The Hosts of Mordor: ⚠︎ Lord of the Nazgûl hraje jen zčásti, nehraje: „wraiths you control have protection from ring-bearers.“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Breathkeeper Seraph hraje jen zčásti, nehraje: „as long as ~ is paired with another creature, each of those creatures has \"when ~ dies, you may return it to the battlef“",
+      "Kolo 12: Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): ⚠︎ Archangel of Tithes hraje jen zčásti, nehraje: „as long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for e“",
+      "Kolo 13: The Hosts of Mordor: ⚠︎ Lidless Gaze v simulaci nic nedělá, nehraje: „exile the top card of each player's library. until the end of your next turn, you may play those cards, and mana of any “",
+      "Kolo 13: The Hosts of Mordor: ⚠︎ Sauron, Lord of the Rings hraje jen zčásti, nehraje: „whenever a commander an opponent controls dies, the ring tempts you.“"
+    ]
+  }
+]

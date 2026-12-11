@@ -60,6 +60,27 @@
         "round": 11,
         "seat": 0,
         "at": "2026-12-11T00:29:41.203Z"
+      },
+      {
+        "gameId": "1ab3ed85",
+        "decision": 9,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.882Z"
+      },
+      {
+        "gameId": "030bcfe8",
+        "decision": 7,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.921Z"
+      },
+      {
+        "gameId": "62ab59d4",
+        "decision": 11,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.961Z"
       }
     ],
     "answer": {
@@ -120,6 +141,13 @@
         "round": 14,
         "seat": 1,
         "at": "2026-12-11T00:52:34.301Z"
+      },
+      {
+        "gameId": "62ab59d4",
+        "decision": 4,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.961Z"
       }
     ],
     "answer": {
@@ -208,6 +236,20 @@
         "round": 10,
         "seat": 1,
         "at": "2026-12-11T00:52:29.483Z"
+      },
+      {
+        "gameId": "030bcfe8",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.921Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 9,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:06:08.004Z"
       }
     ],
     "answer": {
@@ -240,6 +282,13 @@
         "round": 13,
         "seat": 0,
         "at": "2026-12-11T00:15:30.988Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
       }
     ],
     "answer": null
@@ -373,6 +422,20 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T00:42:16.788Z"
+      },
+      {
+        "gameId": "1ab3ed85",
+        "decision": 14,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.882Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:06:08.004Z"
       }
     ],
     "answer": null
@@ -591,6 +654,541 @@
         "round": 6,
         "seat": 1,
         "at": "2026-12-11T01:05:46.482Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d4accdc9-a211-44f2-8769-2f6798d78333",
+    "key": "engine:Anger",
+    "kind": "engine",
+    "card": "Anger",
+    "situation": "The Hosts of Mordor sesílá Anger (engine hraje jen část textu)",
+    "detail": [
+      "as long as ~ is in your graveyard and you control a mountain, creatures you control have haste."
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as ~ is in your graveyard and you control a mountain, creatures you control have haste.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.836Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 5,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.836Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b555f81d-f8a9-4d72-8eae-6d9091139a58",
+    "key": "engine:Serra Paragon",
+    "kind": "engine",
+    "card": "Serra Paragon",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Serra Paragon (engine hraje jen část textu)",
+    "detail": [
+      "once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. if you do, it gains \"when ~ is put into a graveyard from the battlefield, exile it and you gain 2 life.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. if you do, it gains \"when ~ is put into a graveyard from the battlefield, exile it and you gain 2 life.\"“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.836Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 5,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.836Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "a045518c-94e6-4811-a18c-bebda79cef05",
+    "key": "engine:Everflowing Chalice",
+    "kind": "engine",
+    "card": "Everflowing Chalice",
+    "situation": "The Hosts of Mordor sesílá Everflowing Chalice (engine hraje jen část textu)",
+    "detail": [
+      "~ enters with a charge counter on it for each time it was kicked."
+    ],
+    "question": "Co má v téhle situaci udělat text „~ enters with a charge counter on it for each time it was kicked.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.836Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 6,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.836Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b6dafea5-a5f4-4a52-9534-8d7542483c4a",
+    "key": "engine:Siege-Gang Commander",
+    "kind": "engine",
+    "card": "Siege-Gang Commander",
+    "situation": "The Hosts of Mordor sesílá Siege-Gang Commander (engine hraje jen část textu)",
+    "detail": [
+      "{1}{r}, sacrifice a goblin: ~ deals 2 damage to any target."
+    ],
+    "question": "Co má v téhle situaci udělat text „{1}{r}, sacrifice a goblin: ~ deals 2 damage to any target.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.836Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 6,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.836Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4ffa44b3-3c46-4e59-a8b4-c174a7f64655",
+    "key": "engine:Treason of Isengard",
+    "kind": "engine",
+    "card": "Treason of Isengard",
+    "situation": "The Hosts of Mordor sesílá Treason of Isengard (engine hraje jen část textu)",
+    "detail": [
+      "put up to one target instant or sorcery card from your graveyard on top of your library."
+    ],
+    "question": "Co má v téhle situaci udělat text „put up to one target instant or sorcery card from your graveyard on top of your library.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.837Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 8,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.837Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c14d628a-2b24-47f7-954f-ce6996ffbf3f",
+    "key": "engine:Firemane Commando",
+    "kind": "engine",
+    "card": "Firemane Commando",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Firemane Commando (engine hraje jen část textu)",
+    "detail": [
+      "whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever another player attacks with two or more creatures, they draw a card if none of those creatures attacked you.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.837Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 8,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.837Z"
+      },
+      {
+        "gameId": "62ab59d4",
+        "decision": 5,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.961Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4876fc8d-7a4f-4370-ab8b-a1a90cd2fd1e",
+    "key": "engine:Inferno Titan",
+    "kind": "engine",
+    "card": "Inferno Titan",
+    "situation": "The Hosts of Mordor sesílá Inferno Titan (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ enters or attacks, it deals 3 damage divided as you choose among one, two, or three targets.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.837Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 10,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.837Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d39270f2-4ac0-4bb2-9ff6-c31cc381dbd5",
+    "key": "engine:Moria Scavenger",
+    "kind": "engine",
+    "card": "Moria Scavenger",
+    "situation": "The Hosts of Mordor sesílá Moria Scavenger (engine hraje jen část textu)",
+    "detail": [
+      "{t}, discard a card: draw a card. if the discarded card was a creature card, amass orcs 1."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}, discard a card: draw a card. if the discarded card was a creature card, amass orcs 1.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.837Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 12,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.837Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b6b6bc89-6006-4224-834c-85139749c231",
+    "key": "engine:Sephara, Sky's Blade",
+    "kind": "engine",
+    "card": "Sephara, Sky's Blade",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sephara, Sky's Blade (engine hraje jen část textu)",
+    "detail": [
+      "you may pay {w} and tap four untapped creatures you control with flying rather than pay ~'s mana cost."
+    ],
+    "question": "Co má v téhle situaci udělat text „you may pay {w} and tap four untapped creatures you control with flying rather than pay ~'s mana cost.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.837Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2197b1fe",
+        "decision": 14,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.837Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0a99dc25-d272-4192-aa71-c38748a671b5",
+    "key": "engine:Karoo",
+    "kind": "engine",
+    "card": "Karoo",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) hraje zemi Karoo (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, sacrifice it unless you return an untapped plains you control to its owner's hand."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, sacrifice it unless you return an untapped plains you control to its owner's hand.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.882Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1ab3ed85",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.882Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "97126a97-1e81-4cee-acf7-4522aca809b7",
+    "key": "engine:Folk Hero",
+    "kind": "engine",
+    "card": "Folk Hero",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Folk Hero (engine kartě nerozumí)",
+    "detail": [
+      "commander creatures you own have \"whenever you cast a spell that shares a creature type with ~, draw a card. this ability triggers only once each turn.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „commander creatures you own have \"whenever you cast a spell that shares a creature type with ~, draw a card. this ability triggers only once each turn.\"“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.882Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1ab3ed85",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.882Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fcd6e173-bd12-4b70-bd65-0e4528578f05",
+    "key": "engine:The Balrog of Moria",
+    "kind": "engine",
+    "card": "The Balrog of Moria",
+    "situation": "The Hosts of Mordor dává na bojiště The Balrog of Moria (engine hraje jen část textu)",
+    "detail": [
+      "when you cycle ~, create two treasure tokens."
+    ],
+    "question": "Co má v téhle situaci udělat text „when you cycle ~, create two treasure tokens.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.882Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1ab3ed85",
+        "decision": 11,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.882Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c4bd1033-428b-48ba-9e7d-8d9e907a5249",
+    "key": "engine:Righteous Valkyrie",
+    "kind": "engine",
+    "card": "Righteous Valkyrie",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Righteous Valkyrie (engine hraje jen část textu)",
+    "detail": [
+      "whenever another angel or cleric you control enters, you gain life equal to that creature's toughness."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever another angel or cleric you control enters, you gain life equal to that creature's toughness.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.882Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1ab3ed85",
+        "decision": 11,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.882Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2fc0635c-0317-4624-a38d-3e85157ec00f",
+    "key": "engine:Archangel of Tithes",
+    "kind": "engine",
+    "card": "Archangel of Tithes",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Archangel of Tithes (engine hraje jen část textu)",
+    "detail": [
+      "as long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.",
+      "as long as ~ is attacking, creatures can't block unless their controller pays {1} for each of those creatures."
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as ~ is untapped, creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.882Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1ab3ed85",
+        "decision": 12,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.882Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 16,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b381271d-da32-42e2-900c-251ae5066e70",
+    "key": "engine:The Black Gate",
+    "kind": "engine",
+    "card": "The Black Gate",
+    "situation": "The Hosts of Mordor hraje zemi The Black Gate (engine hraje jen část textu)",
+    "detail": [
+      "{1}{b}, {t}: choose a player with the most life or tied for most life. target creature can't be blocked by creatures that player controls this turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „{1}{b}, {t}: choose a player with the most life or tied for most life. target creature can't be blocked by creatures that player controls this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.921Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "030bcfe8",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.921Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "88c58f31-758d-44b6-a165-677912a849e8",
+    "key": "engine:Exemplar of Light",
+    "kind": "engine",
+    "card": "Exemplar of Light",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Exemplar of Light (engine hraje jen část textu)",
+    "detail": [
+      "whenever you put one or more +1/+1 counters on ~, draw a card. this ability triggers only once each turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you put one or more +1/+1 counters on ~, draw a card. this ability triggers only once each turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.921Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "030bcfe8",
+        "decision": 5,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.921Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 5,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "85837c83-c8b0-409b-9503-9777d6058d1d",
+    "key": "engine:Lord of the Nazgûl",
+    "kind": "engine",
+    "card": "Lord of the Nazgûl",
+    "situation": "The Hosts of Mordor sesílá Lord of the Nazgûl (engine hraje jen část textu)",
+    "detail": [
+      "wraiths you control have protection from ring-bearers."
+    ],
+    "question": "Co má v téhle situaci udělat text „wraiths you control have protection from ring-bearers.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.961Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62ab59d4",
+        "decision": 11,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:06:07.961Z"
+      },
+      {
+        "gameId": "eeb5f998",
+        "decision": 15,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "474ea898-e5e8-4fd6-a89a-f9bdfc386def",
+    "key": "engine:Reprieve",
+    "kind": "engine",
+    "card": "Reprieve",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Reprieve (engine hraje jen část textu)",
+    "detail": [
+      "return target spell to its owner's hand."
+    ],
+    "question": "Co má v téhle situaci udělat text „return target spell to its owner's hand.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:07.961Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62ab59d4",
+        "decision": 12,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:07.961Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "8993f6d3-6578-497e-9695-eb1d3010cb65",
+    "key": "engine:Archaeomancer's Map",
+    "kind": "engine",
+    "card": "Archaeomancer's Map",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Archaeomancer's Map (engine hraje jen část textu)",
+    "detail": [
+      "whenever a land an opponent controls enters, if that player controls more lands than you, you may put a land card from your hand onto the battlefield."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a land an opponent controls enters, if that player controls more lands than you, you may put a land card from your hand onto the battlefield.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:08.004Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "eeb5f998",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "ed6c3428-587b-44d1-83b5-b947381fe504",
+    "key": "engine:Lightstall Inquisitor",
+    "kind": "engine",
+    "card": "Lightstall Inquisitor",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Lightstall Inquisitor (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, each opponent exiles a card from their hand and may play that card for as long as it remains exiled. each spell cast this way costs {1} more to cast. each land played this way enters tapped."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, each opponent exiles a card from their hand and may play that card for as long as it remains exiled. each spell cast this way costs {1} more to cast. each land played this way enters tapped.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:08.004Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "eeb5f998",
+        "decision": 13,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d6112a10-48bb-45dc-9143-b810d89a9b54",
+    "key": "engine:Basalt Monolith",
+    "kind": "engine",
+    "card": "Basalt Monolith",
+    "situation": "The Hosts of Mordor sesílá Basalt Monolith (engine hraje jen část textu)",
+    "detail": [
+      "~ doesn't untap during your untap step."
+    ],
+    "question": "Co má v téhle situaci udělat text „~ doesn't untap during your untap step.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:06:08.004Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "eeb5f998",
+        "decision": 15,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:06:08.004Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "03f48a7f-eeec-449b-ba1d-fc2a7170f744",
+    "key": "pilot:1. hlavní fáze: Breathkeeper Seraph nebo Archangel of Tithes",
+    "kind": "pilot",
+    "card": "Breathkeeper Seraph",
+    "situation": "1. hlavní fáze: Breathkeeper Seraph nebo Archangel of Tithes",
+    "detail": [
+      "Dohrání: Breathkeeper Seraph 14.6 vs. Archangel of Tithes 13.9"
+    ],
+    "question": "Co je tady lepší zahrát: Breathkeeper Seraph nebo Archangel of Tithes, a proč?",
+    "createdAt": "2026-12-11T01:06:08.004Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "eeb5f998",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:06:08.004Z"
       }
     ],
     "answer": null
