@@ -929,7 +929,8 @@ final class EngineGame {
             guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
             if !source.castExcept.isDisjoint(with: model.types) { continue }
-            push(effects, controller: seat, source: permanent.id)
+            // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
+            push(effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
         }
         if model.cascade { cascade(seat, below: model.manaValue) }
         return true
@@ -1291,6 +1292,12 @@ final class EngineGame {
             let ready = battlefield.filter { $0.controller == controller && $0.isCreature && $0.canAct && !$0.tapped }
             let pool = ready.isEmpty ? battlefield.filter { $0.controller == controller && $0.isCreature } : ready
             if let best = pool.max(by: { $0.power < $1.power }), let index = index(of: best.id) {
+                battlefield[index].tempPower += value(power)
+                battlefield[index].tempToughness += value(toughness)
+                battlefield[index].tempKeywords.formUnion(keywords)
+            }
+        case .pumpSelf(let power, let toughness, let keywords):
+            if let source, let index = index(of: source), battlefield[index].isCreature {
                 battlefield[index].tempPower += value(power)
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)

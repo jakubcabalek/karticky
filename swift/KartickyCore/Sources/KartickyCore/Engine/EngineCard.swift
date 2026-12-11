@@ -159,6 +159,8 @@ enum Effect: Hashable, Sendable {
     /// Najdi kartu v knihovně (prázdné typy = jakoukoli) do ruky nebo na bojiště.
     case tutor(CardTypes, toBattlefield: Bool)
     case pump(power: Amount, toughness: Amount, keywords: Abilities)
+    /// „~ gets +X/+0 until end of turn“: bonus pro kartu, které schopnost patří.
+    case pumpSelf(power: Amount, toughness: Amount, keywords: Abilities)
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
@@ -386,6 +388,8 @@ struct EngineCard: Sendable {
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
     var aloneKeywords: Abilities = []
+    /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
+    var castValueX = false
     var alonePower = 0
     var aloneToughness = 0
     /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).

@@ -1180,3 +1180,24 @@ private func putCommander(_ game: EngineGame, _ card: CardPrinting, seat: Int) -
     #expect(game.players.dropFirst().map(\.life).contains(35))
     #expect(game.battlefield.first { $0.id == flyer }?.tapped == true)
 }
+
+@Test func erraticCyclopsGrowsFromInstantsAndSorceries() {
+    let cyclops = card("Erratic Cyclops", "Creature — Cyclops Shaman", "{3}{R}",
+        text: "Trample\nWhenever you cast an instant or sorcery spell, Erratic Cyclops gets +X/+0 until end of turn, where X is that spell's mana value.",
+        power: "0", toughness: "8", keywords: ["Trample"])
+    let model = EngineCard(cyclops)
+    #expect(model.support == .full)
+    #expect(model.castOnly == [.instant, .sorcery] && model.castValueX)
+    let game = table()
+    let id = put(game, cyclops, seat: 0)
+    put(game, bear, seat: 0)
+    for _ in 0..<4 { put(game, island, seat: 0) }
+    for spell in [card("Opt", "Instant", "{U}", text: "Draw a card."), card("Divination", "Sorcery", "{2}{U}", text: "Draw two cards.")] {
+        game.cards.append(EngineCard(spell))
+        game.players[0].hand.append(game.cards.count - 1)
+        game.cast(0, card: game.cards.count - 1, handIndex: game.players[0].hand.count - 1, commanderSlot: nil)
+    }
+    // +1 za Opt a +3 za Divination jde na Kyklopa, ne na medvěda.
+    #expect(game.battlefield.first { $0.id == id }?.power == 4)
+    #expect(game.battlefield.first { game.cards[$0.card].name == "Grizzly Bears" }?.power == 2)
+}

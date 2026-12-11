@@ -612,7 +612,7 @@ extension EngineGame {
                 value = opponents(of: seat).contains { players[$0].life <= damage } ? 200 : 20
             case .tokens(let count, let power, _, _, _):
                 value = amount(count) >= 1 ? 40 + 3 * Double(amount(count) * max(1, power)) : nil
-            case .pump:
+            case .pump, .pumpSelf:
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30

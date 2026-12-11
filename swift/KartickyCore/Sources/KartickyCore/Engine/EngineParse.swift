@@ -147,6 +147,7 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let selfPump = Rx(#"(?:^|, )~ gets \+(\d+|x)/\+(\d+|x)(?: and gains ([^.]*?))? until end of turn"#)
     static let aloneBonus = Rx(#"^that creature gets \+(\d+)/\+(\d+)(?: and gains ([^.]*?))? until end of turn\.?$"#)
     static let toxic = Rx(#"(?:^|, )toxic (\d+)"#)
     static let annihilator = Rx(#"(?:^|, )annihilator (\d+)"#)
@@ -333,6 +334,9 @@ private func readEffects(_ text: String) -> [Effect] {
         } else if let match = Patterns.targetGains.first(text), !Abilities.parse(match[1]).isEmpty {
             effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
         }
+    }
+    if let match = Patterns.selfPump.first(text) {
+        effects.append(.pumpSelf(power: amount(match[1]), toughness: amount(match[2]), keywords: Abilities.parse(match[3])))
     }
     if text.contains("target creature can't be blocked this turn") || text.contains("target creature you control can't be blocked this turn") {
         effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
@@ -1065,6 +1069,7 @@ extension EngineCard {
             default: return false
             }
             triggers[.cast, default: []] += effects
+            if match[2].contains("that spell's mana value") { castValueX = true }
             return true
         }
         if Patterns.trigger.matches(text) {
