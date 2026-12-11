@@ -52,6 +52,7 @@ const store = {
   scryfall: load('scryfall-cards.json', {}),
   registry: load('registry.json', []),
   settings: load('settings.json', {}),
+  images: load('card-images.json', {}),
 };
 
 // ---------- Verze enginu a pilota ----------
@@ -200,6 +201,44 @@ function deckSnapshot(deckId) {
   }
   const precon = precons.find((item) => item.id === ref.id);
   return { id: deckId, name: precon?.name ?? ref.id, kind: 'precon', preconId: ref.id, dataset: version.decksData };
+}
+
+// Obrázky karet pro herní stůl: odkazy na Scryfall CDN, jednou přes /cards/collection, uložené v PILOT_DATA.
+// Celé karty (ne výřez ilustrace), aby zůstal řádek s autorem a copyrightem. Neznámé jméno (žeton) = null.
+function imageOf(card) {
+  const uris = card.image_uris ?? card.card_faces?.[0]?.image_uris;
+  return uris ? { normal: uris.normal, small: uris.small, large: uris.large } : null;
+}
+
+async function cardImages(names) {
+  const wanted = [...new Set(names)].filter((name) => name && !(name in store.images));
+  for (const name of wanted) {
+    if (store.scryfall[name]) store.images[name] = imageOf(store.scryfall[name]);
+  }
+  const rest = wanted.filter((name) => !(name in store.images));
+  for (let start = 0; start < rest.length; start += 75) {
+    const chunk = rest.slice(start, start + 75);
+    try {
+      const response = await fetch('https://api.scryfall.com/cards/collection', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'KartickyPilotTrainer/1.0' },
+        body: JSON.stringify({ identifiers: chunk.map((name) => ({ name: name.split(' // ')[0] })) }),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const found = await response.json();
+      const byFront = new Map((found.data ?? []).map((card) => [card.name.split(' // ')[0].toLowerCase(), card]));
+      for (const name of chunk) {
+        const card = byFront.get(name.split(' // ')[0].toLowerCase());
+        store.images[name] = card ? imageOf(card) : null;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    } catch (error) {
+      console.error(`Obrázky karet ze Scryfallu nejdou (${error.message}); stůl ukáže karty bez obrázku.`);
+      break;
+    }
+  }
+  if (wanted.length) save('card-images.json', store.images);
+  return Object.fromEntries(names.map((name) => [name, store.images[name] ?? null]));
 }
 
 // Karty, které nejsou v přibalených datech: jednou ze Scryfallu (/cards/collection), uložené v PILOT_DATA.
@@ -655,6 +694,11 @@ async function route(request, response) {
 
   if (method === 'GET' && parts[1] === 'launch-check') {
     return send(response, 200, launchCheck(url.searchParams.get('deckA'), url.searchParams.get('deckB')));
+  }
+
+  if (method === 'POST' && parts[1] === 'images') {
+    const { names } = await body(request);
+    return send(response, 200, await cardImages(Array.isArray(names) ? names.slice(0, 400).map(String) : []));
   }
 
   if (method === 'POST' && parts[1] === 'games' && !parts[2]) {

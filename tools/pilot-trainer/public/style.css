@@ -136,6 +136,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .tile.tapped { transform: rotate(90deg); margin: 0 14%; }
 .tile.highlight .face { outline: 3px solid #ffd36b; outline-offset: 1px; box-shadow: 0 0 14px #ffd36b; }
 .tile.highlight { transform: translateY(-16px); }
+.tile.tapped.highlight { transform: rotate(90deg); }
+.tile.targeted .face { outline: 3px solid #ff5a4f; outline-offset: 1px; box-shadow: 0 0 14px #ff5a4f; }
 .text-card { background: linear-gradient(160deg, #e9e3d3, #c9bfa5) !important; color: #222; padding: 4px; display: flex; flex-direction: column; gap: 2px; font-size: 9px; line-height: 1.15; }
 .tile.hand .text-card, .tile.md .text-card { font-size: 10px; }
 .tc-name { font-weight: 700; } .tc-cost { color: #555; } .tc-type { color: #444; font-style: italic; margin-top: auto; }

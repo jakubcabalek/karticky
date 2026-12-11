@@ -171,12 +171,42 @@ async function openGame(id, decision) {
 
 const cleanName = (name) => name.replace(/ \(daň.*$/, '');
 
+// Obrázky karet ze serveru (ten je jednou zjistí přes Scryfall /cards/collection a uloží); po načtení se stůl překreslí.
+const images = new Map();
+const imageRequests = new Set();
+async function ensureImages(names) {
+  const missing = [...new Set(names.map(cleanName))].filter((name) => name && !images.has(name) && !imageRequests.has(name));
+  if (!missing.length) return;
+  missing.forEach((name) => imageRequests.add(name));
+  try {
+    const found = await api('/api/images', { body: { names: missing } });
+    for (const [name, image] of Object.entries(found)) images.set(name, image);
+    if (state.game) renderTable();
+    if (!$('#tab-decks').hidden) renderDecks();
+  } catch { /* bez obrázků zůstanou rámečky se jménem */ } finally {
+    missing.forEach((name) => imageRequests.delete(name));
+  }
+}
+
+function imageOf(name) {
+  return images.get(cleanName(name))?.normal ?? cardMeta(name)?.image ?? null;
+}
+
+function viewNames(view) {
+  const names = [];
+  for (const player of view.players) {
+    for (const card of [...player.battlefield, ...player.lands, ...(player.hand ?? [])]) names.push(card.name);
+    names.push(...player.commandZone, ...player.graveyard);
+  }
+  return [...names, ...view.stack];
+}
+
 function cardMeta(name) {
   return state.cards.get(cleanName(name)) ?? state.cards.get(cleanName(name).split(' // ')[0]);
 }
 
 /// Jedna karta na stole: obrázek (když je), jinak rámeček se jménem; klepnutá je otočená.
-function cardTile(card, { size = 'md', count = 1, highlight = false } = {}) {
+function cardTile(card, { size = 'md', count = 1, highlight = false, targeted = false } = {}) {
   const name = typeof card === 'string' ? card : card.name;
   const meta = cardMeta(name);
   const detail = typeof card === 'string' ? (name.match(/\((daň[^)]*)\)/)?.[1] ?? '') : card.detail ?? '';
@@ -184,9 +214,9 @@ function cardTile(card, { size = 'md', count = 1, highlight = false } = {}) {
   const tapped = typeof card !== 'string' && card.tapped;
   const pt = detail.match(/^(-?\d+)\/(-?\d+)/)?.[0];
   const badges = detail.split(', ').filter((part) => part && part !== pt && part !== 'klepnutá');
-  const image = meta?.image;
+  const image = imageOf(name);
   return `
-    <div class="tile ${size} ${tapped ? 'tapped' : ''} ${highlight ? 'highlight' : ''} support-${support}" data-card="${escape(cleanName(name))}" data-detail="${escape(detail)}">
+    <div class="tile ${size} ${tapped ? 'tapped' : ''} ${highlight ? 'highlight' : ''} ${targeted ? 'targeted' : ''} support-${support}" data-card="${escape(cleanName(name))}" data-detail="${escape(detail)}">
       <div class="face ${image ? 'has-image' : 'text-card'}" ${image ? `style="background-image:url('${escape(image)}')"` : ''}>
         ${image ? '' : `<div class="tc-name">${escape(cleanName(name))}</div><div class="tc-cost">${escape(meta?.manaCost ?? '')}</div><div class="tc-type">${escape(meta?.typeLine ?? (detail.includes('žeton') ? 'Žeton' : ''))}</div>`}
         ${pt ? `<div class="pt">${escape(pt)}</div>` : ''}
@@ -219,7 +249,7 @@ function showPreview(target) {
   const support = meta?.support === 'partial' ? '<div class="warn-text">⚠ Engine hraje jen část textu.</div>'
     : meta?.support === 'none' ? '<div class="bad-text">⚠ Engine kartě nerozumí.</div>' : '';
   box.innerHTML = `
-    ${meta?.image ? `<img src="${escape(meta.image)}" alt="">` : ''}
+    ${imageOf(name) ? `<img src="${escape(images.get(name)?.large ?? imageOf(name))}" alt="">` : ''}
     <div class="pv-text">
       <strong>${escape(name)}</strong> <span class="muted">${escape(meta?.manaCost ?? '')}</span>
       <div class="muted small">${escape(meta?.typeLine ?? '')}</div>
@@ -259,18 +289,18 @@ function phaseKey(phase) {
   return null;
 }
 
-function renderPlayerArea(player, { mine, active, highlightCard }) {
+function renderPlayerArea(player, { mine, active, marks = {} }) {
   const creatures = player.battlefield.filter((card) => /^-?\d+\/-?\d+/.test(card.detail ?? ''));
   const others = player.battlefield.filter((card) => !creatures.includes(card));
   const grave = player.graveyard;
   const graveOpen = state.openGraves.has(player.seat);
   const handCards = mine
-    ? (player.hand ?? []).map((card) => cardTile(card, { size: 'hand', highlight: highlightCard === card.name })).join('')
+    ? (player.hand ?? []).map((card) => cardTile(card, { size: 'hand', highlight: marks.card === card.name })).join('')
     : Array.from({ length: Math.min(player.handCount, 12) }, () => cardBack('sm')).join('') + (player.handCount > 12 ? `<span class="muted">+${player.handCount - 12}</span>` : '');
   const row = (cards, label, empty) => `
     <div class="bf-row">
       <span class="row-label">${label}</span>
-      <div class="cards">${cards.length ? grouped(cards).map(({ card, count }) => cardTile(card, { count })).join('') : `<span class="empty">${empty}</span>`}</div>
+      <div class="cards">${cards.length ? grouped(cards).map(({ card, count }) => cardTile(card, { count, highlight: marks.card === card.name, targeted: marks.target === card.name })).join('') : `<span class="empty">${empty}</span>`}</div>
     </div>`;
   const side = `
     <div class="side-zones">
@@ -284,7 +314,7 @@ function renderPlayerArea(player, { mine, active, highlightCard }) {
       </div>
       <div class="pile">
         <span class="zone-label">Velitel</span>
-        ${player.commandZone.length ? player.commandZone.map((name) => cardTile(name, { size: 'md' })).join('') : '<div class="tile md empty-slot"><div class="face"><small>v zóně není</small></div></div>'}
+        ${player.commandZone.length ? player.commandZone.map((name) => cardTile(name, { size: 'md', highlight: marks.card === cleanName(name) })).join('') : '<div class="tile md empty-slot"><div class="face"><small>v zóně není</small></div></div>'}
       </div>
     </div>`;
   const graveList = graveOpen && grave.length ? `
@@ -327,17 +357,21 @@ function renderTable() {
   const me = view.players[game.seat];
   const opponents = view.players.filter((player) => player.seat !== game.seat);
   const pending = step ? null : result.pending;
-  const proposed = pending ? pending.options[pending.suggested] : step ? { card: step.suggestedId.startsWith('cast:') ? step.suggestedId.slice(5).split(':')[0] : null } : null;
+  // Karta z návrhu pilota svítí žlutě, jeho cíl červeně (u historie podle toho, co pilot navrhl).
+  const proposed = pending ? pending.options[pending.suggested]
+    : step ? { card: step.suggestedId.startsWith('cast:') ? step.suggestedId.slice(5).split(':')[0] : null, target: step.suggestedTarget } : null;
+  const marks = { card: proposed?.card ?? null, target: proposed?.target ? proposed.target.replace(/ \([^()]*\)$/, '') : null };
+  ensureImages(viewNames(view));
   const current = phaseKey(view.phase);
   table.innerHTML = `
-    ${opponents.map((player) => renderPlayerArea(player, { mine: false, active: view.activeSeat === player.seat })).join('')}
+    ${opponents.map((player) => renderPlayerArea(player, { mine: false, active: view.activeSeat === player.seat, marks })).join('')}
     <div class="center-strip">
       <div class="phases">${phaseTrack.map(([key, label]) => `<span class="phase ${key === current ? 'now' : ''}">${label}</span>`).join('')}</div>
       <div class="turn-info">Kolo ${view.round} · tah ${view.turn} hráče <strong>${escape(view.players[view.activeSeat]?.name ?? '')}</strong> · ${escape(view.phase)}
         ${view.monarch != null ? ` · 👑 monarcha: ${escape(view.players[view.monarch].name)}` : ''}</div>
       <div class="stack"><span class="zone-label">Zásobník</span>${view.stack.length ? view.stack.map((name) => cardTile(name, { size: 'sm' })).join('') : '<span class="empty">prázdný</span>'}</div>
     </div>
-    ${renderPlayerArea(me, { mine: true, active: view.activeSeat === game.seat, highlightCard: proposed?.card })}`;
+    ${renderPlayerArea(me, { mine: true, active: view.activeSeat === game.seat, marks })}`;
   for (const pile of $$('[data-grave]', table)) {
     pile.onclick = () => {
       const seat = Number(pile.dataset.grave);
