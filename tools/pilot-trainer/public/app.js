@@ -77,6 +77,10 @@ async function refresh() {
   const { version, registry, precons, games, corrections, issues, dataDir, lastPair } = state.data;
   $('#version').textContent = `engine ${version.engine}${version.engineDirty ? ' (neuložené změny)' : ''} · pilot ${version.pilot} · commit ${version.commit ?? '?'} (${version.branch ?? '?'})`;
   $('#data-dir').textContent = dataDir;
+  const { sync } = state.data;
+  $('#sync').innerHTML = !sync?.enabled ? 'Odesílání oprav vypnuté'
+    : sync.lastError ? `<span class="bad-text" title="${escape(sync.lastError)}">Opravy se nepodařilo odeslat na GitHub</span>`
+    : sync.lastPush ? `Opravy odeslané na GitHub ${new Date(sync.lastPush).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })}` : 'Opravy se odešlou na GitHub po uložení';
   $('#corrections-count').textContent = corrections.length || '';
   $('#decks-count').textContent = registry.length || '';
   $('#issues-count').textContent = issues.filter((issue) => !issue.answer).length || '';
@@ -826,12 +830,14 @@ function renderCorrections() {
   const current = state.data.version.pilot;
   $('#corrections').innerHTML = list.length ? list.map((item) => {
     const applied = item.status === 'applied';
+    const remote = state.data.sync?.status?.corrections?.[item.id];
     const appliedIn = applied ? item.statusHistory.filter((entry) => entry.status === 'applied').at(-1) : null;
     return `
     <article class="item">
       <div class="item-head">
         <span class="badge ${applied ? 'good' : 'warn'}">${applied ? `Promítnutá do pilota ${escape(appliedIn?.pilot ?? '')}` : 'Jen uložená'}</span>
         <span class="badge">${item.kind === 'rules' ? 'Chyba pravidel' : 'Jiná akce'}</span>
+        ${remote ? `<span class="badge ${remote.state === 'merged' ? 'good' : ''}">${escape(({ 'in-pr': 'Zapracovává se', merged: 'Zapracováno v enginu', wontfix: 'Nezapracuje se' })[remote.state] ?? remote.state)}${remote.pr ? ` · <a href="https://github.com/jakubcabalek/karticky/pull/${remote.pr}" target="_blank" rel="noopener">PR ${remote.pr}</a>` : ''}</span>${remote.note ? ` <span class="small muted">${escape(remote.note)}</span>` : ''}` : ''}
         <strong>${escape(item.player)}</strong> · ${escape(item.decks.map((deck) => deck.name).join(' vs. '))} · seed ${item.seed} · kolo ${item.round} · ${escape(item.phase)} · rozhodnutí #${item.decision + 1}
       </div>
       <div class="grid2">
@@ -873,7 +879,8 @@ function renderIssues() {
     const items = issues.filter((issue) => issue.kind === kind);
     return `<h2>${escape(title)} <span class="count">${items.filter((item) => !item.answer).length || ''}</span></h2>` + (items.length ? items.map((issue) => `
       <article class="item ${issue.answer ? 'answered' : ''}">
-        <div class="item-head">${issue.card ? `<strong>${escape(issue.card)}</strong> · ` : ''}${escape(issue.situation)}</div>
+        <div class="item-head">${issue.card ? `<strong>${escape(issue.card)}</strong> · ` : ''}${escape(issue.situation)}
+          ${(() => { const remote = state.data.sync?.status?.issues?.[issue.id]; return remote ? `<span class="badge ${remote.state === 'merged' ? 'good' : ''}">${escape(({ 'in-pr': 'Zapracovává se', merged: 'Engine už kartu umí', wontfix: 'Nezapracuje se' })[remote.state] ?? remote.state)}${remote.pr ? ` · <a href="https://github.com/jakubcabalek/karticky/pull/${remote.pr}" target="_blank" rel="noopener">PR ${remote.pr}</a>` : ''}</span>` : ''; })()}</div>
         ${issue.detail?.length ? `<div class="detail">${issue.detail.map((line) => `<div>„${escape(line)}“</div>`).join('')}</div>` : ''}
         <p class="question">${escape(issue.question)}</p>
         <div class="small">${issue.occurrences.length ? issue.occurrences.map((occurrence) => `<button class="link" data-open="${occurrence.gameId}" data-decision="${occurrence.decision}">partie ${escape(occurrence.gameId)} · rozhodnutí #${occurrence.decision + 1} · kolo ${occurrence.round}</button>`).join(' ') : '<span class="muted">při načtení balíčku</span>'}</div>

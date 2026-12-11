@@ -43,6 +43,94 @@ function save(name, value) {
   const file = join(dataDir, name);
   writeFileSync(file + '.tmp', JSON.stringify(value, null, 2));
   renameSync(file + '.tmp', file);
+  if (['corrections.json', 'issues.json'].includes(name)) scheduleSync();
+}
+
+// ---------- Automatické odeslání oprav na GitHub (větev pilot-training) ----------
+//
+// Opravy a vysvětlení karet jdou samy do větve `pilot-training` v repozitáři (jen data, žádný kód):
+// corrections.json a issues.json píše tenhle server, status.json píše Claude, který je pravidelně
+// zapracovává do enginu a pilota (PR do main) a zapisuje, v jakém PR je která položka.
+// Vypnout: PILOT_SYNC=0 nebo --no-sync. Odesílá přes git a přihlášení, které má Mac pro tento repozitář.
+
+const syncBranch = 'pilot-training';
+const syncDir = join(dataDir, 'sync-repo');
+const syncEnabled = process.env.PILOT_SYNC !== '0' && !args.has('--no-sync');
+const sync = { enabled: syncEnabled, lastPush: null, lastError: null, status: {} };
+let syncTimer = null;
+let syncRunning = false;
+
+function syncGit(...gitArgs) {
+  return execFileSync('git', ['-C', syncDir, ...gitArgs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+function prepareSyncRepo() {
+  if (existsSync(join(syncDir, '.git'))) return;
+  const remote = execFileSync('git', ['-C', repo, 'ls-remote', '--heads', 'origin', syncBranch], { encoding: 'utf8' }).trim();
+  if (remote) {
+    execFileSync('git', ['-C', repo, 'fetch', 'origin', syncBranch], { stdio: 'ignore' });
+    execFileSync('git', ['-C', repo, 'worktree', 'add', '-B', syncBranch, syncDir, `origin/${syncBranch}`], { stdio: 'ignore' });
+  } else {
+    execFileSync('git', ['-C', repo, 'worktree', 'add', '--detach', syncDir, 'HEAD'], { stdio: 'ignore' });
+    syncGit('checkout', '--orphan', syncBranch);
+    syncGit('rm', '-r', '-q', '--cached', '.');
+    for (const entry of readdirSync(syncDir)) {
+      if (entry !== '.git') execFileSync('git', ['-C', syncDir, 'clean', '-fdxq', '--', entry]);
+    }
+  }
+}
+
+function readSyncStatus() {
+  const file = join(syncDir, 'status.json');
+  if (!existsSync(file)) return;
+  try {
+    sync.status = JSON.parse(readFileSync(file, 'utf8'));
+  } catch { /* poškozený status nevadí, příště se přepíše */ }
+}
+
+async function runSync() {
+  if (!syncEnabled || syncRunning) return;
+  syncRunning = true;
+  try {
+    prepareSyncRepo();
+    // Co mezitím zapsal Claude (status.json), vezmi z GitHubu; opravy a otázky jsou vždy z tohoto Macu.
+    try {
+      syncGit('fetch', 'origin', syncBranch);
+      syncGit('reset', '--hard', `origin/${syncBranch}`);
+    } catch { /* větev ještě na GitHubu není */ }
+    readSyncStatus();
+    writeFileSync(join(syncDir, 'corrections.json'), JSON.stringify(store.corrections, null, 2) + '\n');
+    writeFileSync(join(syncDir, 'issues.json'), JSON.stringify(store.issues, null, 2) + '\n');
+    writeFileSync(join(syncDir, 'README.md'), [
+      '# Trénink pilota – fronta oprav',
+      '',
+      'Data z tréninkové appky (tools/pilot-trainer na větvi s kódem). Zapisuje je appka sama po každé opravě.',
+      '',
+      '- `corrections.json` – opravy tahů pilota (původní návrh, důvod, oprava, komentář, balíčky, seed, volby pro přehrání).',
+      '- `issues.json` – karty a interakce k dořešení, s odpověďmi (pravidlo k ověření proti Oracle textu, nebo strategie).',
+      '- `status.json` – zapisuje Claude: která položka je v kterém PR a jestli je zapracovaná.',
+      '',
+    ].join('\n'));
+    syncGit('add', 'corrections.json', 'issues.json', 'README.md');
+    if (syncGit('status', '--porcelain')) {
+      syncGit('-c', 'user.name=Trénink pilota', '-c', 'user.email=pilot-trainer@localhost', 'commit', '-q', '-m',
+        `Trénink pilota: ${store.corrections.length} oprav, ${store.issues.filter((issue) => issue.answer).length} vysvětlení`);
+    }
+    syncGit('push', '-q', 'origin', `HEAD:${syncBranch}`);
+    sync.lastPush = new Date().toISOString();
+    sync.lastError = null;
+  } catch (error) {
+    sync.lastError = String(error.stderr || error.message).trim().split('\n').slice(-2).join(' ');
+    console.error(`Odeslání oprav na GitHub selhalo: ${sync.lastError}`);
+  } finally {
+    syncRunning = false;
+  }
+}
+
+function scheduleSync() {
+  if (!syncEnabled) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(runSync, 5000);
 }
 
 const store = {
@@ -656,7 +744,7 @@ async function route(request, response) {
 
   if (method === 'GET' && parts[1] === 'state') {
     return send(response, 200, {
-      version, dataDir,
+      version, dataDir, sync,
       registry: store.registry.map(registrySummary).reverse(),
       precons: precons.map((deck) => ({ ...deck, id: `precon:${deck.id}`, kind: 'precon' })),
       lastPair: store.settings.lastPair ?? null,
@@ -836,6 +924,9 @@ async function route(request, response) {
 
   throw httpError(404, 'Neznámá adresa');
 }
+
+// Při startu stáhne status.json od Clauda a pošle, co se mezitím uložilo.
+if (syncEnabled) setTimeout(runSync, 1000);
 
 precons = await engine.call('decks');
 await engine.call('addCards', { cards: Object.values(store.scryfall).filter(Boolean) });
