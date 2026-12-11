@@ -2461,5 +2461,229 @@
       ],
       "phase": "hlavní fáze (země)"
     }
+  },
+  {
+    "id": "c1235462",
+    "createdAt": "2026-12-11T01:10:06.043Z",
+    "kind": "rules",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T01:10:06.043Z",
+        "pilot": "ac625c2ab3"
+      }
+    ],
+    "gameId": "a49355c3",
+    "decision": 7,
+    "turn": 4,
+    "round": 7,
+    "phase": "boj: útok",
+    "decisionKind": "attack",
+    "seat": 0,
+    "player": "Party Time",
+    "decks": [
+      {
+        "id": "precon:PartyTime_CLB",
+        "name": "Party Time",
+        "kind": "precon",
+        "preconId": "PartyTime_CLB",
+        "dataset": "7ff99dcf49"
+      },
+      {
+        "id": "precon:DeathToll_DSC",
+        "name": "Death Toll",
+        "kind": "precon",
+        "preconId": "DeathToll_DSC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 82213370,
+    "engine": {
+      "commit": "8fae2ae",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a6e7af5a31",
+      "engineDirty": false,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ac625c2ab3"
+    },
+    "replay": {
+      "seed": 82213370,
+      "seat": 0,
+      "choices": [
+        "keep",
+        "land:Plains",
+        "land:Path of Ancestry",
+        "land:Windbrisk Heights",
+        "cast:Changeling Outcast",
+        "land:Plains",
+        "cast:Grim Hireling"
+      ],
+      "stopsAtDecision": 7
+    },
+    "original": {
+      "target": "Death Toll",
+      "id": "attack:9>1",
+      "label": "Útok: Changeling Outcast 1/1 → Death Toll",
+      "factors": [
+        "1 útočníků, síla 1"
+      ],
+      "reason": "Útočím na Death Toll bytostmi, které soupeř nemůže výhodně zablokovat (síla 1, soupeř má 40 životů). Potvrdilo to zkušební dohrání do mého dalšího tahu."
+    },
+    "options": [
+      {
+        "id": "attack:9>1",
+        "label": "Útok: Changeling Outcast 1/1 → Death Toll",
+        "target": "Death Toll"
+      },
+      {
+        "id": "attack:",
+        "label": "Neútočit"
+      }
+    ],
+    "correction": null,
+    "comment": "",
+    "expected": "však bych útočil do kreatury co má deatchouch a ještě by to přižela",
+    "state": {
+      "turn": 4,
+      "players": [
+        {
+          "manaAvailable": 0,
+          "manaColors": "",
+          "libraryCount": 89,
+          "lands": [
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "tapped": true,
+              "name": "Plains"
+            },
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "tapped": true,
+              "name": "Path of Ancestry"
+            },
+            {
+              "detail": "klepnutá",
+              "support": "partial",
+              "tapped": true,
+              "name": "Windbrisk Heights"
+            },
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "tapped": true,
+              "name": "Plains"
+            }
+          ],
+          "alive": true,
+          "commandZone": [
+            "Nalia de'Arnise"
+          ],
+          "poison": 0,
+          "name": "Party Time",
+          "handCount": 4,
+          "battlefield": [
+            {
+              "detail": "1/1",
+              "support": "full",
+              "tapped": false,
+              "name": "Changeling Outcast"
+            },
+            {
+              "detail": "3/2, nemoc z vyvolání",
+              "support": "partial",
+              "tapped": false,
+              "name": "Grim Hireling"
+            }
+          ],
+          "hand": [
+            {
+              "name": "Ash Barrens",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Tainted Field",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Bloodsoaked Champion",
+              "support": "partial",
+              "tapped": false
+            },
+            {
+              "name": "Multiclass Baldric",
+              "support": "partial",
+              "tapped": false
+            }
+          ],
+          "life": 40,
+          "graveyard": [],
+          "seat": 0
+        },
+        {
+          "manaColors": "B",
+          "manaAvailable": 1,
+          "libraryCount": 89,
+          "lands": [
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "tapped": true,
+              "name": "Swamp"
+            },
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "tapped": true,
+              "name": "Darkmoss Bridge"
+            },
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Swamp"
+            }
+          ],
+          "alive": true,
+          "commandZone": [],
+          "poison": 0,
+          "name": "Death Toll",
+          "handCount": 6,
+          "battlefield": [
+            {
+              "name": "Sol Ring",
+              "support": "full",
+              "tapped": true,
+              "detail": "klepnutá"
+            },
+            {
+              "name": "Winter, Cynical Opportunist",
+              "support": "partial",
+              "tapped": false,
+              "detail": "2/5, nemoc z vyvolání, velitel"
+            }
+          ],
+          "life": 40,
+          "graveyard": [],
+          "seat": 1
+        }
+      ],
+      "activeSeat": 0,
+      "stack": [],
+      "phase": "boj: útok",
+      "round": 7,
+      "events": [
+        "Party Time: lízne Multiclass Baldric",
+        "Party Time: země Plains",
+        "Party Time: ⚠︎ Grim Hireling hraje jen zčásti, nehraje: „{b}, sacrifice x treasures: target creature gets -x/-x until end of turn. activate only as a sorcery.“",
+        "Party Time: sesílá Grim Hireling",
+        "Party Time: na bojiště přichází Grim Hireling"
+      ]
+    }
   }
 ]
