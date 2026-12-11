@@ -91,7 +91,8 @@ private var precons: [Deck] {
         choices.append(pick.id)
     }
     let found = try #require(issue)
-    #expect(found.detail.contains("Exchange your hand with the far side of the moon."))
+    // Engine si text karty čte malými písmeny (EngineParse), tak ho tak i vrací.
+    #expect(found.detail.contains("exchange your hand with the far side of the moon."))
     #expect(found.decision <= choices.count)
     #expect(!found.question.isEmpty)
 }
@@ -101,4 +102,21 @@ private var precons: [Deck] {
     let result = PilotTrainer.deck(name: "Test", text: text)
     #expect(result.missing == ["Nonexistent Card Of Testing"])
     #expect(result.deck.commander.map(\.card.name) == ["Giada, Font of Hope"] || result.missing.contains("Giada, Font of Hope"))
+}
+
+@Test func autoPlayMovesPastThePauseItAlreadyShowed() throws {
+    // Automatické hraní se zastaví u nepodporované karty; další „Pokračovat automaticky“ musí partii posunout.
+    var choices: [String] = []
+    var paused: PilotRunResult?
+    for _ in 0..<40 {
+        let run = PilotTrainer.run(decks: precons, seed: 7, seat: 0, choices: choices, auto: 3)
+        if run.pauseReason != nil { paused = run; break }
+        guard run.pending != nil else { break }
+        choices = run.steps.map(\.chosenId)
+    }
+    let stopped = try #require(paused)
+    let pending = try #require(stopped.pending)
+    let next = PilotTrainer.run(decks: precons, seed: 7, seat: 0, choices: stopped.steps.map(\.chosenId), auto: 3)
+    #expect(next.steps.count > pending.index)
+    #expect(next.pending?.index ?? Int.max > pending.index)
 }

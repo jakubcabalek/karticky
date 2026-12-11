@@ -258,7 +258,9 @@ final class PilotSession {
             if let pick = options.firstIndex(where: { $0.id == choices[index] }) { return record(pick) }
             invalidChoice = index
         } else if auto > 0 {
-            if !pauseOnIssues {
+            // Rozhodnutí, na kterém partie stála (index == choices.count), už uživatel viděl i se zastavením:
+            // znovu se kvůli stejnému problému nezastavuje, jinak by automatické hraní nikdy nepokročilo.
+            if !pauseOnIssues || index == choices.count {
                 auto -= 1
                 return record(suggested)
             } else if let issue = newIssues.first(where: { $0.kind == "engine" }) {
@@ -291,10 +293,12 @@ final class PilotSession {
         guard model.support != .full else { return }
         let question = model.unread.first.map { "Co má v téhle situaci udělat text „\($0)“? Popiš očekávaný výsledek." }
             ?? "Engine z textu karty nepřečetl žádný efekt. Co má karta v téhle situaci udělat?"
+        // Sesílá-li kartu trénovaný pilot právě svým posledním rozhodnutím, odkaz vede na to rozhodnutí (stav před ním).
+        let decision = player == seat && (steps.last?.chosenId == "cast:\(model.name)" || steps.last?.chosenId.hasPrefix("cast:\(model.name):") == true) ? steps.count - 1 : steps.count
         addIssue(PilotIssue(
             kind: "engine", card: model.name,
             situation: "\(game.names[player]) \(how) \(model.name) (\(model.support == .none ? "engine kartě nerozumí" : "engine hraje jen část textu"))",
-            detail: model.unread, question: question, decision: steps.count, round: game.turnCount, seat: player
+            detail: model.unread, question: question, decision: decision, round: game.turnCount, seat: player
         ), key: "engine:\(model.name)")
     }
 
