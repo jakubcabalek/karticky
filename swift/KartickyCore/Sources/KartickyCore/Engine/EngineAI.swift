@@ -65,7 +65,7 @@ extension EngineGame {
 
     /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
-    private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+    func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.emblem { return false }
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
         switch wardOf(permanent) {
@@ -86,7 +86,7 @@ extension EngineGame {
     }
 
     /// Při vyhodnocení efektu: zaplatí ward vybraného cíle.
-    private func payWard(_ seat: Int, _ id: Int?) {
+    func payWard(_ seat: Int, _ id: Int?) {
         guard resolvingEffects > 0, let id, let permanent = battlefield.first(where: { $0.id == id }),
               case .mana(let cost) = wardOf(permanent) else { return }
         pay(seat, EngineCost(generic: cost))
@@ -984,6 +984,53 @@ extension EngineGame {
                 let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
                 guard let best = pool.map(threat).max(), best >= 3 else { break }
                 value = 45 + best * Double(count)
+            case .addMana(let count):
+                value = 10 + 5 * Double(amount(count))
+            case .loseThirdOfLife:
+                // Vyplatí se, když mají soupeři dohromady víc životů než já.
+                let theirs = opponents(of: seat).map { players[$0].life }.reduce(0, +)
+                value = theirs > players[seat].life * 2 ? 40 : nil
+            case .pumpTribe(let subtype, let power, let toughness):
+                let tribe = myCreatures.filter { cards[$0.card].isType(subtype) && $0.canAct }.count
+                value = precombat && tribe > 0 ? 5 + Double(tribe * (power + toughness)) * 3 : nil
+            case .populate:
+                value = myCreatures.contains { $0.isToken } ? 35 : nil
+            case .graveToTop:
+                value = players[seat].graveyard.contains { cards[$0].isCreature } ? 20 : nil
+            case .revealUntilLand:
+                value = 60
+            case .blinkOwn, .exileUntilEndStep, .fetchBasic:
+                value = 25
+            case .ifActiveHasMore:
+                value = 20
+            case .bounceLandOrSacrifice:
+                value = 0
+            case .minusCounterNonColor:
+                value = 20
+            case .doubleStrikeDistinctPowers:
+                value = 15
+            case .menaceToAttackersOfOpponents:
+                value = 10
+            case .edictLostLifeGreatestPower:
+                let hit = opponents(of: seat).filter { other in players[other].lostLifeThisTurn && battlefield.contains { $0.controller == other && $0.isCreature } }
+                value = hit.isEmpty ? nil : 25 + 20 * Double(hit.count)
+            case .untapCountered:
+                value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
+            case .raiseTribe(let subtype):
+                value = players[seat].graveyard.contains { cards[$0].isCreature && cards[$0].isType(subtype) } ? 70 : nil
+            case .manaFromCounters:
+                value = 10
+            case .winGame:
+                value = 10_000
+            case .opponentsDrawYouMatch:
+                value = 30 + 10 * Double(opponents(of: seat).count)
+            case .raiseMilled:
+                value = 60
+            case .setBase(let size):
+                value = precombat ? 10 + 2 * Double(size) : nil
+            case .tapLock(let count):
+                let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
+                value = blockers > 0 ? 30 + Double(min(count, blockers)) * 6 : nil
             case .animate:
                 // Hodnotí se v `chooseAbility` (záleží na zdroji).
                 break
@@ -1329,7 +1376,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         let ready = battlefield.filter {
-            $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && $0.power > 0
+            $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && !$0.attackLocked && $0.power > 0
         }
         let others = opponents(of: seat)
         guard !ready.isEmpty, !others.isEmpty else { return }
@@ -1462,7 +1509,8 @@ extension EngineGame {
         let others = opponents(of: seat)
         // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
         for creature in battlefield where creature.controller == seat && creature.isCreature {
-            guard let goader = creature.goadedBy, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified else { continue }
+            guard let goader = creature.goadedBy, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified,
+                  !creature.attackLocked else { continue }
             let allowed = others.filter { $0 != goader }
             let current = assignment.first { $0.id == creature.id }?.defender
             if let current, allowed.isEmpty || current != goader { continue }
@@ -1519,6 +1567,14 @@ extension EngineGame {
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
+        for permanent in battlefield where players[permanent.controller].alive {
+            guard let effects = cards[permanent.card].triggers[.attackersVsOpponents],
+                  assignment.contains(where: { $0.defender != permanent.controller }) else { continue }
+            push(effects, controller: permanent.controller, source: permanent.id)
+        }
+        for entry in assignment where players[entry.defender].alive {
+            trigger(.attackedYou, of: entry.defender)
+        }
         batchFired = []
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
@@ -1835,7 +1891,8 @@ extension EngineGame {
             }
             for permanent in battlefield where permanent.controller == owner {
                 let model = cards[permanent.card]
-                guard let effects = model.triggers[.teamCombatDamage], !model.teamDamageCountersOnly || entry.source.counters > 0 else { continue }
+                guard let effects = model.triggers[.teamCombatDamage], groupMatches(model.teamDamageFilter, entry.source),
+                      !model.teamDamageCountersOnly || entry.source.counters > 0 else { continue }
                 push(effects, controller: owner, source: permanent.id)
             }
             if isArmy(entry.source) { trigger(.armyCombatDamage, of: owner) }
@@ -1889,6 +1946,8 @@ extension EngineGame {
             case let .tapUntapped(filter, count):
                 guard costCandidates(filter, seat: seat, source: source, untapped: true).count >= count else { return nil }
                 penalty += 4 * Double(count)
+            case let .untapTapped(filter, count):
+                guard tappedCandidates(filter, seat: seat, source: source).count >= count else { return nil }
             case .payEnergy(let count):
                 guard players[seat].energy >= count else { return nil }
                 penalty += 3 * Double(count)
@@ -1928,6 +1987,10 @@ extension EngineGame {
                 for victim in costCandidates(filter, seat: seat, source: permanent, untapped: true).prefix(count) {
                     if let index = index(of: victim.id) { battlefield[index].tapped = true }
                     watch(.becomesTapped, victim)
+                }
+            case let .untapTapped(filter, count):
+                for victim in tappedCandidates(filter, seat: seat, source: permanent).prefix(count) {
+                    if let index = index(of: victim.id) { battlefield[index].tapped = false }
                 }
             case .payEnergy(let count):
                 players[seat].energy -= count
