@@ -213,3 +213,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .autoplay { margin-bottom: 12px; }
 .autoplay .toolbar label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
 .report ul { margin: 4px 0 0 16px; padding: 0; }
+
+button.danger-outline { color: var(--bad); border-color: var(--bad); }

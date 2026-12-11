@@ -258,7 +258,7 @@ function migrateTextDecks() {
     for (const file of readdirSync(dir).filter((name) => name.endsWith('.txt')).sort()) {
       const text = readFileSync(join(dir, file), 'utf8');
       const key = `${kind}:${file}`;
-      if (store.registry.some((item) => item.source?.key === key)) continue;
+      if (store.registry.some((item) => item.source?.key === key) || (store.settings.deletedSources ?? []).includes(key)) continue;
       const name = text.match(/^#\s*(.+)$/m)?.[1].trim() ?? file.replace(/\.txt$/, '');
       const url = text.match(/(?:https?:\/\/)?(?:www\.)?(archidekt\.com\/decks\/\d+|moxfield\.com\/decks\/[\w-]+)/)?.[1];
       store.registry.push({
@@ -876,6 +876,24 @@ async function route(request, response) {
   if (method === 'POST' && parts[1] === 'import' && parts[2] === 'save') {
     const entry = await importSave(await body(request));
     return send(response, 200, { deck: registrySummary(entry) });
+  }
+
+  // Smazání balíčku z registru. Partie a opravy mají vlastní kopii přesného decklistu, takže zůstanou celé;
+  // smazaný balíček se odloží do registry-deleted.json (kdyby šel vrátit ručně).
+  if (method === 'POST' && parts[1] === 'registry' && parts[2] && parts[3] === 'delete') {
+    const id = decodeURIComponent(parts[2]);
+    const entry = registryEntry(id);
+    if (!entry) throw httpError(404, 'Balíček v registru není');
+    store.registry = store.registry.filter((item) => item !== entry);
+    // Balíček z repozitáře by se při startu znovu přidal: zapamatuj si, že je smazaný.
+    if (entry.source?.key) store.settings.deletedSources = [...new Set([...(store.settings.deletedSources ?? []), entry.source.key])];
+    if (store.settings.lastPair && [store.settings.lastPair.deckA, store.settings.lastPair.deckB].includes(`reg:${id}`)) delete store.settings.lastPair;
+    const deleted = load('registry-deleted.json', []);
+    deleted.push({ ...entry, deletedAt: new Date().toISOString() });
+    save('registry-deleted.json', deleted);
+    save('registry.json', store.registry);
+    save('settings.json', store.settings);
+    return send(response, 200, { deleted: id });
   }
 
   if (method === 'GET' && parts[1] === 'registry' && parts[2]) {

@@ -701,6 +701,7 @@ function renderDecks() {
           <button data-use="${escape(deck.id)}" data-slot="deckA">Použít jako A</button>
           <button data-use="${escape(deck.id)}" data-slot="deckB">Použít jako B</button>
           <button data-reimport="${escape(deck.registryId)}">Nová verze</button>
+          <button class="danger-outline" data-delete="${escape(deck.registryId)}">Smazat</button>
         </div>
       </div>
     </article>`).join('') : `<p class="muted">${query ? 'Nic neodpovídá hledání.' : 'Registr je prázdný. Importuj balíček.'}</p>`;
@@ -709,6 +710,24 @@ function renderDecks() {
       $(`#${button.dataset.slot}`).value = button.dataset.use;
       selectTab('game');
       checkLaunch().catch((error) => toast(error.message));
+    };
+  }
+  // Mazání na dvě kliknutí (bez dialogu prohlížeče).
+  for (const button of $$('[data-delete]')) {
+    button.onclick = () => {
+      if (!button.dataset.armed) {
+        button.dataset.armed = '1';
+        button.textContent = 'Opravdu smazat? Klikni znovu';
+        setTimeout(() => { delete button.dataset.armed; button.textContent = 'Smazat'; }, 4000);
+        return;
+      }
+      guarded(async () => {
+        const deck = state.data.registry.find((item) => item.registryId === button.dataset.delete);
+        await api(`/api/registry/${encodeURIComponent(button.dataset.delete)}/delete`, { body: {} });
+        for (const id of ['deckA', 'deckB']) if ($(`#${id}`).value === deck.id) $(`#${id}`).value = '';
+        toast(`Balíček ${deck.name} smazán. Uložené partie a opravy s ním zůstaly.`);
+        await refresh();
+      });
     };
   }
   for (const button of $$('[data-reimport]')) {
