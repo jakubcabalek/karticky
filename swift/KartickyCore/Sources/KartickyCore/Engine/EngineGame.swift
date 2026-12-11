@@ -305,6 +305,10 @@ final class EngineGame {
     var planners: Set<Int>?
     /// Hráči, kteří při výběru kouzla nepočítají synergie (pro srovnání v testech).
     var withoutSynergy: Set<Int> = []
+    /// Trénink pilota (`EnginePilot.swift`): rozhodnutí sledovaného hráče jdou přes něj. Kopie hry ho nemají.
+    var pilot: PilotSession?
+    /// Skóre možností z posledního zkušebního dohrání (`bestOption`), pro zdůvodnění v tréninku.
+    var lastPlanningScores: [Double] = []
 
     func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
@@ -320,9 +324,11 @@ final class EngineGame {
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
     init(
-        decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false, planning: Bool = true
+        decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false, planning: Bool = true,
+        pilot: PilotSession? = nil
     ) {
         self.planning = planning
+        self.pilot = pilot
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
         twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
@@ -349,7 +355,14 @@ final class EngineGame {
             var hand = order.suffix(7).map { deck.library[$0] }
             // London mulligan: v Commanderu je první zdarma, každý další (v souboji každý) stojí kartu pod knihovnu.
             var mulligans = 0
-            while mulligans < 2, !Self.keepable(hand.map { deck.cards[$0] }) {
+            while mulligans < 2 {
+                let keep = Self.keepable(hand.map { deck.cards[$0] })
+                // Trénink pilota: nechat ruku / mulligan jako rozhodnutí (bez pilota stejné jako dřív).
+                let decided = pilot?.mulligan(
+                    seat: seat, names: decks.map(\.name), life: life, hand: hand.map { deck.cards[$0] },
+                    library: deck.library.count - hand.count, mulligans: mulligans, duel: duel, aiKeep: keep
+                ) ?? keep
+                if decided { break }
                 mulligans += 1
                 order = Array(deck.library.indices).shuffled(using: &shuffle)
                 hand = order.suffix(7).map { deck.library[$0] }
@@ -712,6 +725,7 @@ final class EngineGame {
         } else {
             note(controller, model.isLand ? "země \(model.name)" : "na bojiště přichází \(model.name)")
         }
+        if !token { pilot?.played(self, card: printed, seat: controller, how: model.isLand ? "hraje zemi" : "dává na bojiště") }
         push(model.effects(.etb), controller: controller, source: id, x: x)
         if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
         if model.isLand { trigger(.landfall, of: controller) }
@@ -1017,6 +1031,7 @@ final class EngineGame {
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
+        pilot?.played(self, card: card, seat: seat, how: "sesílá")
         for permanent in battlefield {
             let source = cards[permanent.card]
             if permanent.controller != seat {
@@ -1078,6 +1093,10 @@ final class EngineGame {
 
     private func resolve(_ item: StackItem) {
         guard players[item.controller].alive else { return }
+        if let pilot {
+            pilot.resolving = item.card.map { cards[$0].name }
+                ?? item.source.flatMap { id in battlefield.first { $0.id == id } }.map { "schopnost \(cards[$0.card].name)" }
+        }
         if let target = item.counterTarget, let position = stack.firstIndex(where: { $0.uid == target }) {
             let spell = stack[position]
             let spec = item.card.flatMap { cards[$0].counter }
