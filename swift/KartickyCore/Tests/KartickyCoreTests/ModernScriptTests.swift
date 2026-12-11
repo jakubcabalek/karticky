@@ -254,7 +254,7 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
 
 @Test func lifeManaAndTapEffectsAreReadExactly() throws {
     #expect(try modern("Akki Rockspeaker").effects(.etb) == [.addColoredMana([ManaBit.red])])
-    #expect(try modern("Crumbling Vestige").effects(.etb) == [.addColoredMana([ManaBit.anyColor])])
+    #expect(try modern("Crumbling Vestige").effects(.etb) == [.addMana(.fixed(1))])
     #expect(try modern("Caustic Hound").effects(.dies) == [.loseLifeOpponents(.fixed(4)), .loseLifeSelf(4)])
     #expect(try modern("Pestermite").effects(.etb) == [.tapDown(1, stun: false)])
     #expect(try modern("Ajani's Mantra").effects(.upkeep) == [.gainLife(.fixed(1))])

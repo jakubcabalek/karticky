@@ -124,7 +124,7 @@ func themeEffects(_ text: String) -> [Effect]? {
         return [.tapDown(1, stun: false)]
     }
     if let match = ThemePatterns.addMana.first(body) {
-        if match[1] == "one mana of any color" { return [.addColoredMana([ManaBit.anyColor])] }
+        if match[1] == "one mana of any color" { return [.addMana(.fixed(1))] }
         return [.addColoredMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
     }
     if let match = ThemePatterns.holdOne.first(body), match[1].isEmpty != match[4].isEmpty {
