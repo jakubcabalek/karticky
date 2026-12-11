@@ -109,6 +109,7 @@ async function refresh() {
   $('#games').innerHTML = '<option value="">—</option>' + games.map((game) =>
     `<option value="${game.id}" ${state.game?.id === game.id ? 'selected' : ''}>${escape(game.id)} · ${escape(game.decks.map((deck) => deck.name).join(' vs. '))} · seed ${game.seed} · ${game.choices.length} rozhodnutí${game.forkOf ? ` (větev z ${game.forkOf.gameId} #${game.forkOf.decision + 1})` : ''}</option>`).join('');
   await checkLaunch();
+  if (state.game && state.result) renderHistory();
   renderDecks();
   renderCorrections();
   renderIssues();
@@ -166,6 +167,13 @@ async function openGame(id, decision) {
     }
     await loadCards(payload.game);
     show(payload);
+    // Výběr nahoře ukazuje balíčky otevřené partie (když v registru pořád jsou).
+    payload.game.decks.forEach((deck, index) => {
+      const select = $(index === 0 ? '#deckA' : '#deckB');
+      if ([...select.options].some((option) => option.value === deck.id)) select.value = deck.id;
+    });
+    $('#seat').value = String(payload.game.seat);
+    $('#seed').value = String(payload.game.seed);
     selectTab('game');
     await refresh();
   });

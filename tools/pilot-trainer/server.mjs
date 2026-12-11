@@ -452,6 +452,9 @@ function deckWarnings(preview) {
   };
 }
 
+/// „https://www.archidekt.com/decks/29037194/angels“ → „archidekt.com/decks/29037194“.
+const deckPath = (url) => String(url).replace(/^https?:\/\/(www\.)?/, '').split(/[/?#]/).slice(0, 3).join('/').toLowerCase();
+
 async function importPreview({ input, fileName }) {
   const raw = String(input ?? '').trim();
   if (!raw) throw httpError(400, 'Vlož odkaz nebo decklist.');
@@ -473,7 +476,10 @@ async function importPreview({ input, fileName }) {
   const preview = await previewText(text);
   if (linkFormat === 'commander' || preview.commanders.length) preview.format = 'commander';
   else if (linkFormat && !preview.format) preview.format = 'duel';
-  const existing = source.key ? store.registry.filter((item) => item.source?.key === source.key).map((item) => ({ id: item.id, name: item.name, versions: item.versions.length })) : [];
+  // Stejný balíček = stejný klíč odkazu, nebo balíček z repozitáře se stejnou adresou (archidekt.com/decks/<id>).
+  const sameLink = (item) => item.source?.key === source.key
+    || (source.kind === 'link' && item.source?.url && deckPath(item.source.url) === deckPath(source.url));
+  const existing = source.key ? store.registry.filter(sameLink).map((item) => ({ id: item.id, name: item.name, versions: item.versions.length })) : [];
   return { source, name: name || 'Nový balíček', text, preview, warnings: deckWarnings(preview), existing };
 }
 
