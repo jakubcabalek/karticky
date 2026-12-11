@@ -143,6 +143,10 @@ private enum Patterns {
     )
     static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
     static let manifest = Rx("(manifest dread|manifests?|cloaks?) (?:the top (?:(\(numberPattern)) )?cards? of (?:your|their) library|(twice))?")
+    static let voteWill = Rx(
+        #"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. if \1 gets more votes, (.+?)\. if \2 gets more votes or the vote is tied, (.+?)(?:\.|$)"#
+    )
+    static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -263,6 +267,8 @@ private func readEffects(_ text: String) -> [Effect] {
     var effects: [Effect] = []
     // Angel of Serenity: „creatures from the battlefield and/or creature cards from graveyards“ = bytosti na bojišti.
     let text = text.replacingOccurrences(of: "creatures from the battlefield and/or creature cards from graveyards", with: "creatures")
+    // Hlasování (CR 701.38): celá věta je jedna akce, části se nečtou zvlášť.
+    if text.contains("votes for"), let vote = readVote(text) { return [vote] }
 
     if text.contains("destroy") || text.contains("exile") {
         if let match = Patterns.destroyAll.first(text) {
@@ -642,6 +648,25 @@ func countPhrase(_ phrase: String) -> Count? {
     return nil
 }
 
+/// Hlasování: will of the council a council's dilemma se dvěma možnostmi, Council's Judgment.
+private func readVote(_ text: String) -> Effect? {
+    if text.contains("each player votes for a nonland permanent you don't control"), text.contains("exile each permanent with the most votes") {
+        return .voteExile
+    }
+    if text.contains("secretly") { return nil }
+    if let match = Patterns.voteWill.first(text) {
+        let options = [parseEffects(match[3]), parseEffects(match[4])]
+        guard options.allSatisfy({ !$0.isEmpty }) else { return nil }
+        return .vote(Vote(labels: [match[1], match[2]], options: options))
+    }
+    if let match = Patterns.voteDilemma.first(text) {
+        let options = [parseEffects(match[3]), parseEffects(match[4])]
+        guard options.contains(where: { !$0.isEmpty }) else { return nil }
+        return .vote(Vote(labels: [match[1], match[2]], options: options, dilemma: true))
+    }
+    return nil
+}
+
 /// „Instant and sorcery“, „artifact spells and colorless“, „cleric, rogue, warrior, and wizard“: typy a podtypy kouzel z vršku knihovny.
 private func topCast(_ kinds: String, minPower: String) -> TopCast? {
     var top = TopCast()
@@ -882,11 +907,16 @@ extension EngineCard {
             return !effects.isEmpty || isHarmless(match[2])
         }
         // Slova schopností („Landfall — …“, „Magecraft — …“) jsou jen nadpis.
-        if let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
+        if let dash = text.range(of: " — "),
+           text[..<dash.lowerBound].split(separator: " ").count <= 3 || text[..<dash.lowerBound].contains("council"),
            !text.hasPrefix("equip"), !text.hasPrefix("choose") {
             text = String(text[dash.upperBound...])
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        if text.hasPrefix("while voting, vote an additional time") {
+            extraVote = true
+            return true
+        }
         if text.hasPrefix("~ enters tapped") || text.hasPrefix("as ~ enters") || text.hasPrefix("~ can't be blocked")
             || text.hasPrefix("~ can't block") {
             return true

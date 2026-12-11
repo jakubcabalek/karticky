@@ -367,3 +367,64 @@ private let plains = card("Plains", "Basic Land — Plains", text: "({T}: Add {W
     game.mainPhase(0, precombat: true)
     #expect(game.battlefield.first { $0.id == id }?.faceDown == false)
 }
+
+// MARK: - Hlasování (CR 701.38)
+
+private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of the council — Starting with you, each player votes for time or knowledge. If time gets more votes, take an extra turn after this one. If knowledge gets more votes or the vote is tied, draw three cards.")
+
+@Test func voteTextsAreRead() {
+    let will = EngineCard(plea)
+    #expect(will.modes == [[.vote(Vote(labels: ["time", "knowledge"], options: [[.extraTurn], [.draw(.fixed(3))]]))]])
+    #expect(will.support == .full)
+    let judgment = model("Sorcery", "{1}{W}{W}", "Will of the council — Starting with you, each player votes for a nonland permanent you don't control. Exile each permanent with the most votes or tied for most votes.")
+    #expect(judgment.modes == [[.voteExile]])
+    let tivit = EngineCard(card("Tivit, Seller of Secrets", "Legendary Creature — Sphinx Demon Rogue", "{4}{W}{U}{B}", text: "Flying, ward {3}\nCouncil's dilemma — Whenever Tivit enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token.\nWhile voting, you may vote an additional time. (The votes can be for different choices or for the same choice.)", power: "6", toughness: "6"))
+    #expect(tivit.extraVote)
+    let vote = Effect.vote(Vote(labels: ["evidence", "bribery"], options: [[], [.treasure(.fixed(1))]], dilemma: true))
+    #expect(tivit.triggers[.etb] == [vote], "\(tivit.triggers) \(tivit.unread)")
+    // Tajné hlasování engine nehraje (zůstane nepřečtené).
+    #expect(model("Sorcery", "{3}{R}", "Secret council — Each player secretly votes for truth or consequences, then those votes are revealed.").modes.isEmpty)
+}
+
+@Test func willOfTheCouncilMajorityAndTie() {
+    // Čtyři hráči: já „time“, tři soupeři „knowledge“ → líznu tři.
+    let game = table()
+    let spell = add(game, card("Free Plea", "Sorcery", "", text: plea.oracleText))
+    game.players[0].hand = [spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 3)
+    #expect(game.players[0].extraTurns == 0)
+
+    // Dva hráči, 1 : 1 → shoda, vyhrává „knowledge“.
+    let duel = EngineGame(decks: [EngineDeck(bearDeck), EngineDeck(bearDeck)], seed: 1, planning: false)
+    let vote = Vote(labels: ["time", "knowledge"], options: [[.extraTurn], [.draw(.fixed(3))]])
+    duel.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    #expect(duel.players[0].extraTurns == 0)
+    // S hlasem navíc (The Valeyard) 2 : 1 → extra tah.
+    put(duel, card("The Valeyard", "Legendary Creature — Time Lord", "{4}{B}", text: "While voting, you may vote an additional time.", power: "3", toughness: "4"))
+    duel.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    #expect(duel.players[0].extraTurns == 1)
+}
+
+@Test func councilsDilemmaAppliesEachVote() {
+    let game = table()
+    let vote = Vote(labels: ["evidence", "bribery"], options: [[.draw(.fixed(1))], [.treasure(.fixed(1))]], dilemma: true)
+    let library = game.players[0].library.count
+    game.apply([.vote(vote)], controller: 0, source: nil, x: 0)
+    // Já hlasuju pro líznutí, tři soupeři pro poklad (pro mě horší): 1 karta a 3 poklady.
+    #expect(game.players[0].library.count == library - 1)
+    #expect(game.battlefield.filter { $0.controller == 0 && game.cards[$0.card].name == "Treasure" }.count == 3)
+}
+
+@Test func councilsJudgmentExilesMostVotedIgnoringHexproof() {
+    let game = table()
+    let titan = put(game, card("Titan", "Creature — Giant", "{6}", text: "Hexproof", power: "7", toughness: "7"), seat: 1)
+    let small = put(game, bear, seat: 2)
+    let mine = put(game, card("Mine", "Creature — Giant", "{6}", power: "8", toughness: "8"), seat: 0)
+    game.apply([.voteExile], controller: 0, source: nil, x: 0)
+    // Já, hráč 2 a hráč 3 hlasujeme pro Titána, hráč 1 pro medvěda: vyhostí se jen Titán (hlasování necílí).
+    #expect(game.index(of: titan) == nil)
+    #expect(game.index(of: small) != nil)
+    #expect(game.index(of: mine) != nil)
+}

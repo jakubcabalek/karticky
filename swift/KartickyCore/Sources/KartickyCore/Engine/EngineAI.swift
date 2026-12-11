@@ -273,6 +273,52 @@ extension EngineGame {
         if !precombat { cycleCards(seat) }
     }
 
+    // MARK: - Hlasování
+
+    /// Kolik hlasů má hráč: 1 a 1 navíc za každý jeho permanent „while voting, you may vote an additional time“.
+    func votes(of seat: Int) -> Int {
+        1 + battlefield.filter { $0.controller == seat && cards[$0.card].extraVote }.count
+    }
+
+    /// Jak hlasování dopadne: hodnota možností pro toho, kdo hlasuje vyhlásil, hlasy a co se provede kolikrát.
+    /// Vyhlašující hlasuje pro to, co je pro něj lepší, soupeři pro to, co je pro něj horší.
+    func voteOutcome(_ seat: Int, _ vote: Vote) -> (values: [Double], counts: [Int], applied: [(option: Int, times: Int)]) {
+        let values = vote.options.map { score($0, seat: seat, x: 0, precombat: false) ?? 0 }
+        let best = values[1] > values[0] ? 1 : 0
+        var counts = [0, 0]
+        for voter in players.indices where players[voter].alive {
+            counts[voter == seat ? best : 1 - best] += votes(of: voter)
+        }
+        if vote.dilemma { return (values, counts, [(0, counts[0]), (1, counts[1])]) }
+        let winner = counts[0] == counts[1] ? vote.tieWinner : counts[0] > counts[1] ? 0 : 1
+        return (values, counts, [(winner, 1)])
+    }
+
+    func resolveVote(_ seat: Int, _ vote: Vote) {
+        let outcome = voteOutcome(seat, vote)
+        note(seat, "hlasování: \(vote.labels[0]) \(outcome.counts[0]), \(vote.labels[1]) \(outcome.counts[1])")
+        for pick in outcome.applied {
+            for _ in 0..<min(pick.times, 12) where !finished { apply(vote.options[pick.option], controller: seat, source: nil, x: 0) }
+        }
+    }
+
+    /// Council's Judgment: každý hlasuje pro nejnebezpečnější nezemní permanent, který vyhlašující neovládá
+    /// (soupeř raději pro cizí než svůj); vyhostí se všechny s nejvíc hlasy (CR 701.38: shoda = všechny).
+    /// Hlasování necílí, takže hexproof ani ward nepomůžou.
+    func voteExile(_ seat: Int) {
+        var tally: [Int: Int] = [:]
+        for voter in players.indices where players[voter].alive {
+            let pool = battlefield.filter { !$0.types.contains(.land) && $0.controller != seat }
+            let others = pool.filter { $0.controller != voter }
+            guard let pick = (others.isEmpty ? pool : others).max(by: { threat($0) < threat($1) }) else { continue }
+            tally[pick.id, default: 0] += votes(of: voter)
+        }
+        guard let most = tally.values.max() else { return }
+        let chosen = tally.filter { $0.value == most }.map(\.key).sorted()
+        note(seat, "hlasování vyhošťuje " + chosen.compactMap { id in battlefield.first { $0.id == id }.map { cards[$0.card].name } }.joined(separator: ", "))
+        for id in chosen { remove(id, to: .exile) }
+    }
+
     /// Před bojem otočí lícem nahoru bytosti, na které je mana (nejdražší napřed): větší tělo a spouštěče otočení.
     private func turnUpFaceDown(_ seat: Int) {
         let candidates = battlefield.filter { $0.controller == seat && $0.faceDown && $0.upCost != nil }
@@ -743,6 +789,14 @@ extension EngineGame {
                 let original = stack[position]
                 let nested = original.effects.contains { if case .copySpell = $0 { true } else { false } }
                 value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
+            case .vote(let vote):
+                let outcome = voteOutcome(seat, vote)
+                let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
+                value = total > 0 ? total : nil
+            case .voteExile:
+                let threat = bestTargetThreat(seat, filter: PermFilter(types: .nonland), destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 50 + threat
             case .manifest(let count, _, _):
                 value = 35 + 8 * Double(amount(count))
             case .impulse(let count, let window, _, let free):

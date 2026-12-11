@@ -47,3 +47,18 @@ AI sešle kartu s morph lícem dolů za {3}, když na ni samotnou nemá, a před
 | `manifest the top card of your library.` | `.manifest(1)` |
 | `manifest dread twice.` | `.manifest(2, dread: true)` |
 | `cloak the top card of your library.` | `.manifest(1, cloak: true)` |
+
+## Hlasování (CR 701.38)
+
+Každý živý hráč má jeden hlas (a jeden navíc za každý svůj permanent „while voting, you may vote an additional time“).
+Kdo hlasování vyhlásil, hlasuje pro možnost, která je pro něj lepší, soupeři pro tu horší. Will of the council: vyhraje
+většina, při shodě možnost s „or the vote is tied“. Council's dilemma: efekt za každý hlas. Council's Judgment: každý
+hlasuje pro nejnebezpečnější nezemní permanent, který vyhlašující neovládá (soupeř raději cizí než svůj); vyhostí se
+všechny s nejvíc hlasy, hexproof ani ward nepomůžou (hlasování necílí). Tajné hlasování (secret council) engine nehraje.
+
+| Věta | Efekt |
+| --- | --- |
+| `each player votes for time or knowledge. if time gets more votes, take an extra turn after this one. if knowledge gets more votes or the vote is tied, draw three cards.` | `.vote` (will of the council) |
+| `each player votes for evidence or bribery. for each evidence vote, investigate. for each bribery vote, create a treasure token.` | `.vote` (dilemma) |
+| `each player votes for a nonland permanent you don't control. exile each permanent with the most votes or tied for most votes.` | `.voteExile` |
+| `while voting, you may vote an additional time.` | `extraVote` |

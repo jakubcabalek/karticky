@@ -1505,6 +1505,10 @@ final class EngineGame {
             draw(controller, count)
         case .copySpell(let count, let own):
             copySpell(controller, count: count, own: own)
+        case .vote(let vote):
+            resolveVote(controller, vote)
+        case .voteExile:
+            voteExile(controller)
         case .manifest(let amount, let dread, let cloak):
             for _ in 0..<min(value(amount), 10) { manifest(controller, dread: dread, cloak: cloak) }
         case .impulse(let amount, let window, let spellsOnly, let free):

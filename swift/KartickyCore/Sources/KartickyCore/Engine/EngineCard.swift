@@ -196,6 +196,11 @@ enum Effect: Hashable, Sendable {
     /// Manifest (CR 701.40): vrchní karta knihovny přijde lícem dolů jako 2/2; `dread` (CR 701.62): ze dvou vrchních
     /// se vybere jedna, druhá jde do hřbitova; `cloak` (CR 701.58): navíc ward {2}.
     case manifest(Amount, dread: Bool, cloak: Bool)
+    /// Hlasování mezi dvěma možnostmi (CR 701.38): will of the council (vyhraje většina, při shodě `tieWinner`)
+    /// nebo council's dilemma (efekt za každý hlas).
+    case vote(Vote)
+    /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
+    case voteExile
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -212,6 +217,16 @@ enum Effect: Hashable, Sendable {
         default: false
         }
     }
+}
+
+/// Hlasování o dvou možnostech (CR 701.38).
+struct Vote: Hashable, Sendable {
+    var labels: [String]
+    var options: [[Effect]]
+    /// Council's dilemma: efekt možnosti se provede za každý hlas pro ni.
+    var dilemma = false
+    /// Která možnost vyhraje při shodě („if … gets more votes or the vote is tied“).
+    var tieWinner = 1
 }
 
 /// Jak dlouho jde zahrát kartu vyhoštěnou z vršku knihovny (impulse).
@@ -437,6 +452,8 @@ struct EngineCard: Sendable {
     var cascade = false
     /// Morph / megamorph / disguise (CR 702.37, 702.168): náklad otočení lícem nahoru; sesílá se lícem dolů za {3}.
     var morph: EngineCost?
+    /// „While voting, you may vote an additional time“ (Tivit, The Valeyard).
+    var extraVote = false
     /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
     var megamorph = false
     var disguise = false
