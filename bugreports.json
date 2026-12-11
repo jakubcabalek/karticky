@@ -1012,5 +1012,830 @@
       "Kolo 22: Blast from the Past: ⚠︎ Heroic Intervention v simulaci nic nedělá, nehraje: „permanents you control gain hexproof and indestructible until end of turn.“",
       "Kolo 24: Blast from the Past: ⚠︎ Celestial Colonnade hraje jen zčásti, nehraje: „{3}{w}{u}: until end of turn, ~ becomes a 4/4 white and blue elemental creature with flying and vigilance. it's still a “"
     ]
+  },
+  {
+    "id": "1a822c41",
+    "at": "2026-12-11T01:07:18.252Z",
+    "gameId": "f0f3b2f6",
+    "seed": 330928525,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:CounterSurge_Q01",
+        "name": "Counter Surge",
+        "version": null
+      },
+      {
+        "id": "precon:RakdosVampires_Q07",
+        "name": "Rakdos Vampires",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Counter Surge",
+    "rounds": 15,
+    "decisions": 47,
+    "engineIssues": [
+      {
+        "id": "fb5e1039-4e0e-4769-b9c4-728e1218947e",
+        "card": "Walking Ballista",
+        "situation": "Counter Surge sesílá Walking Ballista (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "733aa819-7e39-4d06-8d27-de80db960d1c",
+        "card": "Vampire Socialite",
+        "situation": "Rakdos Vampires sesílá Vampire Socialite (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "151dc61b-20bb-4e6c-a7ad-e3cb8389ccbf",
+        "card": "Den of the Bugbear",
+        "situation": "Rakdos Vampires hraje zemi Den of the Bugbear (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e741de78-e7e1-41ce-933c-db7088266707",
+        "card": "Glint-Sleeve Siphoner",
+        "situation": "Counter Surge sesílá Glint-Sleeve Siphoner (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "04537f47-2a3f-45d2-80d7-366808397540",
+        "card": "Verdurous Gearhulk",
+        "situation": "Counter Surge sesílá Verdurous Gearhulk (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e92dd86a-756e-482e-bc93-5e7d71a8537d",
+        "card": "Rishkar, Peema Renegade",
+        "situation": "Counter Surge sesílá Rishkar, Peema Renegade (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f5525920-2562-44ed-929d-4123f9f2b835",
+        "card": "Longtusk Cub",
+        "situation": "Counter Surge sesílá Longtusk Cub (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "936c760b-9baa-4767-8944-02ad842ef1a8",
+        "card": "Voltage Surge",
+        "situation": "Rakdos Vampires sesílá Voltage Surge (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fdd38d5d-2ea7-40a2-b20c-0c5f61898cf4",
+        "card": "Dreamstealer",
+        "situation": "Counter Surge sesílá Dreamstealer (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "c0716650-d585-41be-9693-ce60a278f79e",
+        "situation": "1. hlavní fáze: Dreamstealer nebo Longtusk Cub",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 10, 10, 14, 14: Rakdos Vampires předal prioritu, i když mohl seslat voltage surge → glint-sleeve siphoner (counter surge) (Šetří removal: na stole soupeře není dost velká hrozba (největší 5.5, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "ac6570d9",
+    "at": "2026-12-11T01:07:18.341Z",
+    "gameId": "3083b214",
+    "seed": 118765112,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RainingCatsAndDogs_SLD",
+        "name": "Raining Cats and Dogs",
+        "version": null
+      },
+      {
+        "id": "precon:RevivalTranceFinalFantasyVi_FIC",
+        "name": "Revival Trance (FINAL FANTASY VI)",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Raining Cats and Dogs",
+    "rounds": 14,
+    "decisions": 35,
+    "engineIssues": [
+      {
+        "id": "d4accdc9-a211-44f2-8769-2f6798d78333",
+        "card": "Anger",
+        "situation": "The Hosts of Mordor sesílá Anger (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "20bf3f1e-7759-47fe-8cb2-1e2e1efa82d8",
+        "card": "Stalking Leonin",
+        "situation": "Raining Cats and Dogs sesílá Stalking Leonin (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "06f5de10-72f1-4536-8e2b-623ce6ad621f",
+        "card": "High Market",
+        "situation": "Revival Trance (FINAL FANTASY VI) hraje zemi High Market (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "dd36522b-23c0-43e4-bec6-932b70b9a27d",
+        "card": "The Warring Triad",
+        "situation": "Revival Trance (FINAL FANTASY VI) sesílá The Warring Triad (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "28ac0bb9-4a2c-430a-b7e9-b6c12636e11e",
+        "card": "Jinnie Fay, Jetmir's Second // Jinnie Fay, Jetmir's Second",
+        "situation": "Raining Cats and Dogs sesílá Jinnie Fay, Jetmir's Second // Jinnie Fay, Jetmir's Second (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3162eafb-dd19-4234-9dfd-47924e699484",
+        "card": "Brimaz, King of Oreskos",
+        "situation": "Raining Cats and Dogs sesílá Brimaz, King of Oreskos (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "13368455-2401-4608-9b79-63a09aeccb84",
+        "card": "Rin and Seri, Inseparable // Rin and Seri, Inseparable",
+        "situation": "Raining Cats and Dogs sesílá Rin and Seri, Inseparable // Rin and Seri, Inseparable (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "bec5c95f-af95-4873-95aa-986b3eb611f8",
+        "card": "Setzer, Wandering Gambler",
+        "situation": "Revival Trance (FINAL FANTASY VI) sesílá Setzer, Wandering Gambler (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "cc5549dc-19ef-4157-9899-66a518f9ef69",
+        "card": "Marisi, Breaker of the Coil",
+        "situation": "Raining Cats and Dogs sesílá Marisi, Breaker of the Coil (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f2a300d0-d694-4a04-a939-9baefd40223b",
+        "card": "Tocasia's Welcome",
+        "situation": "Raining Cats and Dogs sesílá Tocasia's Welcome (engine kartě nerozumí)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "2db372bd",
+    "at": "2026-12-11T01:07:18.427Z",
+    "gameId": "e755417e",
+    "seed": 586747942,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:FaeDominion_WOC",
+        "name": "Fae Dominion",
+        "version": null
+      },
+      {
+        "id": "precon:EldraziIncursion_M3C",
+        "name": "Eldrazi Incursion",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Fae Dominion",
+    "rounds": 15,
+    "decisions": 44,
+    "engineIssues": [
+      {
+        "id": "e8d715e6-871d-4432-adac-127e865df24a",
+        "card": "Ulalek, Fused Atrocity",
+        "situation": "Eldrazi Incursion sesílá Ulalek, Fused Atrocity (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ef392fbe-dac0-4d38-b3cb-789093ed38e3",
+        "card": "Tendo Ice Bridge",
+        "situation": "Eldrazi Incursion hraje zemi Tendo Ice Bridge (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "45b0963b-d620-476a-b318-d45ba412fa84",
+        "card": "Twins of Discord",
+        "situation": "Eldrazi Incursion sesílá Twins of Discord (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3182af54-c70f-4da2-9d53-895437743079",
+        "card": "Angelic Aberration",
+        "situation": "Eldrazi Incursion sesílá Angelic Aberration (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "824dd4c7-c183-455c-999e-81fabc19bca5",
+        "card": "Sire of Stagnation",
+        "situation": "Eldrazi Incursion sesílá Sire of Stagnation (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "cdf98a24-7c22-4676-91e9-af88645b13f8",
+        "situation": "1. hlavní fáze: Fellwar Stone nebo Tegwyll, Duke of Splendor",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 7, 7, 9, 9: Fae Dominion předal prioritu, i když mohl seslat spellscorn coven // take it back (Nechává si 2 many na protikouzlo.).",
+      "Kola 12, 12: Eldrazi Incursion předal prioritu, i když mohl seslat kozilek's return (Šetří removal: na stole soupeře není dost velká hrozba (největší 8.7, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "f19b0eb2",
+    "at": "2026-12-11T01:07:18.518Z",
+    "gameId": "62dc05c8",
+    "seed": 585733035,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RidersOfRohan_LTC",
+        "name": "Riders of Rohan",
+        "version": null
+      },
+      {
+        "id": "precon:WorldShaper_EOC",
+        "name": "World Shaper",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Riders of Rohan",
+    "rounds": 19,
+    "decisions": 55,
+    "engineIssues": [
+      {
+        "id": "2d160143-5909-4851-9d76-d6c97cc41956",
+        "card": "Escape Tunnel",
+        "situation": "World Shaper hraje zemi Escape Tunnel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "49f3c70b-4b95-49ce-8b1b-14f599c308e4",
+        "card": "Harsh Mentor",
+        "situation": "Riders of Rohan sesílá Harsh Mentor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "bac929a5-0dfd-4e57-aee7-14e36ccb0b90",
+        "card": "Aftermath Analyst",
+        "situation": "World Shaper sesílá Aftermath Analyst (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "70312810-d2ee-402e-84f0-07421ea44488",
+        "card": "Scouring Swarm",
+        "situation": "World Shaper sesílá Scouring Swarm (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4cb8525f-ef69-41f5-90a1-0c6946270da7",
+        "card": "Unbreakable Formation",
+        "situation": "Riders of Rohan sesílá Unbreakable Formation (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0b4d52af-1fcc-415b-8117-61be9507285f",
+        "card": "Aragorn, King of Gondor",
+        "situation": "Riders of Rohan sesílá Aragorn, King of Gondor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "faa39634-360d-4d57-a026-867a90710e78",
+        "card": "Hearthhull, the Worldseed",
+        "situation": "World Shaper sesílá Hearthhull, the Worldseed (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5d97fef1-5ebc-4253-a281-506fdb7b7223",
+        "card": "Frontline Medic",
+        "situation": "Riders of Rohan sesílá Frontline Medic (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "83ea8a5a",
+    "at": "2026-12-11T01:07:18.664Z",
+    "gameId": "725bdfcc",
+    "seed": 44073872,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RiveteersRampage_NCC",
+        "name": "Riveteers Rampage",
+        "version": null
+      },
+      {
+        "id": "precon:KlingonFury_TRC",
+        "name": "Klingon Fury",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Klingon Fury",
+    "rounds": 17,
+    "decisions": 46,
+    "engineIssues": [
+      {
+        "id": "4b0e64cb-994c-4ea9-9bb1-8a053c3ff025",
+        "card": "Henzie \"Toolbox\" Torre",
+        "situation": "Riveteers Rampage sesílá Henzie \"Toolbox\" Torre (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3f469f6d-f725-4f78-8fe3-8f00014f37eb",
+        "card": "Kresh the Bloodbraided",
+        "situation": "Riveteers Rampage sesílá Kresh the Bloodbraided (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "df73c984-e2aa-4a61-8f7a-89d13fad7689",
+        "card": "Stalking Vengeance",
+        "situation": "Riveteers Rampage sesílá Stalking Vengeance (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0610148d-0f89-457e-b310-b36d05e81cc0",
+        "card": "Voq, Torchbearer",
+        "situation": "Klingon Fury sesílá Voq, Torchbearer (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "899ea748",
+    "at": "2026-12-11T01:07:18.767Z",
+    "gameId": "fec8255e",
+    "seed": 264703192,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:SilverquillStatement_C21",
+        "name": "Silverquill Statement",
+        "version": null
+      },
+      {
+        "id": "precon:AnimatedArmy_BLC",
+        "name": "Animated Army",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Animated Army",
+    "rounds": 18,
+    "decisions": 46,
+    "engineIssues": [
+      {
+        "id": "ecbb4869-f58d-4087-ab72-e25e2e8f5580",
+        "card": "Breena, the Demagogue",
+        "situation": "Silverquill Statement sesílá Breena, the Demagogue (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "20bf3f1e-7759-47fe-8cb2-1e2e1efa82d8",
+        "card": "Stalking Leonin",
+        "situation": "Raining Cats and Dogs sesílá Stalking Leonin (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "639d4163-0eb7-409d-b10c-a3061c91dd4d",
+        "card": "Trailtracker Scout",
+        "situation": "Animated Army sesílá Trailtracker Scout (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a0abd292-4b6b-4387-86c4-25d65f6cf6da",
+        "card": "Pendant of Prosperity",
+        "situation": "Silverquill Statement sesílá Pendant of Prosperity (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ce96f523-e68f-4bce-9446-cdb8249d6e2a",
+        "card": "Bello, Bard of the Brambles",
+        "situation": "Animated Army sesílá Bello, Bard of the Brambles (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a6e6e3d9-d868-4da0-bef6-5af68ca2a173",
+        "card": "Pyreswipe Hawk",
+        "situation": "Animated Army sesílá Pyreswipe Hawk (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b19ec6c2-4b8c-406d-9154-63cb5d4b16f0",
+        "card": "Tendershoot Dryad",
+        "situation": "Animated Army sesílá Tendershoot Dryad (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e0764b5b-d786-4407-afc2-3e6ce5ca20a3",
+        "card": "Llanowar Loamspeaker",
+        "situation": "Animated Army sesílá Llanowar Loamspeaker (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4d32182e-e5c5-4f7d-b259-dad8b56c6185",
+        "card": "Unnatural Growth",
+        "situation": "Animated Army sesílá Unnatural Growth (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "bc4d3bff-8b58-4ce8-a5e4-dae2b5d1cede",
+        "card": "Bold Plagiarist",
+        "situation": "Silverquill Statement sesílá Bold Plagiarist (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 12: Animated Army předal prioritu, i když mohl seslat starstorm (x = 1) (Šetří removal: na stole soupeře není dost velká hrozba (největší 3.9, práh 3.5).).",
+      "Kolo 18: Animated Army předal prioritu, i když mohl seslat starstorm (x = 8) (Šetří removal: na stole soupeře není dost velká hrozba (největší 4.4, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "d5c768b5",
+    "at": "2026-12-11T01:07:18.814Z",
+    "gameId": "05775849",
+    "seed": 46019302,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:RiveteersRampage_NCC",
+        "name": "Riveteers Rampage",
+        "version": null
+      },
+      {
+        "id": "precon:RidersOfRohan_LTC",
+        "name": "Riders of Rohan",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Riders of Rohan",
+    "rounds": 15,
+    "decisions": 45,
+    "engineIssues": [
+      {
+        "id": "4b0e64cb-994c-4ea9-9bb1-8a053c3ff025",
+        "card": "Henzie \"Toolbox\" Torre",
+        "situation": "Riveteers Rampage sesílá Henzie \"Toolbox\" Torre (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "c34d31c6-9743-472a-9aa0-54bd3716b944",
+        "card": "Fiend Hunter",
+        "situation": "Riders of Rohan sesílá Fiend Hunter (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1a9eaee3-94e2-40b3-8fb6-fe2c2ce082d0",
+        "card": "Marshal's Anthem",
+        "situation": "Riders of Rohan sesílá Marshal's Anthem (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "275df932-5561-4aaf-bc68-204eb3a8d469",
+        "card": "Mosswort Bridge",
+        "situation": "Riveteers Rampage hraje zemi Mosswort Bridge (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b720ba21-4656-4520-bd9a-b3bf2ab596bd",
+        "card": "Rain of Riches",
+        "situation": "Riveteers Rampage sesílá Rain of Riches (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5d8d0361-c997-4693-8be7-c3817700ae87",
+        "card": "Champions of Minas Tirith",
+        "situation": "Riders of Rohan sesílá Champions of Minas Tirith (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2ba8b1c2-2158-4041-b6d1-de82d0dbae8a",
+        "card": "Giant Adephage",
+        "situation": "Riveteers Rampage sesílá Giant Adephage (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5f24038e-b846-48dc-80c7-9ac02e17fdae",
+        "card": "Evolutionary Leap",
+        "situation": "Riveteers Rampage sesílá Evolutionary Leap (engine kartě nerozumí)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "4c98b585-ec2e-41ab-845e-c0580587b173",
+        "situation": "1. hlavní fáze: Giant Adephage nebo Mezzio Mugger",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "1ecb4280",
+    "at": "2026-12-11T01:07:18.902Z",
+    "gameId": "2bf62763",
+    "seed": 681841977,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:AngelsTheyReJustLikeUsButCoolerAndWithWings_SLD",
+        "name": "Angels: They're Just Like Us but Cooler and with Wings",
+        "version": null
+      },
+      {
+        "id": "precon:MostWanted_OTC",
+        "name": "Most Wanted",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Angels: They're Just Like Us but Cooler and with Wings",
+    "rounds": 19,
+    "decisions": 59,
+    "engineIssues": [
+      {
+        "id": "a045518c-94e6-4811-a18c-bebda79cef05",
+        "card": "Everflowing Chalice",
+        "situation": "The Hosts of Mordor sesílá Everflowing Chalice (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "c4bd1033-428b-48ba-9e7d-8d9e907a5249",
+        "card": "Righteous Valkyrie",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Righteous Valkyrie (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "63b51e99-d18c-4934-b8d3-276dfa214f42",
+        "card": "Command Beacon",
+        "situation": "Most Wanted hraje zemi Command Beacon (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5be21c44-b520-4596-9929-534481e20973",
+        "card": "War Room",
+        "situation": "Angels: They're Just Like Us but Cooler and with Wings hraje zemi War Room (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "35e64072-7a0d-4afa-af17-232c1caf2327",
+        "card": "Gisela, the Broken Blade // Brisela, Voice of Nightmares",
+        "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Gisela, the Broken Blade // Brisela, Voice of Nightmares (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0da224b3-1ed3-4922-b8b0-4a415ccf57d7",
+        "card": "Dire Fleet Ravager",
+        "situation": "Most Wanted sesílá Dire Fleet Ravager (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "edb928d2-c087-4649-ad03-52a4fa751375",
+        "card": "Ajani, Strength of the Pride",
+        "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Ajani, Strength of the Pride (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2f72b248-b3ae-4214-a208-979342c88dcc",
+        "card": "Bounty Board",
+        "situation": "Most Wanted sesílá Bounty Board (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "22ef2491-f128-476c-ac9a-c57f1a89010c",
+        "card": "Olivia, Opulent Outlaw",
+        "situation": "Most Wanted sesílá Olivia, Opulent Outlaw (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0168d353-0889-4cdb-a878-1ff45e313d5d",
+        "card": "Commander's Plate",
+        "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Commander's Plate (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a5399224-b4f2-493c-ad5e-6691155ceb9d",
+        "card": "Angrath's Marauders",
+        "situation": "Most Wanted sesílá Angrath's Marauders (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "32941166-314b-448d-83c7-5503e67ec87b",
+        "card": "Angel of Destiny",
+        "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Angel of Destiny (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "933df2dc",
+    "at": "2026-12-11T01:07:18.977Z",
+    "gameId": "2dadb45b",
+    "seed": 443436683,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:WretchedRanks_FDC",
+        "name": "Wretched Ranks",
+        "version": null
+      },
+      {
+        "id": "precon:WakandaForever_MSC",
+        "name": "Wakanda Forever",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Wretched Ranks",
+    "rounds": 25,
+    "decisions": 68,
+    "engineIssues": [
+      {
+        "id": "46982ee7-9ba6-4225-b739-961c3036d0cf",
+        "card": "T'Challa, the Black Panther",
+        "situation": "Wakanda Forever sesílá T'Challa, the Black Panther (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "af3e274b-0942-448c-8c8f-be699cc647b0",
+        "card": "Ghoulcaller Gisa",
+        "situation": "Wretched Ranks sesílá Ghoulcaller Gisa (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e1d6638c-b1ff-4552-9c4a-d61c2497eb25",
+        "card": "King Solomon's Frogs",
+        "situation": "Wakanda Forever sesílá King Solomon's Frogs (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "938cd7f5-7bf6-40d9-9304-9009a9e8ba3a",
+        "card": "Panther Habit",
+        "situation": "Wakanda Forever sesílá Panther Habit (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c4116d80-90d5-4508-a85e-0ebfd3dfecf1",
+        "card": "Headless Rider",
+        "situation": "Wretched Ranks sesílá Headless Rider (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ba7bd2fa-0d13-4fdf-8f5a-907f164cc775",
+        "card": "Whispersilk Cloak",
+        "situation": "Wakanda Forever sesílá Whispersilk Cloak (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "16c2e40e-072b-43f2-bcb1-e90e2a703681",
+        "card": "Ayara, First of Locthwain",
+        "situation": "Wretched Ranks sesílá Ayara, First of Locthwain (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "869b130b-c0c2-4d00-a13e-068f03fced16",
+        "card": "Nakia, Wakandan Operative",
+        "situation": "Wakanda Forever sesílá Nakia, Wakandan Operative (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5f35be78-cc25-4cf4-9785-798a03b64d79",
+        "card": "God-Eternal Bontu",
+        "situation": "Wretched Ranks sesílá God-Eternal Bontu (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "30df302c-6800-4c04-8d5b-1ae41d9361a9",
+        "situation": "1. hlavní fáze: Night's Whisper nebo Ayara, First of Locthwain",
+        "new": true
+      },
+      {
+        "id": "8cfff639-2fec-4eb7-bd5c-59b2fddec9d0",
+        "situation": "1. hlavní fáze: Phyrexian Arena nebo Endless Ranks of the Dead",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 14, 14, 16, 16: Wakanda Forever předal prioritu, i když mohl seslat vanquish the horde (Šetří removal: na stole soupeře není dost velká hrozba (největší 4.7, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "327764bb",
+    "at": "2026-12-11T01:07:19.055Z",
+    "gameId": "165f136d",
+    "seed": 119810818,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:DeepClueSea_MKC",
+        "name": "Deep Clue Sea",
+        "version": null
+      },
+      {
+        "id": "precon:EternalMight_DRC",
+        "name": "Eternal Might",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Deep Clue Sea",
+    "rounds": 9,
+    "decisions": 18,
+    "engineIssues": [
+      {
+        "id": "d5e75577-b8f9-404f-8dab-2591b9f49c49",
+        "card": "Lord of the Accursed",
+        "situation": "Eternal Might sesílá Lord of the Accursed (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
   }
 ]

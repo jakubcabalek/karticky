@@ -677,6 +677,13 @@
         "round": 6,
         "seat": 1,
         "at": "2026-12-11T01:06:07.836Z"
+      },
+      {
+        "gameId": "3083b214",
+        "decision": 14,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.337Z"
       }
     ],
     "answer": null
@@ -730,6 +737,13 @@
         "round": 2,
         "seat": 1,
         "at": "2026-12-11T01:06:19.792Z"
+      },
+      {
+        "gameId": "2bf62763",
+        "decision": 22,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
       }
     ],
     "answer": null
@@ -967,6 +981,13 @@
         "round": 12,
         "seat": 0,
         "at": "2026-12-11T01:06:07.882Z"
+      },
+      {
+        "gameId": "2bf62763",
+        "decision": 29,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
       }
     ],
     "answer": null
@@ -1988,6 +2009,13 @@
         "round": 6,
         "seat": 0,
         "at": "2026-12-11T01:06:19.972Z"
+      },
+      {
+        "gameId": "fec8255e",
+        "decision": 3,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.762Z"
       }
     ],
     "answer": null
@@ -2504,6 +2532,1759 @@
         "round": 24,
         "seat": 0,
         "at": "2026-12-11T01:06:20.062Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fb5e1039-4e0e-4769-b9c4-728e1218947e",
+    "key": "engine:Walking Ballista",
+    "kind": "engine",
+    "card": "Walking Ballista",
+    "situation": "Counter Surge sesílá Walking Ballista (engine hraje jen část textu)",
+    "detail": [
+      "remove a +1/+1 counter from ~: it deals 1 damage to any target."
+    ],
+    "question": "Co má v téhle situaci udělat text „remove a +1/+1 counter from ~: it deals 1 damage to any target.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "733aa819-7e39-4d06-8d27-de80db960d1c",
+    "key": "engine:Vampire Socialite",
+    "kind": "engine",
+    "card": "Vampire Socialite",
+    "situation": "Rakdos Vampires sesílá Vampire Socialite (engine hraje jen část textu)",
+    "detail": [
+      "as long as an opponent lost life this turn, each other vampire you control enters with an additional +1/+1 counter on it."
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as an opponent lost life this turn, each other vampire you control enters with an additional +1/+1 counter on it.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 4,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "151dc61b-20bb-4e6c-a7ad-e3cb8389ccbf",
+    "key": "engine:Den of the Bugbear",
+    "kind": "engine",
+    "card": "Den of the Bugbear",
+    "situation": "Rakdos Vampires hraje zemi Den of the Bugbear (engine hraje jen část textu)",
+    "detail": [
+      "if you control two or more other lands, ~ enters tapped."
+    ],
+    "question": "Co má v téhle situaci udělat text „if you control two or more other lands, ~ enters tapped.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 7,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e741de78-e7e1-41ce-933c-db7088266707",
+    "key": "engine:Glint-Sleeve Siphoner",
+    "kind": "engine",
+    "card": "Glint-Sleeve Siphoner",
+    "situation": "Counter Surge sesílá Glint-Sleeve Siphoner (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ enters or attacks, you get {e} ."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ enters or attacks, you get {e} .“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 8,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "04537f47-2a3f-45d2-80d7-366808397540",
+    "key": "engine:Verdurous Gearhulk",
+    "kind": "engine",
+    "card": "Verdurous Gearhulk",
+    "situation": "Counter Surge sesílá Verdurous Gearhulk (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, distribute four +1/+1 counters among any number of target creatures you control."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, distribute four +1/+1 counters among any number of target creatures you control.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 10,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e92dd86a-756e-482e-bc93-5e7d71a8537d",
+    "key": "engine:Rishkar, Peema Renegade",
+    "kind": "engine",
+    "card": "Rishkar, Peema Renegade",
+    "situation": "Counter Surge sesílá Rishkar, Peema Renegade (engine hraje jen část textu)",
+    "detail": [
+      "each creature you control with a counter on it has \"{t}: add {g}.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „each creature you control with a counter on it has \"{t}: add {g}.\"“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 12,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c0716650-d585-41be-9693-ce60a278f79e",
+    "key": "pilot:1. hlavní fáze: Dreamstealer nebo Longtusk Cub",
+    "kind": "pilot",
+    "card": "Dreamstealer",
+    "situation": "1. hlavní fáze: Dreamstealer nebo Longtusk Cub",
+    "detail": [
+      "Dohrání: Dreamstealer 0.1 vs. Longtusk Cub 0.4"
+    ],
+    "question": "Co je tady lepší zahrát: Dreamstealer nebo Longtusk Cub, a proč?",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 13,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "f5525920-2562-44ed-929d-4123f9f2b835",
+    "key": "engine:Longtusk Cub",
+    "kind": "engine",
+    "card": "Longtusk Cub",
+    "situation": "Counter Surge sesílá Longtusk Cub (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ deals combat damage to a player, you get {e}{e} .",
+      "pay {e}{e}: put a +1/+1 counter on ~."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ deals combat damage to a player, you get {e}{e} .“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 13,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "936c760b-9baa-4767-8944-02ad842ef1a8",
+    "key": "engine:Voltage Surge",
+    "kind": "engine",
+    "card": "Voltage Surge",
+    "situation": "Rakdos Vampires sesílá Voltage Surge (engine hraje jen část textu)",
+    "detail": [
+      "as an additional cost to cast ~, you may sacrifice an artifact."
+    ],
+    "question": "Co má v téhle situaci udělat text „as an additional cost to cast ~, you may sacrifice an artifact.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 15,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fdd38d5d-2ea7-40a2-b20c-0c5f61898cf4",
+    "key": "engine:Dreamstealer",
+    "kind": "engine",
+    "card": "Dreamstealer",
+    "situation": "Counter Surge sesílá Dreamstealer (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ deals combat damage to a player, that player discards that many cards."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ deals combat damage to a player, that player discards that many cards.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.247Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "f0f3b2f6",
+        "decision": 19,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.247Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "20bf3f1e-7759-47fe-8cb2-1e2e1efa82d8",
+    "key": "engine:Stalking Leonin",
+    "kind": "engine",
+    "card": "Stalking Leonin",
+    "situation": "Raining Cats and Dogs sesílá Stalking Leonin (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, secretly choose an opponent.",
+      "reveal the player you chose: exile target creature that's attacking you if it's controlled by the chosen player. activate only once."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, secretly choose an opponent.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 4,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      },
+      {
+        "gameId": "fec8255e",
+        "decision": 6,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "06f5de10-72f1-4536-8e2b-623ce6ad621f",
+    "key": "engine:High Market",
+    "kind": "engine",
+    "card": "High Market",
+    "situation": "Revival Trance (FINAL FANTASY VI) hraje zemi High Market (engine hraje jen část textu)",
+    "detail": [
+      "{t}, sacrifice a creature: you gain 1 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}, sacrifice a creature: you gain 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 8,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "dd36522b-23c0-43e4-bec6-932b70b9a27d",
+    "key": "engine:The Warring Triad",
+    "kind": "engine",
+    "card": "The Warring Triad",
+    "situation": "Revival Trance (FINAL FANTASY VI) sesílá The Warring Triad (engine hraje jen část textu)",
+    "detail": [
+      "as long as there are fewer than eight cards in your graveyard, ~ isn't a creature."
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as there are fewer than eight cards in your graveyard, ~ isn't a creature.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 8,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "28ac0bb9-4a2c-430a-b7e9-b6c12636e11e",
+    "key": "engine:Jinnie Fay, Jetmir's Second // Jinnie Fay, Jetmir's Second",
+    "kind": "engine",
+    "card": "Jinnie Fay, Jetmir's Second // Jinnie Fay, Jetmir's Second",
+    "situation": "Raining Cats and Dogs sesílá Jinnie Fay, Jetmir's Second // Jinnie Fay, Jetmir's Second (engine hraje jen část textu)",
+    "detail": [
+      "if you would create one or more tokens, you may instead create that many 2/2 green cat creature tokens with haste or that many 3/1 green dog creature tokens with vigilance."
+    ],
+    "question": "Co má v téhle situaci udělat text „if you would create one or more tokens, you may instead create that many 2/2 green cat creature tokens with haste or that many 3/1 green dog creature tokens with vigilance.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 8,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "3162eafb-dd19-4234-9dfd-47924e699484",
+    "key": "engine:Brimaz, King of Oreskos",
+    "kind": "engine",
+    "card": "Brimaz, King of Oreskos",
+    "situation": "Raining Cats and Dogs sesílá Brimaz, King of Oreskos (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ blocks a creature, create a 1/1 white cat soldier creature token with vigilance that's blocking that creature."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ blocks a creature, create a 1/1 white cat soldier creature token with vigilance that's blocking that creature.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 10,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "13368455-2401-4608-9b79-63a09aeccb84",
+    "key": "engine:Rin and Seri, Inseparable // Rin and Seri, Inseparable",
+    "kind": "engine",
+    "card": "Rin and Seri, Inseparable // Rin and Seri, Inseparable",
+    "situation": "Raining Cats and Dogs sesílá Rin and Seri, Inseparable // Rin and Seri, Inseparable (engine hraje jen část textu)",
+    "detail": [
+      "whenever you cast a dog spell, create a 1/1 green cat creature token.",
+      "whenever you cast a cat spell, create a 1/1 white dog creature token."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you cast a dog spell, create a 1/1 green cat creature token.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "bec5c95f-af95-4873-95aa-986b3eb611f8",
+    "key": "engine:Setzer, Wandering Gambler",
+    "kind": "engine",
+    "card": "Setzer, Wandering Gambler",
+    "situation": "Revival Trance (FINAL FANTASY VI) sesílá Setzer, Wandering Gambler (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, create the blackjack, a legendary 3/3 colorless vehicle artifact token with flying and crew 2.",
+      "whenever a vehicle you control deals combat damage to a player, flip a coin.",
+      "whenever you win a coin flip, create two tapped treasure tokens."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, create the blackjack, a legendary 3/3 colorless vehicle artifact token with flying and crew 2.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "cc5549dc-19ef-4157-9899-66a518f9ef69",
+    "key": "engine:Marisi, Breaker of the Coil",
+    "kind": "engine",
+    "card": "Marisi, Breaker of the Coil",
+    "situation": "Raining Cats and Dogs sesílá Marisi, Breaker of the Coil (engine hraje jen část textu)",
+    "detail": [
+      "your opponents can't cast spells during combat."
+    ],
+    "question": "Co má v téhle situaci udělat text „your opponents can't cast spells during combat.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "f2a300d0-d694-4a04-a939-9baefd40223b",
+    "key": "engine:Tocasia's Welcome",
+    "kind": "engine",
+    "card": "Tocasia's Welcome",
+    "situation": "Raining Cats and Dogs sesílá Tocasia's Welcome (engine kartě nerozumí)",
+    "detail": [
+      "whenever one or more creatures you control with mana value 3 or less enter, draw a card. this ability triggers only once each turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever one or more creatures you control with mana value 3 or less enter, draw a card. this ability triggers only once each turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.337Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3083b214",
+        "decision": 19,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.337Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "cdf98a24-7c22-4676-91e9-af88645b13f8",
+    "key": "pilot:1. hlavní fáze: Fellwar Stone nebo Tegwyll, Duke of Splendor",
+    "kind": "pilot",
+    "card": "Fellwar Stone",
+    "situation": "1. hlavní fáze: Fellwar Stone nebo Tegwyll, Duke of Splendor",
+    "detail": [
+      "Dohrání: Fellwar Stone -4.7 vs. Tegwyll, Duke of Splendor -5.3"
+    ],
+    "question": "Co je tady lepší zahrát: Fellwar Stone nebo Tegwyll, Duke of Splendor, a proč?",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 2,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e8d715e6-871d-4432-adac-127e865df24a",
+    "key": "engine:Ulalek, Fused Atrocity",
+    "kind": "engine",
+    "card": "Ulalek, Fused Atrocity",
+    "situation": "Eldrazi Incursion sesílá Ulalek, Fused Atrocity (engine hraje jen část textu)",
+    "detail": [
+      "whenever you cast an eldrazi spell, you may pay {c}{c}. if you do, copy all spells you control, then copy all other activated and triggered abilities you control. you may choose new targets for the copies."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you cast an eldrazi spell, you may pay {c}{c}. if you do, copy all spells you control, then copy all other activated and triggered abilities you control. you may choose new targets for the copies.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 6,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "ef392fbe-dac0-4d38-b3cb-789093ed38e3",
+    "key": "engine:Tendo Ice Bridge",
+    "kind": "engine",
+    "card": "Tendo Ice Bridge",
+    "situation": "Eldrazi Incursion hraje zemi Tendo Ice Bridge (engine hraje jen část textu)",
+    "detail": [
+      "~ enters with a charge counter on it.",
+      "{t}, remove a charge counter from ~: add one mana of any color."
+    ],
+    "question": "Co má v téhle situaci udělat text „~ enters with a charge counter on it.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 15,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "45b0963b-d620-476a-b318-d45ba412fa84",
+    "key": "engine:Twins of Discord",
+    "kind": "engine",
+    "card": "Twins of Discord",
+    "situation": "Eldrazi Incursion sesílá Twins of Discord (engine hraje jen část textu)",
+    "detail": [
+      "whenever you attack, choose odd or even. creatures with mana value of that quality can't block this turn.",
+      "each other colorless creature you control has bloodthirst 2."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you attack, choose odd or even. creatures with mana value of that quality can't block this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 17,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "3182af54-c70f-4da2-9d53-895437743079",
+    "key": "engine:Angelic Aberration",
+    "kind": "engine",
+    "card": "Angelic Aberration",
+    "situation": "Eldrazi Incursion sesílá Angelic Aberration (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, sacrifice any number of creatures each with base power or toughness 1 or less. create that many 4/4 colorless eldrazi angel creature tokens with flying and vigilance."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, sacrifice any number of creatures each with base power or toughness 1 or less. create that many 4/4 colorless eldrazi angel creature tokens with flying and vigilance.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 20,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "824dd4c7-c183-455c-999e-81fabc19bca5",
+    "key": "engine:Sire of Stagnation",
+    "kind": "engine",
+    "card": "Sire of Stagnation",
+    "situation": "Eldrazi Incursion sesílá Sire of Stagnation (engine hraje jen část textu)",
+    "detail": [
+      "whenever a land an opponent controls enters, that player exiles the top two cards of their library and you draw two cards."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a land an opponent controls enters, that player exiles the top two cards of their library and you draw two cards.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.422Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e755417e",
+        "decision": 20,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.422Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2d160143-5909-4851-9d76-d6c97cc41956",
+    "key": "engine:Escape Tunnel",
+    "kind": "engine",
+    "card": "Escape Tunnel",
+    "situation": "World Shaper hraje zemi Escape Tunnel (engine hraje jen část textu)",
+    "detail": [
+      "{t}, sacrifice ~: target creature with power 2 or less can't be blocked this turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}, sacrifice ~: target creature with power 2 or less can't be blocked this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 12,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "49f3c70b-4b95-49ce-8b1b-14f599c308e4",
+    "key": "engine:Harsh Mentor",
+    "kind": "engine",
+    "card": "Harsh Mentor",
+    "situation": "Riders of Rohan sesílá Harsh Mentor (engine hraje jen část textu)",
+    "detail": [
+      "whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ~ deals 2 damage to that player."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever an opponent activates an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ~ deals 2 damage to that player.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 13,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "bac929a5-0dfd-4e57-aee7-14e36ccb0b90",
+    "key": "engine:Aftermath Analyst",
+    "kind": "engine",
+    "card": "Aftermath Analyst",
+    "situation": "World Shaper sesílá Aftermath Analyst (engine hraje jen část textu)",
+    "detail": [
+      "{3}{g}, sacrifice ~: return all land cards from your graveyard to the battlefield tapped."
+    ],
+    "question": "Co má v téhle situaci udělat text „{3}{g}, sacrifice ~: return all land cards from your graveyard to the battlefield tapped.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 15,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "70312810-d2ee-402e-84f0-07421ea44488",
+    "key": "engine:Scouring Swarm",
+    "kind": "engine",
+    "card": "Scouring Swarm",
+    "situation": "World Shaper sesílá Scouring Swarm (engine hraje jen část textu)",
+    "detail": [
+      "whenever you sacrifice a land, create a tapped token that's a copy of ~ if seven or more land cards are in your graveyard. otherwise, create a tapped 1/1 black insect creature token with flying."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you sacrifice a land, create a tapped token that's a copy of ~ if seven or more land cards are in your graveyard. otherwise, create a tapped 1/1 black insect creature token with flying.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 23,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4cb8525f-ef69-41f5-90a1-0c6946270da7",
+    "key": "engine:Unbreakable Formation",
+    "kind": "engine",
+    "card": "Unbreakable Formation",
+    "situation": "Riders of Rohan sesílá Unbreakable Formation (engine hraje jen část textu)",
+    "detail": [
+      "addendum — if you cast ~ during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „addendum — if you cast ~ during your main phase, put a +1/+1 counter on each of those creatures and they gain vigilance until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 25,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0b4d52af-1fcc-415b-8117-61be9507285f",
+    "key": "engine:Aragorn, King of Gondor",
+    "kind": "engine",
+    "card": "Aragorn, King of Gondor",
+    "situation": "Riders of Rohan sesílá Aragorn, King of Gondor (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ attacks, up to one target creature can't block this turn. if you're the monarch, creatures can't block this turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ attacks, up to one target creature can't block this turn. if you're the monarch, creatures can't block this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 26,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "faa39634-360d-4d57-a026-867a90710e78",
+    "key": "engine:Hearthhull, the Worldseed",
+    "kind": "engine",
+    "card": "Hearthhull, the Worldseed",
+    "situation": "World Shaper sesílá Hearthhull, the Worldseed (engine hraje jen část textu)",
+    "detail": [
+      "2+ | {1}, {t}, sacrifice a land: draw two cards. you may play an additional land this turn.",
+      "8+ | flying, vigilance, haste",
+      "whenever you sacrifice a land, each opponent loses 2 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „2+ | {1}, {t}, sacrifice a land: draw two cards. you may play an additional land this turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 28,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5d97fef1-5ebc-4253-a281-506fdb7b7223",
+    "key": "engine:Frontline Medic",
+    "kind": "engine",
+    "card": "Frontline Medic",
+    "situation": "Riders of Rohan sesílá Frontline Medic (engine hraje jen část textu)",
+    "detail": [
+      "sacrifice ~: counter target spell with {x} in its mana cost unless its controller pays {3}."
+    ],
+    "question": "Co má v téhle situaci udělat text „sacrifice ~: counter target spell with {x} in its mana cost unless its controller pays {3}.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.515Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "62dc05c8",
+        "decision": 29,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.515Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4b0e64cb-994c-4ea9-9bb1-8a053c3ff025",
+    "key": "engine:Henzie \"Toolbox\" Torre",
+    "kind": "engine",
+    "card": "Henzie \"Toolbox\" Torre",
+    "situation": "Riveteers Rampage sesílá Henzie \"Toolbox\" Torre (engine hraje jen část textu)",
+    "detail": [
+      "each creature spell you cast with mana value 4 or greater has blitz. the blitz cost is equal to its mana cost.",
+      "blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+    ],
+    "question": "Co má v téhle situaci udělat text „each creature spell you cast with mana value 4 or greater has blitz. the blitz cost is equal to its mana cost.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.655Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "725bdfcc",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.655Z"
+      },
+      {
+        "gameId": "05775849",
+        "decision": 6,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "3f469f6d-f725-4f78-8fe3-8f00014f37eb",
+    "key": "engine:Kresh the Bloodbraided",
+    "kind": "engine",
+    "card": "Kresh the Bloodbraided",
+    "situation": "Riveteers Rampage sesílá Kresh the Bloodbraided (engine hraje jen část textu)",
+    "detail": [
+      "whenever another creature dies, you may put x +1/+1 counters on kresh, where x is that creature's power."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever another creature dies, you may put x +1/+1 counters on kresh, where x is that creature's power.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.655Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "725bdfcc",
+        "decision": 9,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.655Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "df73c984-e2aa-4a61-8f7a-89d13fad7689",
+    "key": "engine:Stalking Vengeance",
+    "kind": "engine",
+    "card": "Stalking Vengeance",
+    "situation": "Riveteers Rampage sesílá Stalking Vengeance (engine hraje jen část textu)",
+    "detail": [
+      "whenever another creature you control dies, it deals damage equal to its power to target player or planeswalker."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever another creature you control dies, it deals damage equal to its power to target player or planeswalker.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.655Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "725bdfcc",
+        "decision": 13,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.655Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0610148d-0f89-457e-b310-b36d05e81cc0",
+    "key": "engine:Voq, Torchbearer",
+    "kind": "engine",
+    "card": "Voq, Torchbearer",
+    "situation": "Klingon Fury sesílá Voq, Torchbearer (engine hraje jen část textu)",
+    "detail": [
+      "choh'a' — you may have ~ enter as a copy of a creature card in a graveyard, except he's a klingon spy in addition to his other types and has menace."
+    ],
+    "question": "Co má v téhle situaci udělat text „choh'a' — you may have ~ enter as a copy of a creature card in a graveyard, except he's a klingon spy in addition to his other types and has menace.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.655Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "725bdfcc",
+        "decision": 15,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.655Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "639d4163-0eb7-409d-b10c-a3061c91dd4d",
+    "key": "engine:Trailtracker Scout",
+    "kind": "engine",
+    "card": "Trailtracker Scout",
+    "situation": "Animated Army sesílá Trailtracker Scout (engine hraje jen část textu)",
+    "detail": [
+      "whenever you expend 8, return up to one target permanent card from your graveyard to your hand."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you expend 8, return up to one target permanent card from your graveyard to your hand.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 2,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "a0abd292-4b6b-4387-86c4-25d65f6cf6da",
+    "key": "engine:Pendant of Prosperity",
+    "kind": "engine",
+    "card": "Pendant of Prosperity",
+    "situation": "Silverquill Statement sesílá Pendant of Prosperity (engine hraje jen část textu)",
+    "detail": [
+      "~ enters under the control of an opponent of your choice."
+    ],
+    "question": "Co má v téhle situaci udělat text „~ enters under the control of an opponent of your choice.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 2,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "ce96f523-e68f-4bce-9446-cdb8249d6e2a",
+    "key": "engine:Bello, Bard of the Brambles",
+    "kind": "engine",
+    "card": "Bello, Bard of the Brambles",
+    "situation": "Animated Army sesílá Bello, Bard of the Brambles (engine hraje jen část textu)",
+    "detail": [
+      "during your turn, each non-equipment artifact and non-aura enchantment you control with mana value 4 or greater is a 4/4 elemental creature in addition to its other types and has indestructible, haste, and \"whenever ~ deals combat damage to a player, draw a card.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „during your turn, each non-equipment artifact and non-aura enchantment you control with mana value 4 or greater is a 4/4 elemental creature in addition to its other types and has indestructible, haste, and \"whenever ~ deals combat damage to a player, draw a card.\"“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 3,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "a6e6e3d9-d868-4da0-bef6-5af68ca2a173",
+    "key": "engine:Pyreswipe Hawk",
+    "kind": "engine",
+    "card": "Pyreswipe Hawk",
+    "situation": "Animated Army sesílá Pyreswipe Hawk (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ attacks, it gets +x/+0 until end of turn, where x is the greatest mana value among artifacts you control.",
+      "whenever you expend 6, gain control of up to one target artifact for as long as you control ~."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ attacks, it gets +x/+0 until end of turn, where x is the greatest mana value among artifacts you control.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 5,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b19ec6c2-4b8c-406d-9154-63cb5d4b16f0",
+    "key": "engine:Tendershoot Dryad",
+    "kind": "engine",
+    "card": "Tendershoot Dryad",
+    "situation": "Animated Army sesílá Tendershoot Dryad (engine hraje jen část textu)",
+    "detail": [
+      "saprolings you control get +2/+2 as long as you have the city's blessing."
+    ],
+    "question": "Co má v téhle situaci udělat text „saprolings you control get +2/+2 as long as you have the city's blessing.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 8,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e0764b5b-d786-4407-afc2-3e6ce5ca20a3",
+    "key": "engine:Llanowar Loamspeaker",
+    "kind": "engine",
+    "card": "Llanowar Loamspeaker",
+    "situation": "Animated Army sesílá Llanowar Loamspeaker (engine hraje jen část textu)",
+    "detail": [
+      "{t}: target land you control becomes a 3/3 elemental creature with haste until end of turn. it's still a land. activate only as a sorcery."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}: target land you control becomes a 3/3 elemental creature with haste until end of turn. it's still a land. activate only as a sorcery.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 13,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4d32182e-e5c5-4f7d-b259-dad8b56c6185",
+    "key": "engine:Unnatural Growth",
+    "kind": "engine",
+    "card": "Unnatural Growth",
+    "situation": "Animated Army sesílá Unnatural Growth (engine kartě nerozumí)",
+    "detail": [
+      "at the beginning of each combat, double the power and toughness of each creature you control until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „at the beginning of each combat, double the power and toughness of each creature you control until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 13,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "bc4d3bff-8b58-4ce8-a5e4-dae2b5d1cede",
+    "key": "engine:Bold Plagiarist",
+    "kind": "engine",
+    "card": "Bold Plagiarist",
+    "situation": "Silverquill Statement sesílá Bold Plagiarist (engine hraje jen část textu)",
+    "detail": [
+      "whenever an opponent puts one or more counters on a creature they control, they put the same number and kind of counters on ~."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever an opponent puts one or more counters on a creature they control, they put the same number and kind of counters on ~.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.762Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "fec8255e",
+        "decision": 15,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.762Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c34d31c6-9743-472a-9aa0-54bd3716b944",
+    "key": "engine:Fiend Hunter",
+    "kind": "engine",
+    "card": "Fiend Hunter",
+    "situation": "Riders of Rohan sesílá Fiend Hunter (engine hraje jen část textu)",
+    "detail": [
+      "when ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "1a9eaee3-94e2-40b3-8fb6-fe2c2ce082d0",
+    "key": "engine:Marshal's Anthem",
+    "kind": "engine",
+    "card": "Marshal's Anthem",
+    "situation": "Riders of Rohan sesílá Marshal's Anthem (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, return up to x target creature cards from your graveyard to the battlefield, where x is the number of times ~ was kicked."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, return up to x target creature cards from your graveyard to the battlefield, where x is the number of times ~ was kicked.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "275df932-5561-4aaf-bc68-204eb3a8d469",
+    "key": "engine:Mosswort Bridge",
+    "kind": "engine",
+    "card": "Mosswort Bridge",
+    "situation": "Riveteers Rampage hraje zemi Mosswort Bridge (engine hraje jen část textu)",
+    "detail": [
+      "{g}, {t}: you may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."
+    ],
+    "question": "Co má v téhle situaci udělat text „{g}, {t}: you may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 6,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "b720ba21-4656-4520-bd9a-b3bf2ab596bd",
+    "key": "engine:Rain of Riches",
+    "kind": "engine",
+    "card": "Rain of Riches",
+    "situation": "Riveteers Rampage sesílá Rain of Riches (engine hraje jen část textu)",
+    "detail": [
+      "the first spell you cast each turn that mana from a treasure was spent to cast has cascade."
+    ],
+    "question": "Co má v téhle situaci udělat text „the first spell you cast each turn that mana from a treasure was spent to cast has cascade.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 9,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5d8d0361-c997-4693-8be7-c3817700ae87",
+    "key": "engine:Champions of Minas Tirith",
+    "kind": "engine",
+    "card": "Champions of Minas Tirith",
+    "situation": "Riders of Rohan sesílá Champions of Minas Tirith (engine hraje jen část textu)",
+    "detail": [
+      "at the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {x}, where x is the number of cards in their hand. if they don't, they can't attack you this combat."
+    ],
+    "question": "Co má v téhle situaci udělat text „at the beginning of combat on each opponent's turn, if you're the monarch, that opponent may pay {x}, where x is the number of cards in their hand. if they don't, they can't attack you this combat.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 11,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4c98b585-ec2e-41ab-845e-c0580587b173",
+    "key": "pilot:1. hlavní fáze: Giant Adephage nebo Mezzio Mugger",
+    "kind": "pilot",
+    "card": "Giant Adephage",
+    "situation": "1. hlavní fáze: Giant Adephage nebo Mezzio Mugger",
+    "detail": [
+      "Dohrání: Giant Adephage -56.8 vs. Mezzio Mugger -57.6"
+    ],
+    "question": "Co je tady lepší zahrát: Giant Adephage nebo Mezzio Mugger, a proč?",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 13,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2ba8b1c2-2158-4041-b6d1-de82d0dbae8a",
+    "key": "engine:Giant Adephage",
+    "kind": "engine",
+    "card": "Giant Adephage",
+    "situation": "Riveteers Rampage sesílá Giant Adephage (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ deals combat damage to a player, create a token that's a copy of ~."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ deals combat damage to a player, create a token that's a copy of ~.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 13,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5f24038e-b846-48dc-80c7-9ac02e17fdae",
+    "key": "engine:Evolutionary Leap",
+    "kind": "engine",
+    "card": "Evolutionary Leap",
+    "situation": "Riveteers Rampage sesílá Evolutionary Leap (engine kartě nerozumí)",
+    "detail": [
+      "{g}, sacrifice a creature: reveal cards from the top of your library until you reveal a creature card. put that card into your hand and the rest on the bottom of your library in a random order."
+    ],
+    "question": "Co má v téhle situaci udělat text „{g}, sacrifice a creature: reveal cards from the top of your library until you reveal a creature card. put that card into your hand and the rest on the bottom of your library in a random order.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.811Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "05775849",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.811Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "63b51e99-d18c-4934-b8d3-276dfa214f42",
+    "key": "engine:Command Beacon",
+    "kind": "engine",
+    "card": "Command Beacon",
+    "situation": "Most Wanted hraje zemi Command Beacon (engine hraje jen část textu)",
+    "detail": [
+      "{t}, sacrifice ~: put your commander into your hand from the command zone."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}, sacrifice ~: put your commander into your hand from the command zone.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 9,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5be21c44-b520-4596-9929-534481e20973",
+    "key": "engine:War Room",
+    "kind": "engine",
+    "card": "War Room",
+    "situation": "Angels: They're Just Like Us but Cooler and with Wings hraje zemi War Room (engine hraje jen část textu)",
+    "detail": [
+      "{3}, {t}, pay life equal to the number of colors in your commanders' color identity: draw a card."
+    ],
+    "question": "Co má v téhle situaci udělat text „{3}, {t}, pay life equal to the number of colors in your commanders' color identity: draw a card.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 10,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "35e64072-7a0d-4afa-af17-232c1caf2327",
+    "key": "engine:Gisela, the Broken Blade // Brisela, Voice of Nightmares",
+    "kind": "engine",
+    "card": "Gisela, the Broken Blade // Brisela, Voice of Nightmares",
+    "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Gisela, the Broken Blade // Brisela, Voice of Nightmares (engine hraje jen část textu)",
+    "detail": [
+      "at the beginning of your end step, if you both own and control ~ and a creature named bruna, the fading light, exile them, then meld them into brisela, voice of nightmares."
+    ],
+    "question": "Co má v téhle situaci udělat text „at the beginning of your end step, if you both own and control ~ and a creature named bruna, the fading light, exile them, then meld them into brisela, voice of nightmares.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 10,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0da224b3-1ed3-4922-b8b0-4a415ccf57d7",
+    "key": "engine:Dire Fleet Ravager",
+    "kind": "engine",
+    "card": "Dire Fleet Ravager",
+    "situation": "Most Wanted sesílá Dire Fleet Ravager (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, each player loses a third of their life, rounded up."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, each player loses a third of their life, rounded up.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 11,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "edb928d2-c087-4649-ad03-52a4fa751375",
+    "key": "engine:Ajani, Strength of the Pride",
+    "kind": "engine",
+    "card": "Ajani, Strength of the Pride",
+    "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Ajani, Strength of the Pride (engine hraje jen část textu)",
+    "detail": [
+      "[0]: if you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control."
+    ],
+    "question": "Co má v téhle situaci udělat text „[0]: if you have at least 15 life more than your starting life total, exile ~ and each artifact and creature your opponents control.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 12,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2f72b248-b3ae-4214-a208-979342c88dcc",
+    "key": "engine:Bounty Board",
+    "kind": "engine",
+    "card": "Bounty Board",
+    "situation": "Most Wanted sesílá Bounty Board (engine hraje jen část textu)",
+    "detail": [
+      "{1}, {t}: put a bounty counter on target creature. activate only as a sorcery.",
+      "whenever a creature with a bounty counter on it dies, each of its controller's opponents draws a card and gains 2 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „{1}, {t}: put a bounty counter on target creature. activate only as a sorcery.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 18,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "22ef2491-f128-476c-ac9a-c57f1a89010c",
+    "key": "engine:Olivia, Opulent Outlaw",
+    "kind": "engine",
+    "card": "Olivia, Opulent Outlaw",
+    "situation": "Most Wanted sesílá Olivia, Opulent Outlaw (engine hraje jen část textu)",
+    "detail": [
+      "{3}, sacrifice two treasures: put two +1/+1 counters on each creature you control. activate only as a sorcery."
+    ],
+    "question": "Co má v téhle situaci udělat text „{3}, sacrifice two treasures: put two +1/+1 counters on each creature you control. activate only as a sorcery.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 18,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0168d353-0889-4cdb-a878-1ff45e313d5d",
+    "key": "engine:Commander's Plate",
+    "kind": "engine",
+    "card": "Commander's Plate",
+    "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Commander's Plate (engine hraje jen část textu)",
+    "detail": [
+      "equip commander {3}"
+    ],
+    "question": "Co má v téhle situaci udělat text „equip commander {3}“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 24,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "a5399224-b4f2-493c-ad5e-6691155ceb9d",
+    "key": "engine:Angrath's Marauders",
+    "kind": "engine",
+    "card": "Angrath's Marauders",
+    "situation": "Most Wanted sesílá Angrath's Marauders (engine hraje jen část textu)",
+    "detail": [
+      "if a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead."
+    ],
+    "question": "Co má v téhle situaci udělat text „if a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 25,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "32941166-314b-448d-83c7-5503e67ec87b",
+    "key": "engine:Angel of Destiny",
+    "kind": "engine",
+    "card": "Angel of Destiny",
+    "situation": "Angels: They're Just Like Us but Cooler and with Wings sesílá Angel of Destiny (engine hraje jen část textu)",
+    "detail": [
+      "whenever a creature you control deals combat damage to a player, you and that player each gain that much life.",
+      "at the beginning of your end step, if you have at least 15 life more than your starting life total, each player ~ attacked this turn loses the game."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a creature you control deals combat damage to a player, you and that player each gain that much life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.898Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2bf62763",
+        "decision": 30,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.898Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "30df302c-6800-4c04-8d5b-1ae41d9361a9",
+    "key": "pilot:1. hlavní fáze: Night's Whisper nebo Ayara, First of Locthwain",
+    "kind": "pilot",
+    "card": "Night's Whisper",
+    "situation": "1. hlavní fáze: Night's Whisper nebo Ayara, First of Locthwain",
+    "detail": [
+      "Dohrání: Night's Whisper -4.8 vs. Ayara, First of Locthwain -5.1"
+    ],
+    "question": "Co je tady lepší zahrát: Night's Whisper nebo Ayara, First of Locthwain, a proč?",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 2,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "46982ee7-9ba6-4225-b739-961c3036d0cf",
+    "key": "engine:T'Challa, the Black Panther",
+    "kind": "engine",
+    "card": "T'Challa, the Black Panther",
+    "situation": "Wakanda Forever sesílá T'Challa, the Black Panther (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ enters or attacks, create a tapped vibranium token."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ enters or attacks, create a tapped vibranium token.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 3,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "8cfff639-2fec-4eb7-bd5c-59b2fddec9d0",
+    "key": "pilot:1. hlavní fáze: Phyrexian Arena nebo Endless Ranks of the Dead",
+    "kind": "pilot",
+    "card": "Phyrexian Arena",
+    "situation": "1. hlavní fáze: Phyrexian Arena nebo Endless Ranks of the Dead",
+    "detail": [
+      "Dohrání: Phyrexian Arena -9.1 vs. Endless Ranks of the Dead -9.5"
+    ],
+    "question": "Co je tady lepší zahrát: Phyrexian Arena nebo Endless Ranks of the Dead, a proč?",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 3,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "af3e274b-0942-448c-8c8f-be699cc647b0",
+    "key": "engine:Ghoulcaller Gisa",
+    "kind": "engine",
+    "card": "Ghoulcaller Gisa",
+    "situation": "Wretched Ranks sesílá Ghoulcaller Gisa (engine hraje jen část textu)",
+    "detail": [
+      "{b}, {t}, sacrifice another creature: create x 2/2 black zombie creature tokens, where x is the sacrificed creature's power."
+    ],
+    "question": "Co má v téhle situaci udělat text „{b}, {t}, sacrifice another creature: create x 2/2 black zombie creature tokens, where x is the sacrificed creature's power.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 4,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e1d6638c-b1ff-4552-9c4a-d61c2497eb25",
+    "key": "engine:King Solomon's Frogs",
+    "kind": "engine",
+    "card": "King Solomon's Frogs",
+    "situation": "Wakanda Forever sesílá King Solomon's Frogs (engine hraje jen část textu)",
+    "detail": [
+      "{3}, {t}, exile ~: you become the monarch."
+    ],
+    "question": "Co má v téhle situaci udělat text „{3}, {t}, exile ~: you become the monarch.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 7,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "938cd7f5-7bf6-40d9-9304-9009a9e8ba3a",
+    "key": "engine:Panther Habit",
+    "kind": "engine",
+    "card": "Panther Habit",
+    "situation": "Wakanda Forever sesílá Panther Habit (engine hraje jen část textu)",
+    "detail": [
+      "if equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it."
+    ],
+    "question": "Co má v téhle situaci udělat text „if equipped creature would be dealt damage, prevent that damage and put that many +1/+1 counters on it.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 7,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c4116d80-90d5-4508-a85e-0ebfd3dfecf1",
+    "key": "engine:Headless Rider",
+    "kind": "engine",
+    "card": "Headless Rider",
+    "situation": "Wretched Ranks sesílá Headless Rider (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ or another nontoken zombie you control dies, create a 2/2 black zombie creature token."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ or another nontoken zombie you control dies, create a 2/2 black zombie creature token.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 8,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "ba7bd2fa-0d13-4fdf-8f5a-907f164cc775",
+    "key": "engine:Whispersilk Cloak",
+    "kind": "engine",
+    "card": "Whispersilk Cloak",
+    "situation": "Wakanda Forever sesílá Whispersilk Cloak (engine hraje jen část textu)",
+    "detail": [
+      "equipped creature can't be blocked and has shroud."
+    ],
+    "question": "Co má v téhle situaci udělat text „equipped creature can't be blocked and has shroud.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 17,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "16c2e40e-072b-43f2-bcb1-e90e2a703681",
+    "key": "engine:Ayara, First of Locthwain",
+    "kind": "engine",
+    "card": "Ayara, First of Locthwain",
+    "situation": "Wretched Ranks sesílá Ayara, First of Locthwain (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ or another black creature you control enters, each opponent loses 1 life and you gain 1 life.",
+      "{t}, sacrifice another black creature: draw a card."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ or another black creature you control enters, each opponent loses 1 life and you gain 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 20,
+        "round": 21,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "869b130b-c0c2-4d00-a13e-068f03fced16",
+    "key": "engine:Nakia, Wakandan Operative",
+    "kind": "engine",
+    "card": "Nakia, Wakandan Operative",
+    "situation": "Wakanda Forever sesílá Nakia, Wakandan Operative (engine hraje jen část textu)",
+    "detail": [
+      "whenever your commander enters, you become the monarch."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever your commander enters, you become the monarch.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 27,
+        "round": 24,
+        "seat": 1,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5f35be78-cc25-4cf4-9785-798a03b64d79",
+    "key": "engine:God-Eternal Bontu",
+    "kind": "engine",
+    "card": "God-Eternal Bontu",
+    "situation": "Wretched Ranks sesílá God-Eternal Bontu (engine hraje jen část textu)",
+    "detail": [
+      "when ~ dies or is put into exile from the battlefield, you may put her into her owner's library third from the top."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ dies or is put into exile from the battlefield, you may put her into her owner's library third from the top.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:18.973Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2dadb45b",
+        "decision": 27,
+        "round": 25,
+        "seat": 0,
+        "at": "2026-12-11T01:07:18.973Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d5e75577-b8f9-404f-8dab-2591b9f49c49",
+    "key": "engine:Lord of the Accursed",
+    "kind": "engine",
+    "card": "Lord of the Accursed",
+    "situation": "Eternal Might sesílá Lord of the Accursed (engine hraje jen část textu)",
+    "detail": [
+      "{1}{b}, {t}: all zombies gain menace until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „{1}{b}, {t}: all zombies gain menace until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:07:19.051Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "165f136d",
+        "decision": 9,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:07:19.051Z"
       }
     ],
     "answer": null
