@@ -131,7 +131,7 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     }
     let total = Double(seen.count)
     print("Pokrytí: \(seen.count) karet, plně \(full) (\(Int(100 * Double(full) / total)) %), vůbec \(none)")
-    #expect(Double(full) / total >= 0.51)
+    #expect(Double(full) / total >= 0.525)
     #expect(Double(none) / total <= 0.078)
 }
 

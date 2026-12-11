@@ -100,11 +100,6 @@
       "dragons you control have double strike."
     ]
   },
-  "Aura Gnarlid": {
-    "~ gets +1/+1 for each aura on the battlefield.": [
-      "~ gets +1/+1 for each enchantment you control."
-    ]
-  },
   "Avenging Huntbonder": {
     "whenever ~ attacks, put a double strike counter on another target attacking creature.": [
       "whenever ~ attacks, target creature gains double strike until end of turn."
@@ -183,16 +178,6 @@
   "Circle of Power": {
     "wizards you control get +1/+0 and gain lifelink until end of turn.": [
       "creatures you control get +1/+0 and gain lifelink until end of turn."
-    ]
-  },
-  "Citadel Siege": {
-    "as ~ enters, choose khans or dragons.": [
-      "at the beginning of combat on your turn, put two +1/+1 counters on target creature you control."
-    ]
-  },
-  "Clifftop Lookout": {
-    "when ~ enters, reveal cards from the top of your library until you reveal a land card. put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.": [
-      "when ~ enters, search your library for a basic land card, put it onto the battlefield tapped."
     ]
   },
   "Clot Sliver": {

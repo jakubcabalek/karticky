@@ -67,7 +67,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(activates(cabinet, .counters(.fixed(2), .target)))
     #expect(activates(try scripted("Ashling the Pilgrim"), .counters(.fixed(1), .own)))
     #expect(try scripted("Atarka, World Render").anthems.contains { $0.subtype == "dragon" && $0.keywords.contains(.doubleStrike) })
-    #expect(try scripted("Aura Gnarlid").scaling?.count == .enchantments)
+    #expect(try scripted("Aura Gnarlid").scaling.map { if case .allPermanents(let filter) = $0.count { filter.subtypes == ["aura"] } else { false } } == true)
     #expect(try scripted("Avacyn, Angel of Horror").returnsDying)
     #expect(has(try scripted("Avenging Huntbonder"), .attack, .pump(power: .fixed(0), toughness: .fixed(0), keywords: .doubleStrike)))
     let ayara = try scripted("Ayara, First of Locthwain")
@@ -97,13 +97,13 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(try scripted("Centaur Vinecrasher").enterCounters == .fixed(2))
     _ = try scripted("Chaos Dragon")
     #expect(has(try scripted("Charmbreaker Devils"), .upkeep, .raise([.instant, .sorcery], toBattlefield: false, anyGraveyard: false)))
-    #expect(try scripted("Chishiro, the Shattered Blade").watches.contains { $0.event == .enters && $0.effects.contains(.tokens(.fixed(1), power: 2, toughness: 2, keywords: .menace, subtype: "spirit")) })
+    #expect(try scripted("Chishiro, the Shattered Blade").watches.contains { $0.filter.subtypes == ["aura", "equipment"] && $0.filter.any })
 }
 
 @Test func cards301to400ScriptsPlay() throws {
     #expect(try scripted("Circle of Power").allEffects.contains(.pumpTeam(power: .fixed(1), toughness: .fixed(0), keywords: .lifelink)))
     #expect(has(try scripted("Citadel Siege"), .upkeep, .counters(.fixed(2), .target)))
-    #expect(has(try scripted("Clifftop Lookout"), .etb, .rampLand(count: 1, tapped: true)))
+    #expect(has(try scripted("Clifftop Lookout"), .etb, .revealUntilLand))
     #expect(activates(try scripted("Clot Sliver"), .regenerateSelf))
     #expect(try scripted("Commander's Plate").attach?.equip != nil)
     #expect(try !scripted("Component Pouch").mana.isEmpty)
