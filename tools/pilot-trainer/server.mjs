@@ -663,15 +663,30 @@ function autoplayPair(mode, deckA, deckB) {
   return [deckA, deckB];
 }
 
+/// Důvod pilota, proč kartu nezahrál, který je zjevně v pořádku (nepatří mezi podezřelé).
+function obviousPass(whyNot = '') {
+  if (/nerozumí|Nemá bytost|nemá cíl|není cíl/i.test(whyNot)) return true;
+  const threat = /největší ([\d.]+), práh ([\d.]+)/.exec(whyNot);
+  return Boolean(threat && Number(threat[1]) <= Number(threat[2]));
+}
+
 /// Co je na dohrané partii podezřelé (z historie rozhodnutí a záznamu enginu).
 function suspicious(result, names) {
   const notes = [];
   if (result.finished && result.winner == null) notes.push('Partie skončila limitem tahů bez vítěze.');
   if (!result.finished) notes.push(`Partie se nedohrála${result.pauseReason ? `: ${result.pauseReason}` : ''}.`);
-  // Předání priority, i když šlo něco seslat.
-  for (const step of result.history.filter((item) => item.kind === 'pass' && item.chosenId === 'pass').slice(0, 5)) {
-    const castable = step.alternatives.filter((alt) => /^Seslat|^Zahrát|^Aktivovat/.test(alt.label));
-    if (castable.length) notes.push(`Kolo ${step.round}: ${step.player} předal prioritu, i když mohl ${castable[0].label.toLowerCase()} (${castable[0].whyNot ?? 'bez důvodu'}).`);
+  // Předání priority, i když šlo něco seslat. Vynechá zjevné důvody (engine kartu neumí, není cíl, removal
+  // šetřený, když největší hrozba je pod prahem); stejná karta stejného hráče je jedna poznámka s koly.
+  const passes = new Map();
+  for (const step of result.history.filter((item) => item.kind === 'pass' && item.chosenId === 'pass')) {
+    const castable = step.alternatives.filter((alt) => /^Seslat|^Zahrát|^Aktivovat/.test(alt.label) && !obviousPass(alt.whyNot));
+    if (!castable.length) continue;
+    const key = `${step.player}|${castable[0].label.replace(/ →.*$| \(x = \d+\)/g, '')}`;
+    if (!passes.has(key)) passes.set(key, { step, alt: castable[0], rounds: [] });
+    if (!passes.get(key).rounds.includes(step.round)) passes.get(key).rounds.push(step.round);
+  }
+  for (const { step, alt, rounds } of [...passes.values()].slice(0, 8)) {
+    notes.push(`${rounds.length > 1 ? 'Kola' : 'Kolo'} ${rounds.join(', ')}: ${step.player} předal prioritu, i když mohl ${alt.label.toLowerCase()} (${alt.whyNot ?? 'bez důvodu'}).`);
   }
   // Hráč, který několik svých tahů po sobě nic nezahrál.
   for (let seat = 0; seat < names.length; seat += 1) {
@@ -684,10 +699,7 @@ function suspicious(result, names) {
       if (idle.length === 4) notes.push(`${names[seat]} 4 tahy po sobě nic nezahrál (kola ${idle[0]}–${idle[3]}).`);
     }
   }
-  // Události, ve kterých engine sám hlásí, že něco nehraje.
-  for (const turn of result.log) {
-    for (const event of turn.events.filter((text) => /⚠|v simulaci nic nedělá|hraje jen zčásti/.test(text))) notes.push(`Kolo ${turn.round}: ${event}`);
-  }
+  // Karty, které engine nehraje celé, jsou v engineIssues; tady by se jen opakovaly.
   return [...new Set(notes)].slice(0, 40);
 }
 
