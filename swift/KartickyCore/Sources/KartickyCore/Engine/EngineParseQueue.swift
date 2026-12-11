@@ -17,8 +17,6 @@ private enum QueuePatterns {
     static let selfKeywords = Rx(#"^~ has ([a-z ,]+?)\.?$"#)
     static let chosenTypeWatch = Rx(#"^whenever a creature you control of the chosen type (enters or attacks|enters|attacks), (.+)$"#)
     static let fetchBasic = Rx(#"search your library for a basic ([a-z]+) card, put it onto the battlefield( tapped)?"#)
-    static let blinkOwn = Rx(#"exile target non-([a-z]+) creature you control, then return that card to the battlefield under your control"#)
-    static let exileUntilEndStep = Rx(#"exile another target creature\. return that card to the battlefield under its owner's control at the beginning of the next end step"#)
     static let opponentEndStepMore = Rx(#"^at the beginning of each opponent's end step, if that player controls more (creatures|lands) than you, (.+)$"#)
     static let edictLostLife = Rx(#"each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control"#)
     static let distinctPowers = Rx(#"choose any number of creatures with different powers\. those creatures gain double strike until end of turn"#)
@@ -56,14 +54,6 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
     if let match = QueuePatterns.fetchBasic.first(text), match[1] != "land" {
         effects.removeAll { if case .rampLand = $0 { true } else if case .landToHand = $0 { true } else { false } }
         effects.append(.fetchBasic(match[1], tapped: !match[2].isEmpty))
-    }
-    if let match = QueuePatterns.blinkOwn.first(text) {
-        effects.removeAll { if case .destroy = $0 { true } else { false } }
-        effects.append(.blinkOwn(except: match[1]))
-    }
-    if QueuePatterns.exileUntilEndStep.matches(text) {
-        effects.removeAll { if case .destroy = $0 { true } else { false } }
-        effects.append(.exileUntilEndStep)
     }
     if QueuePatterns.edictLostLife.matches(text) {
         effects.removeAll { if case .edict = $0 { true } else { false } }

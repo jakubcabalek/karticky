@@ -419,3 +419,30 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     other.apply([.flicker(Flicker(filter: .creature))], controller: 0, source: nil, x: 0)
     #expect(other.battlefield.filter { $0.controller == 1 && $0.isToken }.count == goblins - 1)
 }
+
+@Test func alternativeCostsAreReadAndPaid() {
+    let force = EngineCard(card("Force of Will", "Instant", "{3}{U}{U}", text: "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell."))
+    #expect(force.unread.isEmpty, "\(force.unread)")
+    #expect(force.altCost == AltCost(extra: [.payLife(1), .exileFromHand(ManaBit.blue, count: 1)]))
+    let flare = EngineCard(card("Flare of Malice", "Instant", "{2}{B}{B}", text: "You may sacrifice a nontoken black creature rather than pay this spell's mana cost.\nEach opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control."))
+    #expect(flare.altCost != nil)
+    let bringer = EngineCard(card("Bringer of the Red Dawn", "Creature — Bringer", "{7}{R}{R}", text: "Trample\nYou may pay {W}{U}{B}{R}{G} rather than pay this spell's mana cost.", power: "5", toughness: "5"))
+    #expect(bringer.altCost?.cost.total == 5)
+    let despair = EngineCard(card("Force of Despair", "Instant", "{1}{B}{B}", text: "If it's not your turn, you may exile a black card from your hand rather than pay this spell's mana cost.\nDestroy all creatures that entered this turn."))
+    #expect(despair.altCost?.notYourTurn == true)
+
+    // Bez many na Force of Will: seslání za alternativní cenu stojí 1 život a modrou kartu z ruky.
+    let game = table()
+    game.cards.append(force)
+    let forceId = game.cards.count - 1
+    let blue = EngineCard(card("Blue Thing", "Instant", "{U}", text: "Draw a card."))
+    game.cards.append(blue)
+    let blueId = game.cards.count - 1
+    game.cards[forceId].colors = ManaBit.blue
+    game.cards[blueId].colors = ManaBit.blue
+    game.players[1].hand = [forceId, blueId]
+    let life = game.players[1].life
+    #expect(game.putOnStack(1, card: forceId, handIndex: 0, commanderSlot: nil, x: 0, mode: 0, alternative: true))
+    #expect(game.players[1].life == life - 1)
+    #expect(game.players[1].hand.isEmpty)
+}
