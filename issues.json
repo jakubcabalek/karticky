@@ -431,5 +431,52 @@
       }
     ],
     "answer": null
+  },
+  {
+    "id": "3a4ec8b5-15f0-49e5-b490-cebbabf9e516",
+    "key": "engine:Nalia de'Arnise",
+    "kind": "engine",
+    "card": "Nalia de'Arnise",
+    "situation": "Party Time sesílá Nalia de'Arnise (engine hraje jen část textu)",
+    "detail": [
+      "you may cast cleric, rogue, warrior, and wizard spells from the top of your library."
+    ],
+    "question": "Co má v téhle situaci udělat text „you may cast cleric, rogue, warrior, and wizard spells from the top of your library.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:51:33.558Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 5,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T00:51:33.558Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2f881aa9-7eaf-4fa1-bac1-eeb1f8df2c09",
+    "key": "engine:Wrenn and Seven",
+    "kind": "engine",
+    "card": "Wrenn and Seven",
+    "situation": "Death Toll sesílá Wrenn and Seven (engine hraje jen část textu)",
+    "detail": [
+      "[0]: put any number of land cards from your hand onto the battlefield tapped.",
+      "[−3]: create a green treefolk creature token with reach and \"this token's power and toughness are each equal to the number of lands you control.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „[0]: put any number of land cards from your hand onto the battlefield tapped.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:51:33.558Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 6,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T00:51:33.558Z"
+      }
+    ],
+    "answer": null
   }
 ]
