@@ -265,6 +265,43 @@ struct Activated: Hashable, Sendable {
     var sacrifice = false
     var loyalty: Int?
     var effects: [Effect]
+    /// Další části nákladu kromě many a tapnutí („sacrifice a creature“, „discard a card“, „pay 2 life“ …).
+    var extra: [ExtraCost] = []
+}
+
+/// Nemanová část nákladu aktivované schopnosti.
+enum ExtraCost: Hashable, Sendable {
+    /// Obětuj N permanentů daného druhu (jiných než zdroj, pokud `other`).
+    case sacrifice(PermanentFilter, count: Int)
+    case discard(Int)
+    case payLife(Int)
+    /// Sundej N žetonů +1/+1 ze zdroje.
+    case removeCounters(Int)
+    /// Vyhoď zdroj do exilu.
+    case exileSelf
+    /// Tapni N netapnutých permanentů daného druhu, které ovládáš.
+    case tapUntapped(PermanentFilter, count: Int)
+}
+
+/// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
+struct PermanentFilter: Hashable, Sendable {
+    var types: CardTypes = []
+    var subtype: String?
+    var nontoken = false
+    var tokenOnly = false
+    var other = false
+}
+
+/// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
+struct Watch: Hashable, Sendable {
+    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped }
+    enum Whose: Hashable, Sendable { case you, opponent, any }
+    var event: Event
+    var whose: Whose = .any
+    var filter = PermanentFilter()
+    /// „Whenever ~ becomes tapped“: jen zdroj sám.
+    var selfOnly = false
+    var effects: [Effect]
 }
 
 /// Vybavení nebo aura: co dává tomu, k čemu je připojená.
@@ -393,6 +430,8 @@ struct EngineCard: Sendable {
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
     var aloneKeywords: Abilities = []
+    /// Obecné spouštěče, které sledují jiné permanenty (viz `Watch`).
+    var watches: [Watch] = []
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0

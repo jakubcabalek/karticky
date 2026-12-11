@@ -687,10 +687,40 @@ final class EngineGame {
                 push(effects, controller: controller, source: other.id)
             }
         }
+        if let entered = battlefield.first(where: { $0.id == id }) { watch(.enters, entered) }
         if model.types.contains(.artifact) { trigger(.artifactEnters, of: controller, except: id) }
         if model.types.contains(.enchantment) { trigger(.enchantmentEnters, of: controller, except: id) }
         checkCombo(controller, resolved: nil)
         return id
+    }
+
+    /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
+    func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
+        if !filter.types.isEmpty && filter.types.isDisjoint(with: permanent.types) { return false }
+        if let subtype = filter.subtype, !cards[permanent.card].isType(subtype) { return false }
+        if filter.nontoken && permanent.isToken { return false }
+        if filter.tokenOnly && !permanent.isToken { return false }
+        return true
+    }
+
+    /// Obecné spouštěče (`Watch`) ostatních permanentů na událost `permanent`u.
+    func watch(_ event: Watch.Event, _ permanent: Permanent) {
+        for other in battlefield where players[other.controller].alive {
+            for watch in cards[other.card].watches where watch.event == event {
+                if watch.selfOnly {
+                    guard other.id == permanent.id else { continue }
+                } else {
+                    if watch.filter.other && other.id == permanent.id { continue }
+                    guard matches(watch.filter, permanent) else { continue }
+                    switch watch.whose {
+                    case .you: if permanent.controller != other.controller { continue }
+                    case .opponent: if permanent.controller == other.controller { continue }
+                    case .any: break
+                    }
+                }
+                push(watch.effects, controller: other.controller, source: other.id)
+            }
+        }
     }
 
     /// Permanent opustí bojiště. Velitel jde do zóny velitele, žeton zmizí, umírající bytost spustí „dies“.
@@ -723,6 +753,7 @@ final class EngineGame {
                 if let effects = cards[other.card].triggers[.opponentCommanderDies] { push(effects, controller: other.controller, source: other.id) }
             }
         }
+        if destination == .graveyard { watch(.dies, permanent) }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
             for other in battlefield where other.controller == permanent.controller {
