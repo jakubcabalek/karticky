@@ -211,6 +211,8 @@ struct EnginePlayer {
     var playable: [PlayableExile] = []
     /// Karty kouzel, která hráč seslal v tomto tahu (pro „your first / second spell each turn“).
     var castThisTurn: [Int] = []
+    /// Energetické žetony hráče ({E}, CR 107.14).
+    var energy = 0
 }
 
 /// Karta v exilu, kterou hráč smí zahrát (impulse).
@@ -1531,6 +1533,8 @@ final class EngineGame {
             copySpell(controller, count: count, own: own)
         case .vote(let vote):
             resolveVote(controller, vote)
+        case .energy(let amount):
+            players[controller].energy += max(0, value(amount))
         case .voteExile:
             voteExile(controller)
         case .manifest(let amount, let dread, let cloak):

@@ -474,3 +474,32 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
     #expect(game.players[0].library.count == library - 3)
 }
+
+// MARK: - Energie (CR 107.14)
+
+@Test func energyTextsAreRead() {
+    let hub = model("Land", "", "When this land enters, you get {E} (an energy counter).\n{T}: Add {C}.")
+    #expect(hub.triggers[.etb] == [.energy(.fixed(1))])
+    let cub = EngineCard(card("Longtusk Cub", "Creature — Cat", "{1}{G}", text: "Whenever Longtusk Cub deals combat damage to a player, you get {E}{E} (two energy counters).\nPay {E}{E}: Put a +1/+1 counter on Longtusk Cub.", power: "2", toughness: "2"))
+    #expect(cub.triggers[.combatDamage] == [.energy(.fixed(2))])
+    #expect(cub.activated.first?.extra == [.payEnergy(2)])
+    #expect(cub.activated.first?.effects == [.counters(.fixed(1), .own)])
+    #expect(cub.unread.isEmpty)
+    let whale = parseEffects("you get six {e} .")
+    #expect(whale == [.energy(.fixed(6))])
+    let synth = model("Artifact Creature — Synth", "{3}{R}", "{T}, Pay {E}{E}{E}: This creature deals 3 damage to any target.", power: "2", toughness: "2")
+    #expect(synth.activated.first?.extra == [.payEnergy(3)])
+    #expect(synth.activated.first?.tap == true)
+}
+
+@Test func energyIsGainedAndSpentOnAbilities() {
+    let game = table()
+    let cub = put(game, card("Longtusk Cub", "Creature — Cat", "{1}{G}", text: "Pay {E}{E}: Put a +1/+1 counter on Longtusk Cub.", power: "2", toughness: "2"))
+    game.apply([.energy(.fixed(3))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].energy == 3)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Za 3 energie jde aktivovat jen jednou (zbude 1, na další {E}{E} nestačí).
+    #expect(game.players[0].energy == 1)
+    #expect(game.battlefield.first { $0.id == cub }?.counters == 1)
+}

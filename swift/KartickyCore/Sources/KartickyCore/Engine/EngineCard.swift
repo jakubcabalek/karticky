@@ -199,6 +199,8 @@ enum Effect: Hashable, Sendable {
     /// Hlasování mezi dvěma možnostmi (CR 701.38): will of the council (vyhraje většina, při shodě `tieWinner`)
     /// nebo council's dilemma (efekt za každý hlas).
     case vote(Vote)
+    /// „You get {E}{E}“: hráč dostane N energetických žetonů (CR 107.14, 122.1).
+    case energy(Amount)
     /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
     case voteExile
 
@@ -334,6 +336,8 @@ enum ExtraCost: Hashable, Sendable {
     case exileSelf
     /// Tapni N netapnutých permanentů daného druhu, které ovládáš.
     case tapUntapped(PermanentFilter, count: Int)
+    /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
+    case payEnergy(Int)
 }
 
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.

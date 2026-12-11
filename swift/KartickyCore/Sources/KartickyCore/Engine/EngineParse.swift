@@ -147,6 +147,8 @@ private enum Patterns {
         #"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. if \1 gets more votes, (.+?)\. if \2 gets more votes or the vote is tied, (.+?)(?:\.|$)"#
     )
     static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
+    static let energyCost = Rx("^pay (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})$")
+    static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -494,6 +496,10 @@ private func readEffects(_ text: String) -> [Effect] {
     // Kopie kouzla (CR 707.10): „copy target instant or sorcery spell“, ve spouštěči při seslání „copy that spell“.
     if text.contains("copy"), let match = Patterns.copySpell.first(text) {
         effects.append(.copySpell(match[3].isEmpty ? 1 : 2, own: match[2] != " an opponent controls"))
+    }
+    // Energie (CR 107.14): „you get {e}{e}“, „you get six {e}“.
+    if text.contains("{e}"), let match = Patterns.energyGain.first(text) {
+        effects.append(.energy(match[1].isEmpty ? amount(match[2]) : .fixed(match[1].components(separatedBy: "{e}").count - 1)))
     }
     // Manifest, manifest dread, cloak (CR 701.40, 701.62, 701.58).
     if text.contains("manifest") || text.contains("cloak"), let match = Patterns.manifest.first(text),
@@ -1551,6 +1557,8 @@ func activationCost(_ text: String) -> Activated? {
             mana += part.replacingOccurrences(of: "{t}", with: "")
             // Jiné symboly než mana ({q}, {e}) engine neumí zaplatit.
             if part.contains("{q}") || part.contains("{e}") { return nil }
+        } else if let energy = Patterns.energyCost.first(part) {
+            ability.extra.append(.payEnergy(energy[1].isEmpty ? number(energy[2]) : energy[1].components(separatedBy: "{e}").count - 1))
         } else if part == "sacrifice ~" {
             ability.sacrifice = true
         } else if part == "exile ~" {

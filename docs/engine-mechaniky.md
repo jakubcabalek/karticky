@@ -73,3 +73,8 @@ Barva karty se bere z manové ceny (hybrid má obě barvy, karta lícem dolů je
 | `whenever you cast a multicolored spell, …` / `a colorless spell` | `castMulticolored` / `castColorless` |
 | `whenever you cast a dog spell, …` | `castSubtypes` |
 | `whenever you cast your first instant or sorcery spell each turn, …` | `castNth = 1` (počítají se jen kouzla, na která filtr sedí) |
+
+## Energie (CR 107.14)
+
+Hráč má energetické žetony (`energy`). `you get {e}{e}` nebo `you get six {e}` → `.energy(N)`; v nákladu aktivace
+`pay {e}{e}` nebo `pay eight {e}` → `ExtraCost.payEnergy(N)` (bez energie se schopnost nedá aktivovat).

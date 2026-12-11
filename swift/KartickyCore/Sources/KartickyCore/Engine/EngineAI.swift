@@ -827,6 +827,8 @@ extension EngineGame {
                 let original = stack[position]
                 let nested = original.effects.contains { if case .copySpell = $0 { true } else { false } }
                 value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
+            case .energy(let count):
+                value = 6 * Double(max(0, amount(count)))
             case .vote(let vote):
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
@@ -1542,6 +1544,9 @@ extension EngineGame {
             case let .tapUntapped(filter, count):
                 guard costCandidates(filter, seat: seat, source: source, untapped: true).count >= count else { return nil }
                 penalty += 4 * Double(count)
+            case .payEnergy(let count):
+                guard players[seat].energy >= count else { return nil }
+                penalty += 3 * Double(count)
             }
         }
         return penalty
@@ -1568,6 +1573,8 @@ extension EngineGame {
                     if let index = index(of: victim.id) { battlefield[index].tapped = true }
                     watch(.becomesTapped, victim)
                 }
+            case .payEnergy(let count):
+                players[seat].energy -= count
             }
         }
     }
