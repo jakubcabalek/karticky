@@ -677,6 +677,10 @@ extension EngineGame {
             label += " s kickerem"
             factors.append("kicker \(model.kicker.map { "\($0.total)" } ?? "?") many navíc")
         }
+        if play.alternative {
+            id += ":alternativni"
+            label += " za alternativní cenu"
+        }
         if play.mode > 0 { id += ":rezim\(play.mode)" }
         if model.modes.count > 1 { label += " – režim \(play.mode + 1)" }
         if play.x > 0 { label += " (X = \(play.x))" }
@@ -738,7 +742,7 @@ extension EngineGame {
         var choices: [Play?] = []
         let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
         for play in plays + unplannedPlays(seat, except: plays) {
-            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared && $0.mutateOnto == play.mutateOnto && $0.kicked == play.kicked }
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown && $0.adventure == play.adventure && $0.prepared == play.prepared && $0.mutateOnto == play.mutateOnto && $0.kicked == play.kicked && $0.alternative == play.alternative }
             var option = castOption(seat, play, planned: isPlanned, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             if isPlanned, play.card != ai.card || play.mode != ai.mode {
@@ -758,7 +762,7 @@ extension EngineGame {
         ))
         choices.append(nil)
         let suggested = choices.firstIndex {
-            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared && $0?.mutateOnto == ai.mutateOnto && $0?.kicked == ai.kicked
+            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown && $0?.adventure == ai.adventure && $0?.prepared == ai.prepared && $0?.mutateOnto == ai.mutateOnto && $0?.kicked == ai.kicked && $0?.alternative == ai.alternative
                 && $0?.exileIndex == ai.exileIndex && $0?.fromTop == ai.fromTop
         } ?? 0
         let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"

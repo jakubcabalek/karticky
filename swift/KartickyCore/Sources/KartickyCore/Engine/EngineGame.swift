@@ -134,6 +134,8 @@ struct Permanent {
     var sacForMana = false
     var isToken = false
     var commanderSlot: Int?
+    /// Typ bytosti zvolený při příchodu („as ~ enters, choose a creature type“).
+    var chosenType: String?
     /// Karty vyhoštěné „until ~ leaves the battlefield“: vrátí se vlastníkovi, až tenhle permanent odejde.
     var holding: [DelayedReturn] = []
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
@@ -178,8 +180,21 @@ struct Permanent {
     var bonusKeywords: Abilities = []
     /// Schopnosti jen pro klepnutou / odklepnutou bytost (Saryth: „other tapped creatures you control have deathtouch“).
     var tappedKeywords: Abilities = []
+    /// Neodklepne se, dokud je tenhle permanent na bojišti (Shipbreaker Kraken).
+    var lockedBy: Int?
+    /// Mana z trvalých bonusů jiných karet (Gemhide Sliver, Rishkar …), přepočítá `refreshStatics`.
+    var bonusMana: [ManaMask] = []
     var untappedKeywords: Abilities = []
     var pacified = false
+    /// Teď nesmí útočit („can't attack unless …“ neplatí).
+    var attackLocked = false
+    /// Oživený do konce tahu (manland): původní podoba (`EngineThemeEffects`).
+    var animation: Animation?
+    /// „Can't block this turn“.
+    var cantBlock = false
+    /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
+    var borrowedFrom: Int?
+    var sacrificeAtEnd = false
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
@@ -234,6 +249,13 @@ struct EnginePlayer {
     var manaSpent = 0
     var cardsDrawn = 0
     var spellsCast = 0
+    /// Líznuto v tomhle tahu (pro „your second card each turn“) a karty, které tento tah šly z knihovny do hřbitova.
+    var drawnThisTurn = 0
+    var milledThisTurn: [Int] = []
+    /// Ztratil hráč v tomhle tahu život (Papalymo Totolymo)?
+    var lostLifeThisTurn = false
+    /// Nebytostní kouzla seslaná v tomhle tahu (Lyse Hext).
+    var noncreatureCastThisTurn = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
     var plannedTurn = -1
     /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
@@ -329,6 +351,8 @@ final class EngineGame {
     var comboWin = false
     /// Karty, které se vrátí na bojiště na začátku dalšího end stepu (Avacyn, Angel of Horror).
     var delayedReturns: [DelayedReturn] = []
+    /// Fog: tenhle tah se bojové zranění neudělí.
+    var fogged = false
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -549,9 +573,20 @@ final class EngineGame {
 
     func takeTurn(_ seat: Int) {
         players[seat].turns += 1
+        for index in players.indices {
+            players[index].drawnThisTurn = 0
+            players[index].milledThisTurn.removeAll()
+            players[index].lostLifeThisTurn = false
+            players[index].noncreatureCastThisTurn = 0
+        }
         players[seat].landsPlayed = 0
         spellsThisTurn = 0
         for index in players.indices { players[index].castThisTurn.removeAll() }
+        // Podmínky „this turn“, „during your turn“ a „can't attack unless“ se mění se začátkem tahu.
+        if battlefield.contains(where: { permanent in
+            cards[permanent.card].attackUnless != nil
+                || cards[permanent.card].anthems.contains { $0.minNoncreatureCasts != nil || $0.yourTurnOnly }
+        }) { refreshStatics() }
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
             loggedEvents += 1
@@ -561,7 +596,9 @@ final class EngineGame {
             battlefield[index].goadedBy = nil
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
-            if cards[battlefield[index].card].noUntap {
+            if let lock = battlefield[index].lockedBy, self.index(of: lock) != nil {
+                // Zamčená bytost zůstává klepnutá.
+            } else if cards[battlefield[index].card].noUntap {
                 // Zůstává klepnutý (jen untap efektem).
             } else if battlefield[index].stunned {
                 battlefield[index].stunned = false
@@ -665,6 +702,7 @@ final class EngineGame {
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
+        endThemeEffects()
         for owner in players.indices where !players[owner].playable.isEmpty {
             let turns = players[owner].turns
             players[owner].playable.removeAll { $0.expired(owner: owner, active: seat, turns: turns) }
@@ -701,6 +739,10 @@ final class EngineGame {
             players[seat].cardsDrawn += 1
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
+        if drawn > 0 { trigger(.drawCard, of: seat) }
+        let before = players[seat].drawnThisTurn
+        players[seat].drawnThisTurn += max(0, drawn)
+        if before < 2 && players[seat].drawnThisTurn >= 2 { trigger(.secondDraw, of: seat) }
         if drawn > 0 {
             trigger(.drawCard, of: seat)
             triggerOpponents(.opponentDraws, of: seat, times: drawn)
@@ -796,9 +838,12 @@ final class EngineGame {
         }
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
+        if model.choosesCreatureType { permanent.chosenType = favoriteCreatureType(controller) }
+        permanent.counters -= model.enterMinusCounters
+        if printed != card, cards[printed].cloneCounters > 0 { permanent.counters += cards[printed].cloneCounters }
         permanent.named = model.enterNamed
         if let counters = model.enterCounters {
-            permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
+            permanent.counters += boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
         if model.isCreature {
             for other in battlefield where other.controller == controller {
@@ -816,6 +861,8 @@ final class EngineGame {
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
+        // Žetony, se kterými bytost přichází, se taky „pokládají“ (pravidlo 122.6).
+        if permanent.isCreature && permanent.counters > 0 { countersPut(on: permanent, permanent.counters) }
         if printed != card {
             note(controller, "\(cards[printed].name) přichází jako kopie \(model.name)")
         } else {
@@ -886,8 +933,15 @@ final class EngineGame {
         }
         if filter.nontoken && permanent.isToken { return false }
         if filter.tokenOnly && !permanent.isToken { return false }
+        if filter.legendary && !cards[permanent.card].legendary { return false }
+        if filter.historic && !(cards[permanent.card].legendary || permanent.types.contains(.artifact) || cards[permanent.card].subtypes.contains("saga")) {
+            return false
+        }
+        if filter.commander && permanent.commanderSlot == nil { return false }
+        if let maximum = filter.maxValue, cards[permanent.card].manaValue > maximum { return false }
+        if !filter.keywords.isEmpty && !permanent.keywords.isSuperset(of: filter.keywords) { return false }
+        if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
-        if let minimum = filter.minValue, cards[permanent.card].manaValue < minimum { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
         return true
     }
@@ -900,7 +954,12 @@ final class EngineGame {
                     guard other.id == permanent.id else { continue }
                 } else {
                     if watch.filter.other && other.id == permanent.id { continue }
-                    guard matches(watch.filter, permanent) else { continue }
+                    var filter = watch.filter
+                    if filter.subtypes == [chosenTypeMarker] {
+                        guard let chosen = other.chosenType else { continue }
+                        filter.subtypes = [chosen]
+                    }
+                    guard matches(filter, permanent) else { continue }
                     switch watch.whose {
                     case .you: if permanent.controller != other.controller { continue }
                     case .opponent: if permanent.controller == other.controller { continue }
@@ -912,7 +971,7 @@ final class EngineGame {
                     guard let index = index(of: other.id), battlefield[index].triggeredThisTurn.insert(number).inserted else { continue }
                 }
                 let x = watch.x.map { $0 == .power ? max(0, permanent.power) : max(0, permanent.toughness) } ?? 0
-                push(watch.effects, controller: other.controller, source: other.id, x: x)
+                push(watch.effects, controller: other.controller, source: watch.eventSource ? permanent.id : other.id, x: x)
             }
         }
     }
@@ -975,7 +1034,8 @@ final class EngineGame {
                 let source = cards[other.card]
                 guard let effects = source.triggers[.creatureDies] else { continue }
                 if let filter = source.diesFilter, !model.isType(filter) { continue }
-                push(effects, controller: permanent.controller, source: other.id)
+                // X spouštěče = síla umírající bytosti (Kresh: „where X is that creature's power“).
+                push(effects, controller: permanent.controller, source: other.id, x: max(0, permanent.power))
             }
             // Avacyn, Angel of Horror: karta se vrátí na začátku dalšího end stepu pod kontrolu hráče s Avacyn.
             if !permanent.isToken, permanent.commanderSlot == nil,
@@ -1024,7 +1084,9 @@ final class EngineGame {
             battlefield[index].bonusKeywords = []
             battlefield[index].tappedKeywords = []
             battlefield[index].untappedKeywords = []
+            battlefield[index].bonusMana = []
             battlefield[index].pacified = false
+            battlefield[index].attackLocked = false
             battlefield[index].bonusWard = 0
         }
         // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
@@ -1037,6 +1099,7 @@ final class EngineGame {
                 }
             }
         }
+        refreshAttackLocks()
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
@@ -1045,13 +1108,28 @@ final class EngineGame {
                 if let minimum = anthem.minLife, players[seat].life < minimum { continue }
                 if let above = anthem.lifeAboveStart, players[seat].life < startingLife + above { continue }
                 if anthem.needsCommander && !battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) { continue }
+                if let what = anthem.minCount {
+                    var have = count(what, for: seat)
+                    if anthem.minCountOthers, case .permanents(let filter) = what, matches(filter, permanent) { have -= 1 }
+                    if have < anthem.minCountValue { continue }
+                }
+                if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
+                if anthem.yourTurnOnly && active != seat { continue }
+                if let state = anthem.sourceState, !sourceIs(state, permanent) { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
+                    if let kind = anthem.kind, !matches(kind, battlefield[index]) { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
-                    if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
+                    if var subtype = anthem.subtype {
+                        if subtype == chosenTypeMarker {
+                            guard let chosen = permanent.chosenType else { continue }
+                            subtype = chosen
+                        }
+                        if !cards[battlefield[index].card].isType(subtype) { continue }
+                    }
                     if anthem.tappedOnly {
                         battlefield[index].tappedKeywords.formUnion(anthem.keywords)
                         continue
@@ -1060,6 +1138,7 @@ final class EngineGame {
                         battlefield[index].untappedKeywords.formUnion(anthem.keywords)
                         continue
                     }
+                    if let mana = anthem.mana, battlefield[index].mana.isEmpty { battlefield[index].bonusMana = [mana] }
                     if let ward = anthem.ward { battlefield[index].bonusWard = max(battlefield[index].bonusWard, ward) }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
@@ -1072,7 +1151,14 @@ final class EngineGame {
                 battlefield[source].bonusToughness += value
             }
             if let scaling = model.scaling, permanent.isCreature {
-                let value = scaling.multiplier * count(scaling.count, for: permanent.controller)
+                var number = count(scaling.count, for: permanent.controller)
+                // „For each other …“: zdroj sám se nepočítá.
+                switch scaling.count {
+                case .permanents(let filter), .allPermanents(let filter):
+                    if filter.other && matches(filter, permanent) { number -= 1 }
+                default: break
+                }
+                let value = scaling.multiplier * number
                 if scaling.power { battlefield[source].bonusPower += value }
                 if scaling.toughness { battlefield[source].bonusToughness += value }
             }
@@ -1080,6 +1166,7 @@ final class EngineGame {
                 battlefield[index].bonusPower += attach.power
                 battlefield[index].bonusToughness += attach.toughness
                 battlefield[index].bonusKeywords.formUnion(attach.keywords)
+                if battlefield[index].mana.isEmpty { battlefield[index].bonusMana += attach.mana }
                 if attach.pacify { battlefield[index].pacified = true }
             }
         }
@@ -1093,9 +1180,11 @@ final class EngineGame {
             units.append(ManaAvailable(mask: mask, source: -1 - index))
         }
         for (index, permanent) in battlefield.enumerated()
-        where permanent.controller == seat && !permanent.tapped && !permanent.mana.isEmpty {
+        where permanent.controller == seat && !permanent.tapped && !(permanent.mana.isEmpty && permanent.bonusMana.isEmpty) {
             if permanent.isCreature && !permanent.canAct { continue }
-            for mask in permanent.mana { units.append(ManaAvailable(mask: mask, source: index)) }
+            for mask in permanent.mana.isEmpty ? permanent.bonusMana : permanent.mana {
+                units.append(ManaAvailable(mask: mask, source: index))
+            }
         }
         return units
     }
@@ -1107,6 +1196,7 @@ final class EngineGame {
             return EngineCost()
         }
         guard cost.generic > 0 else { return cost }
+        cost.generic = max(0, cost.generic - selfReduction(seat, cards[card]))
         for permanent in battlefield where permanent.controller == seat {
             for reduction in cards[permanent.card].costReductions where reduction.applies(to: cards[card], fromHand: fromHand) {
                 cost.generic = max(0, cost.generic - reduction.amount)
@@ -1161,7 +1251,7 @@ final class EngineGame {
             battlefield[source].tapped = true
             if battlefield[source].sacForMana { sacrificed.append(battlefield[source].id) }
         }
-        for id in sacrificed { remove(id, to: .nowhere) }
+        for id in sacrificed { sacrifice(id) }
         players[seat].manaSpent += used.count
         return true
     }
@@ -1218,10 +1308,11 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, kicked: Bool = false, alternative: Bool = false
     ) -> Bool {
         if kicked && cards[card].kicker == nil { return false }
         if mutateOnto != nil && cards[card].mutate == nil { return false }
+        if alternative && (cards[card].altCost == nil || handIndex == nil) { return false }
         // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
         let adventureSide = adventure || prepared != nil ? side(card) : nil
         if (adventure || prepared != nil) && adventureSide == nil { return false }
@@ -1233,6 +1324,7 @@ final class EngineGame {
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
+            : alternative ? cards[card].altCost!.cost
             : mutateOnto != nil ? cards[card].mutate!
             : graveyardIndex != nil ? (model.flashback ?? model.cost)
             : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
@@ -1268,7 +1360,15 @@ final class EngineGame {
         players[seat].castThisTurn.append(faceDown ? cards.count - 1 : adventureSide ?? card)
         let stormCount = spellsThisTurn
         spellsThisTurn += 1
+        if !model.isCreature {
+            players[seat].noncreatureCastThisTurn += 1
+            if battlefield.contains(where: { cards[$0.card].anthems.contains { $0.minNoncreatureCasts != nil } }) { refreshStatics() }
+        }
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
+        if alternative, let alt = cards[card].altCost {
+            payExtra(alt.extra, seat: seat, source: nil)
+            note(seat, "platí alternativní cenu")
+        }
         touch(seat, card)
         if !model.isCreature {
             for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
@@ -1311,12 +1411,12 @@ final class EngineGame {
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
         exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
-        mutateOnto: Int? = nil, kicked: Bool = false
+        mutateOnto: Int? = nil, kicked: Bool = false, alternative: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
             exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
-            mutateOnto: mutateOnto, kicked: kicked
+            mutateOnto: mutateOnto, kicked: kicked, alternative: alternative
         ) else { return false }
         resolveStack()
         return true
@@ -1333,7 +1433,7 @@ final class EngineGame {
             if top.card != nil, let response = counterResponse(to: top) {
                 if putOnStack(
                     response.seat, card: players[response.seat].hand[response.handIndex], handIndex: response.handIndex,
-                    commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid
+                    commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid, alternative: response.alternative
                 ) { continue }
             }
             if top.card != nil, let copy = copyResponse(to: top) {
@@ -1434,6 +1534,7 @@ final class EngineGame {
     func loseLife(_ seat: Int, _ amount: Int, cause: LossReason) {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
+        players[seat].lostLifeThisTurn = true
         if lifeStatics { refreshStatics() }
         players[seat].lastHit = cause
         if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
@@ -1512,6 +1613,8 @@ final class EngineGame {
     func count(_ what: Count, for seat: Int) -> Int {
         func mine(_ test: (Permanent) -> Bool) -> Int { battlefield.filter { $0.controller == seat && test($0) }.count }
         switch what {
+        case .permanents, .opponentPermanents, .allPermanents, .greatestPower, .greatestToughness, .totalToughness, .totalPower, .devotion:
+            return queueCount(what, for: seat)
         case .lands: return mine { $0.types.contains(.land) }
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count
@@ -1520,6 +1623,11 @@ final class EngineGame {
         case .enchantments: return mine { $0.types.contains(.enchantment) }
         case .subtype(let type): return mine { $0.isCreature && cards[$0.card].subtypes.contains(type) }
         case .life: return max(0, players[seat].life)
+        case .landCardsInGraveyard: return players[seat].graveyard.filter { cards[$0].isLand }.count
+        case .auras: return mine { cards[$0.card].isAura }
+        case .noncreatureArtifactValue:
+            return battlefield.filter { $0.controller == seat && $0.types.contains(.artifact) && !$0.isCreature && !$0.isToken }
+                .reduce(0) { $0 + cards[$1.card].manaValue }
         case .opponentGraveyards:
             return players.indices.filter { $0 != seat }.reduce(0) { $0 + players[$1].graveyard.count }
         case .graveyard(let creaturesOnly, let spellsOnly, let all):
@@ -1533,11 +1641,14 @@ final class EngineGame {
         }
     }
 
-    func amountValue(_ amount: Amount, x: Int, controller: Int) -> Int {
+    func amountValue(_ amount: Amount, x: Int, controller: Int, source: Int? = nil) -> Int {
         switch amount {
         case .fixed(let value): value
         case .x: x
         case .perCreature: battlefield.filter { $0.controller == controller && $0.isCreature }.count
+        case .halfX: x / 2
+        case .count(let what): count(what, for: controller)
+        case .sourcePower: source.flatMap { index(of: $0) }.map { max(0, battlefield[$0].power) } ?? 0
         case .opponents: players.indices.filter { $0 != controller && players[$0].alive }.count
         }
     }
@@ -1578,7 +1689,7 @@ final class EngineGame {
 
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func apply(_ effect: Effect, controller: Int, source: Int?, x: Int) {
-        func value(_ amount: Amount) -> Int { amountValue(amount, x: x, controller: controller) }
+        func value(_ amount: Amount) -> Int { amountValue(amount, x: x, controller: controller, source: source) }
         switch effect {
         case .draw(let amount):
             draw(controller, value(amount))
@@ -1624,6 +1735,24 @@ final class EngineGame {
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
                 if exile { remove(id, to: .exile) } else { destroy(id) }
+            }
+        case .flicker(let flicker):
+            for pick in flickerTargets(controller, flicker, source: source) {
+                guard let index = index(of: pick.id) else { continue }
+                let permanent = battlefield[index]
+                if permanent.controller != controller { payWard(controller, pick.id) }
+                remove(pick.id, to: .exile)
+                // Žeton v exilu zaniká, velitel jde do příkazové zóny (CR 111.7, 903.9a).
+                guard !permanent.isToken, permanent.commanderSlot == nil else { continue }
+                let card = permanent.printed ?? permanent.card
+                let seat = flicker.yourControl ? controller : permanent.owner
+                guard players[seat].alive else { continue }
+                if flicker.delayed {
+                    delayedReturns.append(DelayedReturn(card: card, seat: seat))
+                } else {
+                    let id = enter(card, controller: seat, owner: permanent.owner, tapped: flicker.tapped)
+                    if flicker.counter, let back = self.index(of: id) { battlefield[back].counters += 1 }
+                }
             }
         case .exileUntilLeaves(let filter):
             // Zdroj už není na bojišti: nic se nevyhostí (CR 610.3c).
@@ -1691,6 +1820,7 @@ final class EngineGame {
             cards.append(.token(power: power, toughness: toughness, keywords: keywords, subtype: subtype))
             let model = cards.count - 1
             for _ in 0..<count { enter(model, controller: controller, token: true) }
+            trigger(.tokensCreated, of: controller)
         case .treasure(let amount):
             var treasure = EngineCard.token(power: 0, toughness: 0, keywords: [], subtype: "Treasure")
             treasure.types = .artifact
@@ -1811,7 +1941,10 @@ final class EngineGame {
         case .mill(let amount):
             for seat in opponents(of: controller) {
                 for _ in 0..<min(value(amount), players[seat].library.count) {
-                    if let card = players[seat].library.popLast() { players[seat].graveyard.append(card) }
+                    if let card = players[seat].library.popLast() {
+                        players[seat].graveyard.append(card)
+                        players[seat].milledThisTurn.append(card)
+                    }
                 }
             }
         case .artifactToken(let amount, let kind):
@@ -1844,8 +1977,49 @@ final class EngineGame {
             amass(controller, value(amount), subtype: subtype)
         case .ringTempts:
             temptRing(controller)
+        case .loseThirdOfLife:
+            for seat in players.indices where players[seat].alive {
+                loseLife(seat, (max(0, players[seat].life) + 2) / 3, cause: .lifeLoss)
+            }
+        case .pumpTribe(let subtype, let power, let toughness):
+            for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature
+                && cards[battlefield[index].card].isType(subtype) {
+                battlefield[index].tempPower += power
+                battlefield[index].tempToughness += toughness
+            }
+        case .populate:
+            populate(controller)
+        case .graveToTop(let types):
+            if let pick = graveyardChoice([controller], types: types, permanentOnly: false) {
+                let card = players[controller].graveyard.remove(at: pick.index)
+                players[controller].library.append(card)
+            }
+        case .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
+            applyQueue(effect, controller: controller, source: source)
+        case .untapCountered, .raiseTribe, .revealUntilLand, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
+            applyQueue(effect, controller: controller, source: source)
+        case .tapLock(let count):
+            tapDown(controller, count: count, stun: false, lock: source)
+        case .addMana(let amount):
+            players[controller].floating += Array(repeating: ManaBit.anyColor, count: min(10, value(amount)))
         case .tapDown(let count, let stun):
             tapDown(controller, count: count, stun: stun)
+        case .animate(let power, let toughness, let keywords):
+            if let source { animate(source, power: power, toughness: toughness, keywords: keywords) }
+        case .cantBlock:
+            applyCantBlock(controller)
+        case .threaten(let filter, let power, let keywords, let sacrifice):
+            threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
+        case .fog:
+            fogged = true
+        case .tapHost:
+            tapHost(source)
+        case .attachSelf(let subtype, let legendary, let keywords):
+            attachSelf(source, seat: controller, subtype: subtype, legendary: legendary, keywords: keywords)
+        case .copySelf:
+            copySelf(source, seat: controller)
+        case .digOnto(let dig):
+            digOnto(controller, dig)
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)
@@ -2254,13 +2428,14 @@ final class EngineGame {
     }
 
     /// Klepne nejnebezpečnější nezklepnuté bytosti soupeřů (blokaře, kteří by zastavili útok).
-    func tapDown(_ seat: Int, count: Int, stun: Bool) {
+    func tapDown(_ seat: Int, count: Int, stun: Bool, lock: Int? = nil) {
         let targets = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.has(.hexproof) && !$0.has(.shroud) }
             .sorted { threat($0) > threat($1) }.prefix(count)
         for target in targets {
             guard let index = index(of: target.id) else { continue }
             battlefield[index].tapped = true
             if stun { battlefield[index].stunned = true }
+            if let lock { battlefield[index].lockedBy = lock }
         }
         if !targets.isEmpty {
             note(seat, "klepne " + targets.map { cards[$0.card].name }.joined(separator: ", ") + (stun ? " (neodklepne se)" : ""))
@@ -2270,7 +2445,9 @@ final class EngineGame {
     /// +1/+1 žetony na bytost i s Hardened Scales (+1) a zdvojením (Doubling Season, Branching Evolution).
     func addCounters(_ index: Int, _ count: Int) {
         guard count > 0 else { return }
-        battlefield[index].counters += boostedCounters(count, controller: battlefield[index].controller, creature: battlefield[index].isCreature)
+        let added = boostedCounters(count, controller: battlefield[index].controller, creature: battlefield[index].isCreature)
+        battlefield[index].counters += added
+        if battlefield[index].isCreature { countersPut(on: battlefield[index], added) }
     }
 
     func boostedCounters(_ count: Int, controller: Int, creature: Bool) -> Int {
@@ -2330,6 +2507,15 @@ final class EngineGame {
     }
 
     /// Žeton jako kopie nejlepšího permanentu (u soupeře jen bytosti).
+    /// Populate: kopie nejlepšího vlastního žetonu bytosti.
+    func populate(_ seat: Int) {
+        guard let best = battlefield.filter({ $0.controller == seat && $0.isToken && $0.isCreature }).max(by: { threat($0) < threat($1) })
+        else { return }
+        enter(best.card, controller: seat, token: true)
+        trigger(.tokensCreated, of: seat)
+        note(seat, "populate: \(cards[best.card].name)")
+    }
+
     func copyToken(_ seat: Int, count: Int, own: Bool, nonland: Bool) {
         let pool = battlefield.filter { permanent in
             guard !permanent.types.contains(.land), !cards[permanent.card].legendary else { return false }
@@ -2342,6 +2528,7 @@ final class EngineGame {
         cards.append(copy)
         let model = cards.count - 1
         for _ in 0..<min(count, 6) { enter(model, controller: seat, token: true) }
+        if copy.isCreature { trigger(.tokensCreated, of: seat) }
         note(seat, "kopíruje \(copy.name)" + (count > 1 ? " \(count)×" : ""))
     }
 
