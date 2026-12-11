@@ -643,6 +643,48 @@
         "round": 10,
         "seat": 1,
         "at": "2026-12-11T01:13:58.946Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 11,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.960Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 11,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 8,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 22,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 13,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.569Z"
       }
     ],
     "answer": null
@@ -743,6 +785,41 @@
         "round": 16,
         "seat": 0,
         "at": "2026-12-11T01:14:24.468Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 28,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 27,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 20,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
       }
     ],
     "answer": null
@@ -780,6 +857,356 @@
         "round": 12,
         "seat": 1,
         "at": "2026-12-11T01:10:54.885Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 14,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 8,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 6,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "ac25a8cb",
+        "decision": 4,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 8,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.960Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 3,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 7,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 7,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "bea45cef",
+        "decision": 15,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 9,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 16,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7ab43765",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.855Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 10,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 7,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 6,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 9,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 9,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 5,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "126ce798",
+        "decision": 7,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.825Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 8,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 5,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.080Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 9,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 15,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "6bc4ddca",
+        "decision": 5,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.418Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 5,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 6,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 3,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 5,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 8,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 7,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 5,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.569Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 3,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 5,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.801Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 10,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 14,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 5,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 5,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -811,6 +1238,55 @@
         "round": 14,
         "seat": 1,
         "at": "2026-12-11T01:13:52.586Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7ab43765",
+        "decision": 9,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.855Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 10,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 9,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.306Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 7,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 10,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 19,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -841,6 +1317,34 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T01:10:54.885Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 14,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 14,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 13,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
       }
     ],
     "answer": null
@@ -988,6 +1492,76 @@
         "round": 5,
         "seat": 0,
         "at": "2026-12-11T01:14:23.517Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 6,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 8,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 6,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 17,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 18,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 5,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 9,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 12,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -1032,6 +1606,342 @@
         "round": 8,
         "seat": 1,
         "at": "2026-12-11T01:14:09.281Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 2,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 11,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 5,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 5,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 4,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.960Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 4,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 7,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 11,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "bea45cef",
+        "decision": 6,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 13,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 7,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7ab43765",
+        "decision": 6,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.855Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 4,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.985Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 13,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 5,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 13,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 5,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "126ce798",
+        "decision": 11,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.825Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 6,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 4,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 13,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 6,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 8,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 9,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.080Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 15,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 7,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.306Z"
+      },
+      {
+        "gameId": "6bc4ddca",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.418Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 6,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 8,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 10,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 6,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 8,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 12,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 7,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 9,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 7,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.569Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 4,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.801Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 7,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 9,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 11,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.141Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 4,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -1565,6 +2475,34 @@
         "round": 14,
         "seat": 0,
         "at": "2026-12-11T01:14:10.595Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 13,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 7,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 14,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
       }
     ],
     "answer": null
@@ -5021,6 +5959,41 @@
         "round": 13,
         "seat": 0,
         "at": "2026-12-11T01:14:22.644Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 17,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 29,
+        "round": 25,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 41,
+        "round": 27,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 18,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 21,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
       }
     ],
     "answer": null
@@ -5127,6 +6100,48 @@
         "round": 13,
         "seat": 0,
         "at": "2026-12-11T01:14:22.644Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 10,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 18,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 4,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 19,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 13,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 14,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
       }
     ],
     "answer": null
@@ -6000,6 +7015,34 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T01:14:09.282Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 17,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 26,
+        "round": 20,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 24,
+        "round": 20,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 22,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -6181,6 +7224,41 @@
         "round": 11,
         "seat": 1,
         "at": "2026-12-11T01:14:24.685Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 4,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.985Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 21,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
       }
     ],
     "answer": null
@@ -6248,6 +7326,41 @@
         "round": 11,
         "seat": 0,
         "at": "2026-12-11T01:07:37.524Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 11,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 13,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 8,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 21,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 5,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
       }
     ],
     "answer": null
@@ -6726,6 +7839,27 @@
         "round": 13,
         "seat": 1,
         "at": "2026-12-11T01:10:55.744Z"
+      },
+      {
+        "gameId": "bea45cef",
+        "decision": 17,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 11,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.910Z"
       }
     ],
     "answer": null
@@ -8632,6 +9766,41 @@
         "round": 14,
         "seat": 0,
         "at": "2026-12-11T01:13:57.551Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 17,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 10,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.080Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 7,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 4,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 22,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.801Z"
       }
     ],
     "answer": null
@@ -9274,6 +10443,55 @@
         "round": 14,
         "seat": 1,
         "at": "2026-12-11T01:14:09.282Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 14,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 6,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 16,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 10,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 16,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 24,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 6,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -10810,6 +12028,27 @@
         "round": 7,
         "seat": 0,
         "at": "2026-12-11T01:08:43.285Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 10,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "ac25a8cb",
+        "decision": 3,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 8,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
       }
     ],
     "answer": null
@@ -11280,6 +12519,69 @@
         "round": 18,
         "seat": 1,
         "at": "2026-12-11T01:10:54.885Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 12,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 5,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 21,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 40,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 16,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.081Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 21,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 11,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 6,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 20,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.348Z"
       }
     ],
     "answer": null
@@ -11303,6 +12605,55 @@
         "round": 14,
         "seat": 1,
         "at": "2026-12-11T01:10:39.576Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 2,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 9,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 14,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 3,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.801Z"
       }
     ],
     "answer": null
@@ -11340,6 +12691,55 @@
         "round": 15,
         "seat": 0,
         "at": "2026-12-11T01:13:52.586Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 25,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 33,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 20,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 39,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 8,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 27,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 11,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
       }
     ],
     "answer": null
@@ -11412,6 +12812,62 @@
         "round": 22,
         "seat": 1,
         "at": "2026-12-11T01:14:23.421Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 20,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 25,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 11,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 22,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 14,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 16,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 27,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -11435,6 +12891,55 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T01:10:39.576Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 6,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 5,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 8,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 31,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 8,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.569Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 13,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -11915,6 +13420,69 @@
         "round": 15,
         "seat": 1,
         "at": "2026-12-11T01:13:59.967Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 25,
+        "round": 23,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 26,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 20,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 27,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 4,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 26,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -15234,6 +16802,62 @@
         "round": 14,
         "seat": 0,
         "at": "2026-12-11T01:14:23.644Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 12,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 19,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 14,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 13,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 14,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.081Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 16,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 35,
+        "round": 23,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -19604,6 +21228,76 @@
         "round": 8,
         "seat": 1,
         "at": "2026-12-11T01:10:49.562Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 8,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 12,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 13,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 29,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 1,
+        "round": 1,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 4,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 22,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 3,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.141Z"
       }
     ],
     "answer": null
@@ -20296,6 +21990,41 @@
         "round": 10,
         "seat": 1,
         "at": "2026-12-11T01:14:09.282Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 9,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 17,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 26,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 5,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 7,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -22794,6 +24523,69 @@
         "round": 9,
         "seat": 0,
         "at": "2026-12-11T01:14:20.615Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 2,
+        "round": 2,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 8,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 33,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 2,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.985Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 31,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 3,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 15,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -25541,6 +27333,55 @@
         "round": 14,
         "seat": 1,
         "at": "2026-12-11T01:10:53.806Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 25,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 15,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 2,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.081Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 15,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 15,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
       }
     ],
     "answer": null
@@ -28612,6 +30453,41 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T01:10:54.885Z"
+      },
+      {
+        "gameId": "ac25a8cb",
+        "decision": 10,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 19,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "6bc4ddca",
+        "decision": 12,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.418Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 24,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
       }
     ],
     "answer": null
@@ -28665,6 +30541,90 @@
         "round": 18,
         "seat": 1,
         "at": "2026-12-11T01:10:54.885Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 15,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 4,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 2,
+        "round": 2,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "ac25a8cb",
+        "decision": 5,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 3,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 14,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 9,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 15,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 6,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 26,
+        "round": 21,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 10,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -35013,6 +36973,76 @@
         "round": 9,
         "seat": 1,
         "at": "2026-12-11T01:13:50.090Z"
+      },
+      {
+        "gameId": "e1a77f24",
+        "decision": 2,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 4,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "7ab43765",
+        "decision": 3,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.855Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.985Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 23,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 12,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 25,
+        "round": 21,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 5,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 15,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 7,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -35871,6 +37901,48 @@
         "round": 5,
         "seat": 1,
         "at": "2026-12-11T01:13:50.602Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 2,
+        "round": 2,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 2,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 9,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 6,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 25,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 4,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.910Z"
       }
     ],
     "answer": null
@@ -36506,6 +38578,27 @@
         "round": 9,
         "seat": 1,
         "at": "2026-12-11T01:14:00.391Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 26,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 15,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 14,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
       }
     ],
     "answer": null
@@ -38673,6 +40766,90 @@
         "round": 4,
         "seat": 1,
         "at": "2026-12-11T01:13:52.585Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 9,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 13,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 38,
+        "round": 23,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 6,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 5,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 29,
+        "round": 22,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 4,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 4,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 7,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 14,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 7,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -38740,6 +40917,90 @@
         "round": 14,
         "seat": 0,
         "at": "2026-12-11T01:13:57.551Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 5,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 9,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 23,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 26,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.080Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 16,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 2,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 6,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.801Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 28,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 4,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.141Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 17,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
       }
     ],
     "answer": null
@@ -38786,6 +41047,55 @@
         "round": 16,
         "seat": 1,
         "at": "2026-12-11T01:13:52.586Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 25,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 23,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 16,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 11,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 16,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 17,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
       }
     ],
     "answer": null
@@ -41265,6 +43575,76 @@
         "round": 26,
         "seat": 0,
         "at": "2026-12-11T01:13:57.551Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 18,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 3,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.590Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 9,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "126ce798",
+        "decision": 2,
+        "round": 4,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.825Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 27,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 17,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "058fc6d1",
+        "decision": 13,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.081Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 17,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 16,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 32,
+        "round": 20,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -45908,6 +48288,97 @@
         "round": 10,
         "seat": 0,
         "at": "2026-12-11T01:14:10.170Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 36,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 13,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 9,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 28,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 20,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 22,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 8,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 6,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 18,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 13,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 4,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 21,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 26,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
       }
     ],
     "answer": null
@@ -46231,6 +48702,41 @@
         "round": 12,
         "seat": 1,
         "at": "2026-12-11T01:14:09.282Z"
+      },
+      {
+        "gameId": "bea45cef",
+        "decision": 10,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 28,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 19,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 11,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 16,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.758Z"
       }
     ],
     "answer": null
@@ -53145,6 +55651,2261 @@
         "round": 32,
         "seat": 1,
         "at": "2026-12-11T01:14:25.333Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "35d5844e-7132-4611-8655-355f61aad4bb",
+    "key": "pilot:1. hlavní fáze: Nalia de'Arnise nebo Priest of Ancient Lore",
+    "kind": "pilot",
+    "card": "Nalia de'Arnise",
+    "situation": "1. hlavní fáze: Nalia de'Arnise nebo Priest of Ancient Lore",
+    "detail": [
+      "Dohrání: Nalia de'Arnise -28.6 vs. Priest of Ancient Lore -28.5"
+    ],
+    "question": "Co je tady lepší zahrát: Nalia de'Arnise nebo Priest of Ancient Lore, a proč?",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 6,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "38d50b93-ef6d-4c9a-b100-c67188311e38",
+    "key": "engine:Carrion Grub",
+    "kind": "engine",
+    "card": "Carrion Grub",
+    "situation": "Death Toll sesílá Carrion Grub (engine hraje jen část textu)",
+    "detail": [
+      "~ gets +x/+0, where x is the greatest power among creature cards in your graveyard."
+    ],
+    "question": "Co má v téhle situaci udělat text „~ gets +x/+0, where x is the greatest power among creature cards in your graveyard.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 8,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 29,
+        "round": 24,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 19,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 21,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 8,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 18,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 26,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.459Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "1c33bdf1-3e6c-459a-beba-89eb14bf1373",
+    "key": "engine:Starlit Sanctum",
+    "kind": "engine",
+    "card": "Starlit Sanctum",
+    "situation": "Party Time hraje zemi Starlit Sanctum (engine hraje jen část textu)",
+    "detail": [
+      "{w}, {t}, sacrifice a cleric creature: you gain life equal to the sacrificed creature's toughness.",
+      "{b}, {t}, sacrifice a cleric creature: target player loses life equal to the sacrificed creature's power."
+    ],
+    "question": "Co má v téhle situaci udělat text „{w}, {t}, sacrifice a cleric creature: you gain life equal to the sacrificed creature's toughness.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 10,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.960Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 7,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.569Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 2,
+        "round": 1,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "28a3549d-09e7-4859-b753-59c803d60330",
+    "key": "engine:High Priest of Penance",
+    "kind": "engine",
+    "card": "High Priest of Penance",
+    "situation": "Party Time sesílá High Priest of Penance (engine hraje jen část textu)",
+    "detail": [
+      "whenever ~ is dealt damage, you may destroy target nonland permanent."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever ~ is dealt damage, you may destroy target nonland permanent.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 12,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 17,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 14,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 39,
+        "round": 31,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 8,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 21,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 20,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 24,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 12,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "43338c89-ee54-4976-95f5-a049300572ad",
+    "key": "engine:Polluted Cistern // Dim Oubliette",
+    "kind": "engine",
+    "card": "Polluted Cistern // Dim Oubliette",
+    "situation": "Death Toll sesílá Polluted Cistern // Dim Oubliette (engine kartě nerozumí)",
+    "detail": [
+      "whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life for each card type among those cards."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life for each card type among those cards.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 18,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 8,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 17,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 25,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 22,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 10,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 6,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 24,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "5d92f1e1-8200-4b2c-844c-717dbb64acd5",
+    "key": "pilot:1. hlavní fáze: Jazal Goldmane nebo Squad Commander",
+    "kind": "pilot",
+    "card": "Jazal Goldmane",
+    "situation": "1. hlavní fáze: Jazal Goldmane nebo Squad Commander",
+    "detail": [
+      "Dohrání: Jazal Goldmane -29.4 vs. Squad Commander -29.4"
+    ],
+    "question": "Co je tady lepší zahrát: Jazal Goldmane nebo Squad Commander, a proč?",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 18,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "6b1ebdd5-10c7-4d10-9547-615616aad930",
+    "key": "engine:Demonic Covenant",
+    "kind": "engine",
+    "card": "Demonic Covenant",
+    "situation": "Death Toll sesílá Demonic Covenant (engine hraje jen část textu)",
+    "detail": [
+      "whenever one or more demons you control attack a player, you draw a card and lose 1 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever one or more demons you control attack a player, you draw a card and lose 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 20,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 14,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 12,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "126ce798",
+        "decision": 22,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.825Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 13,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 20,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 22,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "dc69b09f-d27d-48a6-aeee-ae8152aa33c0",
+    "key": "pilot:1. hlavní fáze: Calculating Lich nebo Jazal Goldmane",
+    "kind": "pilot",
+    "card": "Calculating Lich",
+    "situation": "1. hlavní fáze: Calculating Lich nebo Jazal Goldmane",
+    "detail": [
+      "Dohrání: Calculating Lich -23.2 vs. Jazal Goldmane -23.2"
+    ],
+    "question": "Co je tady lepší zahrát: Calculating Lich nebo Jazal Goldmane, a proč?",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 20,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c25b81b9-5a0a-43bb-9449-507edb8ae3af",
+    "key": "engine:Calculating Lich",
+    "kind": "engine",
+    "card": "Calculating Lich",
+    "situation": "Party Time sesílá Calculating Lich (engine hraje jen část textu)",
+    "detail": [
+      "whenever a creature attacks one of your opponents, that player loses 1 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a creature attacks one of your opponents, that player loses 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.232Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "e1a77f24",
+        "decision": 20,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.232Z"
+      },
+      {
+        "gameId": "b9f70a21",
+        "decision": 15,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "bea45cef",
+        "decision": 14,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 33,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 12,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "9b22efa3-26f1-4c30-b8e5-5bac2d765878",
+    "key": "pilot:1. hlavní fáze: Nalia de'Arnise nebo Mikaeus, the Lunarch",
+    "kind": "pilot",
+    "card": "Nalia de'Arnise",
+    "situation": "1. hlavní fáze: Nalia de'Arnise nebo Mikaeus, the Lunarch",
+    "detail": [
+      "Dohrání: Nalia de'Arnise 36.6 vs. Mikaeus, the Lunarch 36.5"
+    ],
+    "question": "Co je tady lepší zahrát: Nalia de'Arnise nebo Mikaeus, the Lunarch, a proč?",
+    "createdAt": "2026-12-11T01:34:26.377Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "2ec5a4f4",
+        "decision": 16,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.377Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "f886c70d-59f1-46d1-83ad-cafec5c63d11",
+    "key": "engine:Deadbridge Chant",
+    "kind": "engine",
+    "card": "Deadbridge Chant",
+    "situation": "Death Toll sesílá Deadbridge Chant (engine hraje jen část textu)",
+    "detail": [
+      "at the beginning of your upkeep, choose a card at random in your graveyard. if it's a creature card, put it onto the battlefield. otherwise, put it into your hand."
+    ],
+    "question": "Co má v téhle situaci udělat text „at the beginning of your upkeep, choose a card at random in your graveyard. if it's a creature card, put it onto the battlefield. otherwise, put it into your hand.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.500Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "b9f70a21",
+        "decision": 12,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 40,
+        "round": 25,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 22,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 16,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 28,
+        "round": 22,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 40,
+        "round": 26,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "dd24686c-3cca-4785-8c50-50579c1244d2",
+    "key": "engine:Glorious Protector",
+    "kind": "engine",
+    "card": "Glorious Protector",
+    "situation": "Party Time sesílá Glorious Protector (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, you may exile any number of non-angel creatures you control until ~ leaves the battlefield."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, you may exile any number of non-angel creatures you control until ~ leaves the battlefield.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.500Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "b9f70a21",
+        "decision": 12,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.500Z"
+      },
+      {
+        "gameId": "ac25a8cb",
+        "decision": 14,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "83c7d2de",
+        "decision": 26,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 18,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 38,
+        "round": 31,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 19,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 12,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 9,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 17,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "57846359",
+        "decision": 13,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.757Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 24,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 17,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 24,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 14,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 16,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2a964cd3-52a6-435a-8e03-52b02dc858ed",
+    "key": "engine:Solemn Doomguide",
+    "kind": "engine",
+    "card": "Solemn Doomguide",
+    "situation": "Party Time sesílá Solemn Doomguide (engine hraje jen část textu)",
+    "detail": [
+      "each creature card in your graveyard that's a cleric, rogue, warrior, and/or wizard has unearth {1}{b}."
+    ],
+    "question": "Co má v téhle situaci udělat text „each creature card in your graveyard that's a cleric, rogue, warrior, and/or wizard has unearth {1}{b}.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.625Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "ac25a8cb",
+        "decision": 12,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.625Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 8,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 34,
+        "round": 24,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 32,
+        "round": 23,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 14,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 15,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "be5886df-74ed-4ee9-84c9-91f469499258",
+    "key": "pilot:1. hlavní fáze: Harper Recruiter nebo Galepowder Mage",
+    "kind": "pilot",
+    "card": "Harper Recruiter",
+    "situation": "1. hlavní fáze: Harper Recruiter nebo Galepowder Mage",
+    "detail": [
+      "Dohrání: Harper Recruiter 9.5 vs. Galepowder Mage 9.3"
+    ],
+    "question": "Co je tady lepší zahrát: Harper Recruiter nebo Galepowder Mage, a proč?",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 9,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fe652c06-b054-4102-9261-93737920572b",
+    "key": "engine:Multiclass Baldric",
+    "kind": "engine",
+    "card": "Multiclass Baldric",
+    "situation": "Party Time sesílá Multiclass Baldric (engine hraje jen část textu)",
+    "detail": [
+      "as long as you have a full party, prevent all damage that would be dealt to equipped creature."
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as you have a full party, prevent all damage that would be dealt to equipped creature.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "3ead8a3a",
+        "decision": 6,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "5b443cfa",
+        "decision": 15,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 40,
+        "round": 31,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 31,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 25,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 12,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 6,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e04ac510-bfcb-49a3-ae5d-c28c73a11f3a",
+    "key": "pilot:1. hlavní fáze: Corpse Augur nebo Valiant Changeling",
+    "kind": "pilot",
+    "card": "Corpse Augur",
+    "situation": "1. hlavní fáze: Corpse Augur nebo Valiant Changeling",
+    "detail": [
+      "Dohrání: Corpse Augur 24.6 vs. Valiant Changeling 24.7"
+    ],
+    "question": "Co je tady lepší zahrát: Corpse Augur nebo Valiant Changeling, a proč?",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 19,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "6d1aa390-f4b6-4d2b-b335-6d22856fecfa",
+    "key": "engine:Mother of Runes",
+    "kind": "engine",
+    "card": "Mother of Runes",
+    "situation": "Party Time sesílá Mother of Runes (engine hraje jen část textu)",
+    "detail": [
+      "{t}: target creature you control gains protection from the color of your choice until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}: target creature you control gains protection from the color of your choice until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 27,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "7ab43765",
+        "decision": 7,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.855Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 2,
+        "round": 2,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 6,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 27,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 22,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 5,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 13,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "be8a3d14-e033-4020-8aae-e57160f7bb7d",
+    "key": "engine:Professor Onyx",
+    "kind": "engine",
+    "card": "Professor Onyx",
+    "situation": "Death Toll sesílá Professor Onyx (engine hraje jen část textu)",
+    "detail": [
+      "[−8]: each opponent may discard a card. if they don't, they lose 3 life. repeat this process six more times."
+    ],
+    "question": "Co má v téhle situaci udělat text „[−8]: each opponent may discard a card. if they don't, they lose 3 life. repeat this process six more times.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 29,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 19,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 10,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 9,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.963Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 25,
+        "round": 20,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "4f1fd9be",
+        "decision": 25,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.510Z"
+      },
+      {
+        "gameId": "056674f5",
+        "decision": 12,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.971Z"
+      },
+      {
+        "gameId": "6bc4ddca",
+        "decision": 14,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.418Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 30,
+        "round": 23,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 14,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 16,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 15,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2deffb49-c3b9-401a-9b42-40b97374611f",
+    "key": "engine:Old Stickfingers",
+    "kind": "engine",
+    "card": "Old Stickfingers",
+    "situation": "Death Toll sesílá Old Stickfingers (engine hraje jen část textu)",
+    "detail": [
+      "when you cast ~, reveal cards from the top of your library until you reveal x creature cards. put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order."
+    ],
+    "question": "Co má v téhle situaci udělat text „when you cast ~, reveal cards from the top of your library until you reveal x creature cards. put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.743Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "83c7d2de",
+        "decision": 35,
+        "round": 23,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.743Z"
+      },
+      {
+        "gameId": "11c4b45c",
+        "decision": 10,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 32,
+        "round": 21,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "3943b8bf",
+        "decision": 26,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.116Z"
+      },
+      {
+        "gameId": "266bf0f6",
+        "decision": 23,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 19,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 13,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 19,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 21,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 19,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.910Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 15,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.141Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 9,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.259Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "79c7063f-611b-4b38-b9d9-2f357ceb8cca",
+    "key": "engine:Firja's Retribution",
+    "kind": "engine",
+    "card": "Firja's Retribution",
+    "situation": "Party Time sesílá Firja's Retribution (engine hraje jen část textu)",
+    "detail": [
+      "iii — angels you control gain double strike until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „iii — angels you control gain double strike until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.851Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3ead8a3a",
+        "decision": 18,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:34:26.851Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 34,
+        "round": 29,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 14,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "7e17339c",
+        "decision": 11,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.376Z"
+      },
+      {
+        "gameId": "5219e18c",
+        "decision": 6,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 12,
+        "round": 15,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "2db3a001",
+        "decision": 16,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.569Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 15,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "97b534fb-5243-4b19-af2c-f7f05f67e1ca",
+    "key": "engine:Skola Grovedancer",
+    "kind": "engine",
+    "card": "Skola Grovedancer",
+    "situation": "Death Toll sesílá Skola Grovedancer (engine hraje jen část textu)",
+    "detail": [
+      "whenever a land card is put into your graveyard from anywhere, you gain 1 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a land card is put into your graveyard from anywhere, you gain 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:26.961Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "5b443cfa",
+        "decision": 17,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:26.961Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "303653a3",
+        "decision": 4,
+        "round": 3,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.189Z"
+      },
+      {
+        "gameId": "855969ee",
+        "decision": 18,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.647Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 9,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 20,
+        "round": 18,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 24,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "44fc6e74",
+        "decision": 19,
+        "round": 17,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.348Z"
+      },
+      {
+        "gameId": "3ee19b2c",
+        "decision": 15,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.141Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c79a0964-cd64-427a-ab34-74b5708a9b31",
+    "key": "engine:Demolisher Spawn",
+    "kind": "engine",
+    "card": "Demolisher Spawn",
+    "situation": "Death Toll sesílá Demolisher Spawn (engine hraje jen část textu)",
+    "detail": [
+      "delirium — whenever ~ attacks, if there are four or more card types among cards in your graveyard, other attacking creatures get +4/+4 until end of turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „delirium — whenever ~ attacks, if there are four or more card types among cards in your graveyard, other attacking creatures get +4/+4 until end of turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:27.082Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "11c4b45c",
+        "decision": 7,
+        "round": 9,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.082Z"
+      },
+      {
+        "gameId": "0f313a3a",
+        "decision": 18,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.205Z"
+      },
+      {
+        "gameId": "4748d295",
+        "decision": 13,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.329Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 14,
+        "round": 13,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 20,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 12,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.111Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 9,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.801Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "cf6c56c6-9846-454c-b4ea-b022c5cf1f74",
+    "key": "pilot:1. hlavní fáze: Solemn Doomguide nebo Frontline Medic",
+    "kind": "pilot",
+    "card": "Solemn Doomguide",
+    "situation": "1. hlavní fáze: Solemn Doomguide nebo Frontline Medic",
+    "detail": [
+      "Dohrání: Solemn Doomguide -8.7 vs. Frontline Medic -8.8"
+    ],
+    "question": "Co je tady lepší zahrát: Solemn Doomguide nebo Frontline Medic, a proč?",
+    "createdAt": "2026-12-11T01:34:27.082Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "11c4b45c",
+        "decision": 8,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.082Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d3733d99-d7ef-4e75-94fe-89c0f8f283d0",
+    "key": "pilot:1. hlavní fáze: Corpse Augur nebo Mage's Attendant",
+    "kind": "pilot",
+    "card": "Corpse Augur",
+    "situation": "1. hlavní fáze: Corpse Augur nebo Mage's Attendant",
+    "detail": [
+      "Dohrání: Corpse Augur -13.0 vs. Mage's Attendant -12.9"
+    ],
+    "question": "Co je tady lepší zahrát: Corpse Augur nebo Mage's Attendant, a proč?",
+    "createdAt": "2026-12-11T01:34:27.205Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "0f313a3a",
+        "decision": 13,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.205Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "50b7e0d2-1d5f-401f-91bb-3b6ff356a828",
+    "key": "engine:Into the Pit",
+    "kind": "engine",
+    "card": "Into the Pit",
+    "situation": "Death Toll sesílá Into the Pit (engine hraje jen část textu)",
+    "detail": [
+      "you may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs."
+    ],
+    "question": "Co má v téhle situaci udělat text „you may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:27.456Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "bea45cef",
+        "decision": 11,
+        "round": 14,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.456Z"
+      },
+      {
+        "gameId": "5c022511",
+        "decision": 16,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 31,
+        "round": 24,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 21,
+        "round": 15,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "bbada9e7",
+        "decision": 13,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T01:34:31.801Z"
+      },
+      {
+        "gameId": "96738899",
+        "decision": 37,
+        "round": 24,
+        "seat": 1,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "cd6b1431-35e8-48b9-b365-eca5147773f4",
+    "key": "pilot:1. hlavní fáze: Nalia de'Arnise nebo Glorious Protector",
+    "kind": "pilot",
+    "card": "Nalia de'Arnise",
+    "situation": "1. hlavní fáze: Nalia de'Arnise nebo Glorious Protector",
+    "detail": [
+      "Dohrání: Nalia de'Arnise 41.0 vs. Glorious Protector 40.8"
+    ],
+    "question": "Co je tady lepší zahrát: Nalia de'Arnise nebo Glorious Protector, a proč?",
+    "createdAt": "2026-12-11T01:34:27.591Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "5c022511",
+        "decision": 31,
+        "round": 27,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "08eda879-ace7-4554-bbb7-16a50f03560c",
+    "key": "engine:Deep Gnome Terramancer",
+    "kind": "engine",
+    "card": "Deep Gnome Terramancer",
+    "situation": "Party Time sesílá Deep Gnome Terramancer (engine hraje jen část textu)",
+    "detail": [
+      "mold earth — whenever one or more lands enter under an opponent's control without being played, you may search your library for a plains card, put it onto the battlefield tapped, then shuffle. do this only once each turn."
+    ],
+    "question": "Co má v téhle situaci udělat text „mold earth — whenever one or more lands enter under an opponent's control without being played, you may search your library for a plains card, put it onto the battlefield tapped, then shuffle. do this only once each turn.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:27.591Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "5c022511",
+        "decision": 35,
+        "round": 29,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.591Z"
+      },
+      {
+        "gameId": "60b6055b",
+        "decision": 21,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "fbd69fbd",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.986Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 31,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "0492fa6a",
+        "decision": 2,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.682Z"
+      },
+      {
+        "gameId": "126ce798",
+        "decision": 1,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.825Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e1a04f46-fd29-479b-a802-90cb43806138",
+    "key": "engine:Bygone Bishop",
+    "kind": "engine",
+    "card": "Bygone Bishop",
+    "situation": "Party Time sesílá Bygone Bishop (engine hraje jen část textu)",
+    "detail": [
+      "whenever you cast a creature spell with mana value 3 or less, investigate."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you cast a creature spell with mana value 3 or less, investigate.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:27.729Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "60b6055b",
+        "decision": 12,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      },
+      {
+        "gameId": "7844989c",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      },
+      {
+        "gameId": "d2df43cf",
+        "decision": 10,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.648Z"
+      },
+      {
+        "gameId": "0a1316c1",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 20,
+        "round": 20,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      },
+      {
+        "gameId": "04c20925",
+        "decision": 12,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.259Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fb6efa49-f2a2-4a72-8140-e62c2236388e",
+    "key": "pilot:1. hlavní fáze: Pontiff of Blight nebo Gonti, Lord of Luxury",
+    "kind": "pilot",
+    "card": "Pontiff of Blight",
+    "situation": "1. hlavní fáze: Pontiff of Blight nebo Gonti, Lord of Luxury",
+    "detail": [
+      "Dohrání: Pontiff of Blight -20.3 vs. Gonti, Lord of Luxury -19.8"
+    ],
+    "question": "Co je tady lepší zahrát: Pontiff of Blight nebo Gonti, Lord of Luxury, a proč?",
+    "createdAt": "2026-12-11T01:34:27.729Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "60b6055b",
+        "decision": 20,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.729Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e784d8ef-ab73-4282-a95c-20b6bf42cb05",
+    "key": "engine:Pontiff of Blight",
+    "kind": "engine",
+    "card": "Pontiff of Blight",
+    "situation": "Party Time sesílá Pontiff of Blight (engine hraje jen část textu)",
+    "detail": [
+      "other creatures you control have extort."
+    ],
+    "question": "Co má v téhle situaci udělat text „other creatures you control have extort.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:27.730Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "60b6055b",
+        "decision": 30,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:27.730Z"
+      },
+      {
+        "gameId": "8768288e",
+        "decision": 21,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.548Z"
+      },
+      {
+        "gameId": "11748cc8",
+        "decision": 26,
+        "round": 21,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      },
+      {
+        "gameId": "9c97dfa2",
+        "decision": 24,
+        "round": 22,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "3eb0df06-f258-4f94-b808-b302f370b3e9",
+    "key": "pilot:1. hlavní fáze: Galepowder Mage nebo Glorious Protector",
+    "kind": "pilot",
+    "card": "Galepowder Mage",
+    "situation": "1. hlavní fáze: Galepowder Mage nebo Glorious Protector",
+    "detail": [
+      "Dohrání: Galepowder Mage -4.0 vs. Glorious Protector -3.7"
+    ],
+    "question": "Co je tady lepší zahrát: Galepowder Mage nebo Glorious Protector, a proč?",
+    "createdAt": "2026-12-11T01:34:28.248Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "7844989c",
+        "decision": 19,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.248Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "226d447e-50f5-4872-8cae-0ed6bf90abac",
+    "key": "pilot:1. hlavní fáze: Corpse Augur nebo Irregular Cohort",
+    "kind": "pilot",
+    "card": "Corpse Augur",
+    "situation": "1. hlavní fáze: Corpse Augur nebo Irregular Cohort",
+    "detail": [
+      "Dohrání: Corpse Augur 26.8 vs. Irregular Cohort 26.6"
+    ],
+    "question": "Co je tady lepší zahrát: Corpse Augur nebo Irregular Cohort, a proč?",
+    "createdAt": "2026-12-11T01:34:28.825Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "126ce798",
+        "decision": 12,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.825Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "9f8752e9-44b8-4627-9c3f-d3f58b927f81",
+    "key": "pilot:1. hlavní fáze: Maskwood Nexus nebo Order of Whiteclay",
+    "kind": "pilot",
+    "card": "Maskwood Nexus",
+    "situation": "1. hlavní fáze: Maskwood Nexus nebo Order of Whiteclay",
+    "detail": [
+      "Dohrání: Maskwood Nexus -17.8 vs. Order of Whiteclay -17.9"
+    ],
+    "question": "Co je tady lepší zahrát: Maskwood Nexus nebo Order of Whiteclay, a proč?",
+    "createdAt": "2026-12-11T01:34:28.964Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "266bf0f6",
+        "decision": 14,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:28.964Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "2c5e6d42-0902-48a1-bd05-39321c46aa2a",
+    "key": "engine:Moldgraf Monstrosity",
+    "kind": "engine",
+    "card": "Moldgraf Monstrosity",
+    "situation": "Death Toll sesílá Moldgraf Monstrosity (engine hraje jen část textu)",
+    "detail": [
+      "when ~ dies, exile it, then return two creature cards at random from your graveyard to the battlefield."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ dies, exile it, then return two creature cards at random from your graveyard to the battlefield.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:28.964Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "266bf0f6",
+        "decision": 30,
+        "round": 23,
+        "seat": 1,
+        "at": "2026-12-11T01:34:28.964Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 20,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 14,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 22,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.875Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 23,
+        "round": 19,
+        "seat": 1,
+        "at": "2026-12-11T01:34:30.992Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "9311ddf4-3abc-4578-b73b-ff47b5764264",
+    "key": "pilot:1. hlavní fáze: Gonti, Lord of Luxury nebo Seasoned Dungeoneer",
+    "kind": "pilot",
+    "card": "Gonti, Lord of Luxury",
+    "situation": "1. hlavní fáze: Gonti, Lord of Luxury nebo Seasoned Dungeoneer",
+    "detail": [
+      "Dohrání: Gonti, Lord of Luxury 16.2 vs. Seasoned Dungeoneer 16.2"
+    ],
+    "question": "Co je tady lepší zahrát: Gonti, Lord of Luxury nebo Seasoned Dungeoneer, a proč?",
+    "createdAt": "2026-12-11T01:34:29.100Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "5219e18c",
+        "decision": 13,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 4,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "51498857-ec2e-4f50-8260-f12b60d5b369",
+    "key": "engine:Seasoned Dungeoneer",
+    "kind": "engine",
+    "card": "Seasoned Dungeoneer",
+    "situation": "Party Time sesílá Seasoned Dungeoneer (engine hraje jen část textu)",
+    "detail": [
+      "when ~ enters, you take the initiative.",
+      "whenever you attack, target attacking cleric, rogue, warrior, or wizard gains protection from creatures until end of turn. it explores."
+    ],
+    "question": "Co má v téhle situaci udělat text „when ~ enters, you take the initiative.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:29.100Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "5219e18c",
+        "decision": 13,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.100Z"
+      },
+      {
+        "gameId": "e421daa5",
+        "decision": 8,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.235Z"
+      },
+      {
+        "gameId": "1043a8d2",
+        "decision": 4,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "b0965b25",
+        "decision": 29,
+        "round": 23,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.307Z"
+      },
+      {
+        "gameId": "9a0845d6",
+        "decision": 10,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "4d334fa8",
+        "decision": 17,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.910Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "dfdc1878-13d3-4f1a-ac5e-f9ec597dc918",
+    "key": "pilot:1. hlavní fáze: Mirror Entity nebo Rumor Gatherer",
+    "kind": "pilot",
+    "card": "Mirror Entity",
+    "situation": "1. hlavní fáze: Mirror Entity nebo Rumor Gatherer",
+    "detail": [
+      "Dohrání: Mirror Entity -29.4 vs. Rumor Gatherer -29.2"
+    ],
+    "question": "Co je tady lepší zahrát: Mirror Entity nebo Rumor Gatherer, a proč?",
+    "createdAt": "2026-12-11T01:34:29.373Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "11748cc8",
+        "decision": 11,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.373Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "7b23b02b-75a7-48bd-b4e8-0b015229ab7e",
+    "key": "engine:Magus of the Balance",
+    "kind": "engine",
+    "card": "Magus of the Balance",
+    "situation": "Party Time sesílá Magus of the Balance (engine hraje jen část textu)",
+    "detail": [
+      "{4}{w}, {t}, sacrifice ~: each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. players discard cards and sacrifice creatures the same way."
+    ],
+    "question": "Co má v téhle situaci udělat text „{4}{w}, {t}, sacrifice ~: each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. players discard cards and sacrifice creatures the same way.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T01:34:29.866Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "1043a8d2",
+        "decision": 23,
+        "round": 19,
+        "seat": 0,
+        "at": "2026-12-11T01:34:29.866Z"
+      },
+      {
+        "gameId": "eac554f4",
+        "decision": 12,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.530Z"
+      },
+      {
+        "gameId": "ec7704df",
+        "decision": 17,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      },
+      {
+        "gameId": "83ed29b6",
+        "decision": 21,
+        "round": 18,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.992Z"
+      },
+      {
+        "gameId": "8cc17498",
+        "decision": 18,
+        "round": 17,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "0bcb180d-2612-48c5-b3bc-60336853349e",
+    "key": "pilot:1. hlavní fáze: Felisa, Fang of Silverquill nebo Maskwood Nexus",
+    "kind": "pilot",
+    "card": "Felisa, Fang of Silverquill",
+    "situation": "1. hlavní fáze: Felisa, Fang of Silverquill nebo Maskwood Nexus",
+    "detail": [
+      "Dohrání: Felisa, Fang of Silverquill 2.3 vs. Maskwood Nexus 1.6"
+    ],
+    "question": "Co je tady lepší zahrát: Felisa, Fang of Silverquill nebo Maskwood Nexus, a proč?",
+    "createdAt": "2026-12-11T01:34:30.081Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "058fc6d1",
+        "decision": 11,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.081Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "f5c06729-0238-4f77-8010-59395de575f2",
+    "key": "pilot:1. hlavní fáze: Nalia de'Arnise nebo Squad Commander",
+    "kind": "pilot",
+    "card": "Nalia de'Arnise",
+    "situation": "1. hlavní fáze: Nalia de'Arnise nebo Squad Commander",
+    "detail": [
+      "Dohrání: Nalia de'Arnise -0.2 vs. Squad Commander -0.9"
+    ],
+    "question": "Co je tady lepší zahrát: Nalia de'Arnise nebo Squad Commander, a proč?",
+    "createdAt": "2026-12-11T01:34:30.189Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "303653a3",
+        "decision": 9,
+        "round": 6,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.189Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "13c92c77-e151-4b48-a1e3-c69cff147a0c",
+    "key": "pilot:1. hlavní fáze: Dire Fleet Ravager nebo Nighthawk Scavenger",
+    "kind": "pilot",
+    "card": "Dire Fleet Ravager",
+    "situation": "1. hlavní fáze: Dire Fleet Ravager nebo Nighthawk Scavenger",
+    "detail": [
+      "Dohrání: Dire Fleet Ravager 0.9 vs. Nighthawk Scavenger 0.9"
+    ],
+    "question": "Co je tady lepší zahrát: Dire Fleet Ravager nebo Nighthawk Scavenger, a proč?",
+    "createdAt": "2026-12-11T01:34:30.647Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "855969ee",
+        "decision": 18,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.647Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "66213e7c-1764-42f1-9191-1e4a95d31796",
+    "key": "pilot:1. hlavní fáze: Rumor Gatherer nebo Magus of the Balance",
+    "kind": "pilot",
+    "card": "Rumor Gatherer",
+    "situation": "1. hlavní fáze: Rumor Gatherer nebo Magus of the Balance",
+    "detail": [
+      "Dohrání: Rumor Gatherer 24.5 vs. Magus of the Balance 24.2"
+    ],
+    "question": "Co je tady lepší zahrát: Rumor Gatherer nebo Magus of the Balance, a proč?",
+    "createdAt": "2026-12-11T01:34:30.758Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "ec7704df",
+        "decision": 14,
+        "round": 16,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.758Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "78fb4eb3-3e54-4ce8-80d4-84e3f51584f9",
+    "key": "pilot:1. hlavní fáze: Galepowder Mage nebo Nighthawk Scavenger",
+    "kind": "pilot",
+    "card": "Galepowder Mage",
+    "situation": "1. hlavní fáze: Galepowder Mage nebo Nighthawk Scavenger",
+    "detail": [
+      "Dohrání: Galepowder Mage 17.5 vs. Nighthawk Scavenger 17.4"
+    ],
+    "question": "Co je tady lepší zahrát: Galepowder Mage nebo Nighthawk Scavenger, a proč?",
+    "createdAt": "2026-12-11T01:34:30.875Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "bf3f7fc9",
+        "decision": 11,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:30.875Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "ceace67e-75c9-4794-9efb-a49db19e5688",
+    "key": "pilot:1. hlavní fáze: Galepowder Mage nebo Frontline Medic",
+    "kind": "pilot",
+    "card": "Galepowder Mage",
+    "situation": "1. hlavní fáze: Galepowder Mage nebo Frontline Medic",
+    "detail": [
+      "Dohrání: Galepowder Mage 7.5 vs. Frontline Medic 7.0"
+    ],
+    "question": "Co je tady lepší zahrát: Galepowder Mage nebo Frontline Medic, a proč?",
+    "createdAt": "2026-12-11T01:34:31.111Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "8cc17498",
+        "decision": 6,
+        "round": 9,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.111Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "6254a0a1-60cf-4ac0-9f54-feafab6bd701",
+    "key": "pilot:1. hlavní fáze: Priest of Ancient Lore nebo Grim Haruspex",
+    "kind": "pilot",
+    "card": "Priest of Ancient Lore",
+    "situation": "1. hlavní fáze: Priest of Ancient Lore nebo Grim Haruspex",
+    "detail": [
+      "Dohrání: Priest of Ancient Lore -11.5 vs. Grim Haruspex -10.8"
+    ],
+    "question": "Co je tady lepší zahrát: Priest of Ancient Lore nebo Grim Haruspex, a proč?",
+    "createdAt": "2026-12-11T01:34:31.230Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "0a1316c1",
+        "decision": 9,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "1309c45f-b872-4056-a39e-7ee6f499ca28",
+    "key": "pilot:1. hlavní fáze: Unbreakable Formation nebo Bygone Bishop",
+    "kind": "pilot",
+    "card": "Unbreakable Formation",
+    "situation": "1. hlavní fáze: Unbreakable Formation nebo Bygone Bishop",
+    "detail": [
+      "Dohrání: Unbreakable Formation -22.1 vs. Bygone Bishop -21.5"
+    ],
+    "question": "Co je tady lepší zahrát: Unbreakable Formation nebo Bygone Bishop, a proč?",
+    "createdAt": "2026-12-11T01:34:31.230Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "0a1316c1",
+        "decision": 18,
+        "round": 14,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.230Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "d6b45424-de6a-400b-808f-c78444562aa1",
+    "key": "pilot:1. hlavní fáze: Grim Haruspex nebo Glorious Protector",
+    "kind": "pilot",
+    "card": "Grim Haruspex",
+    "situation": "1. hlavní fáze: Grim Haruspex nebo Glorious Protector",
+    "detail": [
+      "Dohrání: Grim Haruspex -9.6 vs. Glorious Protector -9.8"
+    ],
+    "question": "Co je tady lepší zahrát: Grim Haruspex nebo Glorious Protector, a proč?",
+    "createdAt": "2026-12-11T01:34:31.348Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "44fc6e74",
+        "decision": 5,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.348Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "c5bf60e2-377d-4c0f-a917-e85eb3e49686",
+    "key": "pilot:1. hlavní fáze: Mage's Attendant nebo Frontline Medic",
+    "kind": "pilot",
+    "card": "Mage's Attendant",
+    "situation": "1. hlavní fáze: Mage's Attendant nebo Frontline Medic",
+    "detail": [
+      "Dohrání: Mage's Attendant -10.6 vs. Frontline Medic -11.0"
+    ],
+    "question": "Co je tady lepší zahrát: Mage's Attendant nebo Frontline Medic, a proč?",
+    "createdAt": "2026-12-11T01:34:31.687Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "9c97dfa2",
+        "decision": 8,
+        "round": 12,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.687Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "33aaebb6-7344-4da8-bba9-4b851335af1a",
+    "key": "pilot:1. hlavní fáze: Corpse Augur nebo Grim Haruspex",
+    "kind": "pilot",
+    "card": "Corpse Augur",
+    "situation": "1. hlavní fáze: Corpse Augur nebo Grim Haruspex",
+    "detail": [
+      "Dohrání: Corpse Augur -7.3 vs. Grim Haruspex -7.9"
+    ],
+    "question": "Co je tady lepší zahrát: Corpse Augur nebo Grim Haruspex, a proč?",
+    "createdAt": "2026-12-11T01:34:31.801Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "bbada9e7",
+        "decision": 7,
+        "round": 7,
+        "seat": 0,
+        "at": "2026-12-11T01:34:31.801Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fcc4f9b0-5b23-49db-98d3-bf550e5cfe6a",
+    "key": "pilot:1. hlavní fáze: Mindblade Render nebo Malakir Blood-Priest",
+    "kind": "pilot",
+    "card": "Mindblade Render",
+    "situation": "1. hlavní fáze: Mindblade Render nebo Malakir Blood-Priest",
+    "detail": [
+      "Dohrání: Mindblade Render -0.9 vs. Malakir Blood-Priest -0.4"
+    ],
+    "question": "Co je tady lepší zahrát: Mindblade Render nebo Malakir Blood-Priest, a proč?",
+    "createdAt": "2026-12-11T01:34:32.025Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "96738899",
+        "decision": 5,
+        "round": 3,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4c8ad120-22b6-4e7b-a36d-2a5463d7c0f5",
+    "key": "pilot:1. hlavní fáze: Valiant Changeling nebo Firja's Retribution",
+    "kind": "pilot",
+    "card": "Valiant Changeling",
+    "situation": "1. hlavní fáze: Valiant Changeling nebo Firja's Retribution",
+    "detail": [
+      "Dohrání: Valiant Changeling 8.4 vs. Firja's Retribution 8.9"
+    ],
+    "question": "Co je tady lepší zahrát: Valiant Changeling nebo Firja's Retribution, a proč?",
+    "createdAt": "2026-12-11T01:34:32.025Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "96738899",
+        "decision": 15,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.025Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "e30f6b7c-835a-4f52-9556-034020e56350",
+    "key": "pilot:1. hlavní fáze: Malakir Blood-Priest nebo Archpriest of Iona",
+    "kind": "pilot",
+    "card": "Malakir Blood-Priest",
+    "situation": "1. hlavní fáze: Malakir Blood-Priest nebo Archpriest of Iona",
+    "detail": [
+      "Dohrání: Malakir Blood-Priest -5.1 vs. Archpriest of Iona -4.5"
+    ],
+    "question": "Co je tady lepší zahrát: Malakir Blood-Priest nebo Archpriest of Iona, a proč?",
+    "createdAt": "2026-12-11T01:34:32.141Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "3ee19b2c",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T01:34:32.141Z"
       }
     ],
     "answer": null
