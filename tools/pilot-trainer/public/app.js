@@ -54,7 +54,12 @@ async function guarded(work) {
 
 async function refresh() {
   state.data = await api('/api/state');
-  const { version, decks, games, corrections, issues, dataDir } = state.data;
+  const { version, games, corrections, issues, dataDir } = state.data;
+  // Server s registrem balíčků posílá vlastní balíčky v `registry` (id reg:…) a precony zvlášť.
+  const decks = state.data.decks ?? [
+    ...(state.data.registry ?? []).map((deck) => ({ ...deck, kind: 'text' })),
+    ...(state.data.precons ?? []),
+  ];
   $('#version').textContent = `engine ${version.engine}${version.engineDirty ? ' (neuložené změny)' : ''} · pilot ${version.pilot} · commit ${version.commit ?? '?'} (${version.branch ?? '?'})`;
   $('#data-dir').textContent = dataDir;
   $('#corrections-count').textContent = corrections.length || '';
@@ -72,7 +77,7 @@ async function refresh() {
   }
   if (!refresh.defaults) {
     refresh.defaults = true;
-    const giada = decks.find((deck) => deck.id === 'text:giada-angels');
+    const giada = decks.find((deck) => deck.id === 'text:giada-angels' || deck.id === 'reg:giada-angels');
     const mordor = decks.find((deck) => deck.id === 'precon:TheHostsOfMordor_LTC');
     if (giada) $('#deckA').value = giada.id;
     if (mordor) $('#deckB').value = mordor.id;
