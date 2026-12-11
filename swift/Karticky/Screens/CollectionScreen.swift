@@ -143,7 +143,7 @@ struct CollectionScreen: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.kartickyHeading)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.bold))

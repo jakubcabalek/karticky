@@ -168,6 +168,8 @@ struct Permanent {
 }
 
 struct EnginePlayer {
+    /// Karty, které engine nehraje celé a v téhle hře se dostaly do hry (seslané, na bojišti, nebo líznuté a mrtvé v ruce).
+    var unsupported: Set<Int> = []
     var life = 40
     var poison = 0
     var library: [Int] = []
@@ -231,6 +233,8 @@ public struct EngineGameResult: Sendable {
     public var playerTurns: [Int]
     /// Vyhrál kombinací dvou karet.
     public var comboWin: Bool
+    /// Podle sedadel: jména karet, které engine nehraje celé a v hře se objevily (viz `GameLogEvent` s důvodem).
+    public var unsupported: [[String]] = []
 }
 
 final class EngineGame {
@@ -441,7 +445,8 @@ final class EngineGame {
             turns: winnerSeat.map { players[$0].turns } ?? maxTurns,
             reasons: players.map(\.lossReason), manaSpent: players.map(\.manaSpent),
             cardsDrawn: players.map(\.cardsDrawn), spellsCast: players.map(\.spellsCast),
-            playerTurns: players.map(\.turns), comboWin: comboWin
+            playerTurns: players.map(\.turns), comboWin: comboWin,
+            unsupported: players.map { $0.unsupported.map { cards[$0].name }.sorted() }
         )
     }
 
@@ -567,6 +572,7 @@ final class EngineGame {
             }
             players[seat].hand.append(card)
             players[seat].cardsDrawn += 1
+            if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
         if count > 0 { trigger(.drawCard, of: seat) }
     }
@@ -644,6 +650,7 @@ final class EngineGame {
             }
         }
         let model = cards[card]
+        if !token { touch(controller, printed) }
         var permanent = Permanent(
             id: nextId, card: card, owner: owner ?? controller, controller: controller, types: model.types,
             basePower: model.power, baseToughness: model.toughness, baseKeywords: model.keywords, mana: model.mana
@@ -866,6 +873,14 @@ final class EngineGame {
         return true
     }
 
+    /// Karta, kterou engine nehraje celou, právě ovlivňuje hru: zapíše se k hráči a do záznamu i s důvodem.
+    func touch(_ seat: Int, _ card: Int) {
+        let model = cards[card]
+        guard model.support != .full, players[seat].unsupported.insert(card).inserted else { return }
+        let reason = model.unread.first.map { "nehraje: „\($0.prefix(120))“" } ?? "karta nemá efekt, kterému by engine rozuměl"
+        note(seat, "⚠︎ \(model.name) \(model.support == .none ? "v simulaci nic nedělá" : "hraje jen zčásti"), \(reason)")
+    }
+
     // MARK: - Zásobník
 
     func push(_ effects: [Effect], controller: Int, source: Int?, x: Int = 0) {
@@ -905,6 +920,7 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        touch(seat, card)
         if !model.isCreature {
             for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
                 battlefield[index].tempPower += 1
@@ -928,7 +944,8 @@ final class EngineGame {
             guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
             if !source.castExcept.isDisjoint(with: model.types) { continue }
-            push(effects, controller: seat, source: permanent.id)
+            // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
+            push(effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
         }
         if model.cascade { cascade(seat, below: model.manaValue) }
         return true
@@ -1298,6 +1315,12 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .pumpSelf(let power, let toughness, let keywords):
+            if let source, let index = index(of: source), battlefield[index].isCreature {
+                battlefield[index].tempPower += value(power)
+                battlefield[index].tempToughness += value(toughness)
+                battlefield[index].tempKeywords.formUnion(keywords)
+            }
         case .pumpTeam(let power, let toughness, let keywords):
             for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature {
                 battlefield[index].tempPower += value(power)
@@ -1316,6 +1339,11 @@ final class EngineGame {
                 }
             case .team:
                 for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature {
+                    addCounters(index, count)
+                }
+            case .tribe(let subtype):
+                for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature
+                    && cards[battlefield[index].card].isType(subtype) {
                     addCounters(index, count)
                 }
             }

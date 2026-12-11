@@ -651,7 +651,7 @@ extension EngineGame {
                 value = opponents(of: seat).contains { players[$0].life <= damage } ? 200 : 20
             case .tokens(let count, let power, _, _, _):
                 value = amount(count) >= 1 ? 40 + 3 * Double(amount(count) * max(1, power)) : nil
-            case .pump:
+            case .pump, .pumpSelf:
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30
@@ -843,6 +843,28 @@ extension EngineGame {
         return true
     }
 
+    /// Co dostane bytost, která útočí sama: +1/+1 za každý exalted a bonusy „attacks alone“.
+    func aloneBonus(_ seat: Int) -> (power: Int, toughness: Int, keywords: Abilities) {
+        var bonus = (power: 0, toughness: 0, keywords: Abilities())
+        for permanent in battlefield where permanent.controller == seat {
+            let model = cards[permanent.card]
+            if permanent.has(.exalted) {
+                bonus.power += 1
+                bonus.toughness += 1
+            }
+            bonus.power += model.alonePower
+            bonus.toughness += model.aloneToughness
+            bonus.keywords.formUnion(model.aloneKeywords)
+        }
+        return bonus
+    }
+
+    /// Zranění, které bytost dá hráči, když útočí sama a projde.
+    private func aloneDamage(_ attacker: Permanent, bonus: (power: Int, toughness: Int, keywords: Abilities)) -> Int {
+        let power = max(0, attacker.power + bonus.power)
+        return power * (attacker.has(.doubleStrike) || bonus.keywords.contains(.doubleStrike) ? 2 : 1)
+    }
+
     private func attackPower(_ permanent: Permanent) -> Int {
         max(0, permanent.power) * (permanent.has(.doubleStrike) ? 2 : 1)
     }
@@ -867,8 +889,23 @@ extension EngineGame {
                 lethal = other
             }
         }
+        // 1b. Smrtící útok jedinou bytostí (exalted, Rafiq): bez blokařů, na životy nebo 21 zranění od velitele.
+        let bonus = aloneBonus(seat)
+        let hasAloneBonus = bonus.power > 0 || !bonus.keywords.isEmpty
+        var alone: (id: Int, defender: Int)?
+        if lethal == nil && hasAloneBonus {
+            for other in others {
+                for attacker in ready where blockers(of: other, for: attacker).isEmpty {
+                    let damage = aloneDamage(attacker, bonus: bonus)
+                    let commander = attacker.commanderSlot.map { players[other].commanderDamage[attacker.owner * 2 + $0] + damage >= 21 } ?? false
+                    if damage >= players[other].life || commander { alone = (attacker.id, other) }
+                }
+            }
+        }
         if let lethal {
             assignment = ready.map { ($0.id, lethal) }
+        } else if let alone {
+            assignment = [alone]
         } else {
             // 2. Jinak každý útočník tam, kde je útok bezpečný: napřed na nejsilnějšího hráče.
             let order = others.sorted { lhs, rhs in
@@ -915,17 +952,30 @@ extension EngineGame {
                 }
             }
         }
+        // Útok jedinou bytostí s exalted/Rafiqem, když sama projde víc zranění než celý odhadovaný útok.
+        var soloOption: [(id: Int, defender: Int)]?
+        if alone == nil, lethal == nil, hasAloneBonus {
+            let candidates = ready.flatMap { attacker in others.map { (attacker, $0) } }
+                .filter { blockers(of: $0.1, for: $0.0).isEmpty || safeAttack($0.0, on: $0.1) }
+            if let best = candidates.max(by: { aloneDamage($0.0, bonus: bonus) < aloneDamage($1.0, bonus: bonus) }) {
+                soloOption = [(best.0.id, best.1)]
+                let together = assignment.compactMap { entry in battlefield.first { $0.id == entry.id } }.map(attackPower).reduce(0, +)
+                if aloneDamage(best.0, bonus: bonus) >= together { assignment = soloOption! }
+            }
+        }
         // Plánování: zkusmo dohrát útok podle odhadu, žádný útok, jen bezpečné útoky a všechno na jednoho.
         lastPlanningScores = []
-        if plans(seat) && lethal == nil {
-            assignment = chooseAttack(seat, heuristic: assignment, ready: ready)
+        if plans(seat) && lethal == nil && alone == nil {
+            assignment = chooseAttack(seat, heuristic: assignment, ready: ready, extra: soloOption)
         }
         if pilot != nil { assignment = pilotAttack(seat, ai: assignment, ready: ready, lethal: lethal != nil) }
         attack(seat, assignment)
     }
 
     /// Kandidáti na útok mimo odhad: žádný útok, jen bezpečné útoky a všichni na hlavního soupeře.
-    private func chooseAttack(_ seat: Int, heuristic: [(id: Int, defender: Int)], ready: [Permanent]) -> [(id: Int, defender: Int)] {
+    private func chooseAttack(
+        _ seat: Int, heuristic: [(id: Int, defender: Int)], ready: [Permanent], extra: [(id: Int, defender: Int)]? = nil
+    ) -> [(id: Int, defender: Int)] {
         // Soupeři bez bytostí nemůžou blokovat ani vracet úder: útok všemi je jasná volba.
         let rivalsCreatures = battlefield.contains { $0.isCreature && $0.controller != seat && players[$0.controller].alive }
         if !rivalsCreatures && heuristic.count == ready.count { return heuristic }
@@ -939,6 +989,7 @@ extension EngineGame {
             ready.first { $0.id == entry.id }.map { safeAttack($0, on: entry.defender) } ?? false
         })
         if let target = preferredOpponent(seat) { add(ready.map { ($0.id, target) }) }
+        if let extra { add(extra) }
         guard options.count > 1 else { return heuristic }
         let pick = bestOption(seat, count: options.count) { game, index in
             game.attack(seat, options[index])
@@ -985,11 +1036,12 @@ extension EngineGame {
         note(seat, "útočí: " + assignment.map { entry in
             "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?") na \(names[entry.defender])"
         }.joined(separator: ", "))
-        // Exalted: útočí-li jediná bytost, dostane +1/+1 za každou exalted schopnost.
+        // Exalted a „attacks alone“ (Rafiq): útočí-li jediná bytost, dostane bonusy.
         if assignment.count == 1, let index = index(of: assignment[0].id) {
-            let exalted = battlefield.filter { $0.controller == seat && $0.has(.exalted) }.count
-            battlefield[index].tempPower += exalted
-            battlefield[index].tempToughness += exalted
+            let bonus = aloneBonus(seat)
+            battlefield[index].tempPower += bonus.power
+            battlefield[index].tempToughness += bonus.toughness
+            battlefield[index].tempKeywords.formUnion(bonus.keywords)
         }
         // Annihilator N: obránce obětuje N permanentů (ty nejméně cenné).
         for entry in assignment {

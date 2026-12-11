@@ -88,6 +88,31 @@ public struct BracketSimulation: Hashable, Sendable {
     /// Podíl výher vyrovnaného balíčku: 25 % ve čtyřech, 50 % v duelu.
     public var fairWinRate: Double { 1 / Double(max(1, players)) }
     public var totalGames: Int { matchups.reduce(0) { $0 + $1.games } }
+    /// Kolik her ovlivnila karta, kterou engine nehraje celou: u tebe, u soupeřů, a výsledek bez těchto her.
+    public var gamesWithUnsupportedHero: Int { games.filter { !$0.heroUnsupported.isEmpty }.count }
+    public var gamesWithUnsupportedOpponent: Int { games.filter { !$0.opponentUnsupported.isEmpty }.count }
+    /// Podíl výher jen ve hrách, kde engine u nikoho nenarazil na kartu, kterou nehraje celou (nil = žádná taková hra).
+    public var cleanWinRate: BracketMatchup? {
+        let clean = games.filter { $0.heroUnsupported.isEmpty && $0.opponentUnsupported.isEmpty }
+        return clean.isEmpty ? nil : BracketMatchup(bracket: 0, games: clean.count, wins: clean.filter(\.won).count)
+    }
+    /// Tvoje karty, které engine nehraje celé, podle toho, v kolika hrách se objevily (nejčastější první).
+    public var unsupportedHeroCards: [(name: String, games: Int)] {
+        Dictionary(games.flatMap(\.heroUnsupported).map { ($0, 1) }, uniquingKeysWith: +)
+            .map { (name: $0.key, games: $0.value) }.sorted { $0.games != $1.games ? $0.games > $1.games : $0.name < $1.name }
+    }
+
+    /// Kolik her ovlivnily karty, které engine nehraje celé, a které tvoje nejčastěji (výsledek tím může být zkreslený).
+    public var unsupportedNote: String? {
+        let total = totalGames
+        guard total > 0, gamesWithUnsupportedHero + gamesWithUnsupportedOpponent > 0 else { return nil }
+        var text = "Karta, kterou engine nehraje celou, se objevila v \(gamesWithUnsupportedHero) z \(total) her u tebe "
+            + "a v \(gamesWithUnsupportedOpponent) u soupeřů."
+        let top = unsupportedHeroCards.prefix(3).map { "\($0.name) (\($0.games))" }
+        if !top.isEmpty { text += " Nejčastěji: " + top.joined(separator: ", ") + "." }
+        return text
+    }
+
     /// Jak si v simulaci vedli soupeři podle svého bracketu (hry a výhry soupeřů daného bracketu).
     public var opponentStrength: [BracketMatchup] = []
 

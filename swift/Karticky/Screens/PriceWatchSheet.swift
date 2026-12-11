@@ -27,7 +27,7 @@ struct PriceWatchSheet: View {
                     .kartickyHeaderRow()
                 Section {
                     HStack(spacing: 14) {
-                        CardImage(CardSummary(entry: entry)).frame(width: 64)
+                        ZoomableCardImage(card: entry.card, finish: entry.finish, width: 64)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entry.card.printedName ?? entry.card.name)
                                 .font(.cinzel(18, relativeTo: .headline))

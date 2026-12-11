@@ -129,7 +129,11 @@ struct DeckDetailScreen: View {
         if !deck.commander.isEmpty {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-            layout { edhrecLink; suggestionsLink }
+            // Návrhy jen tak široké, jak potřebují; zbytek řádku má delší „Doporučení k veliteli“.
+            layout {
+                edhrecLink
+                suggestionsLink.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+            }
         } else {
             suggestionsLink
         }
@@ -146,19 +150,6 @@ struct DeckDetailScreen: View {
         .buttonStyle(.bordered)
         .tint(Color.kartickyAccent)
         .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
-    }
-
-    private var edhrecLink: some View {
-        Button { sheet = .edhrec } label: {
-            Label("Doporučení k veliteli", systemImage: "sparkles")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(maxWidth: .infinity, minHeight: 36)
-        }
-        .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
-        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
     }
 
     private var credit: some View {
@@ -287,6 +278,21 @@ struct DeckDetailScreen: View {
 // MARK: - Záložky
 
 extension DeckDetailScreen {
+    private var edhrecLink: some View {
+        Button { sheet = .edhrec } label: {
+            // Na úzkém displeji (SE) se celý název nevejde: kratší „K veliteli“ místo useknutého textu.
+            ViewThatFits(in: .horizontal) {
+                Label("Doporučení k veliteli", systemImage: "sparkles").fixedSize()
+                Label("K veliteli", systemImage: "sparkles").fixedSize()
+            }
+            .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 36)
+        }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyAccent)
+        .accessibilityLabel("Doporučení k veliteli")
+        .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
+    }
 
     private var tabPicker: some View {
         Picker("Část balíčku", selection: $tab) {
@@ -308,7 +314,7 @@ extension DeckDetailScreen {
                 .opacity(visible ? 1 : 0)
                 .allowsHitTesting(visible)
                 .accessibilityHidden(!visible)
-                .onAppear { visitedTabs.insert(page) }
+                .onAppear { if !visitedTabs.contains(page) { visitedTabs.insert(page) } }
         }
     }
 
@@ -496,18 +502,34 @@ extension DeckDetailScreen {
 
     private func section(_ title: String, _ entries: [CardEntry], board: DeckBoard) -> some View {
         let count = entries.reduce(0) { $0 + $1.quantity }
+        // Bez Lazy stacků: několik líných seznamů pod sebou uvnitř VStacku ve ScrollView odhaduje
+        // výšku řádků, které ještě nevykreslil, a při posouvání se obsah přepočítal a hodil zpátky
+        // nahoru (hlášeno testerem: „nenechá mě sjet k zemím“). Balíček má nejvýš ~100 karet,
+        // obrázky se načítají až po zobrazení, takže obyčejný VStack/Grid stačí.
         return VStack(alignment: .leading, spacing: 0) {
             Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
             if cardsLayout == .images {
-                LazyVGrid(columns: gridColumns, spacing: 14) {
-                    ForEach(entries) { entry in
-                        DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
-                            .modifier(actions(entry, board: board))
+                // Řady po dvou (při velkém písmu po jedné) ze stejně širokých sloupců jako dřív
+                // v LazyVGridu: `Grid` by sloupce měřil podle obsahu a druhý by přetekl displej.
+                let columns = gridColumns
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(Array(stride(from: 0, to: entries.count, by: columns)), id: \.self) { start in
+                        HStack(alignment: .top, spacing: 14) {
+                            ForEach(entries[start..<min(start + columns, entries.count)]) { entry in
+                                DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
+                                    .modifier(actions(entry, board: board))
+                                    .frame(maxWidth: .infinity, alignment: .top)
+                            }
+                            // Poslední neúplná řada: prázdné místo, ať karta nezabere celou šířku.
+                            ForEach(0..<(start + columns - min(start + columns, entries.count)), id: \.self) { _ in
+                                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                            }
+                        }
                     }
                 }
                 .padding(.vertical, 6)
             } else {
-                LazyVStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
+                VStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
                     ForEach(entries) { entry in
                         row(entry, board: board).modifier(actions(entry, board: board))
                         if cardsLayout == .list, entry.id != entries.last?.id {
@@ -533,9 +555,7 @@ extension DeckDetailScreen {
     }
 
     /// Dva velké obrázky vedle sebe, při velkém písmu jeden.
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
-    }
+    private var gridColumns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
 
     /// Fyzický balíček máš celý doma, nic v něm nechybí.
     private func owned(_ entry: CardEntry) -> Int {
