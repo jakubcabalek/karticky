@@ -203,6 +203,9 @@ enum Effect: Hashable, Sendable {
     case vote(Vote)
     /// „You get {E}{E}“: hráč dostane N energetických žetonů (CR 107.14, 122.1).
     case energy(Amount)
+    /// Pojmenované žetony (CR 122): „put a charge counter on ~“ (`onTarget`: na tvou nejlepší bytost, např. shield).
+    /// Žetony schopností (flying, deathtouch …) dávají tu schopnost (CR 122.1b), shield chrání (CR 122.1c).
+    case namedCounters(String, Amount, onTarget: Bool)
     /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
     case voteExile
 
@@ -340,6 +343,8 @@ enum ExtraCost: Hashable, Sendable {
     case tapUntapped(PermanentFilter, count: Int)
     /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
     case payEnergy(Int)
+    /// Sundej N pojmenovaných žetonů ze zdroje („remove a charge counter from ~“).
+    case removeNamed(String, Int)
 }
 
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
@@ -496,6 +501,10 @@ struct EngineCard: Sendable {
     var morph: EngineCost?
     /// „While voting, you may vote an additional time“ (Tivit, The Valeyard).
     var extraVote = false
+    /// Pojmenované žetony při příchodu („~ enters with a page counter on it“).
+    var enterNamed: [String: Int] = [:]
+    /// „~ gets +1/+1 for each time counter on it“: +1/+1 za každý žeton tohoto jména.
+    var namedScaling: String?
     /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
     var megamorph = false
     var disguise = false

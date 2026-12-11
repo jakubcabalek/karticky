@@ -78,3 +78,18 @@ Barva karty se bere z manové ceny (hybrid má obě barvy, karta lícem dolů je
 
 Hráč má energetické žetony (`energy`). `you get {e}{e}` nebo `you get six {e}` → `.energy(N)`; v nákladu aktivace
 `pay {e}{e}` nebo `pay eight {e}` → `ExtraCost.payEnergy(N)` (bez energie se schopnost nedá aktivovat).
+
+## Pojmenované žetony (CR 122)
+
+Permanent má kromě +1/+1 a věrnosti slovník `named` (charge, quest, page, time, shield …). Žetony schopností
+(flying, deathtouch, lifelink …) dávají schopnost (CR 122.1b). Shield (CR 122.1c): místo zranění nebo zničení se
+sundá jeden shield žeton. Proliferate přidá po jednom od každého druhu.
+
+| Věta | Efekt |
+| --- | --- |
+| `~ enters with a page counter on it.` | `enterNamed` |
+| `put a quest counter on ~.` | `.namedCounters("quest", 1, onTarget: false)` |
+| `put a shield counter on target creature.` | `.namedCounters("shield", 1, onTarget: true)` (tvoje nejlepší bytost) |
+| `{1}, {t}, remove a page counter from ~: draw a card.` | náklad `.removeNamed("page", 1)` |
+| `remove three quest counters from ~ and sacrifice it: draw two cards.` | `.removeNamed` + obětování |
+| `~ gets +1/+1 for each time counter on it.` | `namedScaling` |

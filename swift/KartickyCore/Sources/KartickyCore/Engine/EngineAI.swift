@@ -829,6 +829,9 @@ extension EngineGame {
                 value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
             case .energy(let count):
                 value = 6 * Double(max(0, amount(count)))
+            case .namedCounters(let name, let count, let onTarget):
+                if onTarget && myCreatures.isEmpty { return nil }
+                value = (name == "shield" || Abilities.names.contains { $0.0 == name } ? 20 : 8) + 2 * Double(max(0, amount(count)))
             case .vote(let vote):
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
@@ -1551,6 +1554,9 @@ extension EngineGame {
             case .payEnergy(let count):
                 guard players[seat].energy >= count else { return nil }
                 penalty += 3 * Double(count)
+            case let .removeNamed(name, count):
+                guard let source, (source.named[name] ?? 0) >= count else { return nil }
+                penalty += 2 * Double(count)
             }
         }
         return penalty
@@ -1579,6 +1585,9 @@ extension EngineGame {
                 }
             case .payEnergy(let count):
                 players[seat].energy -= count
+            case let .removeNamed(name, count):
+                if let source, let index = index(of: source) { battlefield[index].named[name, default: 0] -= count }
+                refreshStatics()
             }
         }
     }

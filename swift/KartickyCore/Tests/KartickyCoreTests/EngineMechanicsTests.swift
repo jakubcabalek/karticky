@@ -503,3 +503,63 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     #expect(game.players[0].energy == 1)
     #expect(game.battlefield.first { $0.id == cub }?.counters == 1)
 }
+
+// MARK: - Pojmenované žetony (CR 122)
+
+private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Legends enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on Tome of Legends.\n{1}, {T}, Remove a page counter from Tome of Legends: Draw a card.")
+
+@Test func namedCounterTextsAreRead() {
+    let model = EngineCard(tome)
+    #expect(model.enterNamed == ["page": 1])
+    #expect(model.activated.first?.extra == [.removeNamed("page", 1)])
+    let expedition = EngineCard(card("Ior Ruin Expedition", "Enchantment", "{1}{U}", text: "Landfall — Whenever a land you control enters, you may put a quest counter on Ior Ruin Expedition.\nRemove three quest counters from Ior Ruin Expedition and sacrifice it: Draw two cards."))
+    #expect(expedition.triggers[.landfall] == [.namedCounters("quest", .fixed(1), onTarget: false)])
+    #expect(expedition.activated.first?.extra == [.removeNamed("quest", 3)])
+    #expect(expedition.activated.first?.sacrifice == true)
+    #expect(expedition.unread.isEmpty)
+    #expect(parseEffects("put a shield counter on target creature.") == [.namedCounters("shield", .fixed(1), onTarget: true)])
+    let rose = EngineCard(card("Rose Tyler", "Legendary Creature — Human", "{2}{W}", text: "Rose Tyler gets +1/+1 for each time counter on it.", power: "1", toughness: "1"))
+    #expect(rose.namedScaling == "time")
+}
+
+@Test func namedCountersArePaidFromSource() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let id = put(game, tome)
+    #expect(game.battlefield.first { $0.id == id }?.named == ["page": 1])
+    let library = game.players[0].library.count
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Jeden žeton = jedno líznutí, pak už schopnost aktivovat nejde.
+    #expect(game.battlefield.first { $0.id == id }?.named["page"] == 0)
+    #expect(game.players[0].library.count == library - 1)
+}
+
+@Test func shieldCounterPreventsDamageAndDestruction() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.namedCounters("shield", .fixed(2), onTarget: true)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 2)
+    // CR 122.1c: zranění se nezapočítá, sundá se shield.
+    game.dealDamage(bearId, 5)
+    #expect(game.battlefield.first { $0.id == bearId }?.damage == 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 1)
+    game.apply([.destroyAll(.creature, exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    #expect(game.index(of: bearId) != nil)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 0)
+    game.apply([.destroyAll(.creature, exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    #expect(game.index(of: bearId) == nil)
+}
+
+@Test func keywordCountersAndCounterScaling() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.namedCounters("flying", .fixed(1), onTarget: true)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.has(.flying) == true)
+    let rose = put(game, card("Rose Tyler", "Legendary Creature — Human", "{2}{W}", text: "Rose Tyler gets +1/+1 for each time counter on it.", power: "1", toughness: "1"))
+    game.apply([.namedCounters("time", .fixed(3), onTarget: false)], controller: 0, source: rose, x: 0)
+    #expect(game.battlefield.first { $0.id == rose }?.power == 4)
+    // Proliferate přidá i pojmenované žetony.
+    game.apply([.proliferate], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == rose }?.power == 5)
+}

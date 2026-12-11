@@ -149,6 +149,11 @@ private enum Patterns {
     static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
     static let energyCost = Rx("^pay (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})$")
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
+    // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
+    static let enterNamed = Rx("^~ enters with (\(numberPattern)) ([a-z]+) counters? on it\\.?$")
+    static let namedScaling = Rx(#"^~ gets \+1/\+1 for each ([a-z]+) counter on it\.?$"#)
+    static let namedCost = Rx("^remove (\(numberPattern)) ([a-z]+) counters? from ~( and sacrifice it)?$")
+    static let namedPut = Rx("put (\(numberPattern)) ([a-z]+) counters? on (~|it|target creature you control|target creature)(?:\\.|$| )")
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -499,6 +504,11 @@ private func readEffects(_ text: String) -> [Effect] {
     // Kopie kouzla (CR 707.10): „copy target instant or sorcery spell“, ve spouštěči při seslání „copy that spell“.
     if text.contains("copy"), let match = Patterns.copySpell.first(text) {
         effects.append(.copySpell(match[3].isEmpty ? 1 : 2, own: match[2] != " an opponent controls"))
+    }
+    // Pojmenované žetony: „put a quest counter on ~“, „put a shield counter on target creature“.
+    if text.contains("counter"), let match = Patterns.namedPut.first(text), !["loyalty", "lore"].contains(match[2]),
+       !text.contains("for each") {
+        effects.append(.namedCounters(match[2], amount(match[1]), onTarget: match[3].hasPrefix("target")))
     }
     // Energie (CR 107.14): „you get {e}{e}“, „you get six {e}“.
     if text.contains("{e}"), let match = Patterns.energyGain.first(text) {
@@ -857,7 +867,7 @@ extension EngineCard {
             let plays = isCreature || isLand || !mana.isEmpty || known > 0
             support = plays ? .partial : .none
         }
-        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil
+        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
@@ -1135,6 +1145,14 @@ extension EngineCard {
         }
         if let match = Patterns.enterCounters.first(text) {
             enterCounters = amount(match[1])
+            return true
+        }
+        if let match = Patterns.enterNamed.first(text), match[2] != "x" {
+            enterNamed[match[2], default: 0] += number(match[1])
+            return true
+        }
+        if let match = Patterns.namedScaling.first(text) {
+            namedScaling = match[1]
             return true
         }
         if let match = Patterns.extraLand.first(text) {
@@ -1598,6 +1616,9 @@ func activationCost(_ text: String) -> Activated? {
             ability.extra.append(.discard(1))
         } else if part == "discard two cards" || part == "discard three cards" {
             ability.extra.append(.discard(part == "discard two cards" ? 2 : 3))
+        } else if let named = Patterns.namedCost.first(part) {
+            ability.extra.append(.removeNamed(named[2], number(named[1])))
+            if !named[3].isEmpty { ability.sacrifice = true }
         } else if let counters = Patterns.counterCost.first(part) {
             ability.extra.append(.removeCounters(number(counters[1])))
         } else if let match = Patterns.sacrificeCost.first(part), var filter = permanentFilter(match[3]) {

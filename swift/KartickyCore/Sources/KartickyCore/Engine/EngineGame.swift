@@ -141,6 +141,8 @@ struct Permanent {
     var faceDown = false
     var upCost: EngineCost?
     var megamorph = false
+    /// Pojmenované žetony kromě +1/+1 a věrnosti (CR 122): charge, quest, page, shield, flying …
+    var named: [String: Int] = [:]
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -170,7 +172,14 @@ struct Permanent {
     var power: Int { basePower + counters + tempPower + bonusPower }
     var toughness: Int { baseToughness + counters + tempToughness + bonusToughness }
     var keywords: Abilities {
-        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords).union(counterKeywords)
+    }
+    /// Žetony schopností (CR 122.1b): flying counter dává flying atd.
+    var counterKeywords: Abilities {
+        guard !named.isEmpty else { return [] }
+        var result: Abilities = []
+        for (name, keyword) in Abilities.names where (named[name] ?? 0) > 0 { result.insert(keyword) }
+        return result
     }
     var isCreature: Bool { types.contains(.creature) }
     func has(_ keyword: Abilities) -> Bool { keywords.contains(keyword) }
@@ -714,6 +723,7 @@ final class EngineGame {
         }
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
+        permanent.named = model.enterNamed
         if let counters = model.enterCounters {
             permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
@@ -882,6 +892,11 @@ final class EngineGame {
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
                 }
+            }
+            if let name = model.namedScaling, permanent.isCreature {
+                let value = permanent.named[name] ?? 0
+                battlefield[source].bonusPower += value
+                battlefield[source].bonusToughness += value
             }
             if let scaling = model.scaling, permanent.isCreature {
                 let value = scaling.multiplier * count(scaling.count, for: permanent.controller)
@@ -1353,6 +1368,7 @@ final class EngineGame {
         case .destroy(let filter, let exile, let count):
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
+                if !exile && useShield(id) { continue }
                 remove(id, to: exile ? .exile : .graveyard)
             }
         case .destroyAll(let filter, let exile, let oneSided):
@@ -1360,7 +1376,7 @@ final class EngineGame {
                 matches(filter, permanent) && !(oneSided && permanent.controller == controller)
                     && (exile || !permanent.has(.indestructible)) && permanent.id != source
             }.map(\.id)
-            for id in victims { remove(id, to: exile ? .exile : .graveyard) }
+            for id in victims where exile || !useShield(id) { remove(id, to: exile ? .exile : .graveyard) }
         case .bounce(let filter):
             if let id = bestTarget(controller, filter: filter, destroy: false) { remove(id, to: .hand) }
         case .bounceAll(let filter, let oneSided):
@@ -1496,9 +1512,11 @@ final class EngineGame {
         case .proliferate:
             for index in battlefield.indices where battlefield[index].controller == controller {
                 if battlefield[index].counters > 0 { addCounters(index, 1) }
+                for name in battlefield[index].named.keys where battlefield[index].named[name]! > 0 { battlefield[index].named[name]! += 1 }
                 if battlefield[index].types.contains(.planeswalker) { battlefield[index].loyalty += 1 }
             }
             for seat in opponents(of: controller) where players[seat].poison > 0 { players[seat].poison += 1 }
+            refreshStatics()
         case .livingDeath:
             let seats = players.indices.filter { players[$0].alive }
             var returning: [Int: [Int]] = [:]
@@ -1550,6 +1568,15 @@ final class EngineGame {
             resolveVote(controller, vote)
         case .energy(let amount):
             players[controller].energy += max(0, value(amount))
+        case .namedCounters(let name, let amount, let onTarget):
+            let count = max(0, value(amount))
+            let target = onTarget
+                ? battlefield.filter { $0.controller == controller && $0.isCreature }.max { threat($0) < threat($1) }?.id
+                : source
+            if count > 0, let target, let index = index(of: target) {
+                battlefield[index].named[name, default: 0] += count
+                refreshStatics()
+            }
         case .voteExile:
             voteExile(controller)
         case .manifest(let amount, let dread, let cloak):
@@ -1832,9 +1859,17 @@ final class EngineGame {
     }
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
-        guard amount > 0, let index = index(of: id) else { return }
+        guard amount > 0, !useShield(id), let index = index(of: id) else { return }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
+    }
+
+    /// Shield counter (CR 122.1c): místo zranění nebo zničení se sundá jeden shield žeton. `true` = permanent je chráněný.
+    func useShield(_ id: Int) -> Bool {
+        guard let index = index(of: id), let shields = battlefield[index].named["shield"], shields > 0 else { return false }
+        battlefield[index].named["shield"] = shields - 1
+        note(battlefield[index].controller, "\(cards[battlefield[index].card].name) přichází o shield žeton místo zranění nebo zničení")
+        return true
     }
 
     private func landInLibrary(_ seat: Int) -> Int? {
