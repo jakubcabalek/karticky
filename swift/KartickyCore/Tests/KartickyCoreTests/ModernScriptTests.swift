@@ -129,3 +129,58 @@ private func basic(_ name: String, _ symbol: String) -> EngineCard {
     game.endThemeEffects()
     #expect(game.canBlock(try #require(game.battlefield.first { $0.id == wall }), swinging))
 }
+
+// MARK: - Krádež do konce tahu a fog
+
+@Test func threatenAndFogAreReadExactly() throws {
+    #expect(try modern("Act of Treason").modes.contains([.threaten(.creature, power: 0, keywords: .haste, sacrifice: false)]))
+    #expect(try modern("Traitorous Blood").modes.contains([.threaten(.creature, power: 0, keywords: [.trample, .haste], sacrifice: false)]))
+    #expect(try modern("Traitorous Instinct").modes.contains([.threaten(.creature, power: 2, keywords: .haste, sacrifice: false)]))
+    #expect(try modern("Slave of Bolas").modes.contains([.threaten(.creature, power: 0, keywords: .haste, sacrifice: true)]))
+    var wrangle = PermFilter.creature
+    wrangle.maxPower = 4
+    #expect(try modern("Wrangle").modes.contains([.threaten(wrangle, power: 0, keywords: .haste, sacrifice: false)]))
+    #expect(try modern("Fog").modes == [[.fog]])
+    // „Gain control of target creature“ bez „until end of turn“ a bez obětování je trvalá krádež, ne threaten.
+    #expect(themeEffects("gain control of target creature. untap that creature. it gains haste until end of turn.") == nil)
+}
+
+private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
+    EngineCard(CardPrinting(json: [
+        "id": .string(name), "name": .string(name), "typeLine": .string("Creature — Bear"), "manaCost": .string("{1}{G}"),
+        "power": .string(String(power)), "toughness": .string(String(power)),
+    ]))
+}
+
+@Test func threatenBorrowsUntilEndOfTurn() throws {
+    let game = try themeTable()
+    let giant = put(game, bear("Giant", power: 6), seat: 1)
+    if let index = game.index(of: giant) { game.battlefield[index].tapped = true }
+    game.apply([.threaten(.creature, power: 2, keywords: .haste, sacrifice: false)], controller: 0, source: nil, x: 0)
+    let stolen = try #require(game.battlefield.first { $0.id == giant })
+    #expect(stolen.controller == 0 && !stolen.tapped && stolen.has(.haste) && stolen.power == 8)
+    game.endThemeEffects()
+    #expect(game.battlefield.first { $0.id == giant }?.controller == 1)
+
+    let other = try themeTable()
+    let victim = put(other, bear("Victim", power: 5), seat: 1)
+    other.apply([.threaten(.creature, power: 0, keywords: .haste, sacrifice: true)], controller: 0, source: nil, x: 0)
+    other.endThemeEffects()
+    #expect(!other.battlefield.contains { $0.id == victim })
+    #expect(other.players[1].graveyard.contains { other.cards[$0].name == "Victim" })
+}
+
+@Test func defenderCastsFogAgainstABigAttack() throws {
+    let game = try themeTable()
+    let fog = try modern("Fog")
+    game.cards.append(fog)
+    game.players[1].hand.append(game.cards.count - 1)
+    put(game, basic("Forest", "G"), seat: 1)
+    let attacker = put(game, bear("Giant", power: 7), seat: 0)
+    game.players[1].life = 7
+    if let index = game.index(of: attacker) { game.battlefield[index].attacking = 1 }
+    game.castFogs(attacker: 0)
+    #expect(game.fogged)
+    #expect(game.players[1].hand.isEmpty)
+    #expect(game.players[1].graveyard.contains { game.cards[$0].name == "Fog" })
+}

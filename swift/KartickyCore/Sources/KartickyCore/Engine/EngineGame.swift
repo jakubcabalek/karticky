@@ -165,6 +165,9 @@ struct Permanent {
     var animation: Animation?
     /// „Can't block this turn“.
     var cantBlock = false
+    /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
+    var borrowedFrom: Int?
+    var sacrificeAtEnd = false
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
@@ -297,6 +300,8 @@ final class EngineGame {
     var comboWin = false
     /// Karty, které se vrátí na bojiště na začátku dalšího end stepu (Avacyn, Angel of Horror).
     var delayedReturns: [DelayedReturn] = []
+    /// Fog: tenhle tah se bojové zranění neudělí.
+    var fogged = false
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -1676,6 +1681,10 @@ final class EngineGame {
             if let source { animate(source, power: power, toughness: toughness, keywords: keywords) }
         case .cantBlock:
             applyCantBlock(controller)
+        case .threaten(let filter, let power, let keywords, let sacrifice):
+            threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
+        case .fog:
+            fogged = true
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)

@@ -840,6 +840,15 @@ extension EngineGame {
             case .animate:
                 // Hodnotí se v `chooseAbility` (záleží na zdroji).
                 break
+            case .threaten(let filter, let power, _, _):
+                // Ukrást se vyplatí jen před útokem a jen něco, co stojí za to.
+                guard precombat else { return nil }
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 35 + threat + 2 * Double(power)
+            case .fog:
+                // Hraje se jen v boji soupeře (`castFogs`).
+                return nil
             case .cantBlock:
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
@@ -1267,6 +1276,7 @@ extension EngineGame {
             }
         }
         resolveStack()
+        castFogs(attacker: seat)
         breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
@@ -1478,6 +1488,7 @@ extension EngineGame {
     }
 
     private func combatDamage(first: Bool) {
+        if fogged { return }
         struct Hit {
             var source: Int
             var creature: Int?

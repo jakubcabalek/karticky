@@ -203,6 +203,10 @@ enum Effect: Hashable, Sendable {
     case animate(power: Int, toughness: Int, keywords: Abilities)
     /// „Target creature can't block this turn“: nejsilnější soupeřův blokař.
     case cantBlock
+    /// „Gain control of target … until end of turn. Untap it. It gains haste“ (`sacrifice`: na konci tahu se obětuje).
+    case threaten(PermFilter, power: Int, keywords: Abilities, sacrifice: Bool)
+    /// „Prevent all combat damage that would be dealt this turn“.
+    case fog
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
