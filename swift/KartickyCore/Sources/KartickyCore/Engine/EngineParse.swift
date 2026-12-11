@@ -138,6 +138,9 @@ private enum Patterns {
     static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
     static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
     static let castFromTop = Rx(#"^cast ([a-z ,]+?) spells(?: with power (\d+) or greater)? from the top of your library\.?$"#)
+    static let copySpell = Rx(
+        #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
+    )
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -480,6 +483,10 @@ private func readEffects(_ text: String) -> [Effect] {
     }
     // Inquisition, Thoughtseize a spol.: soupeř přijde o jednu kartu.
     if text.contains("reveals their hand"), text.contains("discards that card") { effects.append(.opponentsDiscard(1)) }
+    // Kopie kouzla (CR 707.10): „copy target instant or sorcery spell“, ve spouštěči při seslání „copy that spell“.
+    if text.contains("copy"), let match = Patterns.copySpell.first(text) {
+        effects.append(.copySpell(match[3].isEmpty ? 1 : 2, own: match[2] != " an opponent controls"))
+    }
     // Impulse (CR 601.3, 305.2): „exile the top N cards of your library. [until …,] you may play those cards [this turn]“.
     // „You may “ je z textu už pryč.
     if text.contains("of your library"), text.contains("play") || text.contains("cast"),
@@ -731,6 +738,7 @@ extension EngineCard {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
         }
         cascade = card.keywords.contains("Cascade")
+        storm = card.keywords.contains("Storm")
         changeling = card.keywords.contains("Changeling")
 
         let raw = (card.oracleText ?? "").components(separatedBy: "\n//\n")[0]

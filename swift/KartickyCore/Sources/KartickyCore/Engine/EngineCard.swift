@@ -190,6 +190,9 @@ enum Effect: Hashable, Sendable {
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
+    /// Kopie instantu nebo sorcery na zásobníku (CR 707.10): N kopií nejvyššího takového kouzla
+    /// (`own`: jen kouzla hráče, který kopíruje). Kopie se neseslala a po vyhodnocení zmizí.
+    case copySpell(Int, own: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -427,6 +430,8 @@ struct EngineCard: Sendable {
     var counterDoubler = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
+    /// Storm (CR 702.40): při seslání kopie za každé kouzlo seslané v tomto tahu před ním.
+    var storm = false
     var costReductions: [CostReduction] = []
     /// Honor Troll („that much life plus 1“), Rhox Faithmender („twice that much life“).
     var lifeBonus = 0

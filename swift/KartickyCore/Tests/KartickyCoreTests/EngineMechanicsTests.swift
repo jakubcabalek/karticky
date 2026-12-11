@@ -186,3 +186,78 @@ private func onBattlefield(_ game: EngineGame, _ name: String, seat: Int = 0) ->
     #expect(!game.battlefield.contains { $0.card == creature })
     #expect(game.players[0].library.last == creature)
 }
+
+// MARK: - Kopie kouzel (CR 707.10, storm 702.40)
+
+private let divination = card("Divination", "Sorcery", "{2}{U}", text: "Draw two cards.")
+private let reverberate = card("Reverberate", "Instant", "{R}{R}", text: "Copy target instant or sorcery spell. You may choose new targets for the copy.")
+
+@Test func copyTextsAreRead() {
+    #expect(EngineCard(reverberate).modes == [[.copySpell(1, own: true)]])
+    #expect(EngineCard(reverberate).support == .full)
+    let venser = parseEffects("copy target instant or sorcery spell an opponent controls twice. you may choose new targets for the copies.")
+    #expect(venser == [.copySpell(2, own: false)])
+    let swarm = model("Creature — Insect", "{6}{U}", "Flying\nWhenever you cast an instant or sorcery spell, you may copy that spell. You may choose new targets for the copy.", power: "6", toughness: "6")
+    #expect(swarm.triggers[.cast] == [.copySpell(1, own: true)])
+    #expect(swarm.castOnly == [.instant, .sorcery])
+    let staff = model("Artifact", "{4}", "{7}, {T}: Copy target instant or sorcery spell you control. You may choose new targets for the copy.")
+    #expect(staff.activated.first?.effects == [.copySpell(1, own: true)])
+    var grapeshot = card("Grapeshot", "Sorcery", "{1}{R}", text: "Grapeshot deals 1 damage to any target.\nStorm")
+    grapeshot = CardPrinting(json: grapeshot.json.merging(["keywords": .array([.string("Storm")])]) { $1 })
+    #expect(EngineCard(grapeshot).storm)
+}
+
+@Test func castTriggerCopiesSpellButCopyIsNotCast() {
+    let game = table()
+    put(game, card("Swarm Intelligence", "Enchantment", "{6}{U}", text: "Whenever you cast an instant or sorcery spell, you may copy that spell. You may choose new targets for the copy."))
+    for _ in 0..<3 { put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)")) }
+    let spell = add(game, divination)
+    game.players[0].hand = [spell]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    // Originál i kopie lízly po dvou.
+    #expect(game.players[0].library.count == library - 4)
+    // CR 707.10: kopie se neseslala (jedno seslání), CR 707.10a: do hřbitova jde jen originál.
+    #expect(game.players[0].spellsCast == 1)
+    #expect(game.players[0].graveyard.filter { $0 == spell }.count == 1)
+    #expect(game.stack.isEmpty)
+}
+
+@Test func stormCopiesForEachEarlierSpellThisTurn() {
+    let game = table()
+    let drain = add(game, card("Drain", "Sorcery", "", text: "Each opponent loses 1 life."))
+    game.cards[drain].storm = true
+    let filler = add(game, card("Filler", "Sorcery", "", text: "Each opponent loses 1 life."))
+    game.players[0].hand = [filler, filler, drain]
+    game.cast(0, card: filler, handIndex: 0, commanderSlot: nil)
+    game.cast(0, card: filler, handIndex: 0, commanderSlot: nil)
+    let before = game.players[1].life
+    game.cast(0, card: drain, handIndex: 0, commanderSlot: nil)
+    // Dvě kouzla před ním = dvě kopie + originál.
+    #expect(game.players[1].life == before - 3)
+    #expect(game.spellsThisTurn == 3)
+}
+
+@Test func reverberateCopiesOwnSpellInResponse() {
+    let game = table()
+    game.planning = false
+    for _ in 0..<5 { put(game, card("Volcano", "Land", text: "{T}: Add {U} or {R}.")) }
+    let spell = add(game, divination)
+    let copy = add(game, reverberate)
+    game.players[0].hand = [spell, copy]
+    let library = game.players[0].library.count
+    game.cast(0, card: spell, handIndex: 0, commanderSlot: nil)
+    #expect(game.players[0].library.count == library - 4)
+    #expect(game.players[0].hand.filter { $0 == copy }.isEmpty)
+    #expect(game.players[0].graveyard.contains(copy))
+}
+
+@Test func copySpellIsNotCastWithEmptyStack() {
+    let game = table()
+    for _ in 0..<3 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let copy = add(game, reverberate)
+    game.players[0].hand = [copy]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].hand == [copy])
+}

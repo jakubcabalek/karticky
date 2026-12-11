@@ -18,3 +18,16 @@ pokud není „without paying“). Karta, která na konci tahu propadne, má př
 | `you may cast artifact spells and colorless spells from the top of your library.` | `castFromTop` (typy, podtypy jako `merfolk`, `aura`, `with power 4 or greater`) |
 | `you may play lands and cast spells from the top of your library.` | země i všechna kouzla z vršku |
 | `you may play lands from the top of your library.` | jen země (už dřív) |
+
+## Kopie kouzel (CR 707.10, storm CR 702.40)
+
+Kopie má stejné efekty i X, ovládá ji ten, kdo kopíruje, neseslala se (nespouští „whenever you cast“, nepočítá se do stormu)
+a po vyhodnocení zmizí. Kopíruje se nejvyšší instant nebo sorcery na zásobníku. AI sešle kopírovací instant z ruky
+jako odpověď na vlastní kouzlo, když za to stojí; v hlavní fázi s prázdným zásobníkem ho nehraje.
+
+| Věta | Efekt |
+| --- | --- |
+| `copy target instant or sorcery spell.` | `.copySpell(1, own: true)` |
+| `copy target instant or sorcery spell an opponent controls twice.` | `.copySpell(2, own: false)` |
+| `whenever you cast an instant or sorcery spell, copy that spell.` | spouštěč při seslání s kopií |
+| klíčové slovo `Storm` | kopie za každé kouzlo seslané v tahu před ním (všemi hráči) |

@@ -285,6 +285,8 @@ final class EngineGame {
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
     let maxTurns: Int
     private var stackGuard = 0
+    /// Kouzla seslaná v tomto tahu všemi hráči (storm, CR 702.40a).
+    var spellsThisTurn = 0
     private(set) var turnCount = 0
     /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
     var resolvingEffects = 0
@@ -376,6 +378,7 @@ final class EngineGame {
         names = other.names
         maxTurns = other.maxTurns
         stackGuard = other.stackGuard
+        spellsThisTurn = other.spellsThisTurn
         turnCount = other.turnCount
         resolvingEffects = other.resolvingEffects
         duel = other.duel
@@ -466,6 +469,7 @@ final class EngineGame {
     func takeTurn(_ seat: Int) {
         players[seat].turns += 1
         players[seat].landsPlayed = 0
+        spellsThisTurn = 0
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
             loggedEvents += 1
@@ -987,6 +991,8 @@ final class EngineGame {
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        let stormCount = spellsThisTurn
+        spellsThisTurn += 1
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
         touch(seat, card)
         if !model.isCreature {
@@ -1015,6 +1021,8 @@ final class EngineGame {
             push(effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
         }
         if model.cascade { cascade(seat, below: model.manaValue) }
+        // Storm: spouštěč, který při vyhodnocení zkopíruje tohle kouzlo za každé dřív seslané v tahu.
+        if model.storm && stormCount > 0 { push([.copySpell(stormCount, own: true)], controller: seat, source: nil) }
         return true
     }
 
@@ -1044,6 +1052,12 @@ final class EngineGame {
                 if putOnStack(
                     response.seat, card: players[response.seat].hand[response.handIndex], handIndex: response.handIndex,
                     commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid
+                ) { continue }
+            }
+            if top.card != nil, let copy = copyResponse(to: top) {
+                if putOnStack(
+                    top.controller, card: players[top.controller].hand[copy.handIndex], handIndex: copy.handIndex,
+                    commanderSlot: nil, x: 0, mode: copy.mode
                 ) { continue }
             }
             stack.removeLast()
@@ -1476,6 +1490,8 @@ final class EngineGame {
             players[controller].graveyard += players[controller].hand
             players[controller].hand.removeAll()
             draw(controller, count)
+        case .copySpell(let count, let own):
+            copySpell(controller, count: count, own: own)
         case .impulse(let amount, let window, let spellsOnly, let free):
             impulse(controller, count: value(amount), window: window, spellsOnly: spellsOnly, free: free)
         case .wheel(let count):
@@ -1486,6 +1502,29 @@ final class EngineGame {
                 draw(seat, count)
             }
         }
+    }
+
+    /// Kouzlo, které jde zkopírovat: nejvyšší instant nebo sorcery na zásobníku (u `own` jen hráče `seat`).
+    func copyableSpell(_ seat: Int, own: Bool) -> Int? {
+        stack.lastIndex { item in
+            guard let card = item.card, !cards[card].types.isDisjoint(with: [.instant, .sorcery]) else { return false }
+            return !own || item.controller == seat
+        }
+    }
+
+    /// Kopie kouzla (CR 707.10): stejné efekty i X, ovládá ji ten, kdo kopíruje; neseslala se (žádné spouštěče
+    /// seslání ani storm) a po vyhodnocení nikam nejde (CR 707.10a).
+    func copySpell(_ seat: Int, count: Int, own: Bool) {
+        guard let position = copyableSpell(seat, own: own) else { return }
+        let original = stack[position]
+        for _ in 0..<min(max(0, count), 20) {
+            stack.append(StackItem(
+                uid: nextId, controller: seat, card: nil, effects: original.effects, source: nil, x: original.x,
+                counterTarget: original.counterTarget
+            ))
+            nextId += 1
+        }
+        note(seat, "kopíruje \(original.card.map { cards[$0].name } ?? "kouzlo")\(count > 1 ? " \(count)×" : "")")
     }
 
     /// Impulse: vrchní karty knihovny jdou do exilu a hráč je smí zahrát, dokud platí `window`.

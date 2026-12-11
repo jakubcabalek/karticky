@@ -168,6 +168,24 @@ extension EngineGame {
     // MARK: - Protikouzla
 
     /// Kdo a čím odpoví na kouzlo navrchu zásobníku (`nil` = nikdo).
+    /// Kopie vlastního kouzla z ruky (Reverberate, Twincast): když se kouzlo vyplatí zdvojit a na kopii je mana.
+    func copyResponse(to item: StackItem) -> (handIndex: Int, mode: Int)? {
+        guard let card = item.card, !cards[card].types.isDisjoint(with: [.instant, .sorcery]) else { return nil }
+        let seat = item.controller
+        // Kopírovací kouzlo samo se nekopíruje (jinak by se AI zacyklila).
+        if item.effects.contains(where: { if case .copySpell = $0 { true } else { false } }) { return nil }
+        guard let worth = score(item.effects, seat: seat, x: item.x, precombat: true), worth >= 40 else { return nil }
+        for (handIndex, candidate) in players[seat].hand.enumerated() {
+            let model = cards[candidate]
+            guard model.instantSpeed,
+                  let mode = model.modes.firstIndex(where: { $0.contains(.copySpell(1, own: true)) || $0.contains(.copySpell(2, own: true)) }),
+                  canPay(seat, spellCost(seat, candidate, fromHand: true))
+            else { continue }
+            return (handIndex, mode)
+        }
+        return nil
+    }
+
     func counterResponse(to item: StackItem) -> (seat: Int, handIndex: Int)? {
         guard let card = item.card else { return nil }
         let spell = cards[card]
@@ -696,6 +714,12 @@ extension EngineGame {
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
                 guard blockers > 0 else { break }
                 value = (precombat && attackers > 0 ? 40 : 15) + Double(min(count, blockers)) * 3 + (stun ? 12 : 0)
+            case .copySpell(let count, let own):
+                // Jen když je co kopírovat (jinak třeba Reverberate v hlavní fázi nemá smysl).
+                guard let position = copyableSpell(seat, own: own) else { return nil }
+                let original = stack[position]
+                let nested = original.effects.contains { if case .copySpell = $0 { true } else { false } }
+                value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
             case .impulse(let count, let window, _, let free):
                 // Jako líznutí, jen slabší: co se nestihne zahrát, propadne.
                 let exiled = Double(amount(count))
