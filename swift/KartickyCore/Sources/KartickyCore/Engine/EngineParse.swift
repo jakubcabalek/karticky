@@ -539,6 +539,8 @@ private func readEffects(_ text: String) -> [Effect] {
     }
     // Transform (CR 701.27): jen bezpodmínečná věta; „exile ~, then return … transformed“ zjednodušeně jako otočení.
     if text.contains("transform"), Patterns.transformSelf.matches(text) { effects.append(.transform) }
+    // Prepare (CR 723.3a): jen bez podmínky „if …“, kterou engine u spouštěčů neověřuje.
+    if text.contains("~ becomes prepared"), !text.contains(" if ") { effects.append(.prepare) }
     // Monstrosity a adapt (CR 701.37, 701.46); „monstrosity X, where X is …“ bez {X} v nákladu: odhad 3.
     if let match = Patterns.monstrosity.first(text) {
         let count: Amount = match[3].isEmpty ? amount(match[2]) : .fixed(3)

@@ -227,6 +227,8 @@ enum Effect: Hashable, Sendable {
     case levelUp
     /// Transform (CR 701.27): permanent se otočí na druhou stranu (nebo zpět).
     case transform
+    /// Prepare (CR 723.3a): zdroj se stane připraveným; jeho hráč smí seslat kopii prepare kouzla (druhé strany).
+    case prepare
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {

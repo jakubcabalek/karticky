@@ -513,6 +513,8 @@ extension EngineGame {
         var faceDown = false
         /// Adventure (CR 715): seslat druhou polovinu karty.
         var adventure = false
+        /// Kopie prepare kouzla připraveného permanentu (CR 723.3c): id permanentu.
+        var prepared: Int?
         var x = 0
         var mode = 0
         var score: Double
@@ -530,7 +532,7 @@ extension EngineGame {
         var seen = Set<Int>()
         func consider(
             _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
-            adventure: Int? = nil
+            adventure: Int? = nil, prepared: Int? = nil
         ) {
             let real = card
             let card = adventure ?? card
@@ -547,7 +549,12 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
-            if adventure != nil {
+            if let prepared {
+                // Kopie prepare kouzla nic z ruky nestojí.
+                play.card = real
+                play.prepared = prepared
+                play.score += 8
+            } else if adventure != nil {
                 // Adventure dává kartu navíc: bytost zůstane k seslání z exilu.
                 play.card = real
                 play.adventure = true
@@ -598,6 +605,10 @@ extension EngineGame {
                 consider(card, handIndex: index, commanderSlot: nil, adventure: side)
             }
         }
+        for permanent in battlefield where permanent.controller == seat && permanent.prepared {
+            let real = permanent.printed ?? permanent.card
+            if let side = side(real) { consider(real, handIndex: nil, commanderSlot: nil, adventure: side, prepared: permanent.id) }
+        }
         for (index, entry) in players[seat].playable.enumerated() where !cards[entry.card].isLand {
             consider(entry.card, handIndex: nil, commanderSlot: nil, exileIndex: index)
         }
@@ -628,7 +639,7 @@ extension EngineGame {
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
                     exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
-                    adventure: option.adventure
+                    adventure: option.adventure, prepared: option.prepared
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -641,7 +652,7 @@ extension EngineGame {
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
             graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
-            adventure: play.adventure
+            adventure: play.adventure, prepared: play.prepared
         )
     }
 
@@ -935,6 +946,9 @@ extension EngineGame {
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .prepare:
+                // Kopie kouzla navíc (CR 723.3c).
+                value = 25
             case .transform:
                 // Otočení se vyplatí, když je druhá strana silnější (odhad podle síly a hodnoty karty).
                 value = 30

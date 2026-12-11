@@ -149,6 +149,8 @@ struct Permanent {
     var classLevel = 1
     /// Otočený na druhou stranu (CR 712.8e).
     var transformed = false
+    /// Připravený (CR 723.3a): hráč smí seslat kopii jeho prepare kouzla.
+    var prepared = false
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
@@ -275,6 +277,8 @@ struct StackItem {
     var faceDown = false
     /// Seslané jako adventure (CR 715.3): po vyhodnocení do exilu, odkud jde seslat bytost.
     var adventure = false
+    /// Kopie (prepare kouzlo, CR 723.3c): po vyhodnocení nebo zrušení nikam nejde (CR 707.10a).
+    var copy = false
 }
 
 enum Destination {
@@ -1155,17 +1159,21 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false
+        adventure: Bool = false, prepared: Int? = nil
     ) -> Bool {
-        // Adventure (CR 715.3): kouzlo má jen vlastnosti druhé poloviny karty.
-        let adventureSide = adventure ? side(card) : nil
-        if adventure && adventureSide == nil { return false }
+        // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
+        let adventureSide = adventure || prepared != nil ? side(card) : nil
+        if (adventure || prepared != nil) && adventureSide == nil { return false }
+        if let prepared {
+            guard let index = index(of: prepared), battlefield[index].prepared, battlefield[index].controller == seat else { return false }
+        }
         // Lícem dolů je to bezbarvé bezejmenné kouzlo bytosti 2/2 bez schopností (CR 708.4).
         let model = faceDown ? EngineCard.faceDown(ward: false) : cards[adventureSide ?? card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
-            : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil)
+            : graveyardIndex != nil ? (model.flashback ?? model.cost)
+            : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && !faceDown && model.convoke
             ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
@@ -1173,7 +1181,10 @@ final class EngineGame {
         for id in convokers(seat).prefix(max(0, convoked)) {
             if let index = index(of: id) { battlefield[index].tapped = true }
         }
-        if let graveyardIndex {
+        if let prepared {
+            // CR 723.3c: seslání kopie permanent „odpřipraví“.
+            if let index = index(of: prepared) { battlefield[index].prepared = false }
+        } else if let graveyardIndex {
             players[seat].graveyard.remove(at: graveyardIndex)
         } else if let exileIndex {
             players[seat].playable.remove(at: exileIndex)
@@ -1200,9 +1211,9 @@ final class EngineGame {
         }
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
-            uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil, faceDown: faceDown,
-            adventure: adventure
+            uid: nextId, controller: seat, card: prepared != nil ? adventureSide : card, effects: effects, source: nil, x: x,
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil || prepared != nil,
+            faceDown: faceDown, adventure: adventure, copy: prepared != nil
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1232,11 +1243,11 @@ final class EngineGame {
     @discardableResult
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
-        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false
+        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
-            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure
+            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared
         ) else { return false }
         resolveStack()
         return true
@@ -1284,7 +1295,7 @@ final class EngineGame {
             } else {
                 stack.remove(at: position)
                 note(spell.controller, "kouzlo \(spell.card.map { cards[$0].name } ?? "?") je zrušeno")
-                if let card = spell.card { spellLeavesStack(card, owner: spell.controller, commanderSlot: spell.commanderSlot) }
+                if let card = spell.card, !spell.copy { spellLeavesStack(card, owner: spell.controller, commanderSlot: spell.commanderSlot) }
             }
         }
         guard let card = item.card else {
@@ -1761,6 +1772,13 @@ final class EngineGame {
             note(controller, "\(model.name) je monstrózní (+\(count))")
             push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
             refreshStatics()
+        case .prepare:
+            // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.
+            guard let source, let index = index(of: source), !battlefield[index].prepared,
+                  cards[battlefield[index].printed ?? battlefield[index].card].layout == "prepare",
+                  cards[battlefield[index].printed ?? battlefield[index].card].back != nil else { break }
+            battlefield[index].prepared = true
+            note(controller, "\(cards[battlefield[index].card].name) je připravený")
         case .transform:
             guard let source, let index = index(of: source) else { break }
             transform(index)

@@ -863,3 +863,47 @@ private let lovestruck = faced(
     game.mainPhase(0, precombat: true)
     #expect(game.players[0].playable.map(\.card) == [beast])
 }
+
+// MARK: - Prepare (CR 723)
+
+private let skypainter = faced(
+    "Inspired Skypainter // Maestro's Gift", "Creature — Lizard Wizard", "{2}{U}",
+    text: "Flying\nWhen this creature enters, this creature becomes prepared.\n//\nDraw two cards.",
+    power: "2", toughness: "2", layout: "prepare",
+    back: ["name": .string("Maestro's Gift"), "typeLine": .string("Sorcery"), "manaCost": .string("{1}{U}")]
+)
+
+@Test func preparedPermanentCastsCopyOfItsSpell() {
+    let model = EngineCard(skypainter)
+    #expect(model.effects(.etb) == [.prepare])
+    let conditional = EngineCard(card("Lorespinner", "Creature — Jackal Wizard", "{2}{R}", text: "At the beginning of your upkeep, if a player has one or fewer cards in hand, this creature becomes prepared.", power: "3", toughness: "2"))
+    #expect(!conditional.effects(.upkeep).contains(.prepare))
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let id = put(game, skypainter)
+    // Spouštěč při příchodu ho připraví.
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == id }?.prepared == true)
+    for _ in 0..<2 { put(game, forest) }
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 2)
+    let real = game.battlefield.first { $0.id == id }!.card
+    #expect(game.cast(0, card: real, handIndex: nil, commanderSlot: nil, prepared: id))
+    #expect(game.players[0].hand.count == 2)
+    #expect(game.battlefield.first { $0.id == id }?.prepared == false)
+    // Kopie nikam nejde a druhou už seslat nejde.
+    #expect(game.players[0].graveyard.isEmpty)
+    #expect(!game.cast(0, card: real, handIndex: nil, commanderSlot: nil, prepared: id))
+}
+
+@Test func aiCastsPreparedCopy() {
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    for _ in 0..<2 { put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)")) }
+    let id = put(game, skypainter)
+    game.resolveStack()
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.first { $0.id == id }?.prepared == false)
+    #expect(game.players[0].hand.count >= 1)
+}

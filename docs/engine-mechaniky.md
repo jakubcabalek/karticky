@@ -155,3 +155,14 @@ Karta s `layout` adventure a druhou polovinou (instant nebo sorcery) jde seslat 
 vlastnosti druhé poloviny (cena, efekty, spouštěče seslání). Po vyhodnocení jde karta do exilu s povolením seslat
 bytost (`playable`, okno `whileExiled`), při zrušení kouzla do hřbitova. AI dává adventure malý bonus, protože
 karta zůstane k seslání.
+
+## Prepare (CR 723)
+
+Karta s `layout` prepare má prepare kouzlo jako druhou stranu. Připravený permanent (`prepared`) smí jeho hráč
+seslat kopii prepare kouzla; seslání ho odpřipraví a kopie po vyhodnocení nikam nejde (CR 707.10a). Při odchodu
+permanentu z bojiště možnost zmizí.
+
+| Věta | Efekt |
+| --- | --- |
+| `when ~ enters, ~ becomes prepared.` | `.prepare` |
+| `at the beginning of your upkeep, if …, ~ becomes prepared.` | engine nečte (podmínku „if“ u spouštěčů neověřuje) |
