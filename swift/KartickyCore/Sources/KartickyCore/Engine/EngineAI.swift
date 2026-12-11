@@ -202,19 +202,41 @@ extension EngineGame {
         return best?.index
     }
 
-    func graveyardChoice(_ seats: [Int], types: CardTypes, permanentOnly: Bool) -> (seat: Int, index: Int)? {
+    func graveyardChoice(_ seats: [Int], types: CardTypes, permanentOnly: Bool, filter: PermanentFilter? = nil) -> (seat: Int, index: Int)? {
         var best: (seat: Int, index: Int, value: Double)?
         for seat in seats {
             for (index, card) in players[seat].graveyard.enumerated() {
                 let model = cards[card]
                 if !types.isEmpty && types.isDisjoint(with: model.types) { continue }
                 if permanentOnly && !model.isPermanent { continue }
+                if let filter, !cardMatches(filter, model) { continue }
                 if model.isLand && !types.contains(.land) { continue }
                 let value = model.value + Double(model.manaValue) + Double(model.power)
                 if best == nil || value > best!.value { best = (seat, index, value) }
             }
         }
         return best.map { ($0.seat, $0.index) }
+    }
+
+    /// Karta mimo bojiště (ve hřbitově) odpovídá filtru z `graveyardFilter`?
+    func cardMatches(_ filter: PermanentFilter, _ model: EngineCard) -> Bool {
+        if filter.any {
+            let typeHit = !filter.types.isDisjoint(with: model.types)
+            let subtypeHit = filter.subtypes.contains(where: model.isType)
+            if !(filter.types.isEmpty && filter.subtypes.isEmpty) && !typeHit && !subtypeHit { return false }
+        } else if !filter.subtypes.allSatisfy(model.isType) {
+            return false
+        }
+        if !filter.excludedTypes.isDisjoint(with: model.types) { return false }
+        if filter.excludedSubtypes.contains(where: model.isType) { return false }
+        if filter.legendary && !model.legendary { return false }
+        if filter.nonlegendary && model.legendary { return false }
+        if filter.basic && !model.basic { return false }
+        if filter.colors != 0 && model.colors & filter.colors == 0 { return false }
+        if let maximum = filter.maxValue, model.manaValue > maximum { return false }
+        if let maximum = filter.maxPower, !model.isCreature || model.power > maximum { return false }
+        if !filter.keywords.isEmpty && !model.keywords.isSuperset(of: filter.keywords) { return false }
+        return true
     }
 
     /// Ke komu připojit auru: nepřátelskou na největší hrozbu, vlastní na nejlepší bytost.
@@ -984,9 +1006,9 @@ extension EngineGame {
             case .counters:
                 if myCreatures.isEmpty { return nil }
                 value = 30
-            case .raise(let types, let toBattlefield, let anyGraveyard):
+            case .raise(let types, let toBattlefield, let anyGraveyard, let filter):
                 let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [seat]
-                guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield) else { return nil }
+                guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield, filter: filter) else { return nil }
                 let found = cards[players[pick.seat].graveyard[pick.index]]
                 if found.manaValue < 3 && toBattlefield { return nil }
                 value = (toBattlefield ? 55 : 35) + Double(found.manaValue)
@@ -1109,7 +1131,7 @@ extension EngineGame {
             case .returnLand:
                 // Jen spouštěč karoo země, nikdy z vlastní vůle.
                 return nil
-            case .untapSelf, .untapTarget:
+            case .untapSelf, .untapTarget, .dayNight:
                 // Odklepnutí samo nic nedá: pilot ho neaktivuje, spouštěče odklepnou samy.
                 return nil
             case .graveyardHate:

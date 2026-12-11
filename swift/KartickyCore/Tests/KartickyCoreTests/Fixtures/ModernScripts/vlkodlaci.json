@@ -1,0 +1,354 @@
+[
+ {
+  "n": "Afflicted Deserter // Werewolf Ransacker",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{3}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever this creature transforms into Werewolf Ransacker, you may destroy target artifact. If that artifact is put into a graveyard this way, this creature deals 3 damage to that artifact's controller.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Breakneck Rider // Neck Breaker",
+  "t": "Creature — Human Scout Werewolf // Creature — Werewolf",
+  "m": "{1}{R}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAttacking creatures you control get +1/+0 and have trample.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Convicted Killer // Branded Howler",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{2}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Daybreak Ranger // Nightfall Predator",
+  "t": "Creature — Human Archer Ranger Werewolf // Creature — Werewolf",
+  "m": "{2}{G} // ",
+  "o": "{T}: This creature deals 2 damage to target creature with flying.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\n{R}, {T}: This creature fights target creature. (Each deals damage equal to its power to the other.)\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Duskwatch Recruiter // Krallenhorde Howler",
+  "t": "Creature — Human Warrior Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "{2}{G}: Look at the top three cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in any order.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nCreature spells you cast cost {1} less to cast.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Gatstaf Arsonists // Gatstaf Ravagers",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{4}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nMenace (This creature can't be blocked except by two or more creatures.)\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "5",
+  "h": "4",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Gatstaf Shepherd // Gatstaf Howler",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nIntimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Geier Reach Bandit // Vildin-Pack Alpha",
+  "t": "Creature — Human Rogue Werewolf // Creature — Werewolf",
+  "m": "{2}{R} // ",
+  "o": "Haste\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever a Werewolf you control enters, you may transform it.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Grizzled Outcasts // Krallenhorde Wantons",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{4}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Hanweir Watchkeep // Bane of Hanweir",
+  "t": "Creature — Human Warrior Werewolf // Creature — Werewolf",
+  "m": "{2}{R} // ",
+  "o": "Defender\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nThis creature attacks each combat if able.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "5",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Hermit of the Natterknolls // Lone Wolf of the Natterknolls",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{2}{G} // ",
+  "o": "Whenever an opponent casts a spell during your turn, draw a card.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever an opponent casts a spell during your turn, draw two cards.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Hinterland Hermit // Hinterland Scourge",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{1}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nThis creature must be blocked if able.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Hinterland Logger // Timber Shredder",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nTrample\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Huntmaster of the Fells // Ravager of the Fells",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{2}{R}{G} // ",
+  "o": "Whenever this creature enters or transforms into Huntmaster of the Fells, create a 2/2 green Wolf creature token and you gain 2 life.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nTrample\nWhenever this creature transforms into Ravager of the Fells, it deals 2 damage to target opponent or planeswalker and 2 damage to up to one target creature that player or that planeswalker's controller controls.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Instigator Gang // Wildblood Pack",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{3}{R} // ",
+  "o": "Attacking creatures you control get +1/+0.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nTrample\nAttacking creatures you control get +3/+0.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Kessig Forgemaster // Flameheart Werewolf",
+  "t": "Creature — Human Shaman Werewolf // Creature — Werewolf",
+  "m": "{1}{R} // ",
+  "o": "Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to that creature.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever this creature blocks or becomes blocked by a creature, this creature deals 2 damage to that creature.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Kruin Outlaw // Terror of Kruin Pass",
+  "t": "Creature — Human Rogue Werewolf // Creature — Werewolf",
+  "m": "{1}{R}{R} // ",
+  "o": "First strike\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nDouble strike\nWerewolves you control have menace. (A creature with menace can't be blocked except by two or more creatures.)\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Lambholt Elder // Silverpelt Werewolf",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{2}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever this creature deals combat damage to a player, draw a card.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Lambholt Pacifist // Lambholt Butcher",
+  "t": "Creature — Human Shaman Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "This creature can't attack unless you control a creature with power 4 or greater.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Mayor of Avabruck // Howlpack Alpha",
+  "t": "Creature — Human Advisor Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "Other Human creatures you control get +1/+1.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nEach other creature you control that's a Werewolf or a Wolf gets +1/+1.\nAt the beginning of your end step, create a 2/2 green Wolf creature token.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Mondronen Shaman // Tovolar's Magehunter",
+  "t": "Creature — Human Shaman Werewolf // Creature — Werewolf",
+  "m": "{3}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nWhenever an opponent casts a spell, this creature deals 2 damage to that player.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Reckless Waif // Merciless Predator",
+  "t": "Creature — Human Rogue Werewolf // Creature — Werewolf",
+  "m": "{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Sage of Ancient Lore // Werewolf of Ancient Hunger",
+  "t": "Creature — Human Shaman Werewolf // Creature — Werewolf",
+  "m": "{4}{G} // ",
+  "o": "Sage of Ancient Lore's power and toughness are each equal to the number of cards in your hand.\nWhen this creature enters, draw a card.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nVigilance, trample\nWerewolf of Ancient Hunger's power and toughness are each equal to the total number of cards in all players' hands.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "*",
+  "h": "*",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Scorned Villager // Moonscarred Werewolf",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{1}{G} // ",
+  "o": "{T}: Add {G}.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nVigilance\n{T}: Add {G}{G}.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Solitary Hunter // One of the Pack",
+  "t": "Creature — Human Warrior Werewolf // Creature — Werewolf",
+  "m": "{3}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Tormented Pariah // Rampaging Werewolf",
+  "t": "Creature — Human Warrior Werewolf // Creature — Werewolf",
+  "m": "{3}{R} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Ulrich of the Krallenhorde // Ulrich, Uncontested Alpha",
+  "t": "Legendary Creature — Human Werewolf // Legendary Creature — Werewolf",
+  "m": "{3}{R}{G} // ",
+  "o": "Whenever this creature enters or transforms into Ulrich of the Krallenhorde, target creature gets +4/+4 until end of turn.\nAt the beginning of each upkeep, if no spells were cast last turn, transform Ulrich of the Krallenhorde.\n//\nWhenever this creature transforms into Ulrich, Uncontested Alpha, you may have it fight target non-Werewolf creature you don't control.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform Ulrich.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Ulvenwald Mystics // Ulvenwald Primordials",
+  "t": "Creature — Human Shaman Werewolf // Creature — Werewolf",
+  "m": "{2}{G}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\n{G}: Regenerate this creature.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Village Ironsmith // Ironfang",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{1}{R} // ",
+  "o": "First strike\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nFirst strike\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Village Messenger // Moonrise Intruder",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{R} // ",
+  "o": "Haste\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nMenace (This creature can't be blocked except by two or more creatures.)\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Villagers of Estwald // Howlpack of Estwald",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{2}{G} // ",
+  "o": "At the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ },
+ {
+  "n": "Wolfbitten Captive // Krallenhorde Killer",
+  "t": "Creature — Human Werewolf // Creature — Werewolf",
+  "m": "{G} // ",
+  "o": "{1}{G}: This creature gets +2/+2 until end of turn. Activate only once each turn.\nAt the beginning of each upkeep, if no spells were cast last turn, transform this creature.\n//\n{3}{G}: This creature gets +4/+4 until end of turn. Activate only once each turn.\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "at the beginning of each upkeep, if no spells were cast last turn, transform ~."
+  ]
+ }
+]

@@ -58,6 +58,7 @@ private enum ThemePatterns {
     static let bolster = Rx(#"^bolster (\d+)\.$"#)
     static let support = Rx(#"^support (\d+)\.$"#)
     static let returnLand = Rx(#"^return a land you control to its owner's hand\.$"#)
+    static let werewolf = Rx(#"^if (no spells were cast|a player cast two or more spells) last turn, transform ~\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -140,6 +141,9 @@ func themeEffects(_ text: String) -> [Effect]? {
     }
     if let match = ThemePatterns.holdAll.first(body) {
         return [.holdUntilNextTurn(Hold(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0, pacify: false, all: true))]
+    }
+    if let match = ThemePatterns.werewolf.first(body), text.hasPrefix("at the beginning of each upkeep, ") {
+        return [.dayNight(toNight: match[1] == "no spells were cast")]
     }
     if ThemePatterns.untapSelf.matches(body) {
         return [.untapSelf]

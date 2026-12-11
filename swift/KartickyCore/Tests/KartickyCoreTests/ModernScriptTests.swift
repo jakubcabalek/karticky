@@ -368,3 +368,102 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(!game.battlefield.contains { $0.id == forest })
     #expect(game.battlefield.contains { $0.id == karoo })
 }
+
+// MARK: - Aktivované modální schopnosti
+
+@Test func modalActivatedAbilitiesSplitIntoModes() throws {
+    // Umezawa's Jitte: „-1/-1“ a „gain 2 life“; „equipped creature gets +2/+2“ engine nečte, takže ho pilot nevolí.
+    let jitte = try modern("Umezawa's Jitte")
+    #expect(jitte.activated.map(\.effects) == [[.weaken(.fixed(1))], [.gainLife(.fixed(2))]])
+    #expect(jitte.activated.allSatisfy { $0.extra == [.removeNamed("charge", 1)] })
+    let bow = try modern("Bow of Nylea")
+    #expect(bow.activated.count == 3 && bow.activated.allSatisfy { $0.tap && $0.cost == EngineCost("{1}{g}") })
+    // Obětování sebe sama v ceně platí pro každý režim.
+    #expect(try modern("Goblin Cratermaker").activated.allSatisfy(\.sacrifice))
+}
+
+// MARK: - Vlkodlaci
+
+@Test func werewolvesFlipByLastTurnsSpells() throws {
+    #expect(try modern("Afflicted Deserter // Werewolf Ransacker").effects(.eachUpkeep) == [.dayNight(toNight: true)])
+    let wolf = EngineCard(CardPrinting(json: [
+        "id": .string("Wolf"), "name": .string("Village Wolf"), "typeLine": .string("Creature — Human Werewolf"),
+        "manaCost": .string("{1}{G}"), "power": .string("2"), "toughness": .string("2"),
+        "oracleText": .string("At the beginning of each upkeep, if no spells were cast last turn, transform Village Wolf.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform Night Wolf."),
+        "back": .object(["name": .string("Night Wolf"), "typeLine": .string("Creature — Werewolf"), "power": .string("4"), "toughness": .string("4")]),
+    ]))
+    #expect(wolf.unread.isEmpty)
+    let game = try themeTable()
+    let id = put(game, wolf, seat: 0)
+    game.players[1].castLastTurn = 1
+    game.apply([.dayNight(toNight: true)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2, "po tahu s kouzlem zůstává den")
+    game.players[1].castLastTurn = 0
+    game.apply([.dayNight(toNight: true)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 4)
+    game.players[1].castLastTurn = 2
+    game.apply([.dayNight(toNight: false)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2)
+}
+
+// MARK: - Mana za obětování
+
+@Test func sacrificeForManaPaysOnceAndSacrifices() throws {
+    let golem = try modern("Composite Golem")
+    #expect(golem.sacrificeForMana && golem.mana.count == 5)
+    let game = try themeTable()
+    let id = put(game, try modern("Catalyst Elemental"), seat: 0)
+    #expect(game.canPay(0, EngineCost("{r}{r}")))
+    #expect(game.pay(0, EngineCost("{r}{r}")))
+    #expect(!game.battlefield.contains { $0.id == id })
+    #expect(game.players[0].graveyard.contains { game.cards[$0].name == "Catalyst Elemental" })
+}
+
+// MARK: - Návrat ze hřbitova jen s ověřitelným omezením
+
+@Test func graveyardReturnRespectsManaValueAndRejectsUnknownFilters() throws {
+    let unearth = sorcery("Return target creature card with mana value 3 or less from your graveyard to the battlefield.")
+    #expect(unearth.modes == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxValue: 3))]])
+    #expect(sorcery("Return target legendary creature card from your graveyard to the battlefield.").modes
+        == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(legendary: true))]])
+    #expect(sorcery("Return target creature card with power 2 or less from your graveyard to the battlefield.").modes
+        == [[.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxPower: 2))]])
+    #expect(sorcery("Return target noncreature, nonland permanent card from your graveyard to your hand.").modes
+        == [[.raise(.permanents, toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(excludedTypes: [.creature, .land]))]])
+    #expect(sorcery("Return target black creature card from your graveyard to your hand.").modes
+        == [[.raise(.creature, toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(colors: ManaBit.black))]])
+    // „X or Y“ s výjimkou jen u části nebo „with x“: výběr by je neověřil, věta se nečte.
+    #expect(sorcery("Return target artifact or non-aura enchantment card from your graveyard to your hand.").modes.isEmpty)
+    #expect(sorcery("Return target creature card with mana value X or less from your graveyard to the battlefield.").modes.isEmpty)
+    #expect(sorcery("Return target creature card from your graveyard to the battlefield tapped.").modes.isEmpty)
+
+    let game = try themeTable()
+    game.cards.append(EngineCard(CardPrinting(json: [
+        "id": .string("Huge"), "name": .string("Huge"), "typeLine": .string("Creature — Giant"), "manaCost": .string("{5}{G}"),
+        "power": .string("6"), "toughness": .string("6"),
+    ])))
+    let huge = game.cards.count - 1
+    game.cards.append(bear("Small", power: 2))
+    let small = game.cards.count - 1
+    game.players[0].graveyard = [huge, small]
+    game.apply([.raise(.creature, toBattlefield: true, anyGraveyard: false, filter: PermanentFilter(maxValue: 3))], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.card == small })
+    #expect(game.players[0].graveyard == [huge])
+
+    // Podtyp: jen goblin, i když je ve hřbitově silnější bytost.
+    game.cards.append(EngineCard(CardPrinting(json: [
+        "id": .string("Gob"), "name": .string("Gob"), "typeLine": .string("Creature — Goblin"), "manaCost": .string("{R}"),
+        "power": .string("1"), "toughness": .string("1"),
+    ])))
+    let goblin = game.cards.count - 1
+    game.players[0].graveyard = [huge, goblin]
+    game.apply([.raise([], toBattlefield: false, anyGraveyard: false, filter: PermanentFilter(subtypes: ["goblin"]))], controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.last == goblin)
+}
+
+private func sorcery(_ text: String) -> EngineCard {
+    EngineCard(CardPrinting(json: [
+        "id": .string("Test Sorcery"), "name": .string("Test Sorcery"), "typeLine": .string("Sorcery"), "manaCost": .string("{B}"),
+        "oracleText": .string(text),
+    ]))
+}

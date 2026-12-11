@@ -271,6 +271,8 @@ struct EnginePlayer {
     var suspended: [(card: Int, time: Int)] = []
     /// Karty kouzel, která hráč seslal v tomto tahu (pro „your first / second spell each turn“).
     var castThisTurn: [Int] = []
+    /// Kolik kouzel hráč seslal v minulém tahu (vlkodlaci: „if no spells were cast last turn“).
+    var castLastTurn = 0
     /// Energetické žetony hráče ({E}, CR 107.14).
     var energy = 0
 }
@@ -599,7 +601,10 @@ final class EngineGame {
         }
         players[seat].landsPlayed = 0
         spellsThisTurn = 0
-        for index in players.indices { players[index].castThisTurn.removeAll() }
+        for index in players.indices {
+            players[index].castLastTurn = players[index].castThisTurn.count
+            players[index].castThisTurn.removeAll()
+        }
         // Podmínky „this turn“, „during your turn“ a „can't attack unless“ se mění se začátkem tahu.
         if battlefield.contains(where: { permanent in
             cards[permanent.card].attackUnless != nil
@@ -854,6 +859,7 @@ final class EngineGame {
         nextId += 1
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
+        permanent.sacForMana = model.sacrificeForMana
         permanent.tapped = tapped || landEntersTapped(controller, card)
         if printed != card { permanent.printed = printed }
         if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
@@ -1945,9 +1951,9 @@ final class EngineGame {
             }
         case .copyToken(let count, let own, let nonland):
             copyToken(controller, count: count, own: own, nonland: nonland)
-        case .raise(let types, let toBattlefield, let anyGraveyard):
+        case .raise(let types, let toBattlefield, let anyGraveyard, let filter):
             let seats = anyGraveyard && toBattlefield ? players.indices.filter { players[$0].alive } : [controller]
-            guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield) else { break }
+            guard let pick = graveyardChoice(seats, types: types, permanentOnly: toBattlefield, filter: filter) else { break }
             let card = players[pick.seat].graveyard.remove(at: pick.index)
             if toBattlefield {
                 enter(card, controller: controller, owner: pick.seat)
@@ -2068,6 +2074,11 @@ final class EngineGame {
             support(controller, count: count, source: source)
         case .returnLand:
             returnLand(controller, source: source)
+        case .dayNight(let toNight):
+            // Vlkodlak (CR 701.27): noc po tahu bez kouzel, den po tahu, kdy jeden hráč seslal dvě a víc.
+            let casts = players.map(\.castLastTurn)
+            let flip = toNight ? casts.allSatisfy { $0 == 0 } : casts.contains { $0 >= 2 }
+            if flip, let source, let index = index(of: source) { transform(index) }
         case .untapSelf:
             if let source, let index = index(of: source) { battlefield[index].tapped = false }
         case .untapTarget(let types, let another):
