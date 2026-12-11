@@ -1,0 +1,674 @@
+[
+ {
+  "n": "Aether Hub",
+  "t": "Land",
+  "m": "",
+  "o": "When this land enters, you get {E} (an energy counter).\n{T}: Add {C}.\n{T}, Pay {E}: Add one mana of any color.",
+  "read": [
+   "{t}, pay {e}: add one mana of any color."
+  ]
+ },
+ {
+  "n": "Ajani's Mantra",
+  "t": "Enchantment",
+  "m": "{1}{W}",
+  "o": "At the beginning of your upkeep, you may gain 1 life.",
+  "read": [
+   "at the beginning of your upkeep, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Akki Rockspeaker",
+  "t": "Creature — Goblin Shaman",
+  "m": "{1}{R}",
+  "o": "When this creature enters, add {R}.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, add {r}."
+  ]
+ },
+ {
+  "n": "Auriok Champion",
+  "t": "Creature — Human Cleric",
+  "m": "{W}{W}",
+  "o": "Protection from black and from red\nWhenever another creature enters, you may gain 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever another creature enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Blood-Toll Harpy",
+  "t": "Creature — Harpy",
+  "m": "{2}{B}",
+  "o": "Flying\nWhen this creature enters, each player loses 1 life.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, each player loses 1 life."
+  ]
+ },
+ {
+  "n": "Bounding Krasis",
+  "t": "Creature — Fish Lizard",
+  "m": "{1}{G}{U}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, you may tap or untap target creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Burning-Tree Emissary",
+  "t": "Creature — Human Shaman",
+  "m": "{R/G}{R/G}",
+  "o": "When this creature enters, add {R}{G}.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, add {r}{g}."
+  ]
+ },
+ {
+  "n": "Captain of the Mists",
+  "t": "Creature — Human Wizard",
+  "m": "{2}{U}",
+  "o": "Whenever another Human you control enters, untap this creature.\n{1}{U}, {T}: You may tap or untap target permanent.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{1}{u}, {t}: you may tap or untap target permanent."
+  ]
+ },
+ {
+  "n": "Cathodion",
+  "t": "Artifact Creature — Construct",
+  "m": "{3}",
+  "o": "When this creature dies, add {C}{C}{C}.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ dies, add {c}{c}{c}."
+  ]
+ },
+ {
+  "n": "Caustic Hound",
+  "t": "Creature — Phyrexian Dog",
+  "m": "{5}{B}",
+  "o": "When this creature dies, each player loses 4 life.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "when ~ dies, each player loses 4 life."
+  ]
+ },
+ {
+  "n": "Centaur Safeguard",
+  "t": "Creature — Centaur Warrior",
+  "m": "{2}{G/W}",
+  "o": "({G/W} can be paid with either {G} or {W}.)\nWhen this creature dies, you may gain 3 life.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ dies, you may gain 3 life."
+  ]
+ },
+ {
+  "n": "Chandra, Novice Pyromancer",
+  "t": "Legendary Planeswalker — Chandra",
+  "m": "{3}{R}",
+  "o": "[+1]: Elementals you control get +2/+0 until end of turn.\n[−1]: Add {R}{R}.\n[−2]: Chandra deals 2 damage to any target.",
+  "l": "5",
+  "read": [
+   "[−1]: add {r}{r}."
+  ]
+ },
+ {
+  "n": "Chandra, Torch of Defiance",
+  "t": "Legendary Planeswalker — Chandra",
+  "m": "{2}{R}{R}",
+  "o": "[+1]: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.\n[+1]: Add {R}{R}.\n[−3]: Chandra deals 4 damage to target creature.\n[−7]: You get an emblem with \"Whenever you cast a spell, this emblem deals 5 damage to any target.\"",
+  "l": "4",
+  "read": [
+   "[+1]: add {r}{r}."
+  ]
+ },
+ {
+  "n": "Channel the Suns",
+  "t": "Sorcery",
+  "m": "{3}{G}",
+  "o": "Add {W}{U}{B}{R}{G}.",
+  "read": [
+   "add {w}{u}{b}{r}{g}."
+  ]
+ },
+ {
+  "n": "Coral Trickster",
+  "t": "Creature — Merfolk Rogue",
+  "m": "{1}{U}",
+  "o": "Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, you may tap or untap target permanent.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ is turned face up, you may tap or untap target permanent."
+  ]
+ },
+ {
+  "n": "Crumbling Vestige",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, add one mana of any color.\n{T}: Add {C}. ({C} represents colorless mana.)",
+  "read": [
+   "when ~ enters, add one mana of any color."
+  ]
+ },
+ {
+  "n": "Deathcurse Ogre",
+  "t": "Creature — Ogre Warrior",
+  "m": "{5}{B}",
+  "o": "When this creature dies, each player loses 3 life.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ dies, each player loses 3 life."
+  ]
+ },
+ {
+  "n": "Deathgreeter",
+  "t": "Creature — Human Shaman",
+  "m": "{B}",
+  "o": "Whenever another creature dies, you may gain 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever another creature dies, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Desperate Ritual",
+  "t": "Instant — Arcane",
+  "m": "{1}{R}",
+  "o": "Add {R}{R}{R}.\nSplice onto Arcane {1}{R} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "read": [
+   "add {r}{r}{r}."
+  ]
+ },
+ {
+  "n": "Electro, Assaulting Battery",
+  "t": "Legendary Creature — Human Villain",
+  "m": "{1}{R}{R}",
+  "o": "Flying\nYou don't lose unspent red mana as steps and phases end.\nWhenever you cast an instant or sorcery spell, add {R}.\nWhen Electro leaves the battlefield, you may pay {X}. When you do, he deals X damage to target player.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever you cast an instant or sorcery spell, add {r}."
+  ]
+ },
+ {
+  "n": "Fangren Marauder",
+  "t": "Creature — Beast",
+  "m": "{5}{G}",
+  "o": "Whenever an artifact is put into a graveyard from the battlefield, you may gain 5 life.",
+  "p": "5",
+  "h": "5",
+  "read": [
+   "whenever an artifact is put into a graveyard from the battlefield, you may gain 5 life."
+  ]
+ },
+ {
+  "n": "Glóin the Mighty // Easy Pickings",
+  "t": "Legendary Creature — Dwarf Warrior // Sorcery — Adventure",
+  "m": "{3}{R} // {2}{R}",
+  "o": "At the beginning of your first main phase, add {R}{R}.\n//\nEasy Pickings deals 1 damage to each creature your opponents control. (Then exile this card. You may cast the creature later from exile.)",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "at the beginning of your first main phase, add {r}{r}."
+  ]
+ },
+ {
+  "n": "Goldenglow Moth",
+  "t": "Creature — Insect",
+  "m": "{W}",
+  "o": "Flying\nWhenever this creature blocks, you may gain 4 life.",
+  "p": "0",
+  "h": "1",
+  "read": [
+   "whenever ~ blocks, you may gain 4 life."
+  ]
+ },
+ {
+  "n": "Granite Witness",
+  "t": "Artifact Creature — Gargoyle Detective",
+  "m": "{2}{W}{U}",
+  "o": "Flying, vigilance\nDisguise {W/U}{W/U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)\nWhen this creature is turned face up, you may tap or untap target creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ is turned face up, you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Howling Banshee",
+  "t": "Creature — Spirit",
+  "m": "{2}{B}{B}",
+  "o": "Flying\nWhen this creature enters, each player loses 3 life.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, each player loses 3 life."
+  ]
+ },
+ {
+  "n": "Hulking Raptor",
+  "t": "Creature — Dinosaur",
+  "m": "{2}{G}{G}",
+  "o": "Ward {2}\nAt the beginning of your first main phase, add {G}{G}.",
+  "p": "5",
+  "h": "3",
+  "read": [
+   "at the beginning of your first main phase, add {g}{g}."
+  ]
+ },
+ {
+  "n": "Infernal Plunge",
+  "t": "Sorcery",
+  "m": "{R}",
+  "o": "As an additional cost to cast this spell, sacrifice a creature.\nAdd {R}{R}{R}.",
+  "read": [
+   "add {r}{r}{r}."
+  ]
+ },
+ {
+  "n": "Jack-o'-Lantern",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{1}, {T}, Sacrifice this artifact: Exile up to one target card from a graveyard. Draw a card.\n{1}, Exile this card from your graveyard: Add one mana of any color.",
+  "read": [
+   "{1}, exile ~ from your graveyard: add one mana of any color."
+  ]
+ },
+ {
+  "n": "Judge of Currents",
+  "t": "Creature — Merfolk Wizard",
+  "m": "{1}{W}",
+  "o": "Whenever a Merfolk you control becomes tapped, you may gain 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever a merfolk you control becomes tapped, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Leonin Elder",
+  "t": "Creature — Cat Cleric",
+  "m": "{W}",
+  "o": "Whenever an artifact enters, you may gain 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever an artifact enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Leyline of Vitality",
+  "t": "Enchantment",
+  "m": "{2}{G}{G}",
+  "o": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nCreatures you control get +0/+1.\nWhenever a creature you control enters, you may gain 1 life.",
+  "read": [
+   "whenever a creature you control enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Lifegift",
+  "t": "Enchantment",
+  "m": "{2}{G}",
+  "o": "Whenever a land enters, you may gain 1 life.",
+  "read": [
+   "whenever a land enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Maggot Carrier",
+  "t": "Creature — Zombie",
+  "m": "{B}",
+  "o": "When this creature enters, each player loses 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, each player loses 1 life."
+  ]
+ },
+ {
+  "n": "Merrow Reejerey",
+  "t": "Creature — Merfolk Soldier",
+  "m": "{2}{U}",
+  "o": "Other Merfolk creatures you control get +1/+1.\nWhenever you cast a Merfolk spell, you may tap or untap target permanent.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a merfolk spell, you may tap or untap target permanent."
+  ]
+ },
+ {
+  "n": "Myr Moonvessel",
+  "t": "Artifact Creature — Myr",
+  "m": "{1}",
+  "o": "When this creature dies, add {C}.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ dies, add {c}."
+  ]
+ },
+ {
+  "n": "Niblis of the Breath",
+  "t": "Creature — Spirit",
+  "m": "{2}{U}",
+  "o": "Flying\n{U}, {T}: You may tap or untap target creature.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "{u}, {t}: you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Orzhov Guildmage",
+  "t": "Creature — Human Wizard",
+  "m": "{W/B}{W/B}",
+  "o": "{2}{W}: Target player gains 1 life.\n{2}{B}: Each player loses 1 life.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{2}{b}: each player loses 1 life."
+  ]
+ },
+ {
+  "n": "Outcaster Trailblazer",
+  "t": "Creature — Human Druid",
+  "m": "{2}{G}",
+  "o": "When this creature enters, add one mana of any color.\nWhenever another creature you control with power 4 or greater enters, draw a card.\nPlot {2}{G} (You may pay {2}{G} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)",
+  "p": "4",
+  "h": "2",
+  "read": [
+   "when ~ enters, add one mana of any color."
+  ]
+ },
+ {
+  "n": "Paradise Plume",
+  "t": "Artifact",
+  "m": "{4}",
+  "o": "As this artifact enters, choose a color.\nWhenever a player casts a spell of the chosen color, you may gain 1 life.\n{T}: Add one mana of the chosen color.",
+  "read": [
+   "whenever a player casts a spell of the chosen color, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Patron of the Kitsune",
+  "t": "Legendary Creature — Spirit",
+  "m": "{4}{W}{W}",
+  "o": "Fox offering (You may cast this spell any time you could cast an instant by sacrificing a Fox and paying the difference in mana costs between this and the sacrificed Fox. Mana cost includes color.)\nWhenever a creature attacks, you may gain 1 life.",
+  "p": "5",
+  "h": "6",
+  "read": [
+   "whenever a creature attacks, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Pestermite",
+  "t": "Creature — Faerie Rogue",
+  "m": "{2}{U}",
+  "o": "Flash\nFlying\nWhen this creature enters, you may tap or untap target permanent.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, you may tap or untap target permanent."
+  ]
+ },
+ {
+  "n": "Priest of Urabrask",
+  "t": "Creature — Phyrexian Human Cleric",
+  "m": "{2}{R}",
+  "o": "When this creature enters, add {R}{R}{R}.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, add {r}{r}{r}."
+  ]
+ },
+ {
+  "n": "Psychic Puppetry",
+  "t": "Instant — Arcane",
+  "m": "{1}{U}",
+  "o": "You may tap or untap target permanent.\nSplice onto Arcane {U} (As you cast an Arcane spell, you may reveal this card from your hand and pay its splice cost. If you do, add this card's effects to that spell.)",
+  "read": [
+   "you may tap or untap target permanent."
+  ]
+ },
+ {
+  "n": "Puppeteer",
+  "t": "Creature — Human Wizard",
+  "m": "{2}{U}",
+  "o": "{U}, {T}: You may tap or untap target creature.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{u}, {t}: you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Pyretic Ritual",
+  "t": "Instant",
+  "m": "{1}{R}",
+  "o": "Add {R}{R}{R}.",
+  "read": [
+   "add {r}{r}{r}."
+  ]
+ },
+ {
+  "n": "Rabid Bloodsucker",
+  "t": "Creature — Vampire",
+  "m": "{4}{B}",
+  "o": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhen this creature enters, each player loses 2 life.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, each player loses 2 life."
+  ]
+ },
+ {
+  "n": "Rattleclaw Mystic",
+  "t": "Creature — Human Shaman",
+  "m": "{1}{G}",
+  "o": "{T}: Add {G}, {U}, or {R}.\nMorph {2} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, add {G}{U}{R}.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ is turned face up, add {g}{u}{r}."
+  ]
+ },
+ {
+  "n": "Recumbent Bliss",
+  "t": "Enchantment — Aura",
+  "m": "{2}{W}",
+  "o": "Enchant creature\nEnchanted creature can't attack or block.\nAt the beginning of your upkeep, you may gain 1 life.",
+  "read": [
+   "at the beginning of your upkeep, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Rodeo Pyromancers",
+  "t": "Creature — Human Mercenary",
+  "m": "{3}{R}",
+  "o": "Whenever you cast your first spell each turn, add {R}{R}.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "whenever you cast your first spell each turn, add {r}{r}."
+  ]
+ },
+ {
+  "n": "Sangromancer",
+  "t": "Creature — Vampire Shaman",
+  "m": "{2}{B}{B}",
+  "o": "Flying\nWhenever a creature an opponent controls dies, you may gain 3 life.\nWhenever an opponent discards a card, you may gain 3 life.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever a creature an opponent controls dies, you may gain 3 life.",
+   "whenever an opponent discards a card, you may gain 3 life."
+  ]
+ },
+ {
+  "n": "Savra, Queen of the Golgari",
+  "t": "Legendary Creature — Elf Shaman",
+  "m": "{2}{B}{G}",
+  "o": "Whenever you sacrifice a black creature, you may pay 2 life. If you do, each other player sacrifices a creature of their choice.\nWhenever you sacrifice a green creature, you may gain 2 life.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you sacrifice a green creature, you may gain 2 life."
+  ]
+ },
+ {
+  "n": "Sewer-veillance Cam",
+  "t": "Artifact",
+  "m": "{U}",
+  "o": "Flash\nWhen this artifact enters or leaves the battlefield, you may tap or untap target creature.\n{3}{U}, Sacrifice this artifact: Draw two cards.",
+  "read": [
+   "when ~ enters or leaves the battlefield, you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Shattered Angel",
+  "t": "Creature — Phyrexian Angel",
+  "m": "{3}{W}{W}",
+  "o": "Flying\nWhenever a land an opponent controls enters, you may gain 3 life.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever a land an opponent controls enters, you may gain 3 life."
+  ]
+ },
+ {
+  "n": "Skirsdag Supplicant",
+  "t": "Creature — Human Cleric",
+  "m": "{2}{B}",
+  "o": "{B}, {T}, Discard a card: Each player loses 2 life.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{b}, {t}, discard a card: each player loses 2 life."
+  ]
+ },
+ {
+  "n": "Soul's Attendant",
+  "t": "Creature — Human Cleric",
+  "m": "{W}",
+  "o": "Whenever another creature enters, you may gain 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever another creature enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Soulcage Fiend",
+  "t": "Creature — Demon",
+  "m": "{1}{B}{B}",
+  "o": "When this creature dies, each player loses 3 life.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ dies, each player loses 3 life."
+  ]
+ },
+ {
+  "n": "Spiteflame Witch",
+  "t": "Creature — Elemental Shaman",
+  "m": "{1}{B/R}",
+  "o": "{B}{R}: Each player loses 1 life.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "{b}{r}: each player loses 1 life."
+  ]
+ },
+ {
+  "n": "Stinging Lionfish",
+  "t": "Enchantment Creature — Fish",
+  "m": "{1}{U}",
+  "o": "Whenever you cast your first spell during each opponent's turn, you may tap or untap target nonland permanent.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "whenever you cast your first spell during each opponent's turn, you may tap or untap target nonland permanent."
+  ]
+ },
+ {
+  "n": "Stonybrook Angler",
+  "t": "Creature — Merfolk Wizard",
+  "m": "{1}{U}",
+  "o": "{1}{U}, {T}: You may tap or untap target creature.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{1}{u}, {t}: you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Suture Priest",
+  "t": "Creature — Phyrexian Cleric",
+  "m": "{1}{W}",
+  "o": "Whenever another creature you control enters, you may gain 1 life.\nWhenever a creature an opponent controls enters, you may have that player lose 1 life.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever another creature you control enters, you may gain 1 life."
+  ]
+ },
+ {
+  "n": "Teardrop Kami",
+  "t": "Creature — Spirit",
+  "m": "{U}",
+  "o": "Sacrifice this creature: You may tap or untap target creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "sacrifice ~: you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Teller of Tales",
+  "t": "Creature — Spirit",
+  "m": "{3}{U}{U}",
+  "o": "Flying\nWhenever you cast a Spirit or Arcane spell, you may tap or untap target creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever you cast a spirit or arcane spell, you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Thassa's Ire",
+  "t": "Enchantment",
+  "m": "{U}",
+  "o": "{3}{U}: You may tap or untap target creature.",
+  "read": [
+   "{3}{u}: you may tap or untap target creature."
+  ]
+ },
+ {
+  "n": "Ugin, Eye of the Storms",
+  "t": "Legendary Planeswalker — Ugin",
+  "m": "{7}",
+  "o": "When you cast this spell, exile up to one target permanent that's one or more colors.\nWhenever you cast a colorless spell, exile up to one target permanent that's one or more colors.\n[+2]: You gain 3 life and draw a card.\n[0]: Add {C}{C}{C}.\n[−11]: Search your library for any number of colorless nonland cards, exile them, then shuffle. Until end of turn, you may cast those cards without paying their mana costs.",
+  "l": "7",
+  "read": [
+   "[0]: add {c}{c}{c}."
+  ]
+ }
+]

@@ -55,7 +55,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(has(alistair, .cast, .tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "soldier")))
     _ = try scripted("Altar of the Pantheon")
     _ = try scripted("Aminatou, Veil Piercer")
-    #expect(has(try scripted("Anafenza, Kin-Tree Spirit"), .creatureEnters, .counters(.fixed(1), .target)))
+    #expect(has(try scripted("Anafenza, Kin-Tree Spirit"), .creatureEnters, .bolster(1)))  // bolster teď engine čte sám, bez skriptu
     let cornucopia = try scripted("Ancient Cornucopia")
     #expect(cornucopia.castOnly.isEmpty && has(cornucopia, .cast, .gainLife(.fixed(1))))
     #expect(has(try scripted("Angel of Destiny", left: 1), .teamCombatDamage, .gainLife(.fixed(3))))

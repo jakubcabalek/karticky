@@ -1,0 +1,734 @@
+[
+ {
+  "n": "A.I.M. Scientists",
+  "t": "Creature — Human Scientist Villain",
+  "m": "{3}{U}",
+  "o": "When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Abzan Skycaptain",
+  "t": "Creature — Bird Soldier",
+  "m": "{3}{W}",
+  "o": "Flying\nWhen this creature dies, bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ dies, bolster 2."
+  ]
+ },
+ {
+  "n": "Aerie Auxiliary",
+  "t": "Creature — Bird Soldier",
+  "m": "{3}{W}",
+  "o": "Flying\nWhen this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, support 2."
+  ]
+ },
+ {
+  "n": "Aven Tactician",
+  "t": "Creature — Bird Soldier",
+  "m": "{4}{W}",
+  "o": "Flying\nWhen this creature enters, bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "when ~ enters, bolster 1."
+  ]
+ },
+ {
+  "n": "Azorius Chancery",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {W}{U}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Baron Helmut Zemo",
+  "t": "Legendary Creature — Human Noble Villain",
+  "m": "{B}{B}{B}",
+  "o": "Whenever you cast a black spell from your hand, Baron Helmut Zemo connives.\nBoast — Exile any number of black cards from your graveyard with fifteen or more black mana symbols among their mana costs: Copy those exiled cards. You may cast up to three of the copies without paying their mana costs. (Activate only if this creature attacked this turn and only once each turn.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever you cast a black spell from your hand, ~ connives."
+  ]
+ },
+ {
+  "n": "Body Launderer",
+  "t": "Creature — Ogre Rogue",
+  "m": "{2}{B}{B}",
+  "o": "Deathtouch\nWhenever another nontoken creature you control dies, this creature connives.\nWhen this creature dies, return another target non-Rogue creature card with equal or lesser power from your graveyard to the battlefield.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever another nontoken creature you control dies, ~ connives."
+  ]
+ },
+ {
+  "n": "Boros Garrison",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {R}{W}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Brazen Buccaneers",
+  "t": "Creature — Human Pirate",
+  "m": "{3}{R}",
+  "o": "Haste\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Cached Defenses",
+  "t": "Sorcery",
+  "m": "{2}{G}",
+  "o": "Bolster 3. (Choose a creature with the least toughness among creatures you control and put three +1/+1 counters on it.)",
+  "read": [
+   "bolster 3."
+  ]
+ },
+ {
+  "n": "Captured by Lagacs",
+  "t": "Enchantment — Aura",
+  "m": "{1}{G}{W}",
+  "o": "Enchant creature\nEnchanted creature can't attack or block.\nWhen this Aura enters, support 2. (Put a +1/+1 counter on each of up to two target creatures.)",
+  "read": [
+   "when ~ enters, support 2."
+  ]
+ },
+ {
+  "n": "Cenote Scout",
+  "t": "Creature — Merfolk Scout",
+  "m": "{G}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Dimir Aqueduct",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Dire Fleet Interloper",
+  "t": "Creature — Human Pirate",
+  "m": "{3}{B}",
+  "o": "Menace\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Doc Ock's Henchmen",
+  "t": "Creature — Human Villain",
+  "m": "{2}{U}",
+  "o": "Flash\nWhenever this creature attacks, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, it connives."
+  ]
+ },
+ {
+  "n": "Dromoka Captain",
+  "t": "Creature — Human Soldier",
+  "m": "{2}{W}",
+  "o": "First strike\nWhenever this creature attacks, bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, bolster 1."
+  ]
+ },
+ {
+  "n": "Dromoka's Gift",
+  "t": "Instant",
+  "m": "{4}{G}",
+  "o": "Bolster 4. (Choose a creature with the least toughness among creatures you control and put four +1/+1 counters on it.)",
+  "read": [
+   "bolster 4."
+  ]
+ },
+ {
+  "n": "Dromoka, the Eternal",
+  "t": "Legendary Creature — Dragon",
+  "m": "{3}{G}{W}",
+  "o": "Flying\nWhenever a Dragon you control attacks, bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)",
+  "p": "5",
+  "h": "5",
+  "read": [
+   "whenever a dragon you control attacks, bolster 2."
+  ]
+ },
+ {
+  "n": "Echo Inspector",
+  "t": "Creature — Bird Rogue",
+  "m": "{3}{U}",
+  "o": "Flying\nWhen this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Echoes of the Kin Tree",
+  "t": "Enchantment",
+  "m": "{1}{W}",
+  "o": "{2}{W}: Bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)",
+  "read": [
+   "{2}{w}: bolster 1."
+  ]
+ },
+ {
+  "n": "Elite Scaleguard",
+  "t": "Creature — Human Soldier",
+  "m": "{4}{W}",
+  "o": "When this creature enters, bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)\nWhenever a creature you control with a +1/+1 counter on it attacks, tap target creature defending player controls.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "when ~ enters, bolster 2."
+  ]
+ },
+ {
+  "n": "Emissary of Sunrise",
+  "t": "Creature — Human Cleric",
+  "m": "{2}{W}",
+  "o": "First strike\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Emperor's Vanguard",
+  "t": "Creature — Human Scout",
+  "m": "{3}{G}",
+  "o": "Whenever this creature deals combat damage to a player, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "whenever ~ deals combat damage to a player, it explores."
+  ]
+ },
+ {
+  "n": "Expedition Raptor",
+  "t": "Creature — Bird",
+  "m": "{3}{W}{W}",
+  "o": "Flying\nWhen this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, support 2."
+  ]
+ },
+ {
+  "n": "Gladehart Cavalry",
+  "t": "Creature — Elf Knight",
+  "m": "{5}{G}{G}",
+  "o": "When this creature enters, support 6. (Put a +1/+1 counter on each of up to six other target creatures.)\nWhenever a creature you control with a +1/+1 counter on it dies, you gain 2 life.",
+  "p": "6",
+  "h": "6",
+  "read": [
+   "when ~ enters, support 6."
+  ]
+ },
+ {
+  "n": "Golgari Rot Farm",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{G}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Gruul Turf",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {R}{G}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Hypnotic Grifter",
+  "t": "Creature — Human Rogue",
+  "m": "{U}",
+  "o": "{3}: This creature connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{3}: ~ connives."
+  ]
+ },
+ {
+  "n": "Ixalli's Diviner",
+  "t": "Creature — Human Druid",
+  "m": "{1}{G}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "0",
+  "h": "3",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Izzet Boilerworks",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{R}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Jadelight Ranger",
+  "t": "Creature — Merfolk Scout Ranger",
+  "m": "{1}{G}{G}",
+  "o": "When this creature enters, it explores, then it explores again. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard. Then repeat this process.)",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores, then it explores again."
+  ]
+ },
+ {
+  "n": "Joraga Auxiliary",
+  "t": "Creature — Elf Soldier Ally",
+  "m": "{1}{G}{W}",
+  "o": "{4}{G}{W}: Support 2. (Put a +1/+1 counter on each of up to two other target creatures.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{4}{g}{w}: support 2."
+  ]
+ },
+ {
+  "n": "Kang, Temporal Tyrant",
+  "t": "Legendary Creature — Human Villain",
+  "m": "{2}{U}{B}",
+  "o": "Whenever Kang attacks, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you draw your second card each turn, each opponent loses 1 life and you gain 1 life.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "whenever ~ attacks, he connives."
+  ]
+ },
+ {
+  "n": "Kinjalli's Dawnrunner",
+  "t": "Creature — Human Scout",
+  "m": "{2}{W}",
+  "o": "Double strike\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Lead by Example",
+  "t": "Instant",
+  "m": "{1}{G}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)",
+  "read": [
+   "support 2."
+  ]
+ },
+ {
+  "n": "Legion Vanguard",
+  "t": "Creature — Vampire Soldier",
+  "m": "{1}{B}",
+  "o": "{1}, Sacrifice another creature: This creature explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}, sacrifice another creature: ~ explores."
+  ]
+ },
+ {
+  "n": "Madame Masque",
+  "t": "Legendary Creature — Human Villain",
+  "m": "{4}{B}",
+  "o": "When Madame Masque enters, she connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you draw your second card each turn, create a 2/1 black Villain creature token with menace. (It can't be blocked except by two or more creatures.)",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, she connives."
+  ]
+ },
+ {
+  "n": "Merfolk Branchwalker",
+  "t": "Creature — Merfolk Scout",
+  "m": "{1}{G}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Nissa's Judgment",
+  "t": "Sorcery",
+  "m": "{4}{G}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)\nChoose up to one target creature an opponent controls. Each creature you control with a +1/+1 counter on it deals damage equal to its power to that creature.",
+  "read": [
+   "support 2."
+  ]
+ },
+ {
+  "n": "Noggle Bridgebreaker",
+  "t": "Creature — Noggle Rogue",
+  "m": "{2}{U/R}{U/R}",
+  "o": "When this creature enters, return a land you control to its owner's hand.",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Norman Osborn // Green Goblin",
+  "t": "Legendary Creature — Human Scientist Villain // Legendary Creature — Goblin Human Villain",
+  "m": "{1}{U} // {1}{U}{B}{R}",
+  "o": "Norman Osborn can't be blocked.\nWhenever Norman Osborn deals combat damage to a player, he connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\n{1}{U}{B}{R}: Transform Norman Osborn. Activate only as a sorcery.\n//\nFlying, menace\nSpells you cast from your graveyard cost {2} less to cast.\nGoblin Formula — Each nonland card in your graveyard has mayhem. The mayhem cost is equal to its mana cost. (You may cast a card from your graveyard for its mayhem cost if you discarded it this turn. Timing rules still apply.)",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever ~ deals combat damage to a player, he connives."
+  ]
+ },
+ {
+  "n": "Orzhov Basilica",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {W}{B}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Pathfinding Axejaw",
+  "t": "Creature — Dinosaur",
+  "m": "{3}{G}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Press into Service",
+  "t": "Sorcery",
+  "m": "{4}{R}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)\nGain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "read": [
+   "support 2."
+  ]
+ },
+ {
+  "n": "Prowler, Clawed Thief",
+  "t": "Legendary Creature — Human Rogue Villain",
+  "m": "{1}{U}{B}",
+  "o": "Menace (This creature can't be blocked except by two or more creatures.)\nWhenever another Villain you control enters, Prowler connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever another villain you control enters, ~ connives."
+  ]
+ },
+ {
+  "n": "Psionic Snoop",
+  "t": "Creature — Human Rogue",
+  "m": "{2}{U}",
+  "o": "Flash\nWhen this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "0",
+  "h": "3",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Queen's Agent",
+  "t": "Creature — Vampire Scout",
+  "m": "{5}{B}",
+  "o": "Lifelink\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Raffine's Informant",
+  "t": "Creature — Human Wizard",
+  "m": "{1}{W}",
+  "o": "When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Raffine's Silencer",
+  "t": "Creature — Human Assassin",
+  "m": "{2}{B}",
+  "o": "When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhen this creature dies, target creature an opponent controls gets -X/-X until end of turn, where X is this creature's power.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Rakdos Carnarium",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {B}{R}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Red Room Recruit",
+  "t": "Creature — Human Spy Villain",
+  "m": "{1}{B}",
+  "o": "When this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Relief Captain",
+  "t": "Creature — Kor Knight Ally",
+  "m": "{2}{W}{W}",
+  "o": "When this creature enters, support 3. (Put a +1/+1 counter on each of up to three other target creatures.)",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, support 3."
+  ]
+ },
+ {
+  "n": "Revel Ruiner",
+  "t": "Creature — Octopus Rogue",
+  "m": "{3}{B}",
+  "o": "Menace (This creature can't be blocked except by two or more creatures.)\nWhen this creature enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "River Herald Guide",
+  "t": "Creature — Merfolk Scout",
+  "m": "{2}{G}",
+  "o": "Vigilance\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "River Herald Scout",
+  "t": "Creature — Merfolk Scout",
+  "m": "{1}{U}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Saddleback Lagac",
+  "t": "Creature — Lizard",
+  "m": "{3}{G}",
+  "o": "When this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target creatures.)",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ enters, support 2."
+  ]
+ },
+ {
+  "n": "Sandcrafter Mage",
+  "t": "Creature — Human Wizard",
+  "m": "{2}{W}",
+  "o": "When this creature enters, bolster 1. (Choose a creature with the least toughness among creatures you control and put a +1/+1 counter on it.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, bolster 1."
+  ]
+ },
+ {
+  "n": "Sandsteppe Mastodon",
+  "t": "Creature — Elephant",
+  "m": "{5}{G}{G}",
+  "o": "Reach\nWhen this creature enters, bolster 5. (Choose a creature with the least toughness among creatures you control and put five +1/+1 counters on it.)",
+  "p": "5",
+  "h": "5",
+  "read": [
+   "when ~ enters, bolster 5."
+  ]
+ },
+ {
+  "n": "Sandsteppe Scavenger",
+  "t": "Creature — Dog Scout",
+  "m": "{4}{G}",
+  "o": "When this creature enters, bolster 2. (Choose a creature with the least toughness among creatures you control and put two +1/+1 counters on it.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, bolster 2."
+  ]
+ },
+ {
+  "n": "Scurrilous Sentry",
+  "t": "Creature — Human Knight Rogue",
+  "m": "{3}{B}",
+  "o": "Menace\nWhenever this creature enters or attacks, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever ~ enters or attacks, it connives."
+  ]
+ },
+ {
+  "n": "Seekers' Squire",
+  "t": "Creature — Human Scout",
+  "m": "{1}{B}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Selesnya Sanctuary",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {G}{W}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Shoulder to Shoulder",
+  "t": "Sorcery",
+  "m": "{2}{W}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)\nDraw a card.",
+  "read": [
+   "support 2."
+  ]
+ },
+ {
+  "n": "Simic Growth Chamber",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {G}{U}.",
+  "read": [
+   "when ~ enters, return a land you control to its owner's hand."
+  ]
+ },
+ {
+  "n": "Siren Lookout",
+  "t": "Creature — Siren Pirate",
+  "m": "{2}{U}",
+  "o": "Flying\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Sunrise Seeker",
+  "t": "Creature — Human Scout",
+  "m": "{4}{W}",
+  "o": "Vigilance\nWhen this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Tishana's Wayfinder",
+  "t": "Creature — Merfolk Scout",
+  "m": "{2}{G}",
+  "o": "When this creature enters, it explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, it explores."
+  ]
+ },
+ {
+  "n": "Toluz, Clever Conductor",
+  "t": "Legendary Creature — Human Rogue",
+  "m": "{W/U}{U}{U/B}",
+  "o": "When Toluz enters, it connives. (Draw a card, then discard a card. If you discarded a nonland card, put a +1/+1 counter on this creature.)\nWhenever you discard one or more cards, exile them from your graveyard.\nWhen Toluz dies, put the cards exiled with it into their owner's hand.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ enters, it connives."
+  ]
+ },
+ {
+  "n": "Tomb Robber",
+  "t": "Creature — Human Pirate",
+  "m": "{2}{B}",
+  "o": "Menace\n{1}, Discard a card: This creature explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on this creature, then put the card back or put it into your graveyard.)",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{1}, discard a card: ~ explores."
+  ]
+ },
+ {
+  "n": "Unity of Purpose",
+  "t": "Instant",
+  "m": "{3}{U}",
+  "o": "Support 2. (Put a +1/+1 counter on each of up to two target creatures.)\nUntap each creature you control with a +1/+1 counter on it.",
+  "read": [
+   "support 2."
+  ]
+ }
+]

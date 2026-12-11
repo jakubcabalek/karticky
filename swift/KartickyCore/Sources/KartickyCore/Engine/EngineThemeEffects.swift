@@ -34,6 +34,30 @@ private enum ThemePatterns {
     static let lookOnly = Rx(
         #"^look at the top (?:card|(?:two|three|four|five|x) cards) of (?:your|target player's|target opponent's) library(?:, then put them back in any order)?(?:, where x is [a-z ]+, then put them back in any order)?\.$"#
     )
+    /// „(You may) gain N life.“ (po odříznutí „you may“ zbude „gain N life.“).
+    static let gainBare = Rx(#"^(?:you )?gain (\d+) life\.$"#)
+    static let eachLoses = Rx(#"^each player loses (\d+) life\.$"#)
+    static let tapOrUntap = Rx(#"^tap or untap target (?:creature|permanent|nonland permanent)\.$"#)
+    /// Mana jako efekt spouštěče nebo kouzla: „add {r}{r}.“, „add one mana of any color.“
+    static let addMana = Rx(#"^add ((?:\{[wubrgc]\})+|one mana of any color)\.$"#)
+    /// „Until your next turn“ (CR 611.2b): -N/-M nebo „can't attack or block“ na jedné soupeřově bytosti, -N/-M všem soupeřovým.
+    static let holdOne = Rx(
+        #"^(until your next turn, )?(?:up to one )?target creature(?: an opponent controls)? (?:gets -(\d+)/-(\d+)|can't attack or block)( until your next turn)?\.$"#
+    )
+    static let holdAll = Rx(#"^creatures (?:your opponents control|you don't control) get -(\d+)/-(\d+) until your next turn\.$"#)
+    static let untapSelf = Rx(#"^untap ~\.$"#)
+    static let untapTarget = Rx(
+        #"^untap (another )?target (land|creature|artifact|permanent|artifact or creature|creature or land)(?: you control)?\.$"#
+    )
+    /// Péče o hřbitov: „exile (up to one) target card from a graveyard“, „exile up to two target cards from a single graveyard“.
+    static let graveExile = Rx(#"^exile (?:up to )?(?:(one|two|three|four) )?target cards? from (a|a single) graveyard\.$"#)
+    static let graveBottom = Rx(#"^put target card from a graveyard on the bottom of its owner's library\.$"#)
+    /// Klíčové akce (CR 701): explore, connive, bolster, support; „karoo“ země vracejí zemi do ruky.
+    static let explore = Rx(#"^(it|~) explores(, then it explores again)?\.$"#)
+    static let connive = Rx(#"^(it|he|she|~) connives\.$"#)
+    static let bolster = Rx(#"^bolster (\d+)\.$"#)
+    static let support = Rx(#"^support (\d+)\.$"#)
+    static let returnLand = Rx(#"^return a land you control to its owner's hand\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -94,6 +118,69 @@ func themeEffects(_ text: String) -> [Effect]? {
     if let match = ThemePatterns.topLand.first(body) {
         return [.digOnto(DigOnto(count: 1, types: .land, maxValue: nil, minPower: nil, tapped: !match[1].isEmpty))]
     }
+    if let match = ThemePatterns.gainBare.first(body) {
+        return [.gainLife(.fixed(Int(match[1]) ?? 0))]
+    }
+    if let match = ThemePatterns.eachLoses.first(body) {
+        let amount = Int(match[1]) ?? 0
+        return [.loseLifeOpponents(.fixed(amount)), .loseLifeSelf(amount)]
+    }
+    if ThemePatterns.tapOrUntap.matches(body) {
+        // Volba „tap or untap“: pilot klepne nejsilnějšího soupeřova blokaře.
+        return [.tapDown(1, stun: false)]
+    }
+    if let match = ThemePatterns.addMana.first(body) {
+        if match[1] == "one mana of any color" { return [.addMana(.fixed(1))] }
+        return [.addColoredMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
+    }
+    if let match = ThemePatterns.holdOne.first(body), match[1].isEmpty != match[4].isEmpty {
+        // „Until your next turn“ právě jednou: na začátku, nebo na konci věty.
+        if match[2].isEmpty { return [.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))] }
+        return [.holdUntilNextTurn(Hold(power: Int(match[2]) ?? 0, toughness: Int(match[3]) ?? 0, pacify: false, all: false))]
+    }
+    if let match = ThemePatterns.holdAll.first(body) {
+        return [.holdUntilNextTurn(Hold(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0, pacify: false, all: true))]
+    }
+    if ThemePatterns.untapSelf.matches(body) {
+        return [.untapSelf]
+    }
+    if let match = ThemePatterns.untapTarget.first(body) {
+        let types: CardTypes = switch match[2] {
+        case "land": .land
+        case "creature": .creature
+        case "artifact": .artifact
+        case "artifact or creature": [.artifact, .creature]
+        case "creature or land": [.creature, .land]
+        default: .permanents
+        }
+        return [.untapTarget(types, another: !match[1].isEmpty)]
+    }
+    if let match = ThemePatterns.graveExile.first(body) {
+        let count = match[1].isEmpty || match[1] == "one" ? 1 : themeNumbers[match[1]] ?? 1
+        // Víc karet jen z jednoho hřbitova (CR 115.3: „from a single graveyard“).
+        if count > 1 && match[2] != "a single" { return nil }
+        return [.graveyardHate(count, bottom: false)]
+    }
+    if ThemePatterns.graveBottom.matches(body) {
+        return [.graveyardHate(1, bottom: true)]
+    }
+    // „It“ ve spouštěči znamená kartu samu jen u hlavy „when(ever) ~ …“.
+    let selfSubject = { (word: String) in word == "~" || text.hasPrefix("when ~ ") || text.hasPrefix("whenever ~ ") }
+    if let match = ThemePatterns.explore.first(body), selfSubject(match[1]) {
+        return [.explore(match[2].isEmpty ? 1 : 2)]
+    }
+    if let match = ThemePatterns.connive.first(body), selfSubject(match[1]) {
+        return [.connive]
+    }
+    if let match = ThemePatterns.bolster.first(body) {
+        return [.bolster(Int(match[1]) ?? 1)]
+    }
+    if let match = ThemePatterns.support.first(body) {
+        return [.support(Int(match[1]) ?? 1)]
+    }
+    if ThemePatterns.returnLand.matches(body) {
+        return [.returnLand]
+    }
     if ThemePatterns.fog.matches(body) {
         return [.fog]
     }
@@ -116,6 +203,20 @@ func themeHarmless(_ text: String) -> Bool {
 }
 
 /// „Look at the top N cards … put a [druh] card from among them onto the battlefield“.
+/// „Until your next turn“: soupeřova bytost (nebo všechny) dostane -power/-toughness, případně nesmí útočit ani blokovat.
+struct Hold: Hashable, Sendable {
+    var power: Int
+    var toughness: Int
+    var pacify: Bool
+    var all: Bool
+}
+
+/// Účinek „until your next turn“ na permanentu: kdo ho způsobil (končí na začátku jeho tahu) a jaký je.
+struct HeldEffect: Hashable, Sendable {
+    var seat: Int
+    var hold: Hold
+}
+
 struct DigOnto: Hashable, Sendable {
     var count: Int
     var types: CardTypes
@@ -194,6 +295,99 @@ extension EngineGame {
             battlefield[index].baseKeywords = animation.baseKeywords
             battlefield[index].animation = nil
         }
+    }
+
+    /// „Until your next turn“: cíl je bytost, kterou účinek zabije, jinak nejsilnější soupeřova bytost.
+    func applyHold(_ hold: Hold, controller seat: Int) {
+        var targets: [Int] = []
+        if hold.all {
+            targets = battlefield.filter { $0.controller != seat && $0.isCreature }.map(\.id)
+        } else if hold.toughness > 0, let id = bestKill(seat, filter: .creature, damage: hold.toughness, toughnessOnly: true) {
+            targets = [id]
+        } else {
+            let candidates = battlefield.filter {
+                $0.controller != seat && $0.isCreature && targetable($0, by: seat) && !(hold.pacify && $0.pacified)
+            }
+            if let best = candidates.max(by: { threat($0) < threat($1) }) { targets = [best.id] }
+        }
+        for id in targets {
+            guard let index = index(of: id) else { continue }
+            battlefield[index].untilNextTurn.append(HeldEffect(seat: seat, hold: hold))
+        }
+        refreshStatics()
+    }
+
+    /// „Untap target …“: moje klepnutá bytost s největší hrozbou, jinak klepnutý permanent daného druhu.
+    func untapTarget(_ types: CardTypes, another: Bool, controller seat: Int, source: Int?) {
+        let tapped = battlefield.filter {
+            $0.controller == seat && $0.tapped && !$0.types.isDisjoint(with: types) && !(another && $0.id == source)
+        }
+        let best = tapped.filter(\.isCreature).max { threat($0) < threat($1) } ?? tapped.first { $0.types.contains(.land) } ?? tapped.first
+        if let best, let index = index(of: best.id) { battlefield[index].tapped = false }
+    }
+
+    /// Hřbitov soupeře s nejvíc kartami: pryč jdou nejdražší bytosti, pak nejdražší ostatní karty.
+    func graveyardHate(_ count: Int, bottom: Bool, controller seat: Int) {
+        guard let victim = opponents(of: seat).filter({ !players[$0].graveyard.isEmpty })
+            .max(by: { players[$0].graveyard.count < players[$1].graveyard.count })
+        else { return }
+        for _ in 0..<count {
+            let graveyard = players[victim].graveyard
+            guard let pick = graveyard.indices.max(by: { rank(graveyard[$0]) < rank(graveyard[$1]) }) else { return }
+            let card = players[victim].graveyard.remove(at: pick)
+            if bottom { players[victim].library.insert(card, at: 0) }
+        }
+        func rank(_ card: Int) -> Int { (cards[card].isCreature ? 100 : 0) + cards[card].manaValue }
+    }
+
+    /// Explore (CR 701.44): země z vršku do ruky, jinak +1/+1 žeton; karta zůstane navrchu, pokud ji jde brzy zahrát.
+    func explore(_ seat: Int, times: Int, source: Int?) {
+        for _ in 0..<times {
+            guard let top = players[seat].library.last else { return }
+            if cards[top].isLand {
+                players[seat].hand.append(players[seat].library.removeLast())
+                continue
+            }
+            if let source, let index = index(of: source), battlefield[index].isCreature { addCounters(index, 1) }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            if cards[top].manaValue > lands + 2 { players[seat].graveyard.append(players[seat].library.removeLast()) }
+        }
+    }
+
+    /// Connive (CR 701.50): lízni a odhoď; za odhozenou nezemi +1/+1 žeton.
+    func connive(_ seat: Int, source: Int?) {
+        draw(seat, 1)
+        let before = players[seat].graveyard.count
+        discard(seat, 1)
+        guard players[seat].graveyard.count > before, let card = players[seat].graveyard.last, !cards[card].isLand,
+              let source, let index = index(of: source), battlefield[index].isCreature
+        else { return }
+        addCounters(index, 1)
+    }
+
+    /// Bolster (CR 701.39): N žetonů na moji bytost s nejmenší odolností (při shodě ta nejsilnější).
+    func bolster(_ seat: Int, count: Int) {
+        let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
+        guard let low = creatures.map(\.toughness).min(),
+              let pick = creatures.filter({ $0.toughness == low }).max(by: { threat($0) < threat($1) }),
+              let index = index(of: pick.id)
+        else { return }
+        addCounters(index, count)
+    }
+
+    /// Support N (CR 701.41): po žetonu na až N jiných bytostí (u bytosti „other“), nejsilnější napřed.
+    func support(_ seat: Int, count: Int, source: Int?) {
+        let others = battlefield.filter { $0.controller == seat && $0.isCreature && $0.id != source }
+            .sorted { threat($0) > threat($1) }.prefix(count).map(\.id)
+        for id in others { if let index = index(of: id) { addCounters(index, 1) } }
+    }
+
+    /// „Return a land you control to its owner's hand“ (karoo): klepnutá jiná země, jinak jakákoli jiná, jinak sama.
+    func returnLand(_ seat: Int, source: Int?) {
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }
+        let others = lands.filter { $0.id != source }
+        let pick = others.first { $0.tapped && cards[$0.card].basic } ?? others.first { $0.tapped } ?? others.first ?? lands.first
+        if let pick { remove(pick.id, to: .hand) }
     }
 
     /// „Target creature can't block this turn“: nejsilnější soupeřův bytost, která by mohla blokovat.

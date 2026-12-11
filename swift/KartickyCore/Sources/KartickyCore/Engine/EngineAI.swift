@@ -1098,8 +1098,39 @@ extension EngineGame {
                 return nil
             case .copySelf:
                 value = 50
+            case .addColoredMana:
+                // Rituály pilot zatím nesesílá (vyplatí se jen jako most k dalšímu kouzlu); spouštěče manu přidají samy.
+                return nil
             case .digOnto(let dig):
                 value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
+            case .explore(let times):
+                value = 12 * Double(times)
+            case .connive:
+                value = 15
+            case .bolster(let count), .support(let count):
+                guard !myCreatures.isEmpty else { break }
+                value = 8 * Double(count)
+            case .returnLand:
+                // Jen spouštěč karoo země, nikdy z vlastní vůle.
+                return nil
+            case .untapSelf, .untapTarget:
+                // Odklepnutí samo nic nedá: pilot ho neaktivuje, spouštěče odklepnou samy.
+                return nil
+            case .graveyardHate:
+                // Má smysl jen proti bytostem na hřbitově (oživení, flashback bytostí, escape).
+                guard opponents(of: seat).contains(where: { players[$0].graveyard.contains { cards[$0].isCreature } }) else { break }
+                value = 8
+            case .holdUntilNextTurn(let hold):
+                let theirs = battlefield.filter { $0.controller != seat && $0.isCreature }
+                guard !theirs.isEmpty else { break }
+                if hold.toughness > 0, let id = bestKill(seat, filter: .creature, damage: hold.toughness, minimumThreat: Self.removalThreshold, toughnessOnly: true),
+                   let target = battlefield.first(where: { $0.id == id }) {
+                    value = 50 + threat(target)
+                } else if hold.all {
+                    value = 15 + Double(theirs.count * hold.power) * 3
+                } else {
+                    value = 20 + Double(hold.pacify ? 10 : hold.power * 2)
+                }
             case .cantBlock:
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count

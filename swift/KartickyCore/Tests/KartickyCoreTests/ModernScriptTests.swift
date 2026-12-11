@@ -249,3 +249,122 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(game.players[0].library.count == before + 2)
     #expect(Array(game.players[0].library.prefix(2)) == [small, small])
 }
+
+// MARK: - Životy, mana jako efekt, „tap or untap“
+
+@Test func lifeManaAndTapEffectsAreReadExactly() throws {
+    #expect(try modern("Akki Rockspeaker").effects(.etb) == [.addColoredMana([ManaBit.red])])
+    #expect(try modern("Crumbling Vestige").effects(.etb) == [.addMana(.fixed(1))])
+    #expect(try modern("Caustic Hound").effects(.dies) == [.loseLifeOpponents(.fixed(4)), .loseLifeSelf(4)])
+    #expect(try modern("Pestermite").effects(.etb) == [.tapDown(1, stun: false)])
+    #expect(try modern("Ajani's Mantra").effects(.upkeep) == [.gainLife(.fixed(1))])
+    #expect(activates(try modern("Orzhov Guildmage"), .loseLifeSelf(1)))
+    // Mana jiného druhu nebo „tap or untap all“: věta zůstane nepřečtená.
+    #expect(themeEffects("add {e}{e}.") == nil)
+    #expect(themeEffects("tap or untap all creatures.") == nil)
+}
+
+@Test func ritualAddsFloatingManaAndEachPlayerLoses() throws {
+    let game = try themeTable()
+    game.apply(try #require(try modern("Desperate Ritual").modes.first), controller: 0, source: nil, x: 0)
+    #expect(game.players[0].floating.count == 3)
+    let life = game.players.map(\.life)
+    game.apply(try modern("Caustic Hound").effects(.dies), controller: 0, source: nil, x: 0)
+    #expect(game.players.map(\.life) == life.map { $0 - 4 })
+}
+
+// MARK: - Do tvého dalšího tahu
+
+@Test func untilYourNextTurnIsReadExactly() throws {
+    #expect(activates(try modern("Liliana, the Last Hope"), .holdUntilNextTurn(Hold(power: 2, toughness: 1, pacify: false, all: false))))
+    #expect(activates(try modern("Jace, the Perfected Mind"), .holdUntilNextTurn(Hold(power: 3, toughness: 0, pacify: false, all: false))))
+    #expect(try modern("Spara's Adjudicators").effects(.etb) == [.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))])
+    #expect(try modern("Mouth of the Storm").effects(.etb) == [.holdUntilNextTurn(Hold(power: 3, toughness: 0, pacify: false, all: true))])
+    // „Until your next turn“ dvakrát nebo vůbec: věta sem nepatří.
+    #expect(themeEffects("until your next turn, target creature gets -2/-0 until your next turn.") == nil)
+    #expect(themeEffects("target creature gets -2/-0.") == nil)
+}
+
+@Test func untilYourNextTurnLastsThroughTheOpponentsTurn() throws {
+    let game = try themeTable()
+    let small = put(game, bear("Small", power: 1), seat: 1)
+    let big = put(game, bear("Big", power: 5), seat: 1)
+    // -2/-1 zabije bytost s odolností 1.
+    game.apply([.holdUntilNextTurn(Hold(power: 2, toughness: 1, pacify: false, all: false))], controller: 0, source: nil, x: 0)
+    game.checkState()
+    #expect(!game.battlefield.contains { $0.id == small })
+    // „Can't attack or block“ na nejsilnější bytost, drží přes soupeřův tah a končí na začátku mého.
+    game.apply([.holdUntilNextTurn(Hold(power: 0, toughness: 0, pacify: true, all: false))], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == true)
+    game.takeTurn(1)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == true)
+    game.takeTurn(0)
+    #expect(game.battlefield.first { $0.id == big }?.pacified == false)
+}
+
+// MARK: - Odklepnutí a péče o hřbitov
+
+@Test func untapAndGraveyardHateAreReadExactly() throws {
+    #expect(try modern("Nettle Sentinel").effects(.cast) == [.untapSelf])
+    #expect(activates(try modern("Voyaging Satyr"), .untapTarget(.land, another: false)))
+    #expect(activates(try modern("Samut, Voice of Dissent"), .untapTarget(.creature, another: true)))
+    #expect(try modern("Arashin Sunshield").effects(.etb) == [.graveyardHate(2, bottom: false)])
+    #expect(activates(try modern("Chrome Companion"), .graveyardHate(1, bottom: true)))
+    // Víc karet z libovolných hřbitovů by šlo z různých hřbitovů: věta sem nepatří.
+    #expect(themeEffects("exile up to two target cards from a graveyard.") == nil)
+    #expect(themeEffects("untap target permanent not named ~.") == nil)
+}
+
+@Test func untapAndGraveyardHateResolve() throws {
+    let game = try themeTable()
+    let mine = put(game, bear("Mine", power: 3), seat: 0)
+    if let index = game.index(of: mine) { game.battlefield[index].tapped = true }
+    game.apply([.untapTarget(.creature, another: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == mine }?.tapped == false)
+
+    game.cards.append(bear("Dead", power: 5))
+    let dead = game.cards.count - 1
+    game.cards.append(basic("Forest", "G"))
+    let land = game.cards.count - 1
+    game.players[1].graveyard = [dead, land]
+    game.apply([.graveyardHate(1, bottom: true)], controller: 0, source: nil, x: 0)
+    #expect(game.players[1].graveyard == [land])
+    #expect(game.players[1].library.first == dead)
+}
+
+// MARK: - Klíčové akce: explore, connive, bolster, support, karoo
+
+@Test func keywordActionsAreReadExactly() throws {
+    #expect(try modern("Jadelight Ranger").effects(.etb) == [.explore(2)])
+    #expect(try modern("Kang, Temporal Tyrant").effects(.attack) == [.connive])
+    #expect(try modern("Abzan Skycaptain").effects(.dies) == [.bolster(2)])
+    #expect(try modern("Gladehart Cavalry").effects(.etb).contains(.support(6)))
+    #expect(try modern("Azorius Chancery").effects(.etb) == [.returnLand])
+    // „It“ u spouštěče jiné bytosti není karta sama: věta zůstane nepřečtená.
+    #expect(themeEffects("whenever a creature you control enters, it explores.") == nil)
+    #expect(themeEffects("when ~ enters, it explores.") == [.explore(1)])
+}
+
+@Test func keywordActionsResolve() throws {
+    let game = try themeTable()
+    let scout = put(game, bear("Scout", power: 1), seat: 0)
+    let big = put(game, bear("Big", power: 4), seat: 0)
+    game.cards.append(basic("Forest", "G"))
+    let land = game.cards.count - 1
+    game.players[0].library.append(land)
+    let hand = game.players[0].hand.count
+    game.apply([.explore(1)], controller: 0, source: scout, x: 0)
+    #expect(game.players[0].hand.count == hand + 1 && game.players[0].hand.last == land)
+
+    game.apply([.bolster(2)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == scout }?.counters == 2)
+    game.apply([.support(1)], controller: 0, source: scout, x: 0)
+    #expect(game.battlefield.first { $0.id == big }?.counters == 1)
+
+    let forest = put(game, basic("Forest", "G"), seat: 0)
+    if let index = game.index(of: forest) { game.battlefield[index].tapped = true }
+    let karoo = put(game, try modern("Azorius Chancery"), seat: 0)
+    game.resolveStack()
+    #expect(!game.battlefield.contains { $0.id == forest })
+    #expect(game.battlefield.contains { $0.id == karoo })
+}

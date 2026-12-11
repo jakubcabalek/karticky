@@ -310,6 +310,18 @@ enum Effect: Hashable, Sendable {
     case copySelf
     /// „Look at the top N cards … you may put a [druh] card from among them onto the battlefield“.
     case digOnto(DigOnto)
+    /// Mana jako efekt („when ~ enters, add {r}“): do zásoby hráče, propadne s koncem fáze.
+    case addColoredMana([ManaMask])
+    case holdUntilNextTurn(Hold)
+    case untapSelf
+    case explore(Int)
+    case connive
+    case bolster(Int)
+    case support(Int)
+    case returnLand
+    case untapTarget(CardTypes, another: Bool)
+    /// Karty ze soupeřova hřbitova do exilu (nebo dospod knihovny).
+    case graveyardHate(Int, bottom: Bool)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
