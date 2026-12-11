@@ -486,7 +486,7 @@ final class EngineGame {
         resolveStack()
         if !(twoPlayer && turnCount == 0) {
             let before = players[seat].hand.count
-            draw(seat, 1)
+            draw(seat, 1, drawStep: true)
             if let card = players[seat].hand.last, players[seat].hand.count > before { note(seat, "lízne \(cards[card].name)") }
         }
         refreshStatics()
@@ -577,9 +577,20 @@ final class EngineGame {
 
     // MARK: - Karty a zóny
 
-    func draw(_ seat: Int, _ count: Int) {
+    /// `drawStep`: první líznutí v kroku lízání (Notion Thief ho nenahrazuje).
+    func draw(_ seat: Int, _ count: Int, drawStep: Bool = false) {
         guard players[seat].alive else { return }
-        for _ in 0..<max(0, count) {
+        var drawn = 0
+        for number in 0..<max(0, count) {
+            // Notion Thief: „if an opponent would draw a card except the first one they draw in each of their draw steps,
+            // instead that player skips that draw and you draw a card“ (náhradní efekt, CR 614).
+            if !(drawStep && number == 0),
+               let thief = battlefield.first(where: { $0.controller != seat && players[$0.controller].alive && cards[$0.card].stealsDraws }) {
+                note(thief.controller, "\(cards[thief.card].name): lízne místo soupeře")
+                draw(thief.controller, 1)
+                continue
+            }
+            drawn += 1
             guard let card = players[seat].library.popLast() else {
                 eliminate(seat, .decked)
                 return
@@ -588,7 +599,7 @@ final class EngineGame {
             players[seat].cardsDrawn += 1
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
-        if count > 0 { trigger(.drawCard, of: seat) }
+        if drawn > 0 { trigger(.drawCard, of: seat) }
     }
 
     func gainLife(_ seat: Int, _ amount: Int) {
@@ -687,6 +698,11 @@ final class EngineGame {
                 guard let tribe = cards[other.card].tribeEnterBonus, model.isType(tribe) else { continue }
                 let already = battlefield.filter { $0.controller == controller && $0.isCreature && cards[$0.card].isType(tribe) }.count
                 permanent.counters += boostedCounters(already, controller: controller, creature: true)
+            }
+            // Dearly Departed: „as long as ~ is in your graveyard, each Human creature you control enters with an additional +1/+1 counter“.
+            for dead in players[controller].graveyard {
+                guard let tribe = cards[dead].graveyardEnterCounter, model.isType(tribe) else { continue }
+                permanent.counters += boostedCounters(1, controller: controller, creature: true)
             }
         }
         if !lifeStatics, model.anthems.contains(where: { $0.minLife != nil || $0.lifeAboveStart != nil }) { lifeStatics = true }
@@ -857,6 +873,16 @@ final class EngineGame {
             battlefield[index].untappedKeywords = []
             battlefield[index].pacified = false
             battlefield[index].bonusWard = 0
+        }
+        // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
+        for seat in players.indices where players[seat].alive {
+            for dead in players[seat].graveyard {
+                guard let grant = cards[dead].graveyardGrant else { continue }
+                if let land = grant.needsLand, !battlefield.contains(where: { $0.controller == seat && cards[$0.card].isType(land) }) { continue }
+                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                    battlefield[index].bonusKeywords.formUnion(grant.keywords)
+                }
+            }
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
@@ -1266,6 +1292,7 @@ final class EngineGame {
         case .fixed(let value): value
         case .x: x
         case .perCreature: battlefield.filter { $0.controller == controller && $0.isCreature }.count
+        case .opponents: players.indices.filter { $0 != controller && players[$0].alive }.count
         }
     }
 

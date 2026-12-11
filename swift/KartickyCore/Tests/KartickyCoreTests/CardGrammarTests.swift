@@ -241,3 +241,35 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(game.players[0].library.count == bottom + 1)
     #expect(game.cards[game.players[0].library[0]].name == "Rider")
 }
+
+@Test func notionThiefStealsExtraDraws() {
+    let game = table()
+    put(game, card("Notion Thief", "Creature — Human Rogue", "{2}{U}{B}", text: "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.", power: "3", toughness: "1"), seat: 0)
+    #expect(game.cards.last?.unread.isEmpty == true)
+    let mine = game.players[0].hand.count
+    let theirs = game.players[1].hand.count
+    game.draw(1, 2)
+    #expect(game.players[1].hand.count == theirs)
+    #expect(game.players[0].hand.count == mine + 2)
+    game.draw(1, 1, drawStep: true)
+    #expect(game.players[1].hand.count == theirs + 1)
+}
+
+@Test func tokensPerOpponentAndGraveyardStatics() {
+    let witch = EngineCard(card("Witch", "Creature — Human Warlock", "{3}{B}", text: "When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.", power: "1", toughness: "1"))
+    #expect(witch.effects(.etb) == [.tokens(.opponents, power: 1, toughness: 1, keywords: [], subtype: "rat")])
+
+    let game = table()
+    game.cards.append(EngineCard(card("Anger", "Creature — Incarnation", "{3}{R}", text: "Haste\nAs long as Anger is in your graveyard and you control a Mountain, creatures you control have haste.", power: "2", toughness: "2")))
+    #expect(game.cards.last?.unread.isEmpty == true)
+    game.players[0].graveyard.append(game.cards.count - 1)
+    let bear1 = put(game, bear, seat: 0)
+    #expect(!game.battlefield[game.index(of: bear1)!].has(.haste))
+    put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)"), seat: 0)
+    #expect(game.battlefield[game.index(of: bear1)!].has(.haste))
+
+    game.cards.append(EngineCard(card("Dearly Departed", "Creature — Spirit", "{4}{W}{W}", text: "Flying\nAs long as Dearly Departed is in your graveyard, each Human creature you control enters with an additional +1/+1 counter on it.", power: "5", toughness: "5")))
+    game.players[0].graveyard.append(game.cards.count - 1)
+    let human = put(game, card("Villager", "Creature — Human", "{W}", text: "", power: "1", toughness: "1"), seat: 0)
+    #expect(game.battlefield[game.index(of: human)!].counters == 1)
+}

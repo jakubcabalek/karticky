@@ -110,6 +110,8 @@ enum Amount: Hashable, Sendable {
     case fixed(Int)
     case x
     case perCreature
+    /// „Equal to the number of opponents you have“ (živí soupeři).
+    case opponents
 
     var isX: Bool { self == .x }
 }
@@ -233,6 +235,12 @@ struct Anthem: Hashable, Sendable {
     var needsCommander = false
     /// „Goblins and Orcs you control have ward {2}“: ward s manou pro zasažené bytosti.
     var ward: Int?
+}
+
+/// Statická schopnost karty ve hřbitově, která dává tvým bytostem klíčová slova.
+struct GraveyardGrant: Hashable, Sendable {
+    var keywords: Abilities
+    var needsLand: String?
 }
 
 /// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
@@ -492,6 +500,12 @@ struct EngineCard: Sendable {
     var colors: Set<Character> = []
     /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
     var castWatches: [CastWatch] = []
+    /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
+    var stealsDraws = false
+    /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).
+    var graveyardEnterCounter: String?
+    /// Ze hřbitova: tvoje bytosti mají klíčová slova, případně když ovládáš zemi daného typu (Anger).
+    var graveyardGrant: GraveyardGrant?
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0

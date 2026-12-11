@@ -114,7 +114,7 @@ private enum Patterns {
     static let selfLoses = Rx(#"you lose (\d+) life"#)
     static let tokens = Rx(
         "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
-            + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached)"#
+            + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached| equal to)"#
     )
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
     static let searchLand = Rx(
@@ -158,6 +158,8 @@ private enum Patterns {
     static let flashback = Rx(#"^flashback ((?:\{[^}]+\})+)$"#)
     static let wardAnthem = Rx(#"^(other )?([a-z, ]*?)(?:creatures )?you control have ward \{(\d+)\}\.?$"#)
     static let sacrificeHead = Rx(#"^whenever (you|a player|an opponent) sacrifices? (another |an? |one or more )(other )?([a-z\- ]+?)$"#)
+    static let graveyardGrant = Rx(#"^as long as ~ is in your graveyard(?: and you control an? ([a-z]+))?, creatures you control have ([a-z, ]+)\.$"#)
+    static let graveyardEnterCounter = Rx(#"^as long as ~ is in your graveyard, each ([a-z]+) creature you control enters with an additional \+1/\+1 counter on it\.$"#)
     static let tribalLord = Rx(#"^(other )?([a-z]+s) you control (?=get|have)"#)
     static let selfBonus = Rx(#"^~ gets \+(\d+)/\+(\d+)\.?$"#)
     static let lifeAboveStart = Rx(#"^as long as you have at least (\d+) life more than your starting life total, "#)
@@ -431,10 +433,13 @@ private func readEffects(_ text: String) -> [Effect] {
         if let match = Patterns.selfLoses.first(text) { effects.append(.loseLifeSelf(number(match[1]))) }
     }
     if text.contains("token") {
-        for match in Patterns.tokens.all(text) {
+        let perOpponent = text.contains("tokens equal to the number of opponents you have")
+        let tokenText = perOpponent ? text.replacingOccurrences(of: "create a number of ", with: "create a ") : text
+        for match in Patterns.tokens.all(tokenText) {
             let words = match[4].split(separator: " ").map(String.init).filter { !colorWords.contains($0) }
             var count = amount(match[1])
             if text.contains("for each creature you control") { count = .perCreature }
+            if perOpponent { count = .opponents }
             effects.append(.tokens(
                 count, power: Int(match[2]) ?? 1, toughness: Int(match[3]) ?? 1,
                 keywords: Abilities.parse(match[5]), subtype: words.joined(separator: " ")
@@ -799,6 +804,18 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
+        if paragraph == "if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." {
+            stealsDraws = true
+            return true
+        }
+        if let match = Patterns.graveyardGrant.first(paragraph), !Abilities.parse(match[2]).isEmpty {
+            graveyardGrant = GraveyardGrant(keywords: Abilities.parse(match[2]), needsLand: match[1].isEmpty ? nil : match[1])
+            return true
+        }
+        if let match = Patterns.graveyardEnterCounter.first(paragraph) {
+            graveyardEnterCounter = match[1]
+            return true
+        }
         if let match = Patterns.additionalCost.first(paragraph) {
             if match[1].hasPrefix("you may ") { return true }
             guard let cost = activationCost(match[1]), cost.cost.total == 0, !cost.tap, !cost.sacrifice, !cost.extra.contains(.exileSelf)
