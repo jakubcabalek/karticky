@@ -221,11 +221,69 @@ function cardTile(card, { size = 'md', count = 1, highlight = false, targeted = 
         ${image ? '' : `<div class="tc-name">${escape(cleanName(name))}</div><div class="tc-cost">${escape(meta?.manaCost ?? '')}</div><div class="tc-type">${escape(meta?.typeLine ?? (detail.includes('žeton') ? 'Žeton' : ''))}</div>`}
         ${pt ? `<div class="pt">${escape(pt)}</div>` : ''}
         ${count > 1 ? `<div class="count-badge">×${count}</div>` : ''}
-        ${support !== 'full' ? `<div class="support-badge" title="${support === 'partial' ? 'Engine hraje jen část textu' : 'Engine kartě nerozumí'}">⚠</div>` : ''}
+        ${support !== 'full' ? (explained(name) ? '<div class="support-badge done" title="Vysvětleno, čeká na zapracování do enginu">✓</div>'
+          : `<div class="support-badge" title="${support === 'partial' ? 'Engine hraje jen část textu' : 'Engine kartě nerozumí'} – klikni a vysvětli">⚠</div>`) : ''}
         ${badges.length ? `<div class="badges">${badges.map((badge) => `<span>${escape(badge)}</span>`).join('')}</div>` : ''}
       </div>
     </div>`;
 }
+
+/// Karta už má vysvětlení od uživatele (položka k dořešení s odpovědí).
+function explained(name) {
+  return (state.data?.issues ?? []).some((issue) => issue.card === cleanName(name) && issue.answer);
+}
+
+/// Klik na kartu, které engine nerozumí (⚠): okno s textem karty a polem pro vysvětlení.
+function openExplain(name) {
+  const meta = cardMeta(name);
+  const issue = (state.data?.issues ?? []).find((item) => item.card === name && item.kind === 'engine');
+  const pending = state.result?.pending;
+  const box = $('#explain');
+  box.innerHTML = `
+    <div class="modal-card">
+      <div class="modal-head"><strong>${escape(name)}</strong> <span class="muted">${escape(meta?.manaCost ?? '')}</span><button class="link" id="explain-close">Zavřít</button></div>
+      <div class="modal-body">
+        ${imageOf(name) ? `<img src="${escape(imageOf(name))}" alt="">` : ''}
+        <div>
+          <div class="muted small">${escape(meta?.typeLine ?? '')}</div>
+          ${meta?.oracleText ? `<p class="small oracle">${escape(meta.oracleText)}</p>` : ''}
+          <div class="${meta?.support === 'none' ? 'bad-text' : 'warn-text'} small">${meta?.support === 'none' ? 'Engine kartě nerozumí vůbec.' : 'Engine hraje jen část textu.'}</div>
+          ${meta?.unread?.length ? `<div class="small">Engine nečte:<ul>${meta.unread.map((line) => `<li>„${escape(line)}“</li>`).join('')}</ul></div>` : ''}
+          ${issue?.answer ? `<div class="answer small"><span class="badge good">Už vysvětleno</span> ${escape(issue.answer.text)}</div>` : ''}
+          <form id="explain-form">
+            <label class="block">Co má karta udělat a jak ji hrát
+              <textarea name="text" rows="4" placeholder="Např. Když Holy Cow vstoupí, vyber: 2 životy, nebo vyhoď kartu z ruky soupeře… Hraje se jako instant při útoku soupeře.">${escape(issue?.answer?.text ?? '')}</textarea></label>
+            <select name="type"><option value="rule">Jak karta funguje (pravidlo, ověří se proti Oracle textu)</option><option value="strategy">Jak ji pilot má používat (strategie)</option></select>
+            <button type="submit" class="primary">Uložit vysvětlení</button>
+          </form>
+        </div>
+      </div>
+    </div>`;
+  box.hidden = false;
+  $('#explain-close').onclick = () => { box.hidden = true; };
+  box.onclick = (event) => { if (event.target === box) box.hidden = true; };
+  $('#explain-form').onsubmit = (event) => {
+    event.preventDefault();
+    const form = event.target;
+    guarded(async () => {
+      await api('/api/card-note', { body: {
+        card: name, text: form.text.value, type: form.type.value, gameId: state.game?.id,
+        decision: pending?.index ?? null, round: pending?.round ?? state.lastView?.round ?? 0,
+      } });
+      box.hidden = true;
+      toast(`Vysvětlení k ${name} uložené v „K dořešení“.`);
+      await refresh();
+      if (state.game) renderTable();
+    });
+  };
+}
+
+document.addEventListener('click', (event) => {
+  const tile = event.target.closest('.tile.support-partial[data-card], .tile.support-none[data-card]');
+  if (!tile || event.target.closest('#explain')) return;
+  $('#preview').hidden = true;
+  openExplain(tile.dataset.card);
+});
 
 function cardBack(size = 'sm', label = '') {
   return `<div class="tile ${size} back"><div class="face back-face">${label ? `<span>${escape(label)}</span>` : ''}</div></div>`;

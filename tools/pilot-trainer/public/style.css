@@ -197,3 +197,15 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .combat-builder { flex-direction: column; border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 6px; }
 .combat-table { border-collapse: collapse; margin: 4px 0 2px 22px; font-size: 13px; }
 .combat-table td { padding: 2px 6px 2px 0; }
+
+.tile.support-partial, .tile.support-none { cursor: pointer; }
+.support-badge { cursor: pointer; }
+.support-badge.done { background: #2e7d32 !important; }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; display: flex; align-items: center; justify-content: center; }
+.modal[hidden] { display: none; }
+.modal-card { background: var(--panel); color: var(--text); border-radius: 12px; width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.modal-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+.modal-head button { margin-left: auto; }
+.modal-body { display: grid; grid-template-columns: 240px 1fr; gap: 14px; }
+.modal-body img { width: 100%; border-radius: 10px; }
+.modal-body > div:only-child { grid-column: 1 / -1; }
