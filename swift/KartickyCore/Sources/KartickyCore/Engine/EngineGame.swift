@@ -202,6 +202,27 @@ struct EnginePlayer {
     /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
     var ringLevel = 0
     var ringBearer: Int?
+    /// Karty vyhoštěné impulsem, které jde zahrát (CR 601.3: seslat odjinud než z ruky jen s dovolením efektu).
+    var playable: [PlayableExile] = []
+}
+
+/// Karta v exilu, kterou hráč smí zahrát (impulse).
+struct PlayableExile: Hashable {
+    var card: Int
+    var window: ImpulseWindow
+    /// Kolik tahů měl hráč odehraných, když karta šla do exilu (pro „until the end of your next turn“).
+    var since: Int
+    var spellsOnly = false
+    var free = false
+
+    /// Po konci tahu hráče `active` už nejde zahrát.
+    func expired(owner: Int, active: Int, turns: Int) -> Bool {
+        switch window {
+        case .thisTurn: true
+        case .nextTurn: owner == active && turns > since
+        case .whileExiled: false
+        }
+    }
 }
 
 struct StackItem {
@@ -544,6 +565,10 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
+        }
+        for owner in players.indices where !players[owner].playable.isEmpty {
+            let turns = players[owner].turns
+            players[owner].playable.removeAll { $0.expired(owner: owner, active: seat, turns: turns) }
         }
         clearFloating()
         checkState()
@@ -936,10 +961,11 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false, graveyardIndex: Int? = nil
+        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false
     ) -> Bool {
         let model = cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
+        let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && model.convoke
@@ -950,6 +976,10 @@ final class EngineGame {
         }
         if let graveyardIndex {
             players[seat].graveyard.remove(at: graveyardIndex)
+        } else if let exileIndex {
+            players[seat].playable.remove(at: exileIndex)
+        } else if fromTop {
+            players[seat].library.removeLast()
         } else if let handIndex {
             players[seat].hand.remove(at: handIndex)
         } else if let commanderSlot {
@@ -990,9 +1020,13 @@ final class EngineGame {
 
     /// Seslání kouzla včetně odpovědí a vyhodnocení.
     @discardableResult
-    func cast(_ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil) -> Bool {
+    func cast(
+        _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
+        exileIndex: Int? = nil, fromTop: Bool = false
+    ) -> Bool {
         guard putOnStack(
-            seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex
+            seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
+            exileIndex: exileIndex, fromTop: fromTop
         ) else { return false }
         resolveStack()
         return true
@@ -1442,6 +1476,8 @@ final class EngineGame {
             players[controller].graveyard += players[controller].hand
             players[controller].hand.removeAll()
             draw(controller, count)
+        case .impulse(let amount, let window, let spellsOnly, let free):
+            impulse(controller, count: value(amount), window: window, spellsOnly: spellsOnly, free: free)
         case .wheel(let count):
             note(controller, "každý hráč odhazuje ruku a lízne \(count)")
             for seat in players.indices where players[seat].alive {
@@ -1450,6 +1486,29 @@ final class EngineGame {
                 draw(seat, count)
             }
         }
+    }
+
+    /// Impulse: vrchní karty knihovny jdou do exilu a hráč je smí zahrát, dokud platí `window`.
+    func impulse(_ seat: Int, count: Int, window: ImpulseWindow, spellsOnly: Bool, free: Bool) {
+        var exiled: [String] = []
+        for _ in 0..<max(0, count) {
+            guard let card = players[seat].library.popLast() else { break }
+            players[seat].playable.append(
+                PlayableExile(card: card, window: window, since: players[seat].turns, spellsOnly: spellsOnly, free: free)
+            )
+            exiled.append(cards[card].name)
+        }
+        if !exiled.isEmpty { note(seat, "vyhošťuje z vršku knihovny a může zahrát: " + exiled.joined(separator: ", ")) }
+    }
+
+    /// Kouzlo z vršku knihovny: dovoluje to některý permanent hráče (Mystic Forge, Future Sight …).
+    func canCastFromTop(_ seat: Int) -> Int? {
+        guard let top = players[seat].library.last else { return nil }
+        let model = cards[top]
+        let allowed = battlefield.contains { permanent in
+            permanent.controller == seat && cards[permanent.card].castFromTop?.allows(model) == true
+        }
+        return allowed ? top : nil
     }
 
     /// Klepne nejnebezpečnější nezklepnuté bytosti soupeřů (blokaře, kteří by zastavili útok).

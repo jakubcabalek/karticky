@@ -137,6 +137,7 @@ private enum Patterns {
     static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
     static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
     static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
+    static let castFromTop = Rx(#"^cast ([a-z ,]+?) spells(?: with power (\d+) or greater)? from the top of your library\.?$"#)
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -479,18 +480,27 @@ private func readEffects(_ text: String) -> [Effect] {
     }
     // Inquisition, Thoughtseize a spol.: soupeř přijde o jednu kartu.
     if text.contains("reveals their hand"), text.contains("discards that card") { effects.append(.opponentsDiscard(1)) }
-    // „You may “ je z textu už pryč: „… play those cards / play it / cast it“.
+    // Impulse (CR 601.3, 305.2): „exile the top N cards of your library. [until …,] you may play those cards [this turn]“.
+    // „You may “ je z textu už pryč.
     if text.contains("of your library"), text.contains("play") || text.contains("cast"),
        let match = Patterns.impulse.first(text) {
-        let count = match[1].isEmpty ? 1 : number(match[1])
-        if text.contains("cast a ") || text.contains("cast an ") || text.contains("put a land card") || text.contains("one of them") {
-            // Z odkrytých karet jde zahrát jen jedna (Herald of Amity, Aminatou's Augury zjednodušeně).
+        // „Where X is …“ (Dragonhawk, Worf) není X z nákladu: odhad 2.
+        let count: Amount = match[1].isEmpty ? .fixed(1) : match[1] == "x" && text.contains("where x is") ? .fixed(2) : amount(match[1])
+        if text.contains("cast a ") || text.contains("cast an ") || text.contains("put a land card") || text.contains("one of them")
+            || text.contains("mana value") || text.contains("if it's") {
+            // Z odkrytých karet jde zahrát jen jedna nebo jen některé (Herald of Amity, Epic Experiment zjednodušeně).
             effects.append(.draw(.fixed(1)))
-        } else if text.contains("until end of turn") && !text.contains("next turn") {
-            // Jen do konce tahu: zahraje se zhruba polovina.
-            effects.append(.draw(.fixed(max(1, count / 2))))
         } else {
-            effects.append(.draw(.fixed(count)))
+            let window: ImpulseWindow
+            if text.contains("next turn") || text.contains("next end step") {
+                window = .nextTurn
+            } else if text.contains("remains exiled") || text.contains("until you exile another") {
+                window = .whileExiled
+            } else {
+                window = .thisTurn
+            }
+            let spellsOnly = !text.contains("play")
+            effects.append(.impulse(count, window, spellsOnly: spellsOnly, free: text.contains("without paying")))
         }
     }
     if text.contains("+1/+1 counter") {
@@ -615,6 +625,28 @@ func countPhrase(_ phrase: String) -> Count? {
         if !["permanent", "token", "card", "spell", "counter"].contains(kind) { return .subtype(kind) }
     }
     return nil
+}
+
+/// „Instant and sorcery“, „artifact spells and colorless“, „cleric, rogue, warrior, and wizard“: typy a podtypy kouzel z vršku knihovny.
+private func topCast(_ kinds: String, minPower: String) -> TopCast? {
+    var top = TopCast()
+    top.minPower = Int(minPower)
+    let words = kinds.replacingOccurrences(of: " spells", with: "").replacingOccurrences(of: ",", with: " ")
+        .split(separator: " ").map(String.init).filter { $0 != "and" && $0 != "or" }
+    for word in words {
+        if word.hasPrefix("non") { return nil }
+        let types = ["aura", "equipment"].contains(word) ? [] : cardTypes(word)
+        if !types.isEmpty {
+            top.types.formUnion(types)
+        } else if word == "colorless" {
+            top.colorless = true
+        } else if ["white", "blue", "black", "red", "green", "legendary", "chosen", "type", "of", "the", "historic"].contains(word) {
+            return nil
+        } else {
+            top.subtypes.append(word)
+        }
+    }
+    return top
 }
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
@@ -932,6 +964,16 @@ extension EngineCard {
         }
         // Kouzlo, které se po vyhodnocení samo vyhostí (Reconstruct History, Finale of Revelation).
         if text == "exile ~." || text == "split second" { return true }
+        // Kouzla z vršku knihovny (CR 601.3: seslat odjinud než z ruky jen s dovolením efektu).
+        if text.hasPrefix("play lands and cast spells from the top of your library") {
+            landsFromLibrary = true
+            castFromTop = TopCast()
+            return true
+        }
+        if let match = Patterns.castFromTop.first(text), let top = topCast(match[1], minPower: match[2]) {
+            castFromTop = top
+            return true
+        }
         if text.hasPrefix("play lands from your graveyard") || text.hasPrefix("play lands from the top of your library") {
             if text.contains("graveyard") { landsFromGraveyard = true } else { landsFromLibrary = true }
             return true

@@ -284,6 +284,15 @@ extension EngineGame {
     private func playLand(_ seat: Int) {
         let allowed = 1 + battlefield.filter { $0.controller == seat }.reduce(0) { $0 + cards[$1.card].extraLands }
         while players[seat].landsPlayed < allowed, players[seat].alive {
+            // Země vyhoštěná impulsem (CR 305.2: stojí normální zahrání země) jde napřed, jinak by propadla.
+            if let position = players[seat].playable.firstIndex(where: { !$0.spellsOnly && cards[$0.card].isLand }) {
+                let card = players[seat].playable.remove(at: position).card
+                note(seat, "hraje zemi z exilu")
+                players[seat].landsPlayed += 1
+                enter(card, controller: seat)
+                resolveStack()
+                continue
+            }
             let hand = players[seat].hand
             let lands = hand.indices.filter { cards[hand[$0]].isLand }
             guard !lands.isEmpty else {
@@ -328,6 +337,8 @@ extension EngineGame {
         var handIndex: Int?
         var commanderSlot: Int?
         var graveyardIndex: Int?
+        var exileIndex: Int?
+        var fromTop = false
         var x = 0
         var mode = 0
         var score: Double
@@ -338,18 +349,23 @@ extension EngineGame {
         let units = availableMana(seat)
         let available = units.count
         guard available > 0 || players[seat].hand.contains(where: { !cards[$0].isLand && spellCost(seat, $0, fromHand: true).total == 0 })
+            || players[seat].playable.contains(where: { $0.free && !cards[$0.card].isLand })
         else { return false }
         let reserve = reserve(seat, available: available)
         var plays: [Play] = []
         var seen = Set<Int>()
-        func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil) {
+        func consider(
+            _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false
+        ) {
             let model = cards[card]
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-            let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+            let free = exileIndex.map { players[seat].playable[$0].free } ?? false
+            let cost = free ? EngineCost()
+                : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
             let base = cost.total + tax
             guard base <= available else { return }
             var x = 0
-            if model.cost.hasX {
+            if model.cost.hasX && !free {
                 x = available - reserve - base
                 guard x >= 1 else { return }
             }
@@ -361,7 +377,12 @@ extension EngineGame {
             play.handIndex = handIndex
             play.commanderSlot = commanderSlot
             play.graveyardIndex = graveyardIndex
+            play.exileIndex = exileIndex
+            play.fromTop = fromTop
             if commanderSlot != nil { play.score += 25 }
+            // Karta z exilu, která na konci tahu propadne, a karta z vršku knihovny (karta navíc) mají přednost před rukou.
+            if let exileIndex { play.score += players[seat].playable[exileIndex].window == .thisTurn ? 12 : 4 }
+            if fromTop { play.score += 3 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
             guard enginePayment(cost, extra: tax + x, units: units) != nil else { return }
@@ -378,6 +399,10 @@ extension EngineGame {
         for (index, card) in players[seat].graveyard.enumerated() where cards[card].flashback != nil && flashbacks.insert(card).inserted {
             consider(card, handIndex: nil, commanderSlot: nil, graveyardIndex: index)
         }
+        for (index, entry) in players[seat].playable.enumerated() where !cards[entry.card].isLand {
+            consider(entry.card, handIndex: nil, commanderSlot: nil, exileIndex: index)
+        }
+        if let top = canCastFromTop(seat) { consider(top, handIndex: nil, commanderSlot: nil, fromTop: true) }
         // Stabilní pořadí: při stejném skóre vyhrává karta, která přišla dřív (jako dřív).
         plays = plays.enumerated().sorted { lhs, rhs in
             lhs.element.score != rhs.element.score ? lhs.element.score > rhs.element.score : lhs.offset < rhs.offset
@@ -393,7 +418,8 @@ extension EngineGame {
                 let option = candidates[index]
                 game.cast(
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
-                    x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex
+                    x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
+                    exileIndex: option.exileIndex, fromTop: option.fromTop
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -401,7 +427,7 @@ extension EngineGame {
         }
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
-            graveyardIndex: play.graveyardIndex
+            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop
         )
     }
 
@@ -670,6 +696,11 @@ extension EngineGame {
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
                 guard blockers > 0 else { break }
                 value = (precombat && attackers > 0 ? 40 : 15) + Double(min(count, blockers)) * 3 + (stun ? 12 : 0)
+            case .impulse(let count, let window, _, let free):
+                // Jako líznutí, jen slabší: co se nestihne zahrát, propadne.
+                let exiled = Double(amount(count))
+                guard exiled >= 1 else { break }
+                value = free ? 60 + 6 * exiled : window == .thisTurn ? 35 + 2 * exiled : 45 + 3 * exiled
             case .newHand(let count, let optional):
                 value = !optional || wantsNewHand(seat, draw: amount(count)) ? 50 + 2 * Double(amount(count)) : nil
             case .wheel(let count):

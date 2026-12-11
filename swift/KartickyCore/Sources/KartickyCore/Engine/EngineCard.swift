@@ -187,6 +187,9 @@ enum Effect: Hashable, Sendable {
     case goad(Int)
     /// Klepni N soupeřových bytostí (nejsilnější nezklepnuté); `stun`: v dalším odklepnutí se neodklepnou.
     case tapDown(Int, stun: Bool)
+    /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
+    /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
+    case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -202,6 +205,35 @@ enum Effect: Hashable, Sendable {
         case .destroyAll, .damageAllCreatures, .weakenAll, .bounceAll: true
         default: false
         }
+    }
+}
+
+/// Jak dlouho jde zahrát kartu vyhoštěnou z vršku knihovny (impulse).
+enum ImpulseWindow: Hashable, Sendable {
+    /// „You may play that card this turn“, „until end of turn“.
+    case thisTurn
+    /// „Until the end of your next turn“, „until your next end step“.
+    case nextTurn
+    /// „For as long as it remains exiled“, „until you exile another card with ~“.
+    case whileExiled
+}
+
+/// Která kouzla jde seslat z vršku knihovny (prázdné typy i podtypy = všechna).
+struct TopCast: Hashable, Sendable {
+    var types: CardTypes = []
+    /// Podtypy malými písmeny („merfolk“, „aura“, „equipment“).
+    var subtypes: [String] = []
+    /// I bezbarvá kouzla (Mystic Forge).
+    var colorless = false
+    var minPower: Int?
+
+    func allows(_ card: EngineCard) -> Bool {
+        if card.isLand { return false }
+        if let minimum = minPower, !card.isCreature || card.power < minimum { return false }
+        if types.isEmpty && subtypes.isEmpty && !colorless { return true }
+        if !types.isDisjoint(with: card.types) { return true }
+        if subtypes.contains(where: card.isType) { return true }
+        return colorless && card.cost.colored.isEmpty
     }
 }
 
@@ -426,6 +458,8 @@ struct EngineCard: Sendable {
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
     var landsFromGraveyard = false
     var landsFromLibrary = false
+    /// „You may cast [druh] spells from the top of your library“ (Mystic Forge, Melek, Future Sight).
+    var castFromTop: TopCast?
     var isAura = false
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
@@ -480,7 +514,7 @@ struct EngineCard: Sendable {
     var isDraw: Bool {
         allEffects.contains { effect in
             switch effect {
-            case .draw, .eachPlayerDraws: true
+            case .draw, .eachPlayerDraws, .impulse: true
             default: false
             }
         }
