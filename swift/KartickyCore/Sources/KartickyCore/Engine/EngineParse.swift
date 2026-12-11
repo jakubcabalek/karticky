@@ -148,6 +148,7 @@ private enum Patterns {
     )
     static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
     static let energyCost = Rx("^pay (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})$")
+    static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
     static let enterNamed = Rx("^~ enters with (\(numberPattern)) ([a-z]+) counters? on it\\.?$")
@@ -512,6 +513,11 @@ private func readEffects(_ text: String) -> [Effect] {
     if text.contains("counter"), let match = Patterns.namedPut.first(text), !["loyalty", "lore"].contains(match[2]),
        !text.contains("for each") {
         effects.append(.namedCounters(match[2], amount(match[1]), onTarget: match[3].hasPrefix("target")))
+    }
+    // Monstrosity a adapt (CR 701.37, 701.46); „monstrosity X, where X is …“ bez {X} v nákladu: odhad 3.
+    if let match = Patterns.monstrosity.first(text) {
+        let count: Amount = match[3].isEmpty ? amount(match[2]) : .fixed(3)
+        effects.append(match[1] == "adapt" ? .adapt(count) : .monstrosity(count))
     }
     // Energie (CR 107.14): „you get {e}{e}“, „you get six {e}“.
     if text.contains("{e}"), let match = Patterns.energyGain.first(text) {
@@ -932,6 +938,19 @@ extension EngineCard {
             for _ in match[1].split(separator: ",") { chapters.append(effects) }
             return !effects.isEmpty || isHarmless(match[2])
         }
+        // Channel (CR 207.2c): schopnost karty v ruce, náklad obsahuje „discard ~“; „it“ v efektu je ta karta.
+        if text.hasPrefix("channel — "), let colon = text.range(of: ": ") {
+            let costText = text[text.index(text.startIndex, offsetBy: "channel — ".count)..<colon.lowerBound]
+                .replacingOccurrences(of: ", discard ~", with: "").replacingOccurrences(of: "discard ~", with: "")
+            var body = String(text[colon.upperBound...]).replacingOccurrences(of: "you may ", with: "")
+            if body.hasPrefix("it deals") { body = "~" + body.dropFirst(2) }
+            let effects = parseEffects(body)
+            guard !effects.isEmpty, var ability = costText.isEmpty ? Activated(effects: []) : activationCost(costText),
+                  !ability.tap, !ability.sacrifice else { return false }
+            ability.effects = effects
+            channel.append(ability)
+            return true
+        }
         // Slova schopností („Landfall — …“, „Magecraft — …“) jsou jen nadpis.
         if let dash = text.range(of: " — "),
            text[..<dash.lowerBound].split(separator: " ").count <= 3 || text[..<dash.lowerBound].contains("council"),
@@ -939,6 +958,19 @@ extension EngineCard {
             text = String(text[dash.upperBound...])
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        // Monstrosity: spouštěč při zmonstróznění, „enters or becomes monstrous“ i statická schopnost.
+        for (prefix, enters) in [("when ~ becomes monstrous, ", false), ("when ~ enters or becomes monstrous, ", true)]
+        where text.hasPrefix(prefix) {
+            let effects = parseEffects(String(text.dropFirst(prefix.count)))
+            guard !effects.isEmpty else { return false }
+            triggers[.becomesMonstrous, default: []] += effects
+            if enters { triggers[.etb, default: []] += effects }
+            return true
+        }
+        if text.hasPrefix("as long as ~ is monstrous, it has ") {
+            monstrousKeywords = Abilities.parse(String(text.dropFirst("as long as ~ is monstrous, it has ".count)))
+            return !monstrousKeywords.isEmpty
+        }
         if let ability = readGraveyardAbility(text) {
             graveyardAbilities.append(ability)
             return true

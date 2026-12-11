@@ -293,6 +293,7 @@ extension EngineGame {
         guard !finished, players[seat].alive else { return }
         useGraveyard(seat, precombat: precombat)
         useAbilities(seat)
+        channelCards(seat)
         if !precombat { cycleCards(seat) }
     }
 
@@ -873,6 +874,11 @@ extension EngineGame {
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .monstrosity(let count), .adapt(let count):
+                // Bonus za „becomes monstrous“ a podmínky (už monstrózní, už má žetony) dořeší `chooseAbility`.
+                let added = Double(max(0, amount(count)))
+                guard added > 0 else { return nil }
+                value = 14 + 6 * added
             case .voteExile:
                 let threat = bestTargetThreat(seat, filter: PermFilter(types: .nonland), destroy: false)
                 if threat < Self.removalThreshold { return nil }
@@ -954,12 +960,64 @@ extension EngineGame {
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),
-                  let raw = score(ability.effects, seat: seat, x: x, precombat: true), raw - penalty >= 20
+                  var raw = score(ability.effects, seat: seat, x: x, precombat: true)
             else { continue }
+            if let bonus = growthBonus(ability.effects, permanent: permanent, model: model, seat: seat, x: x) {
+                raw += bonus
+            } else {
+                continue
+            }
+            guard raw - penalty >= 20 else { continue }
             let value = raw - penalty
             if best == nil || value > best!.score { best = (ability, value) }
         }
         return best?.ability
+    }
+
+    /// Monstrosity a adapt: `nil`, když by nic neudělaly (už monstrózní / už má žetony +1/+1), jinak hodnota
+    /// spouštěče „when ~ becomes monstrous“ (s X = N).
+    private func growthBonus(_ effects: [Effect], permanent: Permanent, model: EngineCard, seat: Int, x: Int) -> Double? {
+        var bonus = 0.0
+        for effect in effects {
+            switch effect {
+            case .monstrosity(let count):
+                if permanent.monstrous { return nil }
+                let added = count.isX ? x : amountValue(count, x: x, controller: seat)
+                bonus += score(model.effects(.becomesMonstrous), seat: seat, x: added, precombat: true) ?? 0
+            case .adapt:
+                if permanent.counters > 0 { return nil }
+            default:
+                break
+            }
+        }
+        return bonus
+    }
+
+    /// Channel (CR 207.2c): odhoď kartu z ruky za její schopnost, když se vyplatí. Země jen při dostatku zemí,
+    /// ostatní karty, které AI v této fázi neseslala, když efekt teď za něco stojí.
+    private func channelCards(_ seat: Int) {
+        var index = 0
+        while index < players[seat].hand.count, !finished, players[seat].alive {
+            let card = players[seat].hand[index]
+            let model = cards[card]
+            guard let ability = model.channel.first else { index += 1; continue }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            let landsInHand = players[seat].hand.filter { cards[$0].isLand }.count
+            let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            guard !ability.cost.hasX || x >= 1, canPay(seat, ability.cost, extra: x),
+                  let penalty = extraPenalty(ability.extra, seat: seat, source: nil),
+                  let raw = score(ability.effects, seat: seat, x: x, precombat: true)
+            else { index += 1; continue }
+            // Země je cennější na bojišti, dokud jich hráč nemá dost (nebo jich nemá víc v ruce).
+            let wanted = model.isLand ? lands >= 6 || (lands >= 4 && landsInHand >= 2) : raw - penalty >= 40
+            guard wanted, raw - penalty >= 20, pay(seat, ability.cost, extra: x) else { index += 1; continue }
+            players[seat].hand.remove(at: index)
+            players[seat].graveyard.append(card)
+            note(seat, "channel: odhazuje \(model.name)")
+            payExtra(ability.extra, seat: seat, source: nil)
+            push(ability.effects, controller: seat, source: nil, x: x)
+            resolveStack()
+        }
     }
 
     private func activate(_ permanent: Permanent, _ ability: Activated, seat: Int) {

@@ -608,3 +608,86 @@ private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Leg
     #expect(game.activateFromGraveyard(0, index: 0, ability: game.cards[jalopy].graveyardAbilities[0]))
     #expect(game.battlefield.first { $0.id == token?.id }?.power == 8)
 }
+
+// MARK: - Monstrosity, adapt (CR 701.37, 701.46) a channel (CR 207.2c)
+
+private let captain = card("Kalemne's Captain", "Creature — Giant Soldier", "{3}{W}{W}", text: "Vigilance\n{5}{W}{W}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen this creature becomes monstrous, exile all artifacts and enchantments.", power: "5", toughness: "5")
+
+@Test func monstrosityIsReadWithItsTrigger() {
+    let model = EngineCard(captain)
+    #expect(model.activated.first?.effects == [.monstrosity(.fixed(3))])
+    #expect(model.activated.first?.cost == EngineCost("{5}{W}{W}"))
+    #expect(!model.effects(.becomesMonstrous).isEmpty)
+    #expect(model.support == .full)
+    let lion = EngineCard(card("Fleecemane Lion", "Creature — Cat", "{G}{W}", text: "{3}{G}{W}: Monstrosity 1.\nAs long as this creature is monstrous, it has hexproof and indestructible.", power: "3", toughness: "3"))
+    #expect(lion.monstrousKeywords == [.hexproof, .indestructible])
+    let deathclaw = EngineCard(card("Alpha Deathclaw", "Creature — Lizard Mutant", "{5}{B}{G}", text: "Menace, trample\nWhen this creature enters or becomes monstrous, destroy target permanent.\n{5}{B}{G}: Monstrosity 4.", power: "6", toughness: "6"))
+    #expect(!deathclaw.effects(.etb).isEmpty && deathclaw.effects(.etb) == deathclaw.effects(.becomesMonstrous))
+    let maester = EngineCard(card("Maester Seymour", "Creature — Human", "{1}{G}{U}", text: "{3}{G}{G}: Monstrosity X, where X is the number of counters among creatures you control.", power: "3", toughness: "3"))
+    #expect(maester.activated.first?.effects == [.monstrosity(.fixed(3))])
+}
+
+@Test func monstrosityHappensOnlyOnceAndTriggersWithX() {
+    let game = table()
+    let hydra = put(game, card("Hydra Broodmaster", "Creature — Hydra", "{4}{G}{G}", text: "{X}{X}{G}: Monstrosity X.\nWhen this creature becomes monstrous, you gain X life.", power: "7", toughness: "7"))
+    let life = game.players[0].life
+    game.apply([.monstrosity(.x)], controller: 0, source: hydra, x: 3)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == hydra }?.power == 10)
+    #expect(game.battlefield.first { $0.id == hydra }?.monstrous == true)
+    #expect(game.players[0].life == life + 3)
+    // CR 701.37a: podruhé už nic.
+    game.apply([.monstrosity(.fixed(2))], controller: 0, source: hydra, x: 0)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == hydra }?.power == 10)
+    #expect(game.players[0].life == life + 3)
+
+    let lion = put(game, card("Fleecemane Lion", "Creature — Cat", "{G}{W}", text: "{3}{G}{W}: Monstrosity 1.\nAs long as this creature is monstrous, it has hexproof and indestructible.", power: "3", toughness: "3"))
+    #expect(game.battlefield.first { $0.id == lion }?.has(.hexproof) == false)
+    game.apply([.monstrosity(.fixed(1))], controller: 0, source: lion, x: 0)
+    #expect(game.battlefield.first { $0.id == lion }?.has(.indestructible) == true)
+}
+
+@Test func adaptOnlyWithoutCountersAndAIActivatesMonstrosityOnce() {
+    let game = table()
+    let druid = put(game, card("Benthic Biomancer", "Creature — Merfolk", "{U}", text: "{1}{U}: Adapt 1.", power: "1", toughness: "1"))
+    game.apply([.adapt(.fixed(1))], controller: 0, source: druid, x: 0)
+    game.apply([.adapt(.fixed(1))], controller: 0, source: druid, x: 0)
+    #expect(game.battlefield.first { $0.id == druid }?.counters == 1)
+
+    let ai = table()
+    for _ in 0..<14 { put(ai, card("Plains", "Basic Land — Plains", text: "({T}: Add {W}.)")) }
+    let id = put(ai, captain)
+    ai.active = 0
+    ai.useAbilities(0)
+    #expect(ai.battlefield.first { $0.id == id }?.monstrous == true)
+    #expect(ai.battlefield.first { $0.id == id }?.counters == 3)
+    // Další tah: už monstrózní, schopnost znovu nepoužije.
+    for index in ai.battlefield.indices { ai.battlefield[index].tapped = false; ai.battlefield[index].usedAbility = false }
+    ai.useAbilities(0)
+    #expect(ai.battlefield.first { $0.id == id }?.counters == 3)
+    #expect(ai.battlefield.filter { $0.controller == 0 && $0.tapped }.count == 0)
+}
+
+@Test func channelIsAHandAbility() {
+    let sniper = EngineCard(card("Twinshot Sniper", "Artifact Creature — Goblin Archer", "{3}{R}", text: "Reach\nWhen this creature enters, it deals 2 damage to any target.\nChannel — {1}{R}, Discard this card: It deals 2 damage to any target.", power: "2", toughness: "3"))
+    #expect(sniper.channel.count == 1)
+    #expect(sniper.channel.first?.cost == EngineCost("{1}{R}"))
+    #expect(sniper.channel.first?.effects.first.map { if case .damage = $0 { true } else { false } } == true)
+    #expect(sniper.activated.isEmpty)
+    let tanuki = EngineCard(card("Greater Tanuki", "Creature — Raccoon Dog", "{4}{G}{G}", text: "Trample\nChannel — {2}{G}, Discard this card: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", power: "6", toughness: "5"))
+    #expect(tanuki.channel.first?.effects == [.rampLand(count: 1, tapped: true)])
+    #expect(tanuki.support == .full)
+}
+
+@Test func aiChannelsCardItCannotCast() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let tanuki = add(game, card("Greater Tanuki", "Creature — Raccoon Dog", "{4}{G}{G}", text: "Trample\nChannel — {2}{G}, Discard this card: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", power: "6", toughness: "5"))
+    game.players[0].hand = [tanuki]
+    game.players[0].library += [add(game, forest)]
+    game.active = 0
+    game.mainPhase(0, precombat: false)
+    #expect(game.players[0].graveyard.contains(tanuki))
+    #expect(game.battlefield.filter { $0.controller == 0 && $0.types.contains(.land) }.count == 4)
+}

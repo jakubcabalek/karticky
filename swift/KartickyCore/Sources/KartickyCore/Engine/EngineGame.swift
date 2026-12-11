@@ -143,6 +143,8 @@ struct Permanent {
     var megamorph = false
     /// Pojmenované žetony kromě +1/+1 a věrnosti (CR 122): charge, quest, page, shield, flying …
     var named: [String: Int] = [:]
+    /// Monstrózní (CR 701.37b): monstrosity už podruhé nic neudělá.
+    var monstrous = false
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
     var tapped = false
@@ -1584,6 +1586,22 @@ final class EngineGame {
             }
         case .voteExile:
             voteExile(controller)
+        case .monstrosity(let amount):
+            // CR 701.37a: jen když zdroj ještě není monstrózní; X ve spouštěči je N (CR 701.37c).
+            guard let source, let index = index(of: source), !battlefield[index].monstrous else { break }
+            let count = max(0, value(amount))
+            let model = cards[battlefield[index].card]
+            if battlefield[index].isCreature { addCounters(index, count) }
+            battlefield[index].monstrous = true
+            battlefield[index].baseKeywords.formUnion(model.monstrousKeywords)
+            note(controller, "\(model.name) je monstrózní (+\(count))")
+            push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
+            refreshStatics()
+        case .adapt(let amount):
+            // CR 701.46a: jen když na zdroji nejsou žetony +1/+1.
+            guard let source, let index = index(of: source), battlefield[index].counters == 0 else { break }
+            addCounters(index, max(0, value(amount)))
+            refreshStatics()
         case .manifest(let amount, let dread, let cloak):
             for _ in 0..<min(value(amount), 10) { manifest(controller, dread: dread, cloak: cloak) }
         case .impulse(let amount, let window, let spellsOnly, let free):

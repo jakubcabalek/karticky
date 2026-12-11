@@ -208,6 +208,11 @@ enum Effect: Hashable, Sendable {
     case namedCounters(String, Amount, onTarget: Bool)
     /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
     case voteExile
+    /// Monstrosity N (CR 701.37): když zdroj ještě není monstrózní, dostane N žetonů +1/+1 a stane se monstrózním
+    /// (spustí „when ~ becomes monstrous“, X v něm je N).
+    case monstrosity(Amount)
+    /// Adapt N (CR 701.46): N žetonů +1/+1 na zdroj, jen když na něm žádné nejsou.
+    case adapt(Amount)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -441,6 +446,8 @@ enum TriggerEvent: Hashable, Sendable {
     case opponentCommanderDies
     /// „When ~ is turned face up“ (CR 708.8).
     case turnedFaceUp
+    /// „When ~ becomes monstrous“ (CR 701.37b).
+    case becomesMonstrous
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -583,6 +590,10 @@ struct EngineCard: Sendable {
     var annihilator = 0
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
+    /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.
+    var channel: [Activated] = []
+    /// „As long as ~ is monstrous, it has …“.
+    var monstrousKeywords: Abilities = []
     var landcycling = false
     /// Flashback: náklad seslání ze hřbitova (pak jde do exilu).
     var flashback: EngineCost?
