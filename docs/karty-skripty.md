@@ -18,14 +18,15 @@ Věty, které nepřečte, se dají přepsat ručně v `swift/KartickyCore/Source
 - Řádky jsou věty v angličtině ve tvaru, který gramatika umí (např. `whenever a creature you control dies, draw a card.`,
   `{2}, sacrifice another creature: draw two cards.`). Když gramatika akci nezná, doplň ji v `EngineParse.swift` /
   `EngineGame.swift` (nové primitivum) a napiš na ni test.
-- Prázdný seznam `[]` = věta na simulaci nemá vliv. Používat výjimečně a jen když je to pravda.
-- Přibližnost je v pořádku, když míří správným směrem (např. bounce land jako „return a land you control to its owner's hand.“).
+- Jen přesné definice, žádné přibližnosti (Jakub, 11. 12. 2026). Když engine akci nemá, doplň ji do enginu s testem.
+- Prázdný seznam `[]` jen u věty, která na hru opravdu nemá vliv.
+- Význam karty rozhoduj z Oracle textu a `docs/pravidla/` (jsi judge). Když máš podezření, že výklad může být špatně, zeptej se Jakuba.
 
 ## Kdo píše který soubor
 
 Každé vlákno / dávka má vlastní soubor, aby se změny nepřepisovaly:
 
-- `000-example.json` – ukázka
+- `000-example.json` – prázdná ukázka
 - `001-top100.json` – karty 1–100 z fronty
 - `101-250.json`, `251-400.json` – další dávky
 

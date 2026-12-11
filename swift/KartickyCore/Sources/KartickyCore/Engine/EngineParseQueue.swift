@@ -22,7 +22,6 @@ private enum QueuePatterns {
     static let chargeSelf = Rx(#"put (a|an|one|two|three|\d+) ([a-z]+) counters? on ~"#)
     static let setBase = Rx(#"has base power and toughness (\d+)/(\d+) until end of turn"#)
     static let teamDamage = Rx(#"^whenever an? ([a-z]+) creature you control deals combat damage to a player$"#)
-    static let sacrificeHead = Rx(#"^whenever (you|a player) sacrifices? (?:an?|one or more) ([a-z]+)s?$"#)
     static let commanderHead = Rx(#"^whenever (?:a commander you control|your commander) enters or attacks$"#)
     static let enterKindCounters = Rx(#"^~ enters with (a|an|one|two|three) ([a-z]+) counters? on it\.?$"#)
     static let selfReductionIf = Rx(#"^~ costs \{(\d+)\} less to cast if you have (\w+) or more ([^.]+?)\.?$"#)
@@ -30,7 +29,6 @@ private enum QueuePatterns {
     static let carefulCultivation = Rx(#"^as long as enchanted permanent is a creature, it gets \+(\d+)/\+(\d+) and has ([a-z]+) and "\{t\}: add ((?:\{[wubrgc]\})+)\."\.?$"#)
     static let removeKindCounters = Rx(#"^remove (a|an|one|two|three|\d+) ([a-z]+) counters? from ~( and sacrifice it)?$"#)
     static let untapCost = Rx(#"^untap (a|an|one|two|three|four|five|fifteen|\d+) tapped ([a-z]+?)s? you control$"#)
-    static let castKind = Rx(#"^whenever you cast an? ([a-z]+) spell, (.+)$"#)
 }
 
 /// Efekty navíc k `readEffects` (už obsahuje, co přečetla obecná gramatika).
@@ -52,7 +50,7 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
         effects.append(match[1] == "target opponent" ? .loseLifeTarget(.sourcePower) : .loseLifeOpponents(.sourcePower))
     }
     if QueuePatterns.untapCountered.matches(text) { effects.append(.untapCountered) }
-    if let match = QueuePatterns.raiseTribe.first(text), permanentFilter(match[1])?.subtype != nil {
+    if let match = QueuePatterns.raiseTribe.first(text), permanentFilter(match[1]).map { !$0.subtypes.isEmpty } == true {
         effects.removeAll { if case .raise = $0 { true } else { false } }
         effects.append(.raiseTribe(match[1]))
     }
@@ -134,13 +132,6 @@ extension EngineCard {
             if let match = QueuePatterns.teamDamage.first(head) {
                 teamDamageFilter = match[1]
                 add(.teamCombatDamage)
-            } else if let match = QueuePatterns.sacrificeHead.first(head) {
-                var filter = PermanentFilter()
-                if match[2] != "permanent" {
-                    guard let parsed = permanentFilter(match[2]) else { return false }
-                    filter = parsed
-                }
-                watches.append(Watch(event: .sacrificed, whose: match[1] == "you" ? .you : .any, filter: filter, effects: effects))
             } else if QueuePatterns.commanderHead.matches(head) {
                 var filter = PermanentFilter()
                 filter.commander = true
@@ -210,14 +201,6 @@ extension EngineCard {
         if QueuePatterns.sparkDouble.matches(text) {
             clone = .ownCreature
             cloneCounters = 1
-            return true
-        }
-        if let match = QueuePatterns.castKind.first(text),
-           !["creature", "noncreature", "artifact", "enchantment", "instant", "sorcery", "white", "blue", "black", "red", "green",
-             "multicolored", "historic", "legendary", "kicked"].contains(match[1]) {
-            let effects = parseEffects(match[2])
-            guard !effects.isEmpty else { return false }
-            castWatches.append(match[1] == "colorless" ? CastWatch(colorless: true, effects: effects) : CastWatch(subtype: match[1], effects: effects))
             return true
         }
         return false

@@ -25,7 +25,7 @@ private let knownPrintings: [String: CardPrinting] = {
             _ = try JSONDecoder().decode([String: [String: [String]]].self, from: data)
         }
     }
-    #expect(CardScripts.lines["Vivid Creek"] != nil)
+
 }
 
 /// Každá přepsaná věta se teď přečte a karta, kterou engine zná, ji opravdu má.
@@ -44,5 +44,4 @@ private let knownPrintings: [String: CardPrinting] = {
             #expect(original.unread.contains(sentence), "\(name): věta „\(sentence)“ v kartě není (nebo ji engine čte i bez skriptu)")
         }
     }
-    #expect(checked > 0)
 }

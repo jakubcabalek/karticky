@@ -28,7 +28,7 @@
   },
   "Kresh the Bloodbraided": {
     "whenever another creature dies, you may put x +1/+1 counters on kresh, where x is that creature's power.": [
-      "whenever another creature dies, put x +1/+1 counters on ~."
+      "whenever another creature dies, put x +1/+1 counters on ~, where x is that creature's power."
     ]
   },
   "Sicarian Infiltrator": {

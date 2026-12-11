@@ -4,13 +4,6 @@ import Foundation
 // a efekty, které mají vlastní pravidla. Odděleně od `EngineGame.swift`, aby se dávky netloukly v diffu.
 
 extension EngineGame {
-    /// Obětování: spustí „whenever you sacrifice …“ a permanent jde do hřbitova (žeton tam na chvíli taky, pravidlo 111.7).
-    func sacrifice(_ id: Int) {
-        guard let permanent = battlefield.first(where: { $0.id == id }) else { return }
-        watch(.sacrificed, permanent)
-        remove(id, to: .graveyard)
-    }
-
     /// Na bytost se položilo `count` žetonů +1/+1: „whenever a +1/+1 counter is put on ~“ (za každý žeton)
     /// a „whenever one or more +1/+1 counters are put on another creature you control“ (jednou).
     func countersPut(on permanent: Permanent, _ count: Int) {

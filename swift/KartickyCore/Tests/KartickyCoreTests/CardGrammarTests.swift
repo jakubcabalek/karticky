@@ -44,7 +44,7 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
 
     let captain = EngineCard(card("Captain", "Creature — Human Knight", "{2}{W}", text: "Whenever a Knight you control attacks, you gain 1 life.", power: "2", toughness: "2"))
     #expect(captain.unread.isEmpty)
-    #expect(captain.watches.first?.filter.subtype == "knight")
+    #expect(captain.watches.first?.filter.subtypes == ["knight"])
     #expect(captain.watches.first?.event == .attacks)
 
     let engine = EngineCard(card("Engine", "Artifact", "{2}", text: "Whenever ~ becomes tapped, draw a card."))
@@ -138,7 +138,7 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
 @Test func selfGrantPhrasesAreRead() {
     #expect(parseEffects("~ gains indestructible until end of turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
     #expect(parseEffects("~ can't be blocked this turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable)])
-    #expect(parseEffects("regenerate ~.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
+    #expect(parseEffects("regenerate ~.") == [.regenerateSelf])
 }
 
 @Test func spellAdditionalCostsAreReadAndPaid() {
@@ -147,4 +147,129 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(harrow.unread.isEmpty)
     let storm = EngineCard(card("Storm Artist", "Creature — Human", "{1}{R}", text: "This creature gets +1/+0 for each artifact you control.", power: "1", toughness: "1"))
     #expect(storm.scaling == Scaling(count: .artifacts, multiplier: 1, power: true, toughness: false))
+}
+
+// MARK: - Pravidla: regenerace, „one or more“, výčty
+
+/// CR 701.19a: štít regenerace nahradí příští zničení (zranění pryč, tapnutí, vyřazení z boje), platí do konce kola.
+@Test func regenerationShieldReplacesDestruction() {
+    let game = table()
+    let skeleton = put(game, card("Skeleton", "Creature — Skeleton", "{1}{B}", text: "{B}: Regenerate this creature.", power: "1", toughness: "1"), seat: 0)
+    #expect(game.cards.last?.activated.first?.effects == [.regenerateSelf])
+    game.push([.regenerateSelf], controller: 0, source: skeleton)
+    game.resolveStack()
+    #expect(game.destroy(skeleton) == false)
+    let index = game.index(of: skeleton)
+    #expect(index != nil && game.battlefield[index!].tapped && game.battlefield[index!].damage == 0)
+    #expect(game.destroy(skeleton) == true)
+    #expect(game.index(of: skeleton) == nil)
+}
+
+/// CR 603.2c: „whenever a creature dies“ se spustí za každou bytost (i soupeřovu), „one or more“ jednou za událost.
+@Test func batchedAndPerCreatureDeathTriggers() {
+    let game = table()
+    put(game, card("Counter", "Enchantment", "{1}{B}", text: "Whenever a creature dies, you gain 1 life."), seat: 0)
+    put(game, card("Batcher", "Enchantment", "{1}{B}", text: "Whenever one or more creatures die, you gain 10 life."), seat: 0)
+    for seat in 0..<3 { put(game, bear, seat: seat) }
+    let life = game.players[0].life
+    game.push([.destroyAll(PermFilter(types: .creature), exile: false, oneSided: false)], controller: 1, source: nil)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 3 + 10)
+}
+
+@Test func orListsNeedOnlyOneMatch() {
+    let valkyrie = EngineCard(card("Valkyrie", "Creature — Angel Cleric", "{2}{W}{W}", text: "Whenever another Angel or Cleric you control enters, you gain 2 life.", power: "4", toughness: "5"))
+    #expect(valkyrie.watches.first?.filter.any == true)
+    let game = table()
+    put(game, card("Valkyrie", "Creature — Angel Cleric", "{2}{W}{W}", text: "Whenever another Angel or Cleric you control enters, you gain 2 life.", power: "4", toughness: "5"), seat: 0)
+    let life = game.players[0].life
+    put(game, card("Priest", "Creature — Human Cleric", "{1}{W}", text: "", power: "1", toughness: "1"), seat: 0)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 2)
+    let sram = EngineCard(card("Sram", "Legendary Creature — Dwarf", "{1}{W}", text: "Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.", power: "2", toughness: "2"))
+    #expect(sram.castWatches.first?.filter.subtypes == ["aura", "equipment", "vehicle"])
+    #expect(sram.unread.isEmpty)
+}
+
+@Test func discardLandCostDiscardsALand() {
+    let cost = activationCost("{1}, discard a land card")
+    #expect(cost?.extra == [.discardKind(.land)])
+}
+
+// MARK: - Karty z fronty: obětování, ward pro ostatní, X ze spouštějící bytosti
+
+@Test func sacrificeTriggersAndOncePerTurn() {
+    let game = table()
+    put(game, card("Dina", "Legendary Creature — Elf Druid", "{B}{G}", text: "Whenever you sacrifice a creature, draw a card. This ability triggers only once each turn.", power: "1", toughness: "3"), seat: 0)
+    put(game, card("Squirrel", "Creature — Squirrel", "{B}", text: "Whenever you sacrifice an artifact or creature, put a +1/+1 counter on this creature.", power: "1", toughness: "1"), seat: 0)
+    let first = put(game, bear, seat: 0)
+    let second = put(game, bear, seat: 0)
+    let hand = game.players[0].hand.count
+    game.sacrifice(first)
+    game.resolveStack()
+    game.sacrifice(second)
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand + 1)
+    let squirrel = game.battlefield.first { game.cards[$0.card].name == "Squirrel" }
+    #expect(squirrel?.counters == 2)
+}
+
+@Test func wardGrantedToTribe() {
+    let game = table()
+    put(game, card("Saruman", "Legendary Creature — Human Wizard", "{2}{U}{B}{R}", text: "Goblins and Orcs you control have ward {2}.", power: "4", toughness: "4"), seat: 0)
+    let orc = put(game, card("Orc", "Creature — Orc Soldier", "{1}{B}", text: "", power: "2", toughness: "2"), seat: 0)
+    let other = put(game, bear, seat: 0)
+    #expect(game.battlefield[game.index(of: orc)!].bonusWard == 2)
+    #expect(game.battlefield[game.index(of: other)!].bonusWard == 0)
+}
+
+@Test func lifeEqualToEnteringCreaturesToughness() {
+    let game = table()
+    put(game, card("Valkyrie", "Creature — Angel Cleric", "{2}{W}{W}", text: "Whenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.", power: "4", toughness: "5"), seat: 0)
+    let life = game.players[0].life
+    put(game, card("Big Angel", "Creature — Angel", "{4}{W}", text: "", power: "4", toughness: "6"), seat: 0)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 6)
+}
+
+@Test func diesToBottomOfLibrary() {
+    let game = table()
+    let rider = put(game, card("Rider", "Creature — Human Knight", "{1}{B}{B}", text: "Lifelink\nWhen this creature dies, put it on the bottom of its owner's library.", power: "2", toughness: "3"), seat: 0)
+    let bottom = game.players[0].library.count
+    game.remove(rider, to: .graveyard)
+    game.resolveStack()
+    #expect(game.players[0].library.count == bottom + 1)
+    #expect(game.cards[game.players[0].library[0]].name == "Rider")
+}
+
+@Test func notionThiefStealsExtraDraws() {
+    let game = table()
+    put(game, card("Notion Thief", "Creature — Human Rogue", "{2}{U}{B}", text: "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.", power: "3", toughness: "1"), seat: 0)
+    #expect(game.cards.last?.unread.isEmpty == true)
+    let mine = game.players[0].hand.count
+    let theirs = game.players[1].hand.count
+    game.draw(1, 2)
+    #expect(game.players[1].hand.count == theirs)
+    #expect(game.players[0].hand.count == mine + 2)
+    game.draw(1, 1, drawStep: true)
+    #expect(game.players[1].hand.count == theirs + 1)
+}
+
+@Test func tokensPerOpponentAndGraveyardStatics() {
+    let witch = EngineCard(card("Witch", "Creature — Human Warlock", "{3}{B}", text: "When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.", power: "1", toughness: "1"))
+    #expect(witch.effects(.etb) == [.tokens(.opponents, power: 1, toughness: 1, keywords: [], subtype: "rat")])
+
+    let game = table()
+    game.cards.append(EngineCard(card("Anger", "Creature — Incarnation", "{3}{R}", text: "Haste\nAs long as Anger is in your graveyard and you control a Mountain, creatures you control have haste.", power: "2", toughness: "2")))
+    #expect(game.cards.last?.unread.isEmpty == true)
+    game.players[0].graveyard.append(game.cards.count - 1)
+    let bear1 = put(game, bear, seat: 0)
+    #expect(!game.battlefield[game.index(of: bear1)!].has(.haste))
+    put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)"), seat: 0)
+    #expect(game.battlefield[game.index(of: bear1)!].has(.haste))
+
+    game.cards.append(EngineCard(card("Dearly Departed", "Creature — Spirit", "{4}{W}{W}", text: "Flying\nAs long as Dearly Departed is in your graveyard, each Human creature you control enters with an additional +1/+1 counter on it.", power: "5", toughness: "5")))
+    game.players[0].graveyard.append(game.cards.count - 1)
+    let human = put(game, card("Villager", "Creature — Human", "{W}", text: "", power: "1", toughness: "1"), seat: 0)
+    #expect(game.battlefield[game.index(of: human)!].counters == 1)
 }

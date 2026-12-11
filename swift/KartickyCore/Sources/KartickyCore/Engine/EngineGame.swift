@@ -165,6 +165,12 @@ struct Permanent {
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
+    /// Štíty regenerace do konce kola (CR 701.19a).
+    var regenShields = 0
+    /// Ward s manou od jiného permanentu (anthem „… have ward {2}“).
+    var bonusWard = 0
+    /// Spouštěče „only once each turn“, které už tenhle tah proběhly (číslo spouštěče).
+    var triggeredThisTurn: Set<Int> = []
     var blockedBy: [Int] = []
     var blocked = false
 
@@ -362,6 +368,7 @@ final class EngineGame {
 
     /// Kopie rozehrané hry pro zkušební dohrání tahů: bez záznamu a bez dalšího plánování.
     init(copying other: EngineGame) {
+        batchFired = other.batchFired
         cards = other.cards
         players = other.players
         battlefield = other.battlefield
@@ -494,7 +501,7 @@ final class EngineGame {
         resolveStack()
         if !(twoPlayer && turnCount == 0) {
             let before = players[seat].hand.count
-            draw(seat, 1)
+            draw(seat, 1, drawStep: true)
             if let card = players[seat].hand.last, players[seat].hand.count > before { note(seat, "lízne \(cards[card].name)") }
         }
         refreshStatics()
@@ -572,6 +579,8 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
+            battlefield[index].regenShields = 0
+            battlefield[index].triggeredThisTurn = []
         }
         clearFloating()
         checkState()
@@ -583,9 +592,20 @@ final class EngineGame {
 
     // MARK: - Karty a zóny
 
-    func draw(_ seat: Int, _ count: Int) {
+    /// `drawStep`: první líznutí v kroku lízání (Notion Thief ho nenahrazuje).
+    func draw(_ seat: Int, _ count: Int, drawStep: Bool = false) {
         guard players[seat].alive else { return }
-        for _ in 0..<max(0, count) {
+        var drawn = 0
+        for number in 0..<max(0, count) {
+            // Notion Thief: „if an opponent would draw a card except the first one they draw in each of their draw steps,
+            // instead that player skips that draw and you draw a card“ (náhradní efekt, CR 614).
+            if !(drawStep && number == 0),
+               let thief = battlefield.first(where: { $0.controller != seat && players[$0.controller].alive && cards[$0.card].stealsDraws }) {
+                note(thief.controller, "\(cards[thief.card].name): lízne místo soupeře")
+                draw(thief.controller, 1)
+                continue
+            }
+            drawn += 1
             guard let card = players[seat].library.popLast() else {
                 eliminate(seat, .decked)
                 return
@@ -594,9 +614,9 @@ final class EngineGame {
             players[seat].cardsDrawn += 1
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
-        if count > 0 { trigger(.drawCard, of: seat) }
+        if drawn > 0 { trigger(.drawCard, of: seat) }
         let before = players[seat].drawnThisTurn
-        players[seat].drawnThisTurn += max(0, count)
+        players[seat].drawnThisTurn += max(0, drawn)
         if before < 2 && players[seat].drawnThisTurn >= 2 { trigger(.secondDraw, of: seat) }
     }
 
@@ -698,6 +718,11 @@ final class EngineGame {
                 let already = battlefield.filter { $0.controller == controller && $0.isCreature && cards[$0.card].isType(tribe) }.count
                 permanent.counters += boostedCounters(already, controller: controller, creature: true)
             }
+            // Dearly Departed: „as long as ~ is in your graveyard, each Human creature you control enters with an additional +1/+1 counter“.
+            for dead in players[controller].graveyard {
+                guard let tribe = cards[dead].graveyardEnterCounter, model.isType(tribe) else { continue }
+                permanent.counters += boostedCounters(1, controller: controller, creature: true)
+            }
         }
         if !lifeStatics, model.anthems.contains(where: { $0.minLife != nil || $0.lifeAboveStart != nil }) { lifeStatics = true }
         battlefield.append(permanent)
@@ -729,10 +754,47 @@ final class EngineGame {
         return id
     }
 
+    /// Spouštěče „one or more …“, které už v téhle události (vyhodnocení, stavové akce, útok) proběhly (CR 603.2c).
+    var batchFired: Set<Int> = []
+
+    /// Obětování (CR 701.21): spustí „whenever you sacrifice …“ (dívá se zpět v čase, CR 603.10a) a jde do hřbitova.
+    func sacrifice(_ id: Int) {
+        guard let permanent = battlefield.first(where: { $0.id == id }) else { return }
+        watch(.sacrificed, permanent)
+        remove(id, to: .graveyard)
+    }
+
+    /// Zničení (ne obětování, ne exil): štít regenerace ho nahradí (CR 701.19a). Vrací, jestli permanent opravdu odešel.
+    @discardableResult
+    func destroy(_ id: Int) -> Bool {
+        guard let index = index(of: id) else { return false }
+        if battlefield[index].regenShields > 0 {
+            battlefield[index].regenShields -= 1
+            battlefield[index].damage = 0
+            battlefield[index].deathtouched = false
+            battlefield[index].tapped = true
+            battlefield[index].attacking = nil
+            battlefield[index].blockedBy = []
+            battlefield[index].blocked = false
+            for other in battlefield.indices { battlefield[other].blockedBy.removeAll { $0 == id } }
+            note(battlefield[index].controller, "\(cards[battlefield[index].card].name) se regeneruje")
+            return false
+        }
+        remove(id, to: .graveyard)
+        return true
+    }
+
     /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
     func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
-        if !filter.types.isEmpty && filter.types.isDisjoint(with: permanent.types) { return false }
-        if let subtype = filter.subtype, !cards[permanent.card].isType(subtype) { return false }
+        let model = cards[permanent.card]
+        if filter.any {
+            let typeHit = !filter.types.isDisjoint(with: permanent.types)
+            let subtypeHit = filter.subtypes.contains(where: model.isType)
+            if !(filter.types.isEmpty && filter.subtypes.isEmpty) && !typeHit && !subtypeHit { return false }
+        } else {
+            if !permanent.types.isSuperset(of: filter.types) { return false }
+            if !filter.subtypes.allSatisfy(model.isType) { return false }
+        }
         if filter.nontoken && permanent.isToken { return false }
         if filter.tokenOnly && !permanent.isToken { return false }
         if filter.legendary && !cards[permanent.card].legendary { return false }
@@ -747,7 +809,7 @@ final class EngineGame {
     /// Obecné spouštěče (`Watch`) ostatních permanentů na událost `permanent`u.
     func watch(_ event: Watch.Event, _ permanent: Permanent) {
         for other in battlefield where players[other.controller].alive {
-            for watch in cards[other.card].watches where watch.event == event {
+            for (number, watch) in cards[other.card].watches.enumerated() where watch.event == event {
                 if watch.selfOnly {
                     guard other.id == permanent.id else { continue }
                 } else {
@@ -759,7 +821,12 @@ final class EngineGame {
                     case .any: break
                     }
                 }
-                push(watch.effects, controller: other.controller, source: watch.eventSource ? permanent.id : other.id, x: max(0, permanent.power))
+                if watch.batch && !batchFired.insert(other.id * 64 + number).inserted { continue }
+                if watch.oncePerTurn {
+                    guard let index = index(of: other.id), battlefield[index].triggeredThisTurn.insert(number).inserted else { continue }
+                }
+                let x = watch.x.map { $0 == .power ? max(0, permanent.power) : max(0, permanent.toughness) } ?? 0
+                push(watch.effects, controller: other.controller, source: watch.eventSource ? permanent.id : other.id, x: x)
             }
         }
     }
@@ -795,6 +862,11 @@ final class EngineGame {
             }
         }
         if destination == .graveyard { watch(.dies, permanent) }
+        if destination == .graveyard && permanent.isCreature && model.effects(.dies).contains(.tuckSelf), !permanent.isToken,
+           let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
+            // „Put it on the bottom of its owner's library“: karta z hřbitova dospod knihovny.
+            players[permanent.owner].library.insert(players[permanent.owner].graveyard.remove(at: position), at: 0)
+        }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
             for other in battlefield where other.controller == permanent.controller {
@@ -829,6 +901,17 @@ final class EngineGame {
             battlefield[index].untappedKeywords = []
             battlefield[index].bonusMana = []
             battlefield[index].pacified = false
+            battlefield[index].bonusWard = 0
+        }
+        // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
+        for seat in players.indices where players[seat].alive {
+            for dead in players[seat].graveyard {
+                guard let grant = cards[dead].graveyardGrant else { continue }
+                if let land = grant.needsLand, !battlefield.contains(where: { $0.controller == seat && cards[$0.card].isType(land) }) { continue }
+                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                    battlefield[index].bonusKeywords.formUnion(grant.keywords)
+                }
+            }
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
@@ -854,6 +937,7 @@ final class EngineGame {
                         continue
                     }
                     if let mana = anthem.mana, battlefield[index].mana.isEmpty { battlefield[index].bonusMana = [mana] }
+                    if let ward = anthem.ward { battlefield[index].bonusWard = max(battlefield[index].bonusWard, ward) }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
@@ -1027,8 +1111,8 @@ final class EngineGame {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
                 continue
             }
-            for watch in source.castWatches where watch.matches(model) {
-                push(watch.effects, controller: seat, source: permanent.id)
+            for watch in source.castWatches where watch.filter.matches(model) {
+                push(watch.effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
             }
             guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
@@ -1065,6 +1149,7 @@ final class EngineGame {
                 ) { continue }
             }
             stack.removeLast()
+            batchFired = []
             resolve(top)
             checkState()
         }
@@ -1186,13 +1271,15 @@ final class EngineGame {
             }
             if finished { return }
             var dead: [Int] = []
+            var destroyed: [Int] = []
             for permanent in battlefield {
                 if permanent.isCreature {
                     if permanent.toughness <= 0 {
                         dead.append(permanent.id)
                     } else if !permanent.has(.indestructible),
                               permanent.damage >= permanent.toughness || (permanent.deathtouched && permanent.damage > 0) {
-                        dead.append(permanent.id)
+                        // Smrtelné zranění je zničení (CR 704.5g), takže ho může nahradit regenerace.
+                        destroyed.append(permanent.id)
                     }
                 } else if permanent.types.contains(.planeswalker) && permanent.loyalty <= 0 {
                     dead.append(permanent.id)
@@ -1200,6 +1287,8 @@ final class EngineGame {
                     dead.append(permanent.id)
                 }
             }
+            batchFired = []
+            for id in destroyed where destroy(id) { changed = true }
             for id in dead {
                 remove(id, to: .graveyard)
                 changed = true
@@ -1245,6 +1334,7 @@ final class EngineGame {
         case .halfX: x / 2
         case .count(let what): count(what, for: controller)
         case .sourcePower: source.flatMap { index(of: $0) }.map { max(0, battlefield[$0].power) } ?? 0
+        case .opponents: players.indices.filter { $0 != controller && players[$0].alive }.count
         }
     }
 
@@ -1315,14 +1405,14 @@ final class EngineGame {
         case .destroy(let filter, let exile, let count):
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
-                remove(id, to: exile ? .exile : .graveyard)
+                if exile { remove(id, to: .exile) } else { destroy(id) }
             }
         case .destroyAll(let filter, let exile, let oneSided):
             let victims = battlefield.filter { permanent in
                 matches(filter, permanent) && !(oneSided && permanent.controller == controller)
                     && (exile || !permanent.has(.indestructible)) && permanent.id != source
             }.map(\.id)
-            for id in victims { remove(id, to: exile ? .exile : .graveyard) }
+            for id in victims { if exile { remove(id, to: .exile) } else { destroy(id) } }
         case .bounce(let filter):
             if let id = bestTarget(controller, filter: filter, destroy: false) { remove(id, to: .hand) }
         case .bounceAll(let filter, let oneSided):
@@ -1419,6 +1509,10 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .tuckSelf:
+            break
+        case .regenerateSelf:
+            if let source, let index = index(of: source) { battlefield[index].regenShields += 1 }
         case .pumpTeam(let power, let toughness, let keywords):
             for index in battlefield.indices where battlefield[index].controller == controller && battlefield[index].isCreature {
                 battlefield[index].tempPower += value(power)

@@ -122,6 +122,8 @@ enum Amount: Hashable, Sendable {
     case count(Count)
     /// „Equal to ~'s power“: síla zdroje schopnosti.
     case sourcePower
+    /// „Equal to the number of opponents you have“ (živí soupeři).
+    case opponents
 
     var isX: Bool { self == .x }
 }
@@ -173,6 +175,10 @@ enum Effect: Hashable, Sendable {
     case pump(power: Amount, toughness: Amount, keywords: Abilities)
     /// „~ gets +X/+0 until end of turn“: bonus pro kartu, které schopnost patří.
     case pumpSelf(power: Amount, toughness: Amount, keywords: Abilities)
+    /// „Regenerate ~“ (CR 701.19a): štít, který do konce kola nahradí příští zničení (odstraní zranění, tapne, vyřadí z boje).
+    case regenerateSelf
+    /// „When ~ dies, put it on the bottom of its owner's library“ (Murderous Rider).
+    case tuckSelf
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
@@ -275,6 +281,14 @@ struct Anthem: Hashable, Sendable {
     var needsCommander = false
     /// Schopnost many, kterou bonus dává („Slivers you control have "{T}: Add one mana of any color."“).
     var mana: ManaMask?
+    /// „Goblins and Orcs you control have ward {2}“: ward s manou pro zasažené bytosti.
+    var ward: Int?
+}
+
+/// Statická schopnost karty ve hřbitově, která dává tvým bytostem klíčová slova.
+struct GraveyardGrant: Hashable, Sendable {
+    var keywords: Abilities
+    var needsLand: String?
 }
 
 /// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
@@ -325,6 +339,8 @@ enum ExtraCost: Hashable, Sendable {
     /// Obětuj N permanentů daného druhu (jiných než zdroj, pokud `other`).
     case sacrifice(PermanentFilter, count: Int)
     case discard(Int)
+    /// Odhoď kartu daného typu („discard a land card“).
+    case discardKind(CardTypes)
     case payLife(Int)
     /// Sundej N žetonů +1/+1 ze zdroje.
     case removeCounters(Int)
@@ -339,7 +355,7 @@ enum ExtraCost: Hashable, Sendable {
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
 struct PermanentFilter: Hashable, Sendable {
     var types: CardTypes = []
-    var subtype: String?
+    var subtypes: [String] = []
     var nontoken = false
     var tokenOnly = false
     var other = false
@@ -349,11 +365,52 @@ struct PermanentFilter: Hashable, Sendable {
     /// Historický permanent (artefakt, legenda nebo sága); velitel.
     var historic = false
     var commander = false
+    /// „artifact or creature“, „angel or cleric“, „goblins and orcs“: stačí jedno z typů a podtypů.
+    /// Bez „or“ („artifact creature“, „elf warrior“) musí platit všechno.
+    var any = false
+}
+
+/// Které kouzlo spustí „whenever you cast a … spell“: typy, podtypy a barvy (v rámci skupiny stačí jedno).
+struct SpellFilter: Hashable, Sendable {
+    var types: CardTypes = []
+    var except: CardTypes = []
+    var subtypes: [String] = []
+    var colors: Set<Character> = []
+    var multicolored = false
+    var colorless = false
+    var historic = false
+    /// „creature or vehicle spell“: stačí splnit jednu skupinu (typ, podtyp, barvu). Bez „or“ („red instant“) musí platit všechny.
+    var any = false
+
+    func matches(_ card: EngineCard) -> Bool {
+        if any {
+            if !except.isDisjoint(with: card.types) { return false }
+            return (!types.isDisjoint(with: card.types)) || subtypes.contains(where: card.isType)
+                || !colors.isDisjoint(with: card.colors) || (multicolored && card.colors.count >= 2)
+                || (colorless && card.colors.isEmpty)
+                || (historic && (card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")))
+        }
+        if !types.isEmpty && types.isDisjoint(with: card.types) { return false }
+        if !except.isDisjoint(with: card.types) { return false }
+        if !subtypes.isEmpty && !subtypes.contains(where: card.isType) { return false }
+        if !colors.isEmpty && colors.isDisjoint(with: card.colors) { return false }
+        if multicolored && card.colors.count < 2 { return false }
+        if colorless && !card.colors.isEmpty { return false }
+        if historic && !(card.legendary || card.types.contains(.artifact) || card.subtypes.contains("saga")) { return false }
+        return true
+    }
+}
+
+struct CastWatch: Hashable, Sendable {
+    var filter: SpellFilter
+    var effects: [Effect]
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
 struct Watch: Hashable, Sendable {
     enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped, sacrificed }
+    /// X efektu z permanentu, který spouštěč spustil („life equal to that creature's toughness“).
+    enum Measure: Hashable, Sendable { case power, toughness }
     enum Whose: Hashable, Sendable { case you, opponent, any }
     var event: Event
     var whose: Whose = .any
@@ -362,6 +419,11 @@ struct Watch: Hashable, Sendable {
     var selfOnly = false
     /// Zdrojem efektů je permanent, kterého se událost týká („put a +1/+1 counter on it“).
     var eventSource = false
+    /// „Whenever one or more …“: jednou za událost, ne za každý permanent (CR 603.2c).
+    var batch = false
+    /// „This ability triggers only once each turn.“
+    var oncePerTurn = false
+    var x: Measure?
     var effects: [Effect]
 }
 
@@ -373,18 +435,6 @@ enum SelfReduction: Hashable, Sendable {
     case counted(Count)
 }
 
-/// „Whenever you cast a Dog spell“, „whenever you cast a colorless spell“.
-struct CastWatch: Hashable, Sendable {
-    var subtype: String?
-    var colorless = false
-    var effects: [Effect]
-
-    func matches(_ card: EngineCard) -> Bool {
-        if let subtype, !card.isType(subtype) { return false }
-        if colorless && (!card.cost.colored.isEmpty || card.isLand) { return false }
-        return true
-    }
-}
 
 /// Vybavení nebo aura: co dává tomu, k čemu je připojená.
 struct Attach: Hashable, Sendable {
@@ -518,8 +568,6 @@ struct EngineCard: Sendable {
     var teamDamageFilter: String?
     /// Sleva na tuhle kartu samu: o kolik a za jakých podmínek (Octavia, Metalwork Colossus).
     var selfReduction: SelfReduction?
-    /// Spouštěče seslání s vlastním filtrem (podtyp, bezbarvé kouzlo), každý zvlášť (Rin and Seri: kočky i psi).
-    var castWatches: [CastWatch] = []
 
     /// Má spouštěče nebo lordí bonus, se kterými počítá `synergy` (aby se ostatní permanenty přeskočily).
     var isEngine = false
@@ -538,6 +586,16 @@ struct EngineCard: Sendable {
     var watches: [Watch] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
+    /// Barvy podle many v ceně („w“, „u“, „b“, „r“, „g“).
+    var colors: Set<Character> = []
+    /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
+    var castWatches: [CastWatch] = []
+    /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
+    var stealsDraws = false
+    /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).
+    var graveyardEnterCounter: String?
+    /// Ze hřbitova: tvoje bytosti mají klíčová slova, případně když ovládáš zemi daného typu (Anger).
+    var graveyardGrant: GraveyardGrant?
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0

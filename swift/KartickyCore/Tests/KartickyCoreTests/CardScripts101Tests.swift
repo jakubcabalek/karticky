@@ -38,7 +38,7 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Fractured Powerstone", { $0.support == .full }),
     ("Ichor Elixir", { $0.support == .full }),
     ("Herald of Amity", { $0.triggers[.attack] == [.pumpSelf(power: .count(.auras), toughness: .count(.auras), keywords: none)] }),
-    ("Kresh the Bloodbraided", { $0.triggers[.creatureDies] == [.counters(.x, .own)] }),
+    ("Kresh the Bloodbraided", { $0.watches.contains { $0.event == .dies && $0.filter.other && $0.x == .power && $0.effects == [.counters(.x, .own)] } }),
     ("Sicarian Infiltrator", { $0.triggers[.etb] == [.draw(fixed(1))] }),
     // Čtené nově přímo z Oracle textu
     ("Goreclaw, Terror of Qal Sisma", { $0.costReductions == [CostReduction(amount: 2, types: .creature, minPower: 4)] }),
@@ -57,11 +57,11 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Brightcap Badger // Fungus Frolic", { card in ["fungus", "saproling"].allSatisfy { kind in card.anthems.contains { $0.subtype == kind && $0.mana == ManaBit.green } } }),
     ("Gemhide Sliver", { $0.anthems.contains { $0.subtype == "sliver" && $0.mana == ManaBit.anyColor } && $0.support == .full }),
     ("Spark Double", { $0.clone == .ownCreature && $0.cloneCounters == 1 }),
-    ("Rin and Seri, Inseparable // Rin and Seri, Inseparable", { $0.castWatches == [
-        CastWatch(subtype: "dog", effects: [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "cat")]),
-        CastWatch(subtype: "cat", effects: [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "dog")]),
-    ] }),
-    ("Forsaken Monument", { $0.castWatches == [CastWatch(colorless: true, effects: [.gainLife(fixed(2))])] }),
+    ("Rin and Seri, Inseparable // Rin and Seri, Inseparable", { card in
+        card.castWatches.contains { $0.filter.subtypes == ["dog"] && $0.effects == [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "cat")] }
+            && card.castWatches.contains { $0.filter.subtypes == ["cat"] && $0.effects == [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "dog")] }
+    }),
+    ("Forsaken Monument", { $0.castWatches.contains { $0.filter.colorless && $0.effects == [.gainLife(fixed(2))] } }),
     ("Faramir, Steward of Gondor", { $0.watches.contains { $0.event == .enters && $0.filter.legendary && $0.filter.minValue == 4 && $0.effects == [.monarch] } }),
     ("Lotus Cobra", { $0.triggers[.landfall] == [.addMana(fixed(1))] && $0.support == .full }),
     ("Cosmic Crucible", { $0.triggers[.upkeep] == [.addMana(fixed(4))] }),
