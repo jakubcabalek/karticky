@@ -1837,5 +1837,1095 @@
     "pilotIssues": [],
     "dataIssues": [],
     "suspicious": []
+  },
+  {
+    "id": "c1cc5781",
+    "at": "2026-12-11T01:07:36.974Z",
+    "gameId": "939d4b4e",
+    "seed": 755990265,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:AhoyMateys_LCC",
+        "name": "Ahoy Mateys",
+        "version": null
+      },
+      {
+        "id": "precon:HeadsIWinTailsYouLose_SLD",
+        "name": "Heads I Win, Tails You Lose",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Ahoy Mateys",
+    "rounds": 14,
+    "decisions": 35,
+    "engineIssues": [
+      {
+        "id": "606015d7-41ec-43d2-b758-7397b62376e0",
+        "card": "Shared Animosity",
+        "situation": "Ahoy Mateys sesílá Shared Animosity (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "b59607de-7adf-408c-8671-1127ba93b927",
+        "card": "Zara, Renegade Recruiter",
+        "situation": "Ahoy Mateys sesílá Zara, Renegade Recruiter (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "503d7f97-0d13-4e58-b8c0-bcbe470b4dbe",
+        "card": "Mogg Assassin",
+        "situation": "Heads I Win, Tails You Lose sesílá Mogg Assassin (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "c44ff59b-48df-4ebb-8ad8-83e6915d6992",
+        "situation": "1. hlavní fáze: Zara, Renegade Recruiter nebo Herald's Horn",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 9: Heads I Win, Tails You Lose předal prioritu, i když mohl seslat vandalblast (Šetří removal: na stole soupeře není dost velká hrozba (největší 3.5, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "e11d088d",
+    "at": "2026-12-11T01:07:37.082Z",
+    "gameId": "a9a36a7b",
+    "seed": 350708623,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:LivingEnergy_DRC",
+        "name": "Living Energy",
+        "version": null
+      },
+      {
+        "id": "precon:PlaneswalkerParty_CMM",
+        "name": "Planeswalker Party",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Living Energy",
+    "rounds": 17,
+    "decisions": 63,
+    "engineIssues": [
+      {
+        "id": "8d62c007-b111-4d3d-ab91-ef4ea1bf1b4c",
+        "card": "Aether Hub",
+        "situation": "Living Energy hraje zemi Aether Hub (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "9723e088-6139-4666-877d-38f01a914357",
+        "card": "Sai, Master Thopterist",
+        "situation": "Living Energy sesílá Sai, Master Thopterist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2346d111-999a-4983-9335-2e8863d0e55b",
+        "card": "Saheeli, Radiant Creator",
+        "situation": "Living Energy sesílá Saheeli, Radiant Creator (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "14cbbf3e-0828-4888-b8af-2030c6220d9c",
+        "card": "Commodore Guff",
+        "situation": "Planeswalker Party sesílá Commodore Guff (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6c65bb11-1031-4196-b7a2-860b5fb82dab",
+        "card": "Jace, Architect of Thought",
+        "situation": "Planeswalker Party sesílá Jace, Architect of Thought (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "255a159b-d52f-49cc-821f-1fe25056946c",
+        "card": "Retrofitter Foundry",
+        "situation": "Living Energy sesílá Retrofitter Foundry (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "97d8da0c-75dd-4597-9772-64dd64539d3c",
+        "card": "Jace, Mirror Mage",
+        "situation": "Planeswalker Party sesílá Jace, Mirror Mage (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1e0bfb7e-1276-4df8-ab55-7391e1872183",
+        "card": "Gideon Jura",
+        "situation": "Planeswalker Party sesílá Gideon Jura (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3a20e8d2-430d-4757-bc3a-c9c1c228f894",
+        "card": "Jaya's Phoenix",
+        "situation": "Planeswalker Party sesílá Jaya's Phoenix (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "8af04e41-1d43-445c-83f3-e97869c7de32",
+        "card": "Fog Bank",
+        "situation": "Planeswalker Party sesílá Fog Bank (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2804cbb8-10db-43ac-aba0-2e4875158c18",
+        "card": "Nissa, Worldsoul Speaker",
+        "situation": "Living Energy sesílá Nissa, Worldsoul Speaker (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "beeaa3a4-0b8a-4108-a1e8-052f89cdbbad",
+        "card": "The Wanderer",
+        "situation": "Planeswalker Party sesílá The Wanderer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4cebbe6d-369f-4339-be03-3168def2e6bb",
+        "card": "Mangara, the Diplomat",
+        "situation": "Planeswalker Party sesílá Mangara, the Diplomat (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0d5d0109-7207-4d75-a465-60d1397dd0db",
+        "card": "Whirler Rogue",
+        "situation": "Living Energy sesílá Whirler Rogue (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "21830631-a301-4636-b52d-7c66a5ec20ae",
+        "card": "Architect of the Untamed",
+        "situation": "Living Energy sesílá Architect of the Untamed (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "24319939",
+    "at": "2026-12-11T01:07:37.179Z",
+    "gameId": "a068ae59",
+    "seed": 185746920,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:FoodAndFellowship_LTC",
+        "name": "Food and Fellowship",
+        "version": null
+      },
+      {
+        "id": "precon:RidersOfRohan_LTC",
+        "name": "Riders of Rohan",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Riders of Rohan",
+    "rounds": 25,
+    "decisions": 89,
+    "engineIssues": [
+      {
+        "id": "4cb8525f-ef69-41f5-90a1-0c6946270da7",
+        "card": "Unbreakable Formation",
+        "situation": "Riders of Rohan sesílá Unbreakable Formation (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "5d8d0361-c997-4693-8be7-c3817700ae87",
+        "card": "Champions of Minas Tirith",
+        "situation": "Riders of Rohan sesílá Champions of Minas Tirith (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "668fc104-dacf-4f12-af24-acb65055519f",
+        "card": "Faramir, Steward of Gondor",
+        "situation": "Riders of Rohan sesílá Faramir, Steward of Gondor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "88ff51d0-fd90-4ad6-84b2-715271e977a5",
+        "card": "Village Bell-Ringer",
+        "situation": "Riders of Rohan sesílá Village Bell-Ringer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "8d9f86cc-542d-469d-a52e-dc639b4b71e7",
+        "card": "Sam, Loyal Attendant",
+        "situation": "Food and Fellowship sesílá Sam, Loyal Attendant (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "65b056cf-f893-4daa-9a20-a8875a54c7d3",
+        "card": "Pippin, Warden of Isengard",
+        "situation": "Food and Fellowship sesílá Pippin, Warden of Isengard (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f4fda6a9-834d-4396-9c0e-39098ea20231",
+        "card": "Fealty to the Realm",
+        "situation": "Riders of Rohan sesílá Fealty to the Realm (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3bb437e7-6e39-47b4-b246-d13255c9175e",
+        "card": "Treebeard, Gracious Host",
+        "situation": "Food and Fellowship sesílá Treebeard, Gracious Host (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "cd9eab25-e3db-4d9e-8d0f-6f8d83088ce9",
+        "card": "Access Tunnel",
+        "situation": "Food and Fellowship hraje zemi Access Tunnel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "29053ff4-9f27-4479-98b3-189b806606bf",
+        "card": "Gwaihir, Greatest of the Eagles",
+        "situation": "Food and Fellowship sesílá Gwaihir, Greatest of the Eagles (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a54c5a3c-378b-4136-8490-873db60e8212",
+        "card": "Rosie Cotton of South Lane",
+        "situation": "Food and Fellowship sesílá Rosie Cotton of South Lane (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d84aab15-238e-43d7-8f1b-87f6b1bb8e6f",
+        "card": "Essence Warden",
+        "situation": "Food and Fellowship sesílá Essence Warden (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1de05b51-7d25-4726-9fec-9f7ca97abcc9",
+        "card": "Call for Unity",
+        "situation": "Food and Fellowship sesílá Call for Unity (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "4a140d48-64c2-46d7-86c1-5982910b261b",
+        "card": "Gilded Goose",
+        "situation": "Food and Fellowship sesílá Gilded Goose (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6b27526f-bf5b-44ca-a7fe-9ebd5c31d14f",
+        "card": "Frontier Warmonger",
+        "situation": "Riders of Rohan sesílá Frontier Warmonger (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "03719e5c-7365-4395-899b-56e6482be7b0",
+        "card": "Lobelia, Defender of Bag End",
+        "situation": "Food and Fellowship sesílá Lobelia, Defender of Bag End (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "14250c2a-93ad-4b24-b9d5-7e80004ab61f",
+        "situation": "1. hlavní fáze: Frodo, Adventurous Hobbit nebo Sam, Loyal Attendant",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 22: Food and Fellowship předal prioritu, i když mohl seslat toxic deluge (Šetří removal: na stole soupeře není dost velká hrozba (největší 6.6, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "e47cea14",
+    "at": "2026-12-11T01:07:37.281Z",
+    "gameId": "9e165d30",
+    "seed": 786013475,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:SultaiArisen_TDC",
+        "name": "Sultai Arisen",
+        "version": null
+      },
+      {
+        "id": "precon:BedeckedBrokers_NCC",
+        "name": "Bedecked Brokers",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Sultai Arisen",
+    "rounds": 34,
+    "decisions": 110,
+    "engineIssues": [
+      {
+        "id": "e92dd86a-756e-482e-bc93-5e7d71a8537d",
+        "card": "Rishkar, Peema Renegade",
+        "situation": "Counter Surge sesílá Rishkar, Peema Renegade (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "63b51e99-d18c-4934-b8d3-276dfa214f42",
+        "card": "Command Beacon",
+        "situation": "Most Wanted hraje zemi Command Beacon (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "172b212a-a3cb-4d06-87da-6060117a96ae",
+        "card": "Vivid Meadow",
+        "situation": "Bedecked Brokers hraje zemi Vivid Meadow (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "049cb943-5dfc-496e-a6ac-b913ea85cb81",
+        "card": "Perrie, the Pulverizer",
+        "situation": "Bedecked Brokers sesílá Perrie, the Pulverizer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "de787590-1228-4574-852e-a559ab5a9e39",
+        "card": "Teval, the Balanced Scale",
+        "situation": "Sultai Arisen sesílá Teval, the Balanced Scale (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2982ca1e-93aa-49d2-9022-a6afad19c9c7",
+        "card": "Midnight Clock",
+        "situation": "Bedecked Brokers sesílá Midnight Clock (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "22cfbdb8-b35f-46eb-bafa-4cb863025d61",
+        "card": "Steward of the Harvest",
+        "situation": "Sultai Arisen sesílá Steward of the Harvest (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1002807e-a58a-4d37-827b-74967e6dc524",
+        "card": "Avenging Huntbonder",
+        "situation": "Bedecked Brokers sesílá Avenging Huntbonder (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a7ef53e8-c401-46b9-bcf5-f6a972683eef",
+        "card": "Together Forever",
+        "situation": "Bedecked Brokers sesílá Together Forever (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "aab966a1-e118-4f10-bef2-7e079eccf422",
+        "card": "Oblivion Stone",
+        "situation": "Bedecked Brokers sesílá Oblivion Stone (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0cf1b58c-c52a-4f27-8ffb-d356af16e1c1",
+        "card": "Aven Courier",
+        "situation": "Bedecked Brokers sesílá Aven Courier (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f7af1910-5050-43bd-bc95-ff2403238e1e",
+        "card": "Storm of Forms",
+        "situation": "Bedecked Brokers sesílá Storm of Forms (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1f0e45f4-b697-4aa7-a8ec-2f270a63bf7b",
+        "card": "Conduit of Worlds",
+        "situation": "Sultai Arisen sesílá Conduit of Worlds (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3af7ae4a-ded8-4610-86dd-5bf180ac2697",
+        "card": "Vivid Creek",
+        "situation": "Bedecked Brokers hraje zemi Vivid Creek (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e6ecb4f8-3367-4dbd-8c23-ead818196f72",
+        "card": "Agent's Toolkit",
+        "situation": "Bedecked Brokers sesílá Agent's Toolkit (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "776be74c-4ff1-4cd6-8407-4bdaae94cbed",
+        "card": "Nyx Weaver",
+        "situation": "Sultai Arisen sesílá Nyx Weaver (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c14d7dc6-433a-491e-a76e-d42b46790a96",
+        "card": "Woe Strider",
+        "situation": "Sultai Arisen sesílá Woe Strider (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1cf0c437-9890-4dfd-af78-f3873ae4f1f0",
+        "card": "Power Conduit",
+        "situation": "Bedecked Brokers sesílá Power Conduit (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "91a52a97-4337-4898-a57d-11a5092f98d5",
+        "card": "Teval's Judgment",
+        "situation": "Sultai Arisen sesílá Teval's Judgment (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "8d7fc3f3-3b6e-4247-99bd-122d2fe8181f",
+        "card": "Skyboon Evangelist",
+        "situation": "Bedecked Brokers sesílá Skyboon Evangelist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "010ab60b-fdef-429a-87bb-66d469959e1b",
+        "card": "Slippery Bogbonder",
+        "situation": "Bedecked Brokers sesílá Slippery Bogbonder (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "9d8fd23e-ad60-4fb7-80c0-eb042264e7ad",
+        "situation": "1. hlavní fáze: Tasigur, the Golden Fang nebo Noxious Gearhulk",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kola 28, 30, 34: Sultai Arisen předal prioritu, i když mohl seslat living death (Pilot u karty teď nenašel přínos (skóre nevzniklo).)."
+    ]
+  },
+  {
+    "id": "e089a943",
+    "at": "2026-12-11T01:07:37.366Z",
+    "gameId": "52b04b36",
+    "seed": 331796682,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:SultaiArisen_TDC",
+        "name": "Sultai Arisen",
+        "version": null
+      },
+      {
+        "id": "precon:EveryoneSInvited_SLD",
+        "name": "Everyone's Invited!",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Sultai Arisen",
+    "rounds": 32,
+    "decisions": 113,
+    "engineIssues": [
+      {
+        "id": "35364cdc-90fc-43e7-ba68-7dd2fd64ec37",
+        "card": "Drownyard Temple",
+        "situation": "Jump Scare! hraje zemi Drownyard Temple (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "de787590-1228-4574-852e-a559ab5a9e39",
+        "card": "Teval, the Balanced Scale",
+        "situation": "Sultai Arisen sesílá Teval, the Balanced Scale (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "22cfbdb8-b35f-46eb-bafa-4cb863025d61",
+        "card": "Steward of the Harvest",
+        "situation": "Sultai Arisen sesílá Steward of the Harvest (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "295a7f0b-5add-4391-b13c-44807c17c0a4",
+        "card": "Gemhide Sliver",
+        "situation": "Everyone's Invited! sesílá Gemhide Sliver (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fb5b6096-30fa-4abd-8a4a-ad5ddafe9f8e",
+        "card": "The Bears of Littjara",
+        "situation": "Everyone's Invited! sesílá The Bears of Littjara (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d25fc60f-26de-4bc4-b3fe-f449431222b4",
+        "card": "Bloodline Pretender",
+        "situation": "Everyone's Invited! sesílá Bloodline Pretender (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4aec116f-e3d6-43fd-98f5-2421249fd7b0",
+        "card": "Meren of Clan Nel Toth",
+        "situation": "Sultai Arisen sesílá Meren of Clan Nel Toth (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "300628a0-1009-4345-9ffe-63c872a4e783",
+        "card": "Morophon, the Boundless",
+        "situation": "Everyone's Invited! sesílá Morophon, the Boundless (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "65138cef-bded-4911-a1aa-b7bf7cef949e",
+        "card": "Arcane Adaptation",
+        "situation": "Everyone's Invited! sesílá Arcane Adaptation (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0f37664c-fcdc-4cc0-ae6a-e8fc6c8e7811",
+        "card": "Shigeki, Jukai Visionary",
+        "situation": "Sultai Arisen sesílá Shigeki, Jukai Visionary (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0a43ce4b-5e31-4fb3-927d-769d68bcbadc",
+        "card": "Kishla Skimmer",
+        "situation": "Sultai Arisen sesílá Kishla Skimmer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "68542093-cc76-4baf-aea3-42099a728f8d",
+        "card": "Sophia, Dogged Detective",
+        "situation": "Everyone's Invited! sesílá Sophia, Dogged Detective (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "447d2b21-976d-42e4-a9e4-c8e345711b9f",
+        "card": "Kindred Discovery",
+        "situation": "Everyone's Invited! sesílá Kindred Discovery (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "839a675d-bf0d-4eb4-87d4-3bb3b355c44e",
+        "card": "Consuming Aberration",
+        "situation": "Sultai Arisen sesílá Consuming Aberration (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1ec16e6a-30a0-43db-b6af-4c408e167b56",
+        "card": "Crawling Sensation",
+        "situation": "Sultai Arisen sesílá Crawling Sensation (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 11: Everyone's Invited! předal prioritu, i když mohl seslat morophon, the boundless ze zóny velitele (Nechává si 2 many na protikouzlo.)."
+    ]
+  },
+  {
+    "id": "dfa51934",
+    "at": "2026-12-11T01:07:37.455Z",
+    "gameId": "c9b1f2e1",
+    "seed": 489218356,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:DoomPrevails_MSC",
+        "name": "Doom Prevails",
+        "version": null
+      },
+      {
+        "id": "precon:ForcesOfTheImperium_40K",
+        "name": "Forces of the Imperium",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Doom Prevails",
+    "rounds": 13,
+    "decisions": 34,
+    "engineIssues": [
+      {
+        "id": "7f136b44-2bc0-4fbe-a299-896d251a16b8",
+        "card": "Launch the Fleet",
+        "situation": "Forces of the Imperium sesílá Launch the Fleet (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5b793ed0-c6a3-44a6-b218-48ef5ea02e81",
+        "card": "Iron Monger, Sadistic Tycoon",
+        "situation": "Doom Prevails sesílá Iron Monger, Sadistic Tycoon (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b11c3e28-6fd4-4bdd-951b-dc3503165e23",
+        "card": "The Squadron Sinister",
+        "situation": "Doom Prevails sesílá The Squadron Sinister (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ae7e7384-55cb-4bf1-a507-6379272d2e4b",
+        "card": "Doctor Doom, King of Latveria",
+        "situation": "Doom Prevails sesílá Doctor Doom, King of Latveria (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "7532534e-5c4e-400d-902a-57f12cada5e1",
+        "situation": "1. hlavní fáze: Doctor Doom, King of Latveria nebo Kang Dynasty",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "18a42d63",
+    "at": "2026-12-11T01:07:37.532Z",
+    "gameId": "a02bca40",
+    "seed": 221677424,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:AhoyMateys_LCC",
+        "name": "Ahoy Mateys",
+        "version": null
+      },
+      {
+        "id": "precon:ScionsSpellcraftFinalFantasyXiv_FIC",
+        "name": "Scions & Spellcraft (FINAL FANTASY XIV)",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Scions & Spellcraft (FINAL FANTASY XIV)",
+    "rounds": 17,
+    "decisions": 65,
+    "engineIssues": [
+      {
+        "id": "0da224b3-1ed3-4922-b8b0-4a415ccf57d7",
+        "card": "Dire Fleet Ravager",
+        "situation": "Most Wanted sesílá Dire Fleet Ravager (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "a5399224-b4f2-493c-ad5e-6691155ceb9d",
+        "card": "Angrath's Marauders",
+        "situation": "Most Wanted sesílá Angrath's Marauders (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "b59607de-7adf-408c-8671-1127ba93b927",
+        "card": "Zara, Renegade Recruiter",
+        "situation": "Ahoy Mateys sesílá Zara, Renegade Recruiter (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "5b50c09d-a680-4f0d-ade4-cd31e6e73688",
+        "card": "Authority of the Consuls",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Authority of the Consuls (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ae0b4abd-78e9-4a39-b1ec-d9dbbdda72f9",
+        "card": "Departed Deckhand",
+        "situation": "Ahoy Mateys sesílá Departed Deckhand (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e7193809-1d67-4d18-ba20-b690ab383726",
+        "card": "Malcolm, Keen-Eyed Navigator",
+        "situation": "Ahoy Mateys sesílá Malcolm, Keen-Eyed Navigator (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e6983c8a-3b21-4bf0-9ce3-5a61e702b379",
+        "card": "Coveted Jewel",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Coveted Jewel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e91e1c8d-9f22-4701-828b-6d427af4d21c",
+        "card": "Tataru Taru",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Tataru Taru (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1fcbe26a-f351-41c6-9b0e-9d6ff0d1f71d",
+        "card": "The Indomitable",
+        "situation": "Ahoy Mateys sesílá The Indomitable (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0ce03c26-5123-4bf5-a1d8-48f135a0e19b",
+        "card": "King Narfi's Betrayal",
+        "situation": "Ahoy Mateys sesílá King Narfi's Betrayal (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "9ed46e5f-5384-466e-b60a-e8b0f56cf657",
+        "card": "Murderous Rider // Swift End",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Murderous Rider // Swift End (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f7a0983e-751c-4e48-8f04-3b1c7c0a9bf4",
+        "card": "Skeleton Crew",
+        "situation": "Ahoy Mateys dává na bojiště Skeleton Crew (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "975616b0-020d-4bb8-8927-15af3805bb75",
+        "card": "Breeches, Brazen Plunderer",
+        "situation": "Ahoy Mateys sesílá Breeches, Brazen Plunderer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7483dc9b-2460-49f7-854c-118f1d9740f8",
+        "card": "Papalymo Totolymo",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Papalymo Totolymo (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "33266d7a-557b-45ca-a900-38f476066c11",
+        "card": "Emet-Selch of the Third Seat",
+        "situation": "Scions & Spellcraft (FINAL FANTASY XIV) sesílá Emet-Selch of the Third Seat (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "b0559177",
+    "at": "2026-12-11T01:07:37.616Z",
+    "gameId": "4625a331",
+    "seed": 732051583,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:ArmForBattle_CMR",
+        "name": "Arm for Battle",
+        "version": null
+      },
+      {
+        "id": "precon:GraveyardOverdrive_M3C",
+        "name": "Graveyard Overdrive",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Graveyard Overdrive",
+    "rounds": 18,
+    "decisions": 54,
+    "engineIssues": [
+      {
+        "id": "4cb8525f-ef69-41f5-90a1-0c6946270da7",
+        "card": "Unbreakable Formation",
+        "situation": "Riders of Rohan sesílá Unbreakable Formation (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "cb91668a-c7b5-4829-a3d5-49651b1be063",
+        "card": "Sram, Senior Edificer",
+        "situation": "Arm for Battle sesílá Sram, Senior Edificer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5553a66f-1edc-4892-bf53-183b2039b2bd",
+        "card": "Brawn",
+        "situation": "Graveyard Overdrive sesílá Brawn (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1bf20157-61fb-4cc4-a87c-ebb0795e9c2d",
+        "card": "Disa the Restless",
+        "situation": "Graveyard Overdrive sesílá Disa the Restless (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d84b7314-ebb2-4dba-b143-2193e8b828ab",
+        "card": "Siege-Gang Lieutenant",
+        "situation": "Graveyard Overdrive sesílá Siege-Gang Lieutenant (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "71f1ee86-898a-461b-8a8a-f92fb35e978f",
+        "card": "Garruk, Apex Predator",
+        "situation": "Graveyard Overdrive sesílá Garruk, Apex Predator (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "e3ab9b19-3287-4f8a-8e18-fe981d388ec6",
+        "card": "Izoni, Thousand-Eyed",
+        "situation": "Graveyard Overdrive sesílá Izoni, Thousand-Eyed (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "be7ddf70-9288-4157-b7b5-399942294afc",
+        "card": "Selvala, Heart of the Wilds",
+        "situation": "Graveyard Overdrive sesílá Selvala, Heart of the Wilds (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "0c222569-65f5-443d-bd3b-dd7d8a2b17ed",
+        "situation": "1. hlavní fáze: Abrade nebo Odric, Lunarch Marshal",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": []
+  },
+  {
+    "id": "23792c41",
+    "at": "2026-12-11T01:07:37.715Z",
+    "gameId": "b029e956",
+    "seed": 658191937,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:HailCaesar_PIP",
+        "name": "Hail, Caesar",
+        "version": null
+      },
+      {
+        "id": "precon:AvengersAssemble_MSC",
+        "name": "Avengers Assemble",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Hail, Caesar",
+    "rounds": 18,
+    "decisions": 57,
+    "engineIssues": [
+      {
+        "id": "a05a0318-c287-4bfe-aa2b-128de71567b2",
+        "card": "Windbrisk Heights",
+        "situation": "Party Time hraje zemi Windbrisk Heights (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "97126a97-1e81-4cee-acf7-4522aca809b7",
+        "card": "Folk Hero",
+        "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Folk Hero (engine kartě nerozumí)",
+        "new": false
+      },
+      {
+        "id": "d8de3da6-f236-421d-bb6b-637124204098",
+        "card": "Relic of Legends",
+        "situation": "Avengers Assemble sesílá Relic of Legends (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "906a0c82-b707-4e38-a51e-57d15ab2f30e",
+        "card": "Deadly Dispute",
+        "situation": "Hail, Caesar sesílá Deadly Dispute (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "3acb74bd-a0cf-4b03-aa9a-a5f6ef13b444",
+        "card": "MacCready, Lamplight Mayor",
+        "situation": "Hail, Caesar sesílá MacCready, Lamplight Mayor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "9011bfa6-5f93-4d03-b338-57453faf4468",
+        "card": "Captain America, Team Leader",
+        "situation": "Avengers Assemble sesílá Captain America, Team Leader (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "44cec806-7c3b-4ec0-a731-ac0dbadc2cfd",
+        "card": "Photon, Mighty Marvel",
+        "situation": "Avengers Assemble sesílá Photon, Mighty Marvel (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "18be2078-096d-4518-b026-eac9f216765b",
+        "card": "She-Hulk, Wallbreaker",
+        "situation": "Avengers Assemble sesílá She-Hulk, Wallbreaker (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5e43e93a-3694-46df-87b1-5bcc53b85e7a",
+        "card": "Falcon and Redwing",
+        "situation": "Avengers Assemble sesílá Falcon and Redwing (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fa9baa37-cfd8-4544-a630-2880ce85aa73",
+        "card": "The Wasp, Winsome Avenger",
+        "situation": "Avengers Assemble sesílá The Wasp, Winsome Avenger (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "59a33485-69b6-4038-9212-3adb8843f6af",
+        "card": "Keeper of the Accord",
+        "situation": "Hail, Caesar sesílá Keeper of the Accord (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a81725fc-b35c-44d8-a534-6c0ea212e152",
+        "card": "Shang-Chi and the Ten Rings",
+        "situation": "Avengers Assemble sesílá Shang-Chi and the Ten Rings (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b9de88ba-26a0-4b8c-8996-cb34d968811d",
+        "card": "Boomer Scrapper",
+        "situation": "Hail, Caesar sesílá Boomer Scrapper (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 16: Avengers Assemble předal prioritu, i když mohl seslat dismantling wave → talisman of conviction (hail, caesar) (Šetří removal: na stole soupeře není dost velká hrozba (největší 8.0, práh 3.5).)."
+    ]
+  },
+  {
+    "id": "5a34aeb0",
+    "at": "2026-12-11T01:07:37.834Z",
+    "gameId": "1be2e3da",
+    "seed": 975025718,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:CounterBlitzFinalFantasyX_FIC",
+        "name": "Counter Blitz (FINAL FANTASY X)",
+        "version": null
+      },
+      {
+        "id": "precon:PhantomPremonition_KHC",
+        "name": "Phantom Premonition",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Phantom Premonition",
+    "rounds": 17,
+    "decisions": 49,
+    "engineIssues": [
+      {
+        "id": "fb5e1039-4e0e-4769-b9c4-728e1218947e",
+        "card": "Walking Ballista",
+        "situation": "Counter Surge sesílá Walking Ballista (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "fcc86cea-4a0c-4314-bd32-048907e6a1bb",
+        "card": "Tidus, Yuna's Guardian",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá Tidus, Yuna's Guardian (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "790ecff8-9bf6-4bde-bcef-4e0b45abf48e",
+        "card": "Gatta and Luzzu",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá Gatta and Luzzu (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "831adc95-921d-4907-86fa-bdfc037f8d2b",
+        "card": "Bred for the Hunt",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá Bred for the Hunt (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "b6eb7fdd-332c-432e-802b-34eece1b44ba",
+        "card": "Ranar the Ever-Watchful",
+        "situation": "Phantom Premonition sesílá Ranar the Ever-Watchful (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1c3d3587-29af-48c1-b84f-49198664b2b7",
+        "card": "O'aka, Traveling Merchant",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá O'aka, Traveling Merchant (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1f3ea189-238a-4a43-9b2a-ad34d606f7c8",
+        "card": "Flickerwisp",
+        "situation": "Phantom Premonition sesílá Flickerwisp (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "db989ef2-9154-457d-8f3c-93ba835238ca",
+        "card": "Summon: Valefor",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá Summon: Valefor (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1410676b-dac8-4baf-94b4-2823ab3f6478",
+        "card": "Summon: Magus Sisters",
+        "situation": "Counter Blitz (FINAL FANTASY X) sesílá Summon: Magus Sisters (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "89e13d08-4ada-4533-acaa-23b73e760877",
+        "card": "Niko Defies Destiny",
+        "situation": "Phantom Premonition sesílá Niko Defies Destiny (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": []
   }
 ]
