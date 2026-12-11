@@ -753,3 +753,78 @@ private let tuskcaller = card("Kazandu Tuskcaller", "Creature — Human Shaman",
     game.useAbilities(0)
     #expect(game.battlefield.first { $0.id == id }?.named["level"] == 1)
 }
+
+// MARK: - Vícestranné karty: transform (CR 701.27, 712) a modální oboustranné karty (CR 712.12)
+
+private func faced(_ name: String, _ type: String, _ cost: String, text: String, power: String? = nil, toughness: String? = nil,
+                   layout: String, back: [String: JSONValue]) -> CardPrinting {
+    var printing = card(name, type + " // " + (back["typeLine"]?.stringValue ?? ""), cost, text: text, power: power, toughness: toughness)
+    printing.json["layout"] = .string(layout)
+    printing.json["back"] = .object(back)
+    return printing
+}
+
+private let oddity = faced(
+    "Ulvenwald Oddity // Ulvenwald Behemoth", "Creature — Beast", "{2}{G}{G}",
+    text: "Trample, haste\n{5}{G}{G}: Transform this creature.\n//\nTrample, haste\nOther creatures you control get +1/+1 and have trample and haste.",
+    power: "4", toughness: "4", layout: "transform",
+    back: ["name": .string("Ulvenwald Behemoth"), "typeLine": .string("Creature — Horror"), "power": .string("8"), "toughness": .string("8")]
+)
+
+@Test func backFaceIsReadFromData() {
+    let model = EngineCard(oddity)
+    #expect(model.layout == "transform")
+    #expect(model.back?.name == "Ulvenwald Behemoth")
+    #expect(model.back?.power == 8)
+    #expect(model.back?.anthems.isEmpty == false)
+    #expect(model.activated.first?.effects == [.transform])
+    // Podmíněné otočení engine nehraje jako bezpodmínečné.
+    let keeper = EngineCard(card("Bloodline Keeper", "Creature — Vampire", "{2}{B}{B}", text: "{B}: Transform this creature. Activate only if you control five or more Vampires.", power: "3", toughness: "3"))
+    #expect(!keeper.activated.contains { $0.effects == [.transform] })
+}
+
+@Test func transformSwapsFacesAndBack() {
+    let game = table()
+    let id = put(game, oddity)
+    let bearId = put(game, bear)
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    let flipped = game.battlefield.first { $0.id == id }!
+    #expect(flipped.transformed && flipped.power == 8)
+    #expect(game.cards[flipped.card].name == "Ulvenwald Behemoth")
+    #expect(game.battlefield.first { $0.id == bearId }?.power == 3)
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 4)
+    // Do hřbitova jde karta, ne strana.
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    let real = game.battlefield.first { $0.id == id }!.printed!
+    game.remove(id, to: .graveyard)
+    #expect(game.cards[game.players[0].graveyard.last!].name == "Ulvenwald Oddity // Ulvenwald Behemoth")
+    #expect(game.players[0].graveyard.last == real)
+}
+
+@Test func aiTransformsOnlyToStrongerSide() {
+    let game = table()
+    for _ in 0..<7 { put(game, forest) }
+    let id = put(game, oddity)
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.transformed == true)
+    for index in game.battlefield.indices { game.battlefield[index].tapped = false; game.battlefield[index].usedAbility = false }
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.transformed == true)
+}
+
+@Test func modalCardBackPlaysAsLand() {
+    let game = table()
+    let restoration = add(game, faced(
+        "Sea Gate Restoration // Sea Gate, Reborn", "Sorcery", "{4}{U}{U}{U}",
+        text: "Draw cards equal to the number of cards in your hand plus one. You have no maximum hand size for the rest of the game.\n//\nAs Sea Gate, Reborn enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
+        layout: "modal_dfc", back: ["name": .string("Sea Gate, Reborn"), "typeLine": .string("Land")]
+    ))
+    game.players[0].hand = [restoration]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    let land = game.battlefield.first { $0.printed == restoration }
+    #expect(land != nil && land!.types.contains(.land))
+    #expect(game.players[0].hand.isEmpty)
+}

@@ -215,6 +215,8 @@ enum Effect: Hashable, Sendable {
     case adapt(Amount)
     /// Level up (CR 702.87): žeton úrovně na zdroj; od dané úrovně platí jiný pás (síla, odolnost, schopnosti).
     case levelUp
+    /// Transform (CR 701.27): permanent se otočí na druhou stranu (nebo zpět).
+    case transform
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -594,6 +596,11 @@ struct EngineCard: Sendable {
     var landsFromLibrary = false
     /// „You may cast [druh] spells from the top of your library“ (Mystic Forge, Melek, Future Sight).
     var castFromTop: TopCast?
+    /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
+    var layout = ""
+    /// Druhá strana (nejvýš jedna), když ji data mají.
+    var faces: [EngineCard] = []
+    var back: EngineCard? { faces.first }
     var isAura = false
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).

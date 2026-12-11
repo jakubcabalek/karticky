@@ -135,3 +135,16 @@ dosažený. AI zvedá Class po kouzlech, když zbývá mana, a level up, když j
 | `when ~ becomes level 2, draw two cards.` | `levelTriggers[2]` |
 | `level up {1}{g}` | aktivovaná `.levelUp` (žeton „level“) |
 | `level 2-5` / `level 6+` a pod tím `1/1` | pás od úrovně 2 / 6 se sílou a odolností |
+
+## Vícestranné karty: transform (CR 701.27, 712) a modální oboustranné karty (CR 712.12)
+
+Druhá strana přichází z dat: u preconů pole `b` a druh karty `y` z `scripts/opponent-decks.mjs` (loader je dá do
+`back` a `layout`), engine z ní postaví `EngineCard.back`. Bytost na druhé straně bez síly a odolnosti v datech
+engine nepostaví. Otočený permanent má model druhé strany, karta zůstává v `printed`.
+
+| Věta | Efekt |
+| --- | --- |
+| `{5}{g}{g}: transform ~.` | `.transform` (AI jen na silnější stranu, zpátky ne) |
+| `exile ~, then return her to the battlefield transformed under her owner's control.` | `.transform` (zjednodušeně, CR 712.14a) |
+| `{b}: transform ~. activate only if …` | engine nečte (podmínku neumí ověřit) |
+| modal_dfc se zemí vzadu | AI zahraje zadní stranu jako zemi, když nemá jinou a přední strana je daleko |

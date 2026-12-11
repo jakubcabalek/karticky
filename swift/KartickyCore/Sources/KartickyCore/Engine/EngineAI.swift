@@ -453,6 +453,16 @@ extension EngineGame {
     }
 
     /// Země z vršku knihovny (Courser of Kruphix) nebo ze hřbitova (Crucible of Worlds), když v ruce žádná není.
+    /// Karta z ruky, jejíž zadní strana je země (modal_dfc): jen když přední strana nejde brzy seslat nebo chybí země.
+    private func modalLand(_ seat: Int) -> Int? {
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+        return players[seat].hand.firstIndex { card in
+            let model = cards[card]
+            guard model.layout == "modal_dfc", !model.isLand, let back = model.back, back.isLand else { return false }
+            return lands < 4 || model.manaValue > lands + 2
+        }
+    }
+
     private func playLandElsewhere(_ seat: Int) -> Bool {
         let sources = battlefield.filter { $0.controller == seat }.map { cards[$0.card] }
         let card: Int
@@ -463,6 +473,16 @@ extension EngineGame {
                   let position = players[seat].graveyard.lastIndex(where: { cards[$0].isLand }) {
             card = players[seat].graveyard.remove(at: position)
             note(seat, "hraje zemi ze hřbitova")
+        } else if let position = modalLand(seat) {
+            // Modální oboustranná karta (CR 712.12): zadní stranu lze zahrát jako zemi.
+            let real = players[seat].hand.remove(at: position)
+            cards.append(cards[real].back!)
+            note(seat, "hraje zemi \(cards[real].back!.name) (zadní strana)")
+            players[seat].landsPlayed += 1
+            let id = enter(cards.count - 1, controller: seat)
+            if let index = index(of: id) { battlefield[index].printed = real }
+            resolveStack()
+            return true
         } else {
             return false
         }
@@ -875,6 +895,9 @@ extension EngineGame {
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .transform:
+                // Otočení se vyplatí, když je druhá strana silnější (odhad podle síly a hodnoty karty).
+                value = 30
             case .levelUp:
                 // Cena úrovně se počítá v `growthBonus` podle toho, jak daleko je další pás.
                 value = 0
@@ -990,6 +1013,12 @@ extension EngineGame {
                 bonus += score(model.effects(.becomesMonstrous), seat: seat, x: added, precombat: true) ?? 0
             case .adapt:
                 if permanent.counters > 0 { return nil }
+            case .transform:
+                // Zpátky na přední stranu ani na slabší druhou stranu ne.
+                let front = cards[permanent.printed ?? permanent.card]
+                guard !permanent.transformed, let back = front.back else { return nil }
+                let gain = Double(back.power + back.toughness - front.power - front.toughness) + 3 * (back.value - front.value)
+                if gain < 0 { return nil }
             case .levelUp:
                 // Vyplatí se, jen když další pás (nová síla a schopnosti) je nejvýš tři úrovně daleko.
                 let base = cards[permanent.printed ?? permanent.card]

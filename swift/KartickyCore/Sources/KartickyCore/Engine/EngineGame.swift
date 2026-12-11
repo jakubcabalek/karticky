@@ -147,6 +147,8 @@ struct Permanent {
     var monstrous = false
     /// Úroveň Class (CR 716.3: vstupuje na úrovni 1) a pás level up (0 = karta bez pásu).
     var classLevel = 1
+    /// Otočený na druhou stranu (CR 712.8e).
+    var transformed = false
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
@@ -1601,6 +1603,9 @@ final class EngineGame {
             note(controller, "\(model.name) je monstrózní (+\(count))")
             push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
             refreshStatics()
+        case .transform:
+            guard let source, let index = index(of: source) else { break }
+            transform(index)
         case .levelUp:
             guard let source, let index = index(of: source) else { break }
             battlefield[index].named["level", default: 0] += 1
@@ -1708,6 +1713,23 @@ final class EngineGame {
         battlefield[index].baseToughness = model.toughness
         battlefield[index].baseKeywords = model.keywords
         battlefield[index].mana = model.mana
+    }
+
+    /// Transform (CR 701.27, 712.8): přední strana ↔ druhá. Nové věrnosti dostane planeswalker z druhé strany
+    /// (zjednodušení „exile, then return transformed“, CR 712.14a).
+    func transform(_ index: Int) {
+        let real = battlefield[index].printed ?? battlefield[index].card
+        let front = cards[real]
+        guard let back = front.back, front.layout != "modal_dfc" else { return }
+        if battlefield[index].transformed {
+            become(index, model: front)
+        } else {
+            become(index, model: back)
+            if back.types.contains(.planeswalker) && !front.types.contains(.planeswalker) { battlefield[index].loyalty = back.loyalty }
+        }
+        battlefield[index].transformed.toggle()
+        note(battlefield[index].controller, "otáčí \(front.name) na \(cards[battlefield[index].card].name)")
+        refreshStatics()
     }
 
     /// Level up (CR 711.2): podle počtu žetonů úrovně platí nejvyšší dosažený pás.

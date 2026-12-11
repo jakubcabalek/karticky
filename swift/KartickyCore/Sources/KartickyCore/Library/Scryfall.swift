@@ -68,17 +68,6 @@ public func parseCard(_ raw: JSONValue) -> CardPrinting {
     if let colors = strings(present(card["colors"], else: front["colors"])) { json["colors"] = colors }
     if let identity = strings(card["color_identity"]) { json["colorIdentity"] = identity }
     if !legalities.isEmpty { json["legalities"] = .object(legalities.filter { $0.value.stringValue != nil }) }
-    if let layout = nonEmpty(text(card["layout"])), layout != "normal" { json["layout"] = .string(layout) }
-    // Druhá strana (oboustranné karty, adventure …) pro herní engine: jméno, typ, cena, síla, odolnost, věrnost.
-    if faces.count > 1 {
-        let back = faces[1]
-        var face: [String: JSONValue] = [:]
-        for (key, source) in [("name", "name"), ("typeLine", "type_line"), ("manaCost", "mana_cost"), ("power", "power"),
-                              ("toughness", "toughness"), ("loyalty", "loyalty")] {
-            if let value = nonEmpty(text(back[source])) { face[key] = .string(value) }
-        }
-        json["back"] = .object(face)
-    }
     return CardPrinting(json: json)
 }
 
