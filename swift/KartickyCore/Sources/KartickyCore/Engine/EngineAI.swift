@@ -308,6 +308,7 @@ extension EngineGame {
             players[seat].hand.remove(at: index)
             players[seat].graveyard.append(card)
             note(seat, "cyklí \(model.name)")
+            discarded(seat)
             apply([model.landcycling ? .landToHand(1) : .draw(.fixed(1))], controller: seat, source: nil, x: 0)
             resolveStack()
         }
@@ -669,8 +670,13 @@ extension EngineGame {
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30
-            case .tuckSelf:
+            case .tuckSelf, .bounceSelf:
                 value = 0
+            case .sacrificeSelf:
+                value = -10
+            case .payThen(let cost, let inner):
+                guard canPay(seat, cost), let worth = score(inner, seat: seat, x: x, precombat: precombat) else { return nil }
+                value = worth - 3 * Double(cost.total)
             case .regenerateSelf:
                 // Štít před bojem: jen jeden a jen když má hráč bytosti, o které může přijít.
                 if !precombat || myCreatures.isEmpty || myCreatures.contains(where: { $0.regenShields > 0 }) { return nil }
@@ -1097,6 +1103,15 @@ extension EngineGame {
         for defender in opponents(of: seat) {
             declareBlocks(defender)
         }
+        // „Whenever ~ blocks“ / „whenever ~ becomes blocked“ (jednou za útok, CR 509.3c/d).
+        for attacker in battlefield where attacker.attacking != nil && !attacker.blockedBy.isEmpty {
+            if let effects = cards[attacker.card].triggers[.becomesBlocked] { push(effects, controller: attacker.controller, source: attacker.id) }
+            for id in attacker.blockedBy {
+                guard let blocker = battlefield.first(where: { $0.id == id }), let effects = cards[blocker.card].triggers[.blocks] else { continue }
+                push(effects, controller: blocker.controller, source: blocker.id)
+            }
+        }
+        resolveStack()
         breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
@@ -1458,6 +1473,7 @@ extension EngineGame {
                 if let pick = hand.indices.filter({ !cards[hand[$0]].types.isDisjoint(with: types) })
                     .min(by: { cards[hand[$0]].manaValue < cards[hand[$1]].manaValue }) {
                     players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+                    discarded(seat)
                 }
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
@@ -1473,5 +1489,11 @@ extension EngineGame {
                 }
             }
         }
+    }
+
+    /// Volitelná platba v efektu („you may pay {2}. if you do, …“): zaplatí, když se efekt vyplatí a je čím.
+    func wantsToPay(_ cost: EngineCost, for effects: [Effect], seat: Int) -> Bool {
+        guard canPay(seat, cost), let worth = score(effects, seat: seat, x: 0, precombat: true) else { return false }
+        return worth - 3 * Double(cost.total) >= 20
     }
 }

@@ -97,7 +97,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(try scripted("Centaur Vinecrasher").enterCounters == .fixed(2))
     _ = try scripted("Chaos Dragon")
     #expect(has(try scripted("Charmbreaker Devils"), .upkeep, .raise([.instant, .sorcery], toBattlefield: false, anyGraveyard: false)))
-    #expect(has(try scripted("Chishiro, the Shattered Blade"), .artifactEnters, .tokens(.fixed(1), power: 2, toughness: 2, keywords: .menace, subtype: "spirit")))
+    #expect(try scripted("Chishiro, the Shattered Blade").watches.contains { $0.event == .enters && $0.effects.contains(.tokens(.fixed(1), power: 2, toughness: 2, keywords: .menace, subtype: "spirit")) })
 }
 
 @Test func cards301to400ScriptsPlay() throws {

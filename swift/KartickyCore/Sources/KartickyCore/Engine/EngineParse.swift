@@ -160,6 +160,7 @@ private enum Patterns {
     static let sacrificeHead = Rx(#"^whenever (you|a player|an opponent) sacrifices? (another |an? |one or more )(other )?([a-z\- ]+?)$"#)
     static let graveyardGrant = Rx(#"^as long as ~ is in your graveyard(?: and you control an? ([a-z]+))?, creatures you control have ([a-z, ]+)\.$"#)
     static let graveyardEnterCounter = Rx(#"^as long as ~ is in your graveyard, each ([a-z]+) creature you control enters with an additional \+1/\+1 counter on it\.$"#)
+    static let payThen = Rx(#"(?:^|, )you may pay ((?:\{[^}]+\})+)\. if you do, ([^.]+\.)$"#)
     static let tribalLord = Rx(#"^(other )?([a-z]+s) you control (?=get|have)"#)
     static let selfBonus = Rx(#"^~ gets \+(\d+)/\+(\d+)\.?$"#)
     static let lifeAboveStart = Rx(#"^as long as you have at least (\d+) life more than your starting life total, "#)
@@ -246,6 +247,14 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    // „You may pay {2}. If you do, …“: platba je volitelná, efekty až po ní.
+    if let match = Patterns.payThen.first(text) {
+        let inner = parseEffects(match[2])
+        return inner.isEmpty ? [] : [.payThen(EngineCost(match[1]), inner)]
+    }
+    let selfOnly = text.components(separatedBy: ", ").last ?? text
+    if selfOnly == "sacrifice ~." || text == "sacrifice ~." { return [.sacrificeSelf] }
+    if selfOnly == "return ~ to its owner's hand." || text == "return ~ to its owner's hand." { return [.bounceSelf] }
     // Házení mincí a tajné volby engine nehraje (Fiery Gambit, Prisoner's Dilemma).
     if text.contains("flip a coin") || text.contains("secretly chooses") { return [] }
     // „If seven or more creatures died this turn, instead …“: silnější varianta téhož efektu, ne efekt navíc.
@@ -722,7 +731,9 @@ extension EngineCard {
             text = text.replacingOccurrences(of: name, with: "~")
         }
         for alias in ["this creature", "this artifact", "this enchantment", "this land", "this permanent", "this vehicle",
-                      "this equipment", "this aura", "this planeswalker", "this saga", "this spell", "this card"] {
+                      "this equipment", "this aura", "this planeswalker", "this saga", "this spell", "this card",
+                      "this siege", "this battle", "this spacecraft", "this class", "this case", "this room", "this kindred",
+                      "this background", "this role", "this token", "this door", "this attraction", "this contraption"] {
             text = text.replacingOccurrences(of: alias, with: "~")
         }
         text = text.replacingOccurrences(of: "enters the battlefield", with: "enters")
@@ -1254,6 +1265,13 @@ extension EngineCard {
         guard let comma = text.firstIndex(of: ",") else { return false }
         let head = String(text[..<comma])
         func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
+        // Spouštěče na cizí krok nebo cizí akci: „that player“ / „they“ je hráč, který ho spustil. Engine ten údaj
+        // do efektu nepředává, takže takovou větu raději nepřečte, než aby zranění nebo líznutí šlo jinému hráči.
+        let body = text[text.index(after: comma)...]
+        let mentionsTrigger = body.contains("that player") || body.contains(" they ") || body.contains(" their ") || body.contains("unless")
+        let playerContext = ["at the beginning of each", "at the beginning of the end step", "whenever an opponent draws", "whenever an opponent discards",
+                             "at the beginning of combat on each opponent's turn"].contains { head.hasPrefix($0) }
+        if playerContext && mentionsTrigger { return false }
         func starts(_ prefixes: String...) -> Bool { prefixes.contains { head.hasPrefix($0) } }
         if starts("when you cast ~") {
             // Spouštěč při seslání (Sauron, Lord of the Rings): engine ho vyhodnotí při příchodu.
@@ -1267,12 +1285,34 @@ extension EngineCard {
         } else if starts("when ~ dies", "whenever ~ dies", "when ~ leaves the battlefield", "when ~ is put into a graveyard from the battlefield") {
             add(.dies)
         } else if starts("at the beginning of your upkeep", "at the beginning of combat on your turn", "at the beginning of your precombat main phase",
-                         "at the beginning of your draw step", "at the beginning of each upkeep", "at the beginning of each combat",
-                         "at the beginning of your first main phase") {
+                         "at the beginning of your draw step", "at the beginning of your first main phase") {
             add(.upkeep)
-        } else if starts("at the beginning of your end step", "at the beginning of each end step", "at the beginning of the end step",
-                         "at the beginning of your second main phase", "at the beginning of your postcombat main phase") {
+        } else if starts("at the beginning of each upkeep", "at the beginning of each player's upkeep", "at the beginning of each combat") {
+            add(.eachUpkeep)
+        } else if starts("at the beginning of each opponent's upkeep", "at the beginning of combat on each opponent's turn") {
+            add(.opponentUpkeep)
+        } else if starts("at the beginning of your end step", "at the beginning of your second main phase", "at the beginning of your postcombat main phase",
+                         "at the beginning of each of your postcombat main phases") {
             add(.endStep)
+        } else if starts("at the beginning of each end step", "at the beginning of the end step", "at the beginning of each player's end step") {
+            add(.eachEndStep)
+        } else if starts("at the beginning of each opponent's end step") {
+            add(.opponentEndStep)
+        } else if head == "whenever ~ is dealt damage" || head == "enrage — whenever ~ is dealt damage" {
+            add(.dealtDamage)
+        } else if head == "whenever ~ blocks" {
+            add(.blocks)
+        } else if head == "whenever ~ becomes blocked" {
+            add(.becomesBlocked)
+        } else if head == "whenever ~ blocks or becomes blocked" {
+            add(.blocks)
+            add(.becomesBlocked)
+        } else if head == "whenever you discard a card" || head == "whenever you cycle or discard a card" {
+            add(.discard)
+        } else if head == "whenever an opponent discards a card" {
+            add(.opponentDiscards)
+        } else if head == "whenever an opponent draws a card" {
+            add(.opponentDraws)
         } else if starts("whenever ~ deals combat damage to a player", "whenever ~ deals combat damage to an opponent",
                          "whenever ~ deals combat damage to one or more", "whenever ~ deals damage to a player", "whenever ~ deals damage to an opponent") {
             add(.combatDamage)

@@ -372,6 +372,7 @@ final class EngineGame {
         finished = other.finished
         winner = other.winner
         comboWin = other.comboWin
+        delayedReturns = other.delayedReturns
         random = other.random
         log = nil
         names = other.names
@@ -485,6 +486,7 @@ final class EngineGame {
             battlefield[index].usedAbility = false
         }
         trigger(.upkeep, of: seat)
+        triggerAll(.eachUpkeep, opponents: .opponentUpkeep, active: seat)
         resolveStack()
         if !(twoPlayer && turnCount == 0) {
             let before = players[seat].hand.count
@@ -520,6 +522,7 @@ final class EngineGame {
         if going() {
             returnDelayed()
             trigger(.endStep, of: seat)
+            triggerAll(.eachEndStep, opponents: .opponentEndStep, active: seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
         }
@@ -602,7 +605,10 @@ final class EngineGame {
             players[seat].cardsDrawn += 1
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
-        if drawn > 0 { trigger(.drawCard, of: seat) }
+        if drawn > 0 {
+            trigger(.drawCard, of: seat)
+            triggerOpponents(.opponentDraws, of: seat, times: drawn)
+        }
     }
 
     func gainLife(_ seat: Int, _ amount: Int) {
@@ -638,6 +644,7 @@ final class EngineGame {
             }
             note(seat, "odhazuje \(cards[players[seat].hand[pick]].name)")
             players[seat].graveyard.append(players[seat].hand.remove(at: pick))
+            discarded(seat)
         }
     }
 
@@ -1038,6 +1045,31 @@ final class EngineGame {
     }
 
     /// Spouštěče daného druhu na všech permanentech hráče.
+    /// Spouštěče všech hráčů na krok aktivního hráče: `each` u každého, `opponents` jen u jeho soupeřů.
+    func triggerAll(_ each: TriggerEvent, opponents: TriggerEvent, active: Int) {
+        for permanent in battlefield where players[permanent.controller].alive {
+            let model = cards[permanent.card]
+            if let effects = model.triggers[each] { push(effects, controller: permanent.controller, source: permanent.id) }
+            if permanent.controller != active, let effects = model.triggers[opponents] {
+                push(effects, controller: permanent.controller, source: permanent.id)
+            }
+        }
+    }
+
+    /// Spouštěč permanentů soupeřů hráče `seat` („whenever an opponent draws / discards a card“), `times`krát.
+    func triggerOpponents(_ event: TriggerEvent, of seat: Int, times: Int = 1) {
+        for permanent in battlefield where permanent.controller != seat && players[permanent.controller].alive {
+            guard let effects = cards[permanent.card].triggers[event] else { continue }
+            for _ in 0..<times { push(effects, controller: permanent.controller, source: permanent.id) }
+        }
+    }
+
+    /// Hráč odhodil kartu (i cyklením): „whenever you discard“ a „whenever an opponent discards“.
+    func discarded(_ seat: Int, count: Int = 1) {
+        for _ in 0..<count { trigger(.discard, of: seat) }
+        triggerOpponents(.opponentDiscards, of: seat, times: count)
+    }
+
     func trigger(_ event: TriggerEvent, of seat: Int, except: Int? = nil) {
         for permanent in battlefield where permanent.controller == seat && permanent.id != except {
             if let effects = cards[permanent.card].triggers[event] { push(effects, controller: seat, source: permanent.id) }
@@ -1484,6 +1516,14 @@ final class EngineGame {
             }
         case .tuckSelf:
             break
+        case .payThen(let cost, let inner):
+            if wantsToPay(cost, for: inner, seat: controller), pay(controller, cost) {
+                apply(inner, controller: controller, source: source, x: x)
+            }
+        case .sacrificeSelf:
+            if let source, index(of: source) != nil { sacrifice(source) }
+        case .bounceSelf:
+            if let source, index(of: source) != nil { remove(source, to: .hand) }
         case .regenerateSelf:
             if let source, let index = index(of: source) { battlefield[index].regenShields += 1 }
         case .pumpTeam(let power, let toughness, let keywords):
@@ -1736,6 +1776,9 @@ final class EngineGame {
         guard amount > 0, let index = index(of: id) else { return }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
+        if let effects = cards[battlefield[index].card].triggers[.dealtDamage] {
+            push(effects, controller: battlefield[index].controller, source: id, x: amount)
+        }
     }
 
     private func landInLibrary(_ seat: Int) -> Int? {

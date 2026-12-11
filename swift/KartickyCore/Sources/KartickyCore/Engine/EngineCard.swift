@@ -169,6 +169,10 @@ enum Effect: Hashable, Sendable {
     case regenerateSelf
     /// „When ~ dies, put it on the bottom of its owner's library“ (Murderous Rider).
     case tuckSelf
+    /// „You may pay {2}. If you do, …“: volitelná platba, po ní efekty.
+    indirect case payThen(EngineCost, [Effect])
+    /// „Sacrifice ~.“ / „Return ~ to its owner's hand.“ (zdroj efektu).
+    case sacrificeSelf, bounceSelf
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
@@ -420,6 +424,12 @@ enum TriggerEvent: Hashable, Sendable {
     case groupCombatDamage
     /// „Whenever a commander an opponent controls dies“.
     case opponentCommanderDies
+    /// Na začátku každého / soupeřova upkeepu a end stepu (ne jen tvého).
+    case eachUpkeep, opponentUpkeep, eachEndStep, opponentEndStep
+    /// „Whenever ~ is dealt damage“ (X = zranění), „whenever ~ blocks“, „whenever ~ becomes blocked“.
+    case dealtDamage, blocks, becomesBlocked
+    /// „Whenever you discard a card“, „whenever an opponent discards a card“, „whenever an opponent draws a card“.
+    case discard, opponentDiscards, opponentDraws
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
