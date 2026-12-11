@@ -643,6 +643,22 @@ extension EngineGame {
             id += ":flashback"
             label += " (flashback)"
         }
+        if let exile = play.exileIndex {
+            id += ":exil"
+            label += " z exilu"
+            let entry = players[seat].playable[exile]
+            factors.append(entry.window == .thisTurn ? "z exilu, po tahu propadne" : "z exilu")
+            if entry.free { factors.append("zdarma") }
+        }
+        if play.fromTop {
+            id += ":vrsek"
+            label += " z vršku knihovny"
+        }
+        if play.faceDown {
+            id += ":licem-dolu"
+            label = "Seslat \(model.name) lícem dolů za {3}"
+            factors.append("lícem dolů 2/2, otočení za \(model.morph.map { "\($0.total)" } ?? "?") many")
+        }
         if play.mode > 0 { id += ":rezim\(play.mode)" }
         if model.modes.count > 1 { label += " – režim \(play.mode + 1)" }
         if play.x > 0 { label += " (X = \(play.x))" }
@@ -657,7 +673,7 @@ extension EngineGame {
         if model.isRamp { factors.append("ramp") }
         if model.isDraw { factors.append("lízání") }
         if model.isRemoval { factors.append("odstranění") }
-        if model.isCreature { factors.append("bytost \(model.power)/\(model.toughness)") }
+        if model.isCreature && !play.faceDown { factors.append("bytost \(model.power)/\(model.toughness)") }
         if model.support != .full { factors.append(model.support == .none ? "engine kartě nerozumí" : "engine hraje jen část textu") }
         return PilotOption(
             id: id, label: label, card: model.name, target: pilotTarget(seat, card: play.card, mode: play.mode, x: play.x),
@@ -704,7 +720,7 @@ extension EngineGame {
         var choices: [Play?] = []
         let planningScores = planned.count > 1 && lastPlanningScores.count == planned.count ? lastPlanningScores : []
         for play in plays + unplannedPlays(seat, except: plays) {
-            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode }
+            let isPlanned = plays.contains { $0.card == play.card && $0.mode == play.mode && $0.faceDown == play.faceDown }
             var option = castOption(seat, play, planned: isPlanned, available: available)
             guard !options.contains(where: { $0.id == option.id }) else { continue }
             if isPlanned, play.card != ai.card || play.mode != ai.mode {
@@ -723,7 +739,10 @@ extension EngineGame {
             whyNot: "Má na co manu: \(cards[ai.card].name) (odhad \(scoreText(ai.score)))."
         ))
         choices.append(nil)
-        let suggested = choices.firstIndex { $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot } ?? 0
+        let suggested = choices.firstIndex {
+            $0?.card == ai.card && $0?.mode == ai.mode && $0?.commanderSlot == ai.commanderSlot && $0?.faceDown == ai.faceDown
+                && $0?.exileIndex == ai.exileIndex && $0?.fromTop == ai.fromTop
+        } ?? 0
         let phase = precombat ? "1. hlavní fáze" : "2. hlavní fáze"
         let reason = castReason(seat, play: ai, plays: plays, target: options[suggested].target, available: available, planned: planned, scores: planningScores)
 
@@ -749,7 +768,13 @@ extension EngineGame {
         let model = cards[play.card]
         let rival = opponents(of: seat).max { playerThreat($0) < playerThreat($1) }
         var first: String
-        if play.score >= 500 {
+        if play.faceDown {
+            first = "Seslat \(model.name) lícem dolů za {3}, protože na celou cenu (\(model.manaValue)) ještě nemám a 2/2 teď je lepší než nic; otočím ji, až na to bude mana."
+        } else if let exile = play.exileIndex {
+            first = players[seat].playable[exile].window == .thisTurn
+                ? "Seslat \(model.name) z exilu, protože na konci tahu propadne."
+                : "Seslat \(model.name) z exilu: je to karta navíc a ruka mi zůstane."
+        } else if play.score >= 500 {
             first = "Seslat \(model.name), protože tím dokončím kombinaci a vyhraju."
         } else if play.commanderSlot != nil {
             first = "Seslat velitele \(model.name), protože mám \(available) many a velitel je jádro balíčku (pilot za něj přidává +25)."

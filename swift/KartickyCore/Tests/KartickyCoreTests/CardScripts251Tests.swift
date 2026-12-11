@@ -67,7 +67,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(activates(cabinet, .counters(.fixed(2), .target)))
     #expect(activates(try scripted("Ashling the Pilgrim"), .counters(.fixed(1), .own)))
     #expect(try scripted("Atarka, World Render").anthems.contains { $0.subtype == "dragon" && $0.keywords.contains(.doubleStrike) })
-    #expect(try scripted("Aura Gnarlid").scaling?.count == .enchantments)
+    #expect(try scripted("Aura Gnarlid").scaling.map { if case .allPermanents(let filter) = $0.count { filter.subtypes == ["aura"] } else { false } } == true)
     #expect(try scripted("Avacyn, Angel of Horror").returnsDying)
     #expect(has(try scripted("Avenging Huntbonder"), .attack, .pump(power: .fixed(0), toughness: .fixed(0), keywords: .doubleStrike)))
     let ayara = try scripted("Ayara, First of Locthwain")

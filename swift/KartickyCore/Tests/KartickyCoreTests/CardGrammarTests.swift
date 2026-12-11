@@ -98,9 +98,9 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let lodge = EngineCard(card("Lodge", "Artifact", "{3}", text: "Tap two untapped artifacts you control: Draw a card."))
     #expect(lodge.activated.first?.extra == [.tapUntapped(PermanentFilter(types: .artifact, other: true), count: 2)])
 
-    // Energie a podobné symboly engine neumí zaplatit: věta zůstane nepřečtená.
+    // Energie se platí ze žetonů hráče (viz EngineMechanicsTests).
     let coil = EngineCard(card("Coil", "Artifact", "{1}", text: "Pay {E}{E}: Draw a card."))
-    #expect(coil.activated.isEmpty)
+    #expect(coil.activated.first?.extra == [.payEnergy(2)])
 }
 
 @Test func sacrificeCostIsPaidInGame() {

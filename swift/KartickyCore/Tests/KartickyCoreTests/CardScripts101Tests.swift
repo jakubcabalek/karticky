@@ -58,10 +58,10 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Gemhide Sliver", { $0.anthems.contains { $0.subtype == "sliver" && $0.mana == ManaBit.anyColor } && $0.support == .full }),
     ("Spark Double", { $0.clone == .ownCreature && $0.cloneCounters == 1 }),
     ("Rin and Seri, Inseparable // Rin and Seri, Inseparable", { card in
-        card.castWatches.contains { $0.filter.subtypes == ["dog"] && $0.effects == [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "cat")] }
+        card.castSubtypes == ["dog"] && card.triggers[.cast] == [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "cat")]
             && card.castWatches.contains { $0.filter.subtypes == ["cat"] && $0.effects == [.tokens(fixed(1), power: 1, toughness: 1, keywords: none, subtype: "dog")] }
     }),
-    ("Forsaken Monument", { $0.castWatches.contains { $0.filter.colorless && $0.effects == [.gainLife(fixed(2))] } }),
+    ("Forsaken Monument", { $0.castColorless && $0.triggers[.cast] == [.gainLife(fixed(2))] }),
     ("Faramir, Steward of Gondor", { $0.watches.contains { $0.event == .enters && $0.filter.legendary && $0.filter.minValue == 4 && $0.effects == [.monarch] } }),
     ("Lotus Cobra", { $0.triggers[.landfall] == [.addMana(fixed(1))] && $0.support == .full }),
     ("Cosmic Crucible", { $0.triggers[.upkeep] == [.addMana(fixed(4))] }),
