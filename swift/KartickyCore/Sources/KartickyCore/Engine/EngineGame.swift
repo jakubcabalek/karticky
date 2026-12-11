@@ -1854,6 +1854,12 @@ final class EngineGame {
             copySelf(source, seat: controller)
         case .digOnto(let dig):
             digOnto(controller, dig)
+        case .untapSelf:
+            if let source, let index = index(of: source) { battlefield[index].tapped = false }
+        case .untapTarget(let types, let another):
+            untapTarget(types, another: another, controller: controller, source: source)
+        case .graveyardHate(let count, let bottom):
+            graveyardHate(count, bottom: bottom, controller: controller)
         case .holdUntilNextTurn(let hold):
             applyHold(hold, controller: controller)
         case .addMana(let masks):

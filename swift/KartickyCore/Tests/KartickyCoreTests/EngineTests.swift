@@ -674,7 +674,8 @@ private let sauron = card(
     let trigger = EngineCard(card("Tapper", "Creature — Human", "{1}{W}", text: "Whenever Tapper attacks, tap target creature defending player controls.", power: "2", toughness: "2"))
     #expect(trigger.triggers[.attack] == [.tapDown(1, stun: false)])
     let cost = model("Instant", "{W}", "Untap target creature you control.")
-    #expect(cost.modes.flatMap { $0 }.isEmpty)
+    // „Untap“ není klepnutí soupeřovy bytosti.
+    #expect(cost.modes == [[.untapTarget(.creature, another: false)]])
 
     let game = table()
     let big = put(game, card("Giant", "Creature — Giant", "{4}{R}", power: "5", toughness: "5"), seat: 1)

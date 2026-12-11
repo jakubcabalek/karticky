@@ -301,3 +301,33 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     game.takeTurn(0)
     #expect(game.battlefield.first { $0.id == big }?.pacified == false)
 }
+
+// MARK: - Odklepnutí a péče o hřbitov
+
+@Test func untapAndGraveyardHateAreReadExactly() throws {
+    #expect(try modern("Nettle Sentinel").effects(.cast) == [.untapSelf])
+    #expect(activates(try modern("Voyaging Satyr"), .untapTarget(.land, another: false)))
+    #expect(activates(try modern("Samut, Voice of Dissent"), .untapTarget(.creature, another: true)))
+    #expect(try modern("Arashin Sunshield").effects(.etb) == [.graveyardHate(2, bottom: false)])
+    #expect(activates(try modern("Chrome Companion"), .graveyardHate(1, bottom: true)))
+    // Víc karet z libovolných hřbitovů by šlo z různých hřbitovů: věta sem nepatří.
+    #expect(themeEffects("exile up to two target cards from a graveyard.") == nil)
+    #expect(themeEffects("untap target permanent not named ~.") == nil)
+}
+
+@Test func untapAndGraveyardHateResolve() throws {
+    let game = try themeTable()
+    let mine = put(game, bear("Mine", power: 3), seat: 0)
+    if let index = game.index(of: mine) { game.battlefield[index].tapped = true }
+    game.apply([.untapTarget(.creature, another: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == mine }?.tapped == false)
+
+    game.cards.append(bear("Dead", power: 5))
+    let dead = game.cards.count - 1
+    game.cards.append(basic("Forest", "G"))
+    let land = game.cards.count - 1
+    game.players[1].graveyard = [dead, land]
+    game.apply([.graveyardHate(1, bottom: true)], controller: 0, source: nil, x: 0)
+    #expect(game.players[1].graveyard == [land])
+    #expect(game.players[1].library.first == dead)
+}

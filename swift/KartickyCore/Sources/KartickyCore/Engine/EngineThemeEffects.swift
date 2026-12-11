@@ -45,6 +45,13 @@ private enum ThemePatterns {
         #"^(until your next turn, )?(?:up to one )?target creature(?: an opponent controls)? (?:gets -(\d+)/-(\d+)|can't attack or block)( until your next turn)?\.$"#
     )
     static let holdAll = Rx(#"^creatures (?:your opponents control|you don't control) get -(\d+)/-(\d+) until your next turn\.$"#)
+    static let untapSelf = Rx(#"^untap ~\.$"#)
+    static let untapTarget = Rx(
+        #"^untap (another )?target (land|creature|artifact|permanent|artifact or creature|creature or land)(?: you control)?\.$"#
+    )
+    /// Péče o hřbitov: „exile (up to one) target card from a graveyard“, „exile up to two target cards from a single graveyard“.
+    static let graveExile = Rx(#"^exile (?:up to )?(?:(one|two|three|four) )?target cards? from (a|a single) graveyard\.$"#)
+    static let graveBottom = Rx(#"^put target card from a graveyard on the bottom of its owner's library\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -127,6 +134,29 @@ func themeEffects(_ text: String) -> [Effect]? {
     }
     if let match = ThemePatterns.holdAll.first(body) {
         return [.holdUntilNextTurn(Hold(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0, pacify: false, all: true))]
+    }
+    if ThemePatterns.untapSelf.matches(body) {
+        return [.untapSelf]
+    }
+    if let match = ThemePatterns.untapTarget.first(body) {
+        let types: CardTypes = switch match[2] {
+        case "land": .land
+        case "creature": .creature
+        case "artifact": .artifact
+        case "artifact or creature": [.artifact, .creature]
+        case "creature or land": [.creature, .land]
+        default: .permanents
+        }
+        return [.untapTarget(types, another: !match[1].isEmpty)]
+    }
+    if let match = ThemePatterns.graveExile.first(body) {
+        let count = match[1].isEmpty || match[1] == "one" ? 1 : themeNumbers[match[1]] ?? 1
+        // Víc karet jen z jednoho hřbitova (CR 115.3: „from a single graveyard“).
+        if count > 1 && match[2] != "a single" { return nil }
+        return [.graveyardHate(count, bottom: false)]
+    }
+    if ThemePatterns.graveBottom.matches(body) {
+        return [.graveyardHate(1, bottom: true)]
     }
     if ThemePatterns.fog.matches(body) {
         return [.fog]
@@ -262,6 +292,29 @@ extension EngineGame {
             battlefield[index].untilNextTurn.append(HeldEffect(seat: seat, hold: hold))
         }
         refreshStatics()
+    }
+
+    /// „Untap target …“: moje klepnutá bytost s největší hrozbou, jinak klepnutý permanent daného druhu.
+    func untapTarget(_ types: CardTypes, another: Bool, controller seat: Int, source: Int?) {
+        let tapped = battlefield.filter {
+            $0.controller == seat && $0.tapped && !$0.types.isDisjoint(with: types) && !(another && $0.id == source)
+        }
+        let best = tapped.filter(\.isCreature).max { threat($0) < threat($1) } ?? tapped.first { $0.types.contains(.land) } ?? tapped.first
+        if let best, let index = index(of: best.id) { battlefield[index].tapped = false }
+    }
+
+    /// Hřbitov soupeře s nejvíc kartami: pryč jdou nejdražší bytosti, pak nejdražší ostatní karty.
+    func graveyardHate(_ count: Int, bottom: Bool, controller seat: Int) {
+        guard let victim = opponents(of: seat).filter({ !players[$0].graveyard.isEmpty })
+            .max(by: { players[$0].graveyard.count < players[$1].graveyard.count })
+        else { return }
+        for _ in 0..<count {
+            let graveyard = players[victim].graveyard
+            guard let pick = graveyard.indices.max(by: { rank(graveyard[$0]) < rank(graveyard[$1]) }) else { return }
+            let card = players[victim].graveyard.remove(at: pick)
+            if bottom { players[victim].library.insert(card, at: 0) }
+        }
+        func rank(_ card: Int) -> Int { (cards[card].isCreature ? 100 : 0) + cards[card].manaValue }
     }
 
     /// „Target creature can't block this turn“: nejsilnější soupeřův bytost, která by mohla blokovat.

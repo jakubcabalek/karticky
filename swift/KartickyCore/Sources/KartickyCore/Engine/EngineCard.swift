@@ -243,6 +243,10 @@ enum Effect: Hashable, Sendable {
     /// Mana jako efekt („when ~ enters, add {r}“): do zásoby hráče, propadne s koncem fáze.
     case addMana([ManaMask])
     case holdUntilNextTurn(Hold)
+    case untapSelf
+    case untapTarget(CardTypes, another: Bool)
+    /// Karty ze soupeřova hřbitova do exilu (nebo dospod knihovny).
+    case graveyardHate(Int, bottom: Bool)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)

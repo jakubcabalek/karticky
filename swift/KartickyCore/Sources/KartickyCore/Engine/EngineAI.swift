@@ -977,6 +977,13 @@ extension EngineGame {
                 return nil
             case .digOnto(let dig):
                 value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
+            case .untapSelf, .untapTarget:
+                // Odklepnutí samo nic nedá: pilot ho neaktivuje, spouštěče odklepnou samy.
+                return nil
+            case .graveyardHate:
+                // Má smysl jen proti bytostem na hřbitově (oživení, flashback bytostí, escape).
+                guard opponents(of: seat).contains(where: { players[$0].graveyard.contains { cards[$0].isCreature } }) else { break }
+                value = 8
             case .holdUntilNextTurn(let hold):
                 let theirs = battlefield.filter { $0.controller != seat && $0.isCreature }
                 guard !theirs.isEmpty else { break }
