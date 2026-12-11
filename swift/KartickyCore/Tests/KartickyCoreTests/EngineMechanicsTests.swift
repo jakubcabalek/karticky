@@ -261,3 +261,109 @@ private let reverberate = card("Reverberate", "Instant", "{R}{R}", text: "Copy t
     game.mainPhase(0, precombat: true)
     #expect(game.players[0].hand == [copy])
 }
+
+// MARK: - Lícem dolů: morph, megamorph, disguise, manifest, cloak (CR 708, 702.37, 702.168, 701.40, 701.58, 701.62)
+
+private let colossus = card("Krosan Colossus", "Creature — Beast", "{6}{G}{G}{G}", text: "Morph {6}{G}{G} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)", power: "9", toughness: "9")
+private let dragonslayer = card("Hidden Dragonslayer", "Creature — Human Warrior", "{1}{W}", text: "Lifelink\nMegamorph {2}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its megamorph cost and put a +1/+1 counter on it.)\nWhen this creature is turned face up, destroy target creature with power 4 or greater an opponent controls.", power: "2", toughness: "1")
+private let plains = card("Plains", "Basic Land — Plains", text: "({T}: Add {W}.)")
+
+@Test func faceDownTextsAreRead() {
+    let angel = model("Creature — Angel", "{4}{W}{W}", "Flying\nWhenever this creature deals damage, you gain that much life.\nMorph {2}{W}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)", power: "4", toughness: "5")
+    #expect(angel.morph == EngineCost("{2}{W}{W}"))
+    #expect(!angel.megamorph)
+    let slayer = EngineCard(dragonslayer)
+    #expect(slayer.megamorph)
+    #expect(slayer.morph == EngineCost("{2}{W}"))
+    #expect(slayer.triggers[.turnedFaceUp]?.isEmpty == false)
+    #expect(slayer.unread.isEmpty)
+    let gardener = model("Creature — Dryad", "{3}{G}", "Disguise {G} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)\nWhen this creature is turned face up, search your library for a land card with a basic land type, reveal it, put it into your hand, then shuffle.", power: "2", toughness: "2")
+    #expect(gardener.disguise)
+    #expect(gardener.triggers[.turnedFaceUp] == [.landToHand(1)])
+    let whisperwood = model("Creature — Elemental", "{3}{G}{G}", "At the beginning of your end step, manifest the top card of your library. (Put it onto the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's a creature card.)", power: "4", toughness: "4")
+    #expect(whisperwood.triggers[.endStep] == [.manifest(.fixed(1), dread: false, cloak: false)])
+    let pipes = model("Enchantment", "{1}{U}", "When this enchantment enters, manifest dread twice.")
+    #expect(pipes.triggers[.etb] == [.manifest(.fixed(2), dread: true, cloak: false)])
+    let veiled = parseEffects("cloak the top card of your library.")
+    #expect(veiled == [.manifest(.fixed(1), dread: false, cloak: true)])
+}
+
+@Test func castsMorphFaceDownWhenCardIsTooExpensive() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let beast = add(game, colossus)
+    game.players[0].hand = [beast]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // CR 708.4: lícem dolů za {3}, na bojišti bezejmenná 2/2 bez schopností.
+    let permanent = game.battlefield.first { $0.printed == beast }
+    #expect(permanent?.faceDown == true)
+    #expect(permanent?.power == 2 && permanent?.toughness == 2)
+    #expect(permanent.map { game.cards[$0.card].name } == "Karta lícem dolů")
+    #expect(permanent?.upCost == EngineCost("{6}{G}{G}"))
+    #expect(game.players[0].hand.isEmpty)
+}
+
+@Test func megamorphTurnsFaceUpWithCounterAndTrigger() {
+    let game = table()
+    for _ in 0..<3 { put(game, plains) }
+    let slayer = add(game, dragonslayer)
+    let id = game.enterFaceDown(slayer, controller: 0, upCost: game.cards[slayer].morph, megamorph: true, ward: false)
+    let giant = put(game, card("Giant", "Creature — Giant", "{4}", power: "5", toughness: "5"), seat: 1)
+    #expect(game.turnFaceUp(id))
+    let up = game.battlefield.first { $0.id == id }
+    // Stejný permanent (CR 708.8), skutečná karta, +1/+1 žeton z megamorph, schopnosti zpět.
+    #expect(up?.faceDown == false)
+    #expect(up.map { game.cards[$0.card].name } == "Hidden Dragonslayer")
+    #expect(up?.power == 3 && up?.toughness == 2)
+    #expect(up?.has(.lifelink) == true)
+    // „When this creature is turned face up“: zničí soupeřovu bytost se silou 4+.
+    #expect(game.index(of: giant) == nil)
+    // Podruhé už otočit nejde.
+    #expect(!game.turnFaceUp(id))
+}
+
+@Test func manifestedCardsTurnUpOnlyIfCreatures() {
+    let game = table()
+    let creature = add(game, bear)
+    let instant = add(game, card("Shock", "Instant", "{R}", text: "Shock deals 2 damage to any target."))
+    game.players[0].library += [instant, creature]
+    game.apply([.manifest(.fixed(2), dread: false, cloak: false)], controller: 0, source: nil, x: 0)
+    let bearDown = game.battlefield.first { $0.printed == creature }
+    let shockDown = game.battlefield.first { $0.printed == instant }
+    #expect(bearDown?.upCost == EngineCost("{1}{G}"))
+    #expect(shockDown?.upCost == nil)
+    #expect(shockDown?.isCreature == true)
+    #expect(!game.turnFaceUp(shockDown!.id, pay: true))
+    // Když lícem dolů opustí bojiště, do hřbitova jde skutečná karta (CR 708.9).
+    game.remove(shockDown!.id, to: .graveyard)
+    #expect(game.players[0].graveyard.last == instant)
+}
+
+@Test func manifestDreadKeepsCreatureAndMillsOther() {
+    let game = table()
+    let land = add(game, forest)
+    let creature = add(game, bear)
+    game.players[0].library += [creature, land]
+    game.apply([.manifest(.fixed(1), dread: true, cloak: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.printed == creature && $0.faceDown })
+    #expect(game.players[0].graveyard.last == land)
+}
+
+@Test func cloakGivesWard() {
+    let game = table()
+    game.players[0].library.append(add(game, bear))
+    game.apply([.manifest(.fixed(1), dread: false, cloak: true)], controller: 0, source: nil, x: 0)
+    let cloaked = game.battlefield.first { $0.faceDown }
+    #expect(cloaked.map { game.cards[$0.card].ward } == .mana(2))
+}
+
+@Test func faceDownCreaturesAreTurnedUpBeforeCombat() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let creature = add(game, bear)
+    let id = game.enterFaceDown(creature, controller: 0, upCost: game.cards[creature].cost, megamorph: false, ward: false)
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.first { $0.id == id }?.faceDown == false)
+}

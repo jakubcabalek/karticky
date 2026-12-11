@@ -141,6 +141,8 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
+    static let manifest = Rx("(manifest dread|manifests?|cloaks?) (?:the top (?:(\(numberPattern)) )?cards? of (?:your|their) library|(twice))?")
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -487,6 +489,12 @@ private func readEffects(_ text: String) -> [Effect] {
     if text.contains("copy"), let match = Patterns.copySpell.first(text) {
         effects.append(.copySpell(match[3].isEmpty ? 1 : 2, own: match[2] != " an opponent controls"))
     }
+    // Manifest, manifest dread, cloak (CR 701.40, 701.62, 701.58).
+    if text.contains("manifest") || text.contains("cloak"), let match = Patterns.manifest.first(text),
+       !text.contains("manifest a card from your hand"), !text.contains("number of") {
+        let count: Amount = !match[3].isEmpty ? .fixed(2) : match[2].isEmpty ? .fixed(1) : amount(match[2])
+        effects.append(.manifest(count, dread: match[1] == "manifest dread", cloak: match[1].hasPrefix("cloak")))
+    }
     // Impulse (CR 601.3, 305.2): „exile the top N cards of your library. [until …,] you may play those cards [this turn]“.
     // „You may “ je z textu už pryč.
     if text.contains("of your library"), text.contains("play") || text.contains("cast"),
@@ -821,6 +829,16 @@ extension EngineCard {
         self.name = name
     }
 
+    /// Karta lícem dolů (CR 708.2): bezbarvá bezejmenná bytost 2/2 bez schopností; disguise a cloak s ward {2}.
+    static func faceDown(ward: Bool) -> EngineCard {
+        var card = EngineCard(name: "Karta lícem dolů")
+        card.types = .creature
+        card.power = 2
+        card.toughness = 2
+        if ward { card.ward = .mana(2) }
+        return card
+    }
+
     /// Žeton bytosti.
     static func token(power: Int, toughness: Int, keywords: Abilities, subtype: String) -> EngineCard {
         var card = EngineCard(name: subtype.isEmpty ? "Token" : subtype)
@@ -965,6 +983,17 @@ extension EngineCard {
             landcycling = kind.hasSuffix("land") || ["plains", "island", "swamp", "mountain", "forest", "basic land"].contains(kind)
         }
         if let match = Patterns.flashback.first(text) { flashback = EngineCost(match[1]) }
+        if let match = Patterns.morph.first(text) {
+            morph = EngineCost(match[2])
+            megamorph = match[1] == "megamorph"
+            disguise = match[1] == "disguise"
+            return true
+        }
+        if text.hasPrefix("when ~ is turned face up, ") {
+            let effects = parseEffects(String(text.dropFirst("when ~ is turned face up, ".count)))
+            triggers[.turnedFaceUp, default: []] += effects
+            return !effects.isEmpty
+        }
         if isKeywordLine(text) { return true }
         if text.hasPrefix("if you control a commander,") && text.contains("without paying its mana cost") {
             freeWithCommander = true

@@ -193,6 +193,9 @@ enum Effect: Hashable, Sendable {
     /// Kopie instantu nebo sorcery na zásobníku (CR 707.10): N kopií nejvyššího takového kouzla
     /// (`own`: jen kouzla hráče, který kopíruje). Kopie se neseslala a po vyhodnocení zmizí.
     case copySpell(Int, own: Bool)
+    /// Manifest (CR 701.40): vrchní karta knihovny přijde lícem dolů jako 2/2; `dread` (CR 701.62): ze dvou vrchních
+    /// se vybere jedna, druhá jde do hřbitova; `cloak` (CR 701.58): navíc ward {2}.
+    case manifest(Amount, dread: Bool, cloak: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -384,6 +387,8 @@ enum TriggerEvent: Hashable, Sendable {
     case groupCombatDamage
     /// „Whenever a commander an opponent controls dies“.
     case opponentCommanderDies
+    /// „When ~ is turned face up“ (CR 708.8).
+    case turnedFaceUp
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).
@@ -430,6 +435,11 @@ struct EngineCard: Sendable {
     var counterDoubler = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
+    /// Morph / megamorph / disguise (CR 702.37, 702.168): náklad otočení lícem nahoru; sesílá se lícem dolů za {3}.
+    var morph: EngineCost?
+    /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
+    var megamorph = false
+    var disguise = false
     /// Storm (CR 702.40): při seslání kopie za každé kouzlo seslané v tomto tahu před ním.
     var storm = false
     var costReductions: [CostReduction] = []

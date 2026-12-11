@@ -262,6 +262,7 @@ extension EngineGame {
 
     func mainPhase(_ seat: Int, precombat: Bool) {
         playLand(seat)
+        if precombat { turnUpFaceDown(seat) }
         var plays = 0
         while !finished && players[seat].alive && plays < 40 {
             plays += 1
@@ -270,6 +271,16 @@ extension EngineGame {
         guard !finished, players[seat].alive else { return }
         useAbilities(seat)
         if !precombat { cycleCards(seat) }
+    }
+
+    /// Před bojem otočí lícem nahoru bytosti, na které je mana (nejdražší napřed): větší tělo a spouštěče otočení.
+    private func turnUpFaceDown(_ seat: Int) {
+        let candidates = battlefield.filter { $0.controller == seat && $0.faceDown && $0.upCost != nil }
+            .sorted { ($0.upCost?.total ?? 0) > ($1.upCost?.total ?? 0) }
+        for permanent in candidates where !finished && players[seat].alive {
+            guard let cost = permanent.upCost, canPay(seat, cost) else { continue }
+            turnFaceUp(permanent.id)
+        }
     }
 
     /// Cycling po hlavní fázi: karty, které se teď nehodí (přebytečná země, kouzlo daleko nad manou), a landcycling,
@@ -357,6 +368,7 @@ extension EngineGame {
         var graveyardIndex: Int?
         var exileIndex: Int?
         var fromTop = false
+        var faceDown = false
         var x = 0
         var mode = 0
         var score: Double
@@ -417,6 +429,17 @@ extension EngineGame {
         for (index, card) in players[seat].graveyard.enumerated() where cards[card].flashback != nil && flashbacks.insert(card).inserted {
             consider(card, handIndex: nil, commanderSlot: nil, graveyardIndex: index)
         }
+        // Morph, megamorph, disguise: lícem dolů za {3} (hlavně když na kartu samotnou ještě není mana).
+        var faceDowns = Set<Int>()
+        for (index, card) in players[seat].hand.enumerated()
+        where cards[card].morph != nil && !cards[card].isLand && faceDowns.insert(card).inserted {
+            let cost = EngineCost(generic: 3)
+            guard cost.total <= available - reserve, enginePayment(cost, extra: 0, units: units) != nil else { continue }
+            var play = Play(card: card, score: 38)
+            play.handIndex = index
+            play.faceDown = true
+            plays.append(play)
+        }
         for (index, entry) in players[seat].playable.enumerated() where !cards[entry.card].isLand {
             consider(entry.card, handIndex: nil, commanderSlot: nil, exileIndex: index)
         }
@@ -437,7 +460,7 @@ extension EngineGame {
                 game.cast(
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
-                    exileIndex: option.exileIndex, fromTop: option.fromTop
+                    exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -445,7 +468,7 @@ extension EngineGame {
         }
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
-            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop
+            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown
         )
     }
 
@@ -720,6 +743,8 @@ extension EngineGame {
                 let original = stack[position]
                 let nested = original.effects.contains { if case .copySpell = $0 { true } else { false } }
                 value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
+            case .manifest(let count, _, _):
+                value = 35 + 8 * Double(amount(count))
             case .impulse(let count, let window, _, let free):
                 // Jako líznutí, jen slabší: co se nestihne zahrát, propadne.
                 let exiled = Double(amount(count))

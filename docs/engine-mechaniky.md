@@ -31,3 +31,19 @@ jako odpověď na vlastní kouzlo, když za to stojí; v hlavní fázi s prázdn
 | `copy target instant or sorcery spell an opponent controls twice.` | `.copySpell(2, own: false)` |
 | `whenever you cast an instant or sorcery spell, copy that spell.` | spouštěč při seslání s kopií |
 | klíčové slovo `Storm` | kopie za každé kouzlo seslané v tahu před ním (všemi hráči) |
+
+## Lícem dolů (CR 708, morph 702.37, disguise 702.168, manifest 701.40, cloak 701.58, manifest dread 701.62)
+
+Permanent lícem dolů je bezejmenná bezbarvá bytost 2/2 bez schopností (`faceDown`, skutečná karta v `printed`),
+disguise a cloak navíc s ward {2}. Otočení lícem nahoru je zvláštní akce bez zásobníku; je to stále tentýž permanent
+(žádné „enters“), spustí „when ~ is turned face up“, megamorph přidá +1/+1 žeton. Manifestovaná karta jde otočit za
+svou manovou cenu, jen když je to bytost (nebo za morph). Když opustí bojiště, jde do zóny skutečná karta.
+AI sešle kartu s morph lícem dolů za {3}, když na ni samotnou nemá, a před bojem otočí, na co má manu.
+
+| Věta | Efekt |
+| --- | --- |
+| `morph {2}{w}{w}` / `megamorph {1}{g}` / `disguise {g}` | `morph`, `megamorph`, `disguise` |
+| `when ~ is turned face up, destroy target artifact.` | spouštěč `.turnedFaceUp` |
+| `manifest the top card of your library.` | `.manifest(1)` |
+| `manifest dread twice.` | `.manifest(2, dread: true)` |
+| `cloak the top card of your library.` | `.manifest(1, cloak: true)` |

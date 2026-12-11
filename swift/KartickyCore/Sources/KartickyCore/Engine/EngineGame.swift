@@ -136,6 +136,11 @@ struct Permanent {
     var commanderSlot: Int?
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
     var printed: Int?
+    /// Lícem dolů (CR 708): skutečná karta je `printed`, `card` je bezejmenná 2/2. `upCost` = za kolik jde otočit
+    /// (nil = nejde, třeba manifestovaná nebytostní karta).
+    var faceDown = false
+    var upCost: EngineCost?
+    var megamorph = false
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -238,6 +243,8 @@ struct StackItem {
     var counterTarget: Int?
     /// Sesláno přes flashback: po vyhodnocení do exilu.
     var exileAfter = false
+    /// Kouzlo seslané lícem dolů za {3} (morph, megamorph, disguise).
+    var faceDown = false
 }
 
 enum Destination {
@@ -965,14 +972,16 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false
+        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
     ) -> Bool {
-        let model = cards[card]
+        // Lícem dolů je to bezbarvé bezejmenné kouzlo bytosti 2/2 bez schopností (CR 708.4).
+        let model = faceDown ? EngineCard.faceDown(ward: false) : cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
-        let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+        let cost = faceDown ? EngineCost(generic: 3)
+            : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
-        let convoked = graveyardIndex == nil && model.convoke
+        let convoked = graveyardIndex == nil && !faceDown && model.convoke
             ? spellCost(seat, card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
         guard free || pay(seat, cost, extra: tax + x) else { return false }
         for id in convokers(seat).prefix(max(0, convoked)) {
@@ -1004,10 +1013,10 @@ final class EngineGame {
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
             uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil, faceDown: faceDown
         ))
         nextId += 1
-        note(seat, "sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
+        note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
         for permanent in battlefield {
             let source = cards[permanent.card]
             if permanent.controller != seat {
@@ -1030,11 +1039,11 @@ final class EngineGame {
     @discardableResult
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
-        exileIndex: Int? = nil, fromTop: Bool = false
+        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
-            exileIndex: exileIndex, fromTop: fromTop
+            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown
         ) else { return false }
         resolveStack()
         return true
@@ -1085,6 +1094,10 @@ final class EngineGame {
             return
         }
         let model = cards[card]
+        if item.faceDown {
+            enterFaceDown(card, controller: item.controller, upCost: model.morph, megamorph: model.megamorph, ward: model.disguise)
+            return
+        }
         if model.isPermanent {
             var host: Int?
             if model.isAura {
@@ -1492,6 +1505,8 @@ final class EngineGame {
             draw(controller, count)
         case .copySpell(let count, let own):
             copySpell(controller, count: count, own: own)
+        case .manifest(let amount, let dread, let cloak):
+            for _ in 0..<min(value(amount), 10) { manifest(controller, dread: dread, cloak: cloak) }
         case .impulse(let amount, let window, let spellsOnly, let free):
             impulse(controller, count: value(amount), window: window, spellsOnly: spellsOnly, free: free)
         case .wheel(let count):
@@ -1502,6 +1517,77 @@ final class EngineGame {
                 draw(seat, count)
             }
         }
+    }
+
+    /// Permanent lícem dolů (CR 708.2): bezejmenná bezbarvá bytost 2/2 bez schopností, skutečná karta je `printed`.
+    @discardableResult
+    func enterFaceDown(_ card: Int, controller: Int, upCost: EngineCost?, megamorph: Bool, ward: Bool, tapped: Bool = false) -> Int {
+        cards.append(.faceDown(ward: ward))
+        let id = enter(cards.count - 1, controller: controller, tapped: tapped)
+        if let index = index(of: id) {
+            battlefield[index].printed = card
+            battlefield[index].faceDown = true
+            battlefield[index].upCost = upCost
+            battlefield[index].megamorph = megamorph
+        }
+        return id
+    }
+
+    /// Manifest (CR 701.40): vrchní karta lícem dolů; otočit jde za její manovou cenu, je-li to bytost, nebo za morph.
+    /// Manifest dread (CR 701.62): ze dvou vrchních se manifestuje lepší bytost, druhá jde do hřbitova. Cloak: ward {2}.
+    func manifest(_ seat: Int, dread: Bool, cloak: Bool) {
+        var top: [Int] = []
+        for _ in 0..<(dread ? 2 : 1) {
+            if let card = players[seat].library.popLast() { top.append(card) }
+        }
+        guard !top.isEmpty else { return }
+        let pick = top.indices.max { manifestValue(top[$0]) < manifestValue(top[$1]) } ?? 0
+        let card = top.remove(at: pick)
+        players[seat].graveyard += top
+        let model = cards[card]
+        var upCost: EngineCost? = model.isCreature ? model.cost : nil
+        var mega = false
+        if let morph = model.morph, upCost == nil || morph.total < upCost!.total {
+            upCost = morph
+            mega = model.megamorph
+        }
+        note(seat, cloak ? "zahaluje (cloak) vrchní kartu knihovny" : "manifestuje vrchní kartu knihovny")
+        enterFaceDown(card, controller: seat, upCost: upCost, megamorph: mega, ward: cloak)
+    }
+
+    /// Jak dobrá je karta lícem dolů: bytost, kterou jde otočit, podle těla; ostatní nic.
+    private func manifestValue(_ card: Int) -> Int {
+        let model = cards[card]
+        guard model.isCreature || model.morph != nil else { return 0 }
+        return 1 + model.power + model.toughness
+    }
+
+    /// Otočí permanent lícem nahoru (CR 708.8: zvláštní akce, nejde přes zásobník; spouštěče „when ~ is turned face up“
+    /// ano). Megamorph přidá +1/+1 žeton. `false` = nejde otočit nebo zaplatit.
+    @discardableResult
+    func turnFaceUp(_ id: Int, pay paying: Bool = true) -> Bool {
+        guard let start = index(of: id), battlefield[start].faceDown, let real = battlefield[start].printed else { return false }
+        let seat = battlefield[start].controller
+        if paying {
+            guard let cost = battlefield[start].upCost, pay(seat, cost) else { return false }
+        }
+        guard let index = index(of: id) else { return false }
+        let model = cards[real]
+        battlefield[index].card = real
+        battlefield[index].printed = nil
+        battlefield[index].faceDown = false
+        battlefield[index].types = model.types
+        battlefield[index].basePower = model.power
+        battlefield[index].baseToughness = model.toughness
+        battlefield[index].baseKeywords = model.keywords
+        battlefield[index].mana = model.mana
+        if battlefield[index].megamorph { addCounters(index, 1) }
+        touch(seat, real)
+        note(seat, "otáčí lícem nahoru: \(model.name)")
+        push(model.effects(.turnedFaceUp), controller: seat, source: id)
+        refreshStatics()
+        resolveStack()
+        return true
     }
 
     /// Kouzlo, které jde zkopírovat: nejvyšší instant nebo sorcery na zásobníku (u `own` jen hráče `seat`).
