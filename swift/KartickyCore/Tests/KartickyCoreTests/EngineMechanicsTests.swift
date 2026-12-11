@@ -974,3 +974,24 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     // Emblém, jehož větě engine nerozumí, se nepřečte (a schopnost pak nic nedělá).
     #expect(parseEffects("target opponent gets an emblem with \"whenever a player draws a card, you lose 2 life.\"").isEmpty)
 }
+
+// MARK: - Hod kostkou s tabulkou (CR 706.2)
+
+@Test func diceTableIsReadAndRolled() {
+    let channeler = EngineCard(card("Chaos Channeler", "Creature — Human Shaman", "{2}{R}", text: "Wild Magic Surge — Whenever this creature attacks, roll a d20.\n1—9 | Exile the top card of your library. You may play it this turn.\n10—19 | Exile the top two cards of your library. You may play them this turn.\n20 | Exile the top three cards of your library. You may play them this turn.", power: "2", toughness: "3"))
+    guard case .dice(let sides, let rows)? = channeler.effects(.attack).first else {
+        Issue.record("tabulka se nepřečetla")
+        return
+    }
+    #expect(sides == 20)
+    #expect(rows.map(\.low) == [1, 10, 20] && rows.map(\.high) == [9, 19, 20])
+    #expect(rows.allSatisfy { !$0.effects.isEmpty })
+    #expect(channeler.support == .full)
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    let gains: [DiceRow] = [DiceRow(low: 1, high: 10, effects: [.gainLife(.fixed(1))]), DiceRow(low: 11, high: 20, effects: [.gainLife(.fixed(2))])]
+    let life = game.players[0].life
+    game.apply([.dice(sides: 20, rows: gains)], controller: 0, source: nil, x: 0)
+    #expect([life + 1, life + 2].contains(game.players[0].life))
+}

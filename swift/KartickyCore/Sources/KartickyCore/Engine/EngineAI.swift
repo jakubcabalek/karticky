@@ -963,6 +963,13 @@ extension EngineGame {
             case .emblem(_, let opponents):
                 // Emblém nikdo neodstraní: trvalé zesílení (nebo trvalá škoda soupeřům).
                 value = opponents ? 30 : 50
+            case .dice(let sides, let rows):
+                // Očekávaná hodnota: skóre řádků vážené podle toho, kolik čísel pokrývají.
+                let total = rows.reduce(0.0) { sum, row in
+                    let weight = Double(row.high - row.low + 1) / Double(max(1, sides))
+                    return sum + weight * (score(row.effects, seat: seat, x: x, precombat: precombat) ?? 0)
+                }
+                value = total > 0 ? total : nil
             case .prepare:
                 // Kopie kouzla navíc (CR 723.3c).
                 value = 25

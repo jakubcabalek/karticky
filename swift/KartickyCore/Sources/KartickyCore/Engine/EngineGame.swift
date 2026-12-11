@@ -1805,6 +1805,13 @@ final class EngineGame {
                 note(seat, "dostává emblém")
             }
             refreshStatics()
+        case .dice(let sides, let rows):
+            // CR 706.2: výsledek hodu vybere řádek tabulky.
+            let result = Int.random(in: 1...max(1, sides), using: &random)
+            note(controller, "hází k\(sides): \(result)")
+            if let row = rows.first(where: { $0.low <= result && result <= $0.high }) {
+                apply(row.effects, controller: controller, source: source, x: x)
+            }
         case .prepare:
             // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.
             guard let source, let index = index(of: source), !battlefield[index].prepared,

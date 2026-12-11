@@ -188,3 +188,13 @@ rozumí všem jeho větám.
 | --- | --- |
 | `you get an emblem with "creatures you control get +2/+2 and have flying."` | `.emblem(text, opponents: false)` |
 | `each opponent gets an emblem with "…"` / `target opponent gets …` | `.emblem(text, opponents: true)` |
+
+## Hod kostkou s tabulkou výsledků (CR 706.2)
+
+Odstavec končící „roll a dN.“ a pod ním řádky „1—9 | …“ jsou jeden efekt: engine hodí kostkou a provede řádek,
+do kterého výsledek padne. AI počítá s průměrem řádků vážených rozsahem. Aktivované „{t}: roll a d20.“ a hody
+s pravidly navíc („roll two d20 and ignore the lower roll“) engine zatím nečte.
+
+| Věta | Efekt |
+| --- | --- |
+| `whenever ~ attacks, roll a d20.` + `1—9 | …` `10—19 | …` `20 | …` | `.dice(sides: 20, rows:)` ve spouštěči |

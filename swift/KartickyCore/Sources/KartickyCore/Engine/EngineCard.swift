@@ -229,6 +229,8 @@ enum Effect: Hashable, Sendable {
     case transform
     /// Prepare (CR 723.3a): zdroj se stane připraveným; jeho hráč smí seslat kopii prepare kouzla (druhé strany).
     case prepare
+    /// Hod kostkou s tabulkou výsledků (CR 706.2): efekt řádku, do kterého padne výsledek.
+    case dice(sides: Int, rows: [DiceRow])
     /// Emblém (CR 114): objekt v zóně velitele se schopnostmi z textu v uvozovkách (`opponents`: dostane ho každý soupeř).
     case emblem(String, opponents: Bool)
 
@@ -378,6 +380,13 @@ struct Activated: Hashable, Sendable {
     var effects: [Effect]
     /// Další části nákladu kromě many a tapnutí („sacrifice a creature“, „discard a card“, „pay 2 life“ …).
     var extra: [ExtraCost] = []
+}
+
+/// Řádek tabulky výsledků hodu („10—19 | …“).
+struct DiceRow: Hashable, Sendable {
+    var low: Int
+    var high: Int
+    var effects: [Effect]
 }
 
 /// Úroveň Class (CR 716.2a): „{cost}: Level N“ a co karta na té úrovni umí.

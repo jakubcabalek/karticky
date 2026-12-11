@@ -156,6 +156,8 @@ private enum Patterns {
     static let becomesLevel = Rx(#"^when ~ becomes level (\d+), (.*)$"#)
     static let transformSelf = Rx(#"^(?:transform ~|exile ~, then return (?:him|her|it) to the battlefield transformed under (?:his|her|its) owner's control)\.?$"#)
     static let emblem = Rx(#"(you get|target opponent gets|each opponent gets|target player gets) an emblem with ((?:"[^"]*"(?: and )?)+)\.?"#)
+    static let diceRow = Rx(#"^(\d+)(?:—(\d+))? \| (.*)$"#)
+    static let rollDie = Rx(#"roll a d(\d+)\.?$"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -914,7 +916,15 @@ extension EngineCard {
                 continue
             }
             var bullets: [String] = []
-            while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•") {
+            // Odrážky režimů a řádky tabulky hodu kostkou („1—9 | …“) patří k předchozímu odstavci.
+            while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•")
+                    || Patterns.rollDie.matches(paragraph) && Patterns.diceRow.matches(paragraphs[index + 1])
+                    && !paragraph.contains(": roll") {
+                if !paragraphs[index + 1].hasPrefix("•") {
+                    bullets.append(paragraphs[index + 1])
+                    paragraphs.remove(at: index + 1)
+                    continue
+                }
                 bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
                 paragraphs.remove(at: index + 1)
             }
@@ -1041,6 +1051,28 @@ extension EngineCard {
             else { return false }
             castExtra = cost.extra
             return true
+        }
+        // Tabulka hodu kostkou (CR 706.2): „When ~ enters, roll a d20.“ a řádky „1—9 | …“.
+        if !bullets.isEmpty, let die = Patterns.rollDie.first(text), bullets.allSatisfy(Patterns.diceRow.matches) {
+            var rows: [DiceRow] = []
+            for bullet in bullets {
+                guard let row = Patterns.diceRow.first(bullet) else { continue }
+                let low = Int(row[1]) ?? 1
+                rows.append(DiceRow(low: low, high: row[2].isEmpty ? low : Int(row[2]) ?? low,
+                                    effects: parseEffects(row[3].replacingOccurrences(of: "you may ", with: ""))))
+            }
+            let effect = Effect.dice(sides: Int(die[1]) ?? 20, rows: rows)
+            var head = text
+            if let dash = head.range(of: " — "), head[..<dash.lowerBound].split(separator: " ").count <= 4 {
+                head = String(head[dash.upperBound...])
+            }
+            let understood = rows.allSatisfy { !$0.effects.isEmpty }
+            if types.contains(.instant) || types.contains(.sorcery) {
+                modes = [[effect]]
+                return understood
+            }
+            guard head.hasPrefix("when") || head.hasPrefix("at ") else { return false }
+            return store(trigger: head, effects: [effect]) && understood
         }
         // Slovo schopnosti před modálním spouštěčem („Landfall — Whenever a land …, choose one —“).
         if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
