@@ -360,3 +360,37 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let bear2 = put(other, bear, seat: 0)
     #expect(!other.canBlock(other.battlefield.first { $0.id == blocker }!, other.battlefield.first { $0.id == bear2 }!))
 }
+
+@Test func targetRestrictionsAreKeptOrTheSentenceIsUnread() {
+    let doom = EngineCard(card("Doom Blade", "Instant", "{1}{B}", text: "Destroy target nonblack creature."))
+    guard case .destroy(let filter, _, _)? = doom.modes.first?.first else { Issue.record("\(doom.modes)"); return }
+    #expect(filter.excludedColors == ManaBit.black)
+    let victim = EngineCard(card("Victim of Night", "Instant", "{B}{B}", text: "Destroy target non-Vampire, non-Werewolf, non-Zombie creature."))
+    guard case .destroy(let night, _, _)? = victim.modes.first?.first else { Issue.record("\(victim.modes)"); return }
+    #expect(night.excludedSubtypes == ["vampire", "werewolf", "zombie"])
+    // Neznámé omezení se neztratí: věta zůstane nepřečtená.
+    let mist = EngineCard(card("Mist", "Instant", "{1}{B}", text: "Destroy target creature that was dealt damage this turn."))
+    #expect(mist.support == .none)
+
+    let game = table()
+    let black = put(game, card("Black Knight", "Creature — Human Knight", "{B}{B}", text: "", power: "2", toughness: "2"), seat: 1)
+    let green = put(game, bear, seat: 1)
+    game.cards[game.battlefield.first { $0.id == black }!.card].colors = ManaBit.black
+    #expect(!game.matches(filter, game.battlefield.first { $0.id == black }!))
+    #expect(game.matches(filter, game.battlefield.first { $0.id == green }!))
+}
+
+@Test func banishingLightReturnsTheCardWhenItLeaves() {
+    let light = EngineCard(card("Banishing Light", "Enchantment", "{2}{W}", text: "When Banishing Light enters, exile target nonland permanent an opponent controls until Banishing Light leaves the battlefield."))
+    #expect(light.unread.isEmpty)
+    #expect(light.triggers[.etb] == [.exileUntilLeaves(PermFilter(types: .nonland))])
+
+    let game = table()
+    let victim = put(game, general, seat: 1)
+    let source = put(game, card("Banishing Light", "Enchantment", "{2}{W}", text: "When Banishing Light enters, exile target nonland permanent an opponent controls until Banishing Light leaves the battlefield."), seat: 0)
+    game.apply([.exileUntilLeaves(PermFilter(types: .nonland))], controller: 0, source: source, x: 0)
+    #expect(game.index(of: victim) == nil)
+    #expect(!game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Big Boss" })
+    game.remove(source, to: .graveyard)
+    #expect(game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Big Boss" })
+}

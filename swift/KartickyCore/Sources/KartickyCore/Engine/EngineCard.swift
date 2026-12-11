@@ -77,6 +77,20 @@ struct PermFilter: Hashable, Sendable {
     var maxValue: Int?
     /// „tapped“, „attacking“, „blocking“: zjednodušeně jen klepnuté.
     var tappedOnly = false
+    /// Barvy, z nichž permanent musí mít aspoň jednu („target black creature“), a barvy, které mít nesmí („nonblack“).
+    var colors: ManaMask = 0
+    var excludedColors: ManaMask = 0
+    /// Podtypy, které permanent mít nesmí („non-Vampire“, „non-Dragon“).
+    var excludedSubtypes: [String] = []
+    /// Typy, které permanent mít nesmí („nonartifact creature“).
+    var excludedTypes: CardTypes = []
+    var nonlegendary = false
+    var legendaryOnly = false
+    var nontoken = false
+    var tokenOnly = false
+    var nonbasic = false
+    var multicolored = false
+    var monocolored = false
 
     static let creature = PermFilter(types: .creature)
 }
@@ -208,6 +222,8 @@ enum Effect: Hashable, Sendable {
     case mill(Amount)
     /// „Mill N cards“ (sám sebe) a „each player mills N cards“ (CR 701.17).
     case millSelf(Amount), millEach(Amount)
+    /// „Exile target … until ~ leaves the battlefield“: karta se vrátí, až zdroj opustí bojiště (CR 610.3).
+    case exileUntilLeaves(PermFilter)
     /// Clue, Food a Blood žetony (CR 111.10b–d): artefakty se schopností, investigate = Clue.
     case artifactToken(Amount, ArtifactToken)
     /// Scry N (CR 701.22) a surveil N (CR 701.25).
@@ -302,7 +318,7 @@ enum Effect: Hashable, Sendable {
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
         switch self {
-        case .destroy, .bounce, .weaken, .bite, .edict, .steal: true
+        case .destroy, .bounce, .weaken, .bite, .edict, .steal, .exileUntilLeaves: true
         case .damage(_, let target): target != .player
         default: false
         }

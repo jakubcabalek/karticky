@@ -699,6 +699,11 @@ extension EngineGame {
                 let threat = bestTargetThreat(seat, filter: filter, destroy: !exile)
                 if threat < Self.removalThreshold { return nil }
                 value = 50 + threat
+            case .exileUntilLeaves(let filter):
+                // Jako vyhoštění, jen o něco slabší: zdroj jde zničit a karta se vrátí.
+                let threat = bestTargetThreat(seat, filter: filter, destroy: false)
+                if threat < Self.removalThreshold { return nil }
+                value = 45 + threat
             case .bounce(let filter):
                 let threat = bestTargetThreat(seat, filter: filter, destroy: false)
                 if threat < Self.removalThreshold + 1.5 { return nil }

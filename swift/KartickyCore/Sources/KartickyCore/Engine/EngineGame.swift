@@ -136,6 +136,8 @@ struct Permanent {
     var commanderSlot: Int?
     /// Typ bytosti zvolený při příchodu („as ~ enters, choose a creature type“).
     var chosenType: String?
+    /// Karty vyhoštěné „until ~ leaves the battlefield“: vrátí se vlastníkovi, až tenhle permanent odejde.
+    var holding: [DelayedReturn] = []
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
     var printed: Int?
     /// Lícem dolů (CR 708): skutečná karta je `printed`, `card` je bezejmenná 2/2. `upCost` = za kolik jde otočit
@@ -938,6 +940,12 @@ final class EngineGame {
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
         note(permanent.controller, "z bojiště odchází \(model.name)")
+        defer {
+            for held in permanent.holding where players[held.seat].alive {
+                enter(held.card, controller: held.seat)
+                note(held.seat, "vrací se \(cards[held.card].name)")
+            }
+        }
         var orphans: [Int] = []
         for index in battlefield.indices where battlefield[index].attachedTo == id {
             if destination == .graveyard && permanent.isCreature {
@@ -1539,6 +1547,19 @@ final class EngineGame {
         if let maximum = filter.maxPower, permanent.power > maximum { return false }
         if let maximum = filter.maxValue, permanent.isToken ? false : cards[permanent.card].manaValue > maximum { return false }
         if filter.tappedOnly && !permanent.tapped && permanent.attacking == nil { return false }
+        let model = cards[permanent.card]
+        if filter.colors != 0 && model.colors & filter.colors == 0 { return false }
+        if model.colors & filter.excludedColors != 0 { return false }
+        if filter.excludedSubtypes.contains(where: model.isType) { return false }
+        if !filter.excludedTypes.isDisjoint(with: permanent.types) { return false }
+        if filter.nonlegendary && model.legendary { return false }
+        if filter.legendaryOnly && !model.legendary { return false }
+        if filter.nontoken && permanent.isToken { return false }
+        if filter.tokenOnly && !permanent.isToken { return false }
+        if filter.nonbasic && model.basic { return false }
+        let hues = (model.colors & ManaBit.anyColor).nonzeroBitCount
+        if filter.multicolored && hues < 2 { return false }
+        if filter.monocolored && hues != 1 { return false }
         return true
     }
 
@@ -1599,6 +1620,15 @@ final class EngineGame {
             for _ in 0..<count {
                 guard let id = bestTarget(controller, filter: filter, destroy: !exile) else { break }
                 if exile { remove(id, to: .exile) } else { destroy(id) }
+            }
+        case .exileUntilLeaves(let filter):
+            // Zdroj už není na bojišti: nic se nevyhostí (CR 610.3c).
+            guard let source, index(of: source) != nil,
+                  let id = bestTarget(controller, filter: filter, destroy: false), let target = index(of: id) else { break }
+            let held = battlefield[target]
+            remove(id, to: .exile)
+            if !held.isToken, held.commanderSlot == nil, let index = index(of: source) {
+                battlefield[index].holding.append(DelayedReturn(card: held.printed ?? held.card, seat: held.owner))
             }
         case .destroyAll(let filter, let exile, let oneSided):
             let victims = battlefield.filter { permanent in
