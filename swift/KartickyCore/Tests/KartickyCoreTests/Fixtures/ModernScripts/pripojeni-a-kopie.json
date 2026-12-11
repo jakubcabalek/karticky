@@ -1,0 +1,673 @@
+[
+ {
+  "n": "Baseball Bat",
+  "t": "Artifact — Equipment",
+  "m": "{G}{W}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+1.\nWhenever equipped creature attacks, tap up to one target creature.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Bewitching Leechcraft",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature has \"If this creature would untap during your untap step, remove a +1/+1 counter from it instead. If you do, untap it.\" (Otherwise, it doesn't untap.)",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Biorganic Carapace",
+  "t": "Artifact — Equipment",
+  "m": "{2}{W}{U}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+2 and has \"Whenever this creature deals combat damage to a player, draw a card for each modified creature you control.\" (Equipment, Auras you control, and counters are modifications.)\nEquip {2}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Bitter Chill",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nWhen this Aura is put into a graveyard from the battlefield, you may pay {1}. If you do, scry 1, then draw a card.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Bladed Battle-Fan",
+  "t": "Artifact — Equipment",
+  "m": "{1}{B}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn.\nEquipped creature gets +1/+0.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains indestructible until end of turn."
+  ]
+ },
+ {
+  "n": "Blossombind",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature can't become untapped and can't have counters put on it.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Bramble Armor",
+  "t": "Artifact — Equipment",
+  "m": "{1}{G}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1.\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Burden of Guilt",
+  "t": "Enchantment — Aura",
+  "m": "{W}",
+  "o": "Enchant creature\n{1}: Tap enchanted creature.",
+  "read": [
+   "{1}: tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Capture Sphere",
+  "t": "Enchantment — Aura",
+  "m": "{3}{U}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nEnchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Castaway's Despair",
+  "t": "Enchantment — Aura",
+  "m": "{3}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Celestial Armor",
+  "t": "Artifact — Equipment",
+  "m": "{2}{W}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this Equipment enters, attach it to target creature you control. That creature gains hexproof and indestructible until end of turn.\nEquipped creature gets +2/+0 and has flying.\nEquip {3}{W} ({3}{W}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains hexproof and indestructible until end of turn."
+  ]
+ },
+ {
+  "n": "Charmed Sleep",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Claustrophobia",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Cliffhaven Kitesail",
+  "t": "Artifact — Equipment",
+  "m": "{1}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature has flying.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Colossification",
+  "t": "Enchantment — Aura",
+  "m": "{5}{G}{G}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature gets +20/+20.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Concealed Weapon",
+  "t": "Artifact — Equipment",
+  "m": "{1}{R}",
+  "o": "Equipped creature gets +3/+0.\nDisguise {2}{R} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)\nWhen this Equipment is turned face up, attach it to target creature you control.\nEquip {1}{R}",
+  "read": [
+   "when ~ is turned face up, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Coral Sword",
+  "t": "Artifact — Equipment",
+  "m": "{R}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.\nEquipped creature gets +1/+0.\nEquip {1}",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Curse of Chains",
+  "t": "Enchantment — Aura",
+  "m": "{1}{W/U}",
+  "o": "Enchant creature\nAt the beginning of each upkeep, tap enchanted creature.",
+  "read": [
+   "at the beginning of each upkeep, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Dramatic Accusation",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\n{U}{U}: Shuffle enchanted creature into its owner's library.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Dueling Rapier",
+  "t": "Artifact — Equipment",
+  "m": "{R}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+0.\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Dwarven Mattock",
+  "t": "Artifact — Equipment",
+  "m": "{2}",
+  "o": "When this Equipment enters, attach it to target Dwarf you control.\nEquipped creature gets +2/+2 and has ward {1}. (Whenever equipped creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target dwarf you control."
+  ]
+ },
+ {
+  "n": "Embercleave",
+  "t": "Legendary Artifact — Equipment",
+  "m": "{4}{R}{R}",
+  "o": "Flash\nThis spell costs {1} less to cast for each attacking creature you control.\nWhen Embercleave enters, attach it to target creature you control.\nEquipped creature gets +1/+1 and has double strike and trample.\nEquip {3}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Encase in Ice",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nEnchant red or green creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Falcon's Wing Harness",
+  "t": "Artifact — Equipment",
+  "m": "{1}{U}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+1 and has flying and ward {1}. (Whenever equipped creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)\nEquip {2}{U} ({2}{U}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Freed from the Real",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}",
+  "o": "Enchant creature\n{U}: Tap enchanted creature.\n{U}: Untap enchanted creature.",
+  "read": [
+   "{u}: tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Frozen in Ice",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature loses all abilities and can't become untapped.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Giant Adephage",
+  "t": "Creature — Insect",
+  "m": "{5}{G}{G}",
+  "o": "Trample\nWhenever this creature deals combat damage to a player, create a token that's a copy of this creature.",
+  "p": "7",
+  "h": "7",
+  "read": [
+   "whenever ~ deals combat damage to a player, create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Hidden Footblade",
+  "t": "Artifact — Equipment",
+  "m": "{R}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.\nEquipped creature gets +1/+0 and has haste.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Homunculus Horde",
+  "t": "Creature — Homunculus",
+  "m": "{3}{U}",
+  "o": "Whenever you draw your second card each turn, create a token that's a copy of this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you draw your second card each turn, create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Hookblade",
+  "t": "Artifact — Equipment",
+  "m": "{1}{W}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+0.\nDuring your turn, equipped creature has flying.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Illvoi Light Jammer",
+  "t": "Artifact — Equipment",
+  "m": "{1}{U}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)\nEquipped creature gets +1/+2.\nEquip {3}",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains hexproof until end of turn."
+  ]
+ },
+ {
+  "n": "Improvised Arsenal",
+  "t": "Artifact — Equipment",
+  "m": "{1}{R}",
+  "o": "Equipped creature gets +1/+0 for each artifact you control.\n{4}{R}: Create a token that's a copy of this Equipment.\nEquip {R}",
+  "read": [
+   "{4}{r}: create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Inventor's Axe",
+  "t": "Artifact — Equipment",
+  "m": "{R}",
+  "o": "Flash\nWhen this Equipment enters, you get {E}{E} (two energy counters).\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+0.\nEquip—Pay {E}{E}.",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Iron Man Armor",
+  "t": "Artifact — Equipment",
+  "m": "{3}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1 and has flying.\n{2}: If this Equipment isn't a creature, it becomes a 0/0 Construct Hero artifact creature with flying and \"This creature gets +1/+1 for each artifact you control\" until end of turn.\nEquip {2}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Malamet Scythe",
+  "t": "Artifact — Equipment",
+  "m": "{2}{G}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+2.\nEquip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Maul of the Skyclaves",
+  "t": "Artifact — Equipment",
+  "m": "{2}{W}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+2 and has flying and first strike.(It deals combat damage before creatures without first strike.)\nEquip {2}{W}{W}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Melancholy",
+  "t": "Enchantment — Aura",
+  "m": "{2}{B}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nAt the beginning of your upkeep, sacrifice this Aura unless you pay {B}.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Meltstrider's Gear",
+  "t": "Artifact — Equipment",
+  "m": "{G}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+1 and has reach.\nEquip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Mind Carver",
+  "t": "Artifact — Equipment",
+  "m": "{B}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+0. It gets +3/+1 instead as long as an opponent has eight or more cards in their graveyard.\nEquip {2}{B}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Mirran Banesplitter",
+  "t": "Artifact — Equipment",
+  "m": "{R}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+0.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Mist-Syndicate Naga",
+  "t": "Creature — Snake Ninja",
+  "m": "{2}{U}",
+  "o": "Ninjutsu {2}{U} ({2}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, create a token that's a copy of this creature.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "whenever ~ deals combat damage to a player, create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Mithril Coat",
+  "t": "Legendary Artifact — Equipment",
+  "m": "{3}",
+  "o": "Flash\nIndestructible\nWhen Mithril Coat enters, attach it to target legendary creature you control.\nEquipped creature has indestructible.\nEquip {3}",
+  "read": [
+   "when ~ enters, attach it to target legendary creature you control."
+  ]
+ },
+ {
+  "n": "Mjölnir, Storm Hammer",
+  "t": "Legendary Artifact — Equipment",
+  "m": "{4}",
+  "o": "When Mjölnir enters, attach it to target legendary creature you control.\nWhenever equipped creature attacks, tap target creature defending player controls and put a stun counter on it. Then Mjölnir deals damage to each opponent equal to the number of tapped creatures that opponent controls.\nEquip {4}",
+  "read": [
+   "when ~ enters, attach it to target legendary creature you control."
+  ]
+ },
+ {
+  "n": "Myr Propagator",
+  "t": "Artifact Creature — Myr",
+  "m": "{3}",
+  "o": "{3}, {T}: Create a token that's a copy of this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{3}, {t}: create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Mystic Restraints",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}{U}",
+  "o": "Flash\nEnchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Pack Rat",
+  "t": "Creature — Rat",
+  "m": "{1}{B}",
+  "o": "Pack Rat's power and toughness are each equal to the number of Rats you control.\n{2}{B}, Discard a card: Create a token that's a copy of this creature.",
+  "p": "*",
+  "h": "*",
+  "read": [
+   "{2}{b}, discard a card: create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Paladin's Shield",
+  "t": "Artifact — Equipment",
+  "m": "{1}{W}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control.\nEquipped creature gets +0/+2.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Pirate's Cutlass",
+  "t": "Artifact — Equipment",
+  "m": "{3}",
+  "o": "When this Equipment enters, attach it to target Pirate you control.\nEquipped creature gets +2/+1.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target pirate you control."
+  ]
+ },
+ {
+  "n": "Piston Sledge",
+  "t": "Artifact — Equipment",
+  "m": "{3}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +3/+1.\nEquip—Sacrifice an artifact.",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Quick-Draw Dagger",
+  "t": "Artifact — Equipment",
+  "m": "{3}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.\nEquipped creature gets +1/+1.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Ravager's Mace",
+  "t": "Artifact — Equipment",
+  "m": "{1}{B}{R}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+0 for each creature in your party and has menace. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)\nEquip {2}{B}{R}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Relic Axe",
+  "t": "Artifact — Equipment",
+  "m": "{2}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+1. If it's a Warrior, it gets +2/+1 instead.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Ringing Strike Mastery",
+  "t": "Enchantment — Aura",
+  "m": "{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nEnchanted creature has \"{5}: Untap this creature.\"",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Runner's Bane",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature with power 3 or less\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Scavenged Blade",
+  "t": "Artifact — Equipment",
+  "m": "{1}{R}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +2/+0.\nEquip {2}{R} ({2}{R}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Second Wind",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}",
+  "o": "Enchant creature\n{T}: Tap enchanted creature.\n{T}: Untap enchanted creature.",
+  "read": [
+   "{t}: tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Shining Armor",
+  "t": "Artifact — Equipment",
+  "m": "{1}{W}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target Knight you control.\nEquipped creature gets +0/+2 and has vigilance.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target knight you control."
+  ]
+ },
+ {
+  "n": "Shredder's Armor",
+  "t": "Artifact — Equipment",
+  "m": "{1}{B}",
+  "o": "Equipped creature gets +2/+1.\nWhen this Equipment enters, attach it to target creature you control.\nEquip—Sacrifice another nonland permanent. Activate only once each turn.",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Singing Bell Strike",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nEnchanted creature has \"{6}: Untap this creature.\"",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Skyclave Pick-Axe",
+  "t": "Artifact — Equipment",
+  "m": "{G}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nLandfall — Whenever a land you control enters, equipped creature gets +2/+2 until end of turn.\nEquip {2}{G} ({2}{G}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Sleep Magic",
+  "t": "Enchantment — Aura",
+  "m": "{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\nWhen enchanted creature is dealt damage, sacrifice this Aura.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Sleep Paralysis",
+  "t": "Enchantment — Aura",
+  "m": "{3}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Spawnwrithe",
+  "t": "Creature — Elemental",
+  "m": "{2}{G}",
+  "o": "Trample\nWhenever this creature deals combat damage to a player, create a token that's a copy of this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ deals combat damage to a player, create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Squire's Lightblade",
+  "t": "Artifact — Equipment",
+  "m": "{W}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains first strike until end of turn.\nEquipped creature gets +1/+0.\nEquip {3}",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Starlight Snare",
+  "t": "Enchantment — Aura",
+  "m": "{2}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Stay Hidden, Stay Silent",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.\n{4}{U}{U}: Shuffle enchanted creature into its owner's library, then manifest dread. Activate only as a sorcery.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Stolen Stark Tech",
+  "t": "Artifact — Equipment",
+  "m": "{1}{B}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)\nEquipped creature gets +1/+0.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains indestructible until end of turn."
+  ]
+ },
+ {
+  "n": "Thunder Lasso",
+  "t": "Artifact — Equipment",
+  "m": "{2}{W}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+1.\nWhenever equipped creature attacks, tap target creature defending player controls.\nEquip {2}",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Troubling Tribbles",
+  "t": "Creature — Tribble",
+  "m": "{2}{W}",
+  "o": "This creature can't block.\nAt the beginning of your upkeep, create a token that's a copy of this creature.",
+  "p": "0",
+  "h": "1",
+  "read": [
+   "at the beginning of your upkeep, create a token that's a copy of ~."
+  ]
+ },
+ {
+  "n": "Twin Blades",
+  "t": "Artifact — Equipment",
+  "m": "{2}{R}",
+  "o": "Flash\nWhen this Equipment enters, attach it to target creature you control. That creature gains double strike until end of turn.\nEquipped creature gets +1/+1.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control. that creature gains double strike until end of turn."
+  ]
+ },
+ {
+  "n": "Utility Knife",
+  "t": "Artifact — Equipment",
+  "m": "{1}",
+  "o": "When this Equipment enters, attach it to target creature you control.\nEquipped creature gets +1/+1.\nEquip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "when ~ enters, attach it to target creature you control."
+  ]
+ },
+ {
+  "n": "Waterknot",
+  "t": "Enchantment — Aura",
+  "m": "{1}{U}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ },
+ {
+  "n": "Winter's Rest",
+  "t": "Snow Enchantment — Aura",
+  "m": "{1}{U}",
+  "o": "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nAs long as you control another snow permanent, enchanted creature doesn't untap during its controller's untap step.",
+  "read": [
+   "when ~ enters, tap enchanted creature."
+  ]
+ }
+]

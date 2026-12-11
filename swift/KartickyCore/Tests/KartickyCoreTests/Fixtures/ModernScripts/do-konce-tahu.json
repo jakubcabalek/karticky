@@ -1,0 +1,1490 @@
+[
+ {
+  "n": "Aetherling",
+  "t": "Creature — Shapeshifter",
+  "m": "{4}{U}{U}",
+  "o": "{U}: Exile this creature. Return it to the battlefield under its owner's control at the beginning of the next end step.\n{U}: This creature can't be blocked this turn.\n{1}: This creature gets +1/-1 until end of turn.\n{1}: This creature gets -1/+1 until end of turn.",
+  "p": "4",
+  "h": "5",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Ajani Steadfast",
+  "t": "Legendary Planeswalker — Ajani",
+  "m": "{3}{W}",
+  "o": "[+1]: Until end of turn, up to one target creature gets +1/+1 and gains first strike, vigilance, and lifelink.\n[−2]: Put a +1/+1 counter on each creature you control and a loyalty counter on each other planeswalker you control.\n[−7]: You get an emblem with \"If a source would deal damage to you or a planeswalker you control, prevent all but 1 of that damage.\"",
+  "l": "4",
+  "read": [
+   "[+1]: until end of turn, up to one target creature gets +1/+1 and gains first strike, vigilance, and lifelink."
+  ]
+ },
+ {
+  "n": "Arlinn Kord // Arlinn, Embraced by the Moon",
+  "t": "Legendary Planeswalker — Arlinn // Legendary Planeswalker — Arlinn",
+  "m": "{2}{R}{G} // ",
+  "o": "[+1]: Until end of turn, up to one target creature gets +2/+2 and gains vigilance and haste.\n[0]: Create a 2/2 green Wolf creature token. Transform Arlinn Kord.\n//\n[+1]: Creatures you control get +1/+1 and gain trample until end of turn.\n[−1]: Arlinn deals 3 damage to any target. Transform Arlinn.\n[−6]: You get an emblem with \"Creatures you control have haste and '{T}: This creature deals damage equal to its power to any target.'\"",
+  "l": "3",
+  "read": [
+   "[+1]: until end of turn, up to one target creature gets +2/+2 and gains vigilance and haste."
+  ]
+ },
+ {
+  "n": "Atarka Monument",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {R} or {G}.\n{4}{R}{G}: This artifact becomes a 4/4 red and green Dragon artifact creature with flying until end of turn.",
+  "read": [
+   "{4}{r}{g}: ~ becomes a 4/4 red and green dragon artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Azorius Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {W} or {U}.\n{W}{U}: This artifact becomes a 2/2 white and blue Bird artifact creature with flying until end of turn.",
+  "read": [
+   "{w}{u}: ~ becomes a 2/2 white and blue bird artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Benalish Veteran",
+  "t": "Creature — Human Soldier",
+  "m": "{2}{W}",
+  "o": "Whenever this creature attacks, it gets +1/+1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, it gets +1/+1 until end of turn."
+  ]
+ },
+ {
+  "n": "Blinkmoth Nexus",
+  "t": "Land",
+  "m": "",
+  "o": "{T}: Add {C}.\n{1}: This land becomes a 1/1 Blinkmoth artifact creature with flying until end of turn. It's still a land.\n{1}, {T}: Target Blinkmoth creature gets +1/+1 until end of turn.",
+  "read": [
+   "{1}: ~ becomes a 1/1 blinkmoth artifact creature with flying until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Borderland Marauder",
+  "t": "Creature — Human Warrior",
+  "m": "{1}{R}",
+  "o": "Whenever this creature attacks, it gets +2/+0 until end of turn.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, it gets +2/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Boros Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {R} or {W}.\n{R}{W}: This artifact becomes a 1/1 red and white Soldier artifact creature with double strike until end of turn. (It deals both first-strike and regular combat damage.)",
+  "read": [
+   "{r}{w}: ~ becomes a 1/1 red and white soldier artifact creature with double strike until end of turn."
+  ]
+ },
+ {
+  "n": "Bramble Creeper",
+  "t": "Creature — Elemental",
+  "m": "{4}{G}",
+  "o": "Whenever this creature attacks, it gets +5/+0 until end of turn.",
+  "p": "0",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, it gets +5/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Brazen Wolves",
+  "t": "Creature — Wolf",
+  "m": "{2}{R}",
+  "o": "Whenever this creature attacks, it gets +2/+0 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, it gets +2/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Canyon Crab",
+  "t": "Creature — Crab",
+  "m": "{1}{U}",
+  "o": "{1}{U}: This creature gets +2/-2 until end of turn.\nAt the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card, then discard a card.",
+  "p": "0",
+  "h": "5",
+  "read": [
+   "{1}{u}: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Carrion Howler",
+  "t": "Creature — Zombie Wolf",
+  "m": "{3}{B}",
+  "o": "Pay 1 life: This creature gets +2/-1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "pay 1 life: ~ gets +2/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Cartouche of Zeal",
+  "t": "Enchantment — Aura Cartouche",
+  "m": "{R}",
+  "o": "Enchant creature you control\nWhen this Aura enters, target creature can't block this turn.\nEnchanted creature gets +1/+1 and has haste. (It can attack and {T} no matter when it came under your control.)",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Cave of the Frost Dragon",
+  "t": "Land",
+  "m": "",
+  "o": "If you control two or more other lands, this land enters tapped.\n{T}: Add {W}.\n{4}{W}: This land becomes a 3/4 white Dragon creature with flying until end of turn. It's still a land.",
+  "read": [
+   "{4}{w}: ~ becomes a 3/4 white dragon creature with flying until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Celestial Colonnade",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {W} or {U}.\n{3}{W}{U}: Until end of turn, this land becomes a 4/4 white and blue Elemental creature with flying and vigilance. It's still a land.",
+  "read": [
+   "{3}{w}{u}: until end of turn, ~ becomes a 4/4 white and blue elemental creature with flying and vigilance. it's still a land."
+  ]
+ },
+ {
+  "n": "Chainwhip Cyclops",
+  "t": "Creature — Cyclops Warrior",
+  "m": "{4}{R}",
+  "o": "{3}{R}: Target creature can't block this turn.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{3}{r}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Charging Griffin",
+  "t": "Creature — Griffin",
+  "m": "{3}{W}",
+  "o": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhenever this creature attacks, it gets +1/+1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, it gets +1/+1 until end of turn."
+  ]
+ },
+ {
+  "n": "Chronatog Totem",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {U}.\n{1}{U}: This artifact becomes a 1/2 blue Atog artifact creature until end of turn.\n{0}: This creature gets +3/+3 until end of turn. You skip your next turn. Activate only once each turn and only if this permanent is a creature.",
+  "read": [
+   "{1}{u}: ~ becomes a 1/2 blue atog artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Clan Guildmage",
+  "t": "Creature — Human Shaman",
+  "m": "{R}{G}",
+  "o": "{1}{R}, {T}: Target creature can't block this turn.\n{2}{G}, {T}: Target land you control becomes a 4/4 Elemental creature with haste until end of turn. It's still a land.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}{r}, {t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Creeping Tar Pit",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {U} or {B}.\n{1}{U}{B}: Until end of turn, this land becomes a 3/2 blue and black Elemental creature. It's still a land. It can't be blocked this turn.",
+  "read": [
+   "{1}{u}{b}: until end of turn, ~ becomes a 3/2 blue and black elemental creature. it's still a land. it can't be blocked this turn."
+  ]
+ },
+ {
+  "n": "Crossway Vampire",
+  "t": "Creature — Vampire",
+  "m": "{1}{R}{R}",
+  "o": "When this creature enters, target creature can't block this turn.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Darklit Gargoyle",
+  "t": "Artifact Creature — Gargoyle",
+  "m": "{1}{W}",
+  "o": "Flying\n{B}: This creature gets +2/-1 until end of turn.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{b}: ~ gets +2/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Darksteel Brute",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "Indestructible (Damage and effects that say \"destroy\" don't destroy this artifact.)\n{3}: This artifact becomes a 2/2 Beast artifact creature until end of turn.",
+  "read": [
+   "{3}: ~ becomes a 2/2 beast artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Deeproot Warrior",
+  "t": "Creature — Merfolk Warrior",
+  "m": "{1}{G}",
+  "o": "Whenever this creature becomes blocked, it gets +1/+1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ becomes blocked, it gets +1/+1 until end of turn."
+  ]
+ },
+ {
+  "n": "Demonic Dread",
+  "t": "Sorcery",
+  "m": "{1}{B}{R}",
+  "o": "Cascade (When you cast this spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)\nTarget creature can't block this turn.",
+  "read": [
+   "target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Dread Statuary",
+  "t": "Land",
+  "m": "",
+  "o": "{T}: Add {C}.\n{4}: This land becomes a 4/2 Golem artifact creature until end of turn. It's still a land.",
+  "read": [
+   "{4}: ~ becomes a 4/2 golem artifact creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Dromoka Monument",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {G} or {W}.\n{4}{G}{W}: This artifact becomes a 4/4 green and white Dragon artifact creature with flying until end of turn.",
+  "read": [
+   "{4}{g}{w}: ~ becomes a 4/4 green and white dragon artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Ensouled Scimitar",
+  "t": "Artifact — Equipment",
+  "m": "{3}",
+  "o": "{3}: This artifact becomes a 1/5 Spirit artifact creature with flying until end of turn. (Equipment that's a creature can't equip a creature.)\nEquipped creature gets +1/+5.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "{3}: ~ becomes a 1/5 spirit artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Escaped Null",
+  "t": "Creature — Zombie Berserker",
+  "m": "{3}{B}",
+  "o": "Lifelink\nWhenever this creature blocks or becomes blocked, it gets +5/+0 until end of turn.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "whenever ~ blocks or becomes blocked, it gets +5/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Eye of Malcator",
+  "t": "Artifact",
+  "m": "{2}{U}",
+  "o": "When this artifact enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)\nWhenever another artifact you control enters, this artifact becomes a 4/4 Phyrexian Eye artifact creature until end of turn.",
+  "read": [
+   "whenever another artifact you control enters, ~ becomes a 4/4 phyrexian eye artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Faerie Conclave",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {U}.\n{1}{U}: This land becomes a 2/1 blue Faerie creature with flying until end of turn. It's still a land.",
+  "read": [
+   "{1}{u}: ~ becomes a 2/1 blue faerie creature with flying until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Fervent Cathar",
+  "t": "Creature — Human Knight",
+  "m": "{2}{R}",
+  "o": "Haste\nWhen this creature enters, target creature can't block this turn.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Firdoch Core",
+  "t": "Kindred Artifact — Shapeshifter",
+  "m": "{3}",
+  "o": "Changeling (This card is every creature type.)\n{T}: Add one mana of any color.\n{4}: This artifact becomes a 4/4 artifact creature until end of turn.",
+  "read": [
+   "{4}: ~ becomes a 4/4 artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Flowstone Crusher",
+  "t": "Creature — Beast",
+  "m": "{3}{R}{R}",
+  "o": "{R}: This creature gets +1/-1 until end of turn.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Flowstone Kavu",
+  "t": "Creature — Kavu",
+  "m": "{2}{R}",
+  "o": "Menace (This creature can't be blocked except by two or more creatures.)\n{R}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Flowstone Shambler",
+  "t": "Creature — Beast",
+  "m": "{2}{R}",
+  "o": "{R}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Forbidding Watchtower",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {W}.\n{1}{W}: This land becomes a 1/5 white Soldier creature until end of turn. It's still a land.",
+  "read": [
+   "{1}{w}: ~ becomes a 1/5 white soldier creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Foriysian Totem",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {R}.\n{4}{R}: This artifact becomes a 4/4 red Giant artifact creature with trample until end of turn.\nAs long as this artifact is a creature, it can block an additional creature each combat.",
+  "read": [
+   "{4}{r}: ~ becomes a 4/4 red giant artifact creature with trample until end of turn."
+  ]
+ },
+ {
+  "n": "Fortress Cyclops",
+  "t": "Creature — Cyclops Soldier",
+  "m": "{3}{R}{W}",
+  "o": "Whenever this creature attacks, it gets +3/+0 until end of turn.\nWhenever this creature blocks, it gets +0/+3 until end of turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, it gets +3/+0 until end of turn.",
+   "whenever ~ blocks, it gets +0/+3 until end of turn."
+  ]
+ },
+ {
+  "n": "Fountain of Ichor",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add one mana of any color.\n{3}: This artifact becomes a 3/3 Dinosaur artifact creature until end of turn.",
+  "read": [
+   "{3}: ~ becomes a 3/3 dinosaur artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Frostburn Weird",
+  "t": "Creature — Weird",
+  "m": "{U/R}{U/R}",
+  "o": "{U/R}: This creature gets +1/-1 until end of turn.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{u/r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Frostwalk Bastion",
+  "t": "Snow Land",
+  "m": "",
+  "o": "{T}: Add {C}.\n{1}{S}: Until end of turn, this land becomes a 2/3 Construct artifact creature. It's still a land. ({S} can be paid with one mana from a snow source.)\nWhenever this land deals combat damage to a creature, tap that creature and it doesn't untap during its controller's next untap step.",
+  "read": [
+   "{1}{s}: until end of turn, ~ becomes a 2/3 construct artifact creature. it's still a land."
+  ]
+ },
+ {
+  "n": "Ghitu Encampment",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {R}.\n{1}{R}: This land becomes a 2/1 red Warrior creature with first strike until end of turn. It's still a land. (It deals combat damage before creatures without first strike.)",
+  "read": [
+   "{1}{r}: ~ becomes a 2/1 red warrior creature with first strike until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Giant Badger",
+  "t": "Creature — Badger",
+  "m": "{1}{G}{G}",
+  "o": "Whenever this creature blocks, it gets +2/+2 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ blocks, it gets +2/+2 until end of turn."
+  ]
+ },
+ {
+  "n": "Glint Hawk Idol",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "Whenever another artifact you control enters, you may have this artifact become a 2/2 Bird artifact creature with flying until end of turn.\n{W}: This artifact becomes a 2/2 Bird artifact creature with flying until end of turn.",
+  "read": [
+   "{w}: ~ becomes a 2/2 bird artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Goblin Battle Jester",
+  "t": "Creature — Goblin",
+  "m": "{3}{R}",
+  "o": "Whenever you cast a red spell, target creature can't block this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a red spell, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Goblin Heelcutter",
+  "t": "Creature — Goblin Berserker",
+  "m": "{3}{R}",
+  "o": "Whenever this creature attacks, target creature can't block this turn.\nDash {2}{R} (You may cast this spell for its dash cost. If you do, it gains haste, and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Goblin Rimerunner",
+  "t": "Snow Creature — Goblin Warrior",
+  "m": "{2}{R}",
+  "o": "{T}: Target creature can't block this turn.\n{S}: This creature gains haste until end of turn. ({S} can be paid with one mana from a snow source.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Goblin Shortcutter",
+  "t": "Creature — Goblin Scout",
+  "m": "{1}{R}",
+  "o": "When this creature enters, target creature can't block this turn.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Golgari Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {B} or {G}.\n{B}{G}: This artifact becomes a 2/2 black and green Insect artifact creature with deathtouch until end of turn.",
+  "read": [
+   "{b}{g}: ~ becomes a 2/2 black and green insect artifact creature with deathtouch until end of turn."
+  ]
+ },
+ {
+  "n": "Graceful Cat",
+  "t": "Creature — Cat",
+  "m": "{2}{W}",
+  "o": "Whenever this creature attacks, it gets +1/+1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, it gets +1/+1 until end of turn."
+  ]
+ },
+ {
+  "n": "Greater Forgeling",
+  "t": "Creature — Elemental",
+  "m": "{3}{R}{R}",
+  "o": "{1}{R}: This creature gets +3/-3 until end of turn.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{1}{r}: ~ gets +3/-3 until end of turn."
+  ]
+ },
+ {
+  "n": "Grixis Battlemage",
+  "t": "Creature — Human Wizard",
+  "m": "{2}{B}",
+  "o": "{U}, {T}: Draw a card, then discard a card.\n{R}, {T}: Target creature can't block this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{r}, {t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Grotag Thrasher",
+  "t": "Creature — Lizard",
+  "m": "{4}{R}",
+  "o": "Whenever this creature attacks, target creature can't block this turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Gruul Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {R} or {G}.\n{R}{G}: This artifact becomes a 3/2 red and green Beast artifact creature with trample until end of turn.",
+  "read": [
+   "{r}{g}: ~ becomes a 3/2 red and green beast artifact creature with trample until end of turn."
+  ]
+ },
+ {
+  "n": "Gruul War Plow",
+  "t": "Artifact",
+  "m": "{4}",
+  "o": "Creatures you control have trample.\n{1}{R}{G}: This artifact becomes a 4/4 Juggernaut artifact creature until end of turn.",
+  "read": [
+   "{1}{r}{g}: ~ becomes a 4/4 juggernaut artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Guardian Idol",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "This artifact enters tapped.\n{T}: Add {C}.\n{2}: This artifact becomes a 2/2 Golem artifact creature until end of turn.",
+  "read": [
+   "{2}: ~ becomes a 2/2 golem artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Hackrobat",
+  "t": "Creature — Human Rogue",
+  "m": "{1}{B}{R}",
+  "o": "Spectacle {B}{R} (You may cast this spell for its spectacle cost rather than its mana cost if an opponent lost life this turn.)\n{B}: This creature gains deathtouch until end of turn.\n{R}: This creature gets +2/-2 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{r}: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Hall Monitor",
+  "t": "Creature — Lizard Shaman",
+  "m": "{R}",
+  "o": "Haste\n{1}{R}, {T}: Target creature can't block this turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{1}{r}, {t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Hammerhand",
+  "t": "Enchantment — Aura",
+  "m": "{R}",
+  "o": "Enchant creature\nWhen this Aura enters, target creature can't block this turn.\nEnchanted creature gets +1/+1 and has haste.",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Hermitic Nautilus",
+  "t": "Artifact Creature — Nautilus",
+  "m": "{1}{U}",
+  "o": "Vigilance\n{1}{U}: This creature gets +3/-3 until end of turn.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{1}{u}: ~ gets +3/-3 until end of turn."
+  ]
+ },
+ {
+  "n": "Hissing Quagmire",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {B} or {G}.\n{1}{B}{G}: Until end of turn, this land becomes a 2/2 black and green Elemental creature with deathtouch. It's still a land.",
+  "read": [
+   "{1}{b}{g}: until end of turn, ~ becomes a 2/2 black and green elemental creature with deathtouch. it's still a land."
+  ]
+ },
+ {
+  "n": "Hollow Dogs",
+  "t": "Creature — Phyrexian Zombie Dog",
+  "m": "{4}{B}",
+  "o": "Whenever this creature attacks, it gets +2/+0 until end of turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, it gets +2/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Horde Ambusher",
+  "t": "Creature — Human Berserker",
+  "m": "{1}{R}",
+  "o": "Whenever this creature blocks, it deals 1 damage to you.\nMorph—Reveal a red card in your hand. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, target creature can't block this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ is turned face up, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Hungry Spriggan",
+  "t": "Creature — Goblin Warrior",
+  "m": "{2}{G}",
+  "o": "Trample\nWhenever this creature attacks, it gets +3/+3 until end of turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, it gets +3/+3 until end of turn."
+  ]
+ },
+ {
+  "n": "Ichorclaw Myr",
+  "t": "Artifact Creature — Phyrexian Myr",
+  "m": "{2}",
+  "o": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhenever this creature becomes blocked, it gets +2/+2 until end of turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever ~ becomes blocked, it gets +2/+2 until end of turn."
+  ]
+ },
+ {
+  "n": "Ingenious Skaab",
+  "t": "Creature — Zombie Horror",
+  "m": "{2}{U}",
+  "o": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\n{U}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Inkmoth Nexus",
+  "t": "Land",
+  "m": "",
+  "o": "{T}: Add {C}.\n{1}: This land becomes a 1/1 Phyrexian Blinkmoth artifact creature with flying and infect until end of turn. It's still a land. (It deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+  "read": [
+   "{1}: ~ becomes a 1/1 phyrexian blinkmoth artifact creature with flying and infect until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Izzet Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {U} or {R}.\n{U}{R}: Until end of turn, this artifact becomes a 2/1 blue and red Elemental artifact creature.\nWhenever this artifact deals combat damage to a player, you may draw a card. If you do, discard a card.",
+  "read": [
+   "{u}{r}: until end of turn, ~ becomes a 2/1 blue and red elemental artifact creature."
+  ]
+ },
+ {
+  "n": "Jade Idol",
+  "t": "Artifact",
+  "m": "{4}",
+  "o": "Whenever you cast a Spirit or Arcane spell, this artifact becomes a 4/4 Spirit artifact creature until end of turn.",
+  "read": [
+   "whenever you cast a spirit or arcane spell, ~ becomes a 4/4 spirit artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Jukai Trainee",
+  "t": "Creature — Human Samurai",
+  "m": "{1}{G}",
+  "o": "Whenever this creature blocks or becomes blocked, it gets +1/+1 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ blocks or becomes blocked, it gets +1/+1 until end of turn."
+  ]
+ },
+ {
+  "n": "Kami of Fire's Roar",
+  "t": "Creature — Spirit",
+  "m": "{3}{R}",
+  "o": "Whenever you cast a Spirit or Arcane spell, target creature can't block this turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever you cast a spirit or arcane spell, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Kiln Walker",
+  "t": "Artifact Creature — Phyrexian Construct",
+  "m": "{3}",
+  "o": "Whenever this creature attacks, it gets +3/+0 until end of turn.",
+  "p": "0",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, it gets +3/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Kolaghan Monument",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {B} or {R}.\n{4}{B}{R}: This artifact becomes a 4/4 black and red Dragon artifact creature with flying until end of turn.",
+  "read": [
+   "{4}{b}{r}: ~ becomes a 4/4 black and red dragon artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Krark-Clan Ogre",
+  "t": "Creature — Ogre",
+  "m": "{3}{R}{R}",
+  "o": "{R}, Sacrifice an artifact: Target creature can't block this turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{r}, sacrifice an artifact: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "La'An Noonien-Singh, Security",
+  "t": "Legendary Creature — Human Soldier",
+  "m": "{2}{R}{R}",
+  "o": "Whenever you attack while creatures you control have total power 8 or greater, target creature can't block this turn.",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "whenever you attack while creatures you control have total power 8 or greater, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Lambholt Harrier",
+  "t": "Creature — Wolf",
+  "m": "{1}{R}",
+  "o": "{3}{R}: Target creature can't block this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{3}{r}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Levitating Statue",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "Flying\nWhenever you cast a noncreature spell, put a +1/+1 counter on this artifact.\n{2}: This artifact becomes a 1/1 Construct artifact creature until end of turn.",
+  "read": [
+   "{2}: ~ becomes a 1/1 construct artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Lumbering Falls",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {G} or {U}.\n{2}{G}{U}: Until end of turn, this land becomes a 3/3 green and blue Elemental creature with hexproof. It's still a land.",
+  "read": [
+   "{2}{g}{u}: until end of turn, ~ becomes a 3/3 green and blue elemental creature with hexproof. it's still a land."
+  ]
+ },
+ {
+  "n": "Mardu Roughrider",
+  "t": "Creature — Orc Warrior",
+  "m": "{2}{R}{W}{B}",
+  "o": "Whenever this creature attacks, target creature can't block this turn.",
+  "p": "5",
+  "h": "4",
+  "read": [
+   "whenever ~ attacks, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Maw of Kozilek",
+  "t": "Creature — Eldrazi Drone",
+  "m": "{3}{R}",
+  "o": "Devoid (This card has no color.)\n{C}: This creature gets +2/-2 until end of turn. ({C} represents colorless mana.)",
+  "p": "2",
+  "h": "5",
+  "read": [
+   "{c}: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Merfolk Coralsmith",
+  "t": "Creature — Merfolk",
+  "m": "{2}{U}",
+  "o": "{1}: This creature gets +1/-1 until end of turn.\nWhen this creature dies, scry 2.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Metropolis Sprite",
+  "t": "Creature — Faerie Rogue",
+  "m": "{1}{U}",
+  "o": "Flying\n{U}: This creature gets +1/-1 until end of turn.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Minotaur Skullcleaver",
+  "t": "Creature — Minotaur Berserker",
+  "m": "{2}{R}",
+  "o": "Haste\nWhen this creature enters, it gets +2/+0 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, it gets +2/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Mistwalker",
+  "t": "Creature — Shapeshifter",
+  "m": "{2}{U}",
+  "o": "Changeling (This card is every creature type.)\nFlying\n{1}{U}: This creature gets +1/-1 until end of turn.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{1}{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Mortis Dogs",
+  "t": "Creature — Phyrexian Dog",
+  "m": "{3}{B}",
+  "o": "Whenever this creature attacks, it gets +2/+0 until end of turn.\nWhen this creature dies, target player loses life equal to its power.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, it gets +2/+0 until end of turn."
+  ]
+ },
+ {
+  "n": "Nacatl Hunt-Pride",
+  "t": "Creature — Cat Warrior",
+  "m": "{5}{W}",
+  "o": "Vigilance\n{R}, {T}: Target creature can't block this turn.\n{G}, {T}: Target creature blocks this turn if able.",
+  "p": "5",
+  "h": "4",
+  "read": [
+   "{r}, {t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Needle Spires",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {R} or {W}.\n{2}{R}{W}: Until end of turn, this land becomes a 2/1 red and white Elemental creature with double strike. It's still a land.",
+  "read": [
+   "{2}{r}{w}: until end of turn, ~ becomes a 2/1 red and white elemental creature with double strike. it's still a land."
+  ]
+ },
+ {
+  "n": "Ojutai Monument",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {W} or {U}.\n{4}{W}{U}: This artifact becomes a 4/4 white and blue Dragon artifact creature with flying until end of turn.",
+  "read": [
+   "{4}{w}{u}: ~ becomes a 4/4 white and blue dragon artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Orzhov Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {W} or {B}.\n{W}{B}: This artifact becomes a 1/4 white and black Thrull artifact creature with lifelink until end of turn.",
+  "read": [
+   "{w}{b}: ~ becomes a 1/4 white and black thrull artifact creature with lifelink until end of turn."
+  ]
+ },
+ {
+  "n": "Panic Spellbomb",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{T}, Sacrifice this artifact: Target creature can't block this turn.\nWhen this artifact is put into a graveyard from the battlefield, you may pay {R}. If you do, draw a card.",
+  "read": [
+   "{t}, sacrifice ~: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Phyrexian Totem",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {B}.\n{2}{B}: This artifact becomes a 5/5 black Phyrexian Horror artifact creature with trample until end of turn.\nWhenever this permanent is dealt damage, if it's a creature, sacrifice that many permanents.",
+  "read": [
+   "{2}{b}: ~ becomes a 5/5 black phyrexian horror artifact creature with trample until end of turn."
+  ]
+ },
+ {
+  "n": "Pia Nalaar",
+  "t": "Legendary Creature — Human Artificer",
+  "m": "{2}{R}",
+  "o": "When Pia Nalaar enters, create a 1/1 colorless Thopter artifact creature token with flying.\n{1}{R}: Target artifact creature gets +1/+0 until end of turn.\n{1}, Sacrifice an artifact: Target creature can't block this turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}, sacrifice an artifact: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Rakdos Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {B} or {R}.\n{B}{R}: This artifact becomes a 3/1 black and red Devil artifact creature with first strike until end of turn.",
+  "read": [
+   "{b}{r}: ~ becomes a 3/1 black and red devil artifact creature with first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Ravenous Bloodseeker",
+  "t": "Creature — Vampire Berserker",
+  "m": "{1}{R}",
+  "o": "Discard a card: This creature gets +2/-2 until end of turn.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "discard a card: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Renegade Tactics",
+  "t": "Sorcery",
+  "m": "{R}",
+  "o": "Target creature can't block this turn.\nDraw a card.",
+  "read": [
+   "target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Renegade Wheelsmith",
+  "t": "Creature — Dwarf Pilot",
+  "m": "{1}{R}{W}",
+  "o": "Whenever this creature becomes tapped, target creature can't block this turn.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "whenever ~ becomes tapped, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Restless Anchorage",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {W} or {U}.\n{1}{W}{U}: Until end of turn, this land becomes a 2/3 white and blue Bird creature with flying. It's still a land.\nWhenever this land attacks, create a Map token.",
+  "read": [
+   "{1}{w}{u}: until end of turn, ~ becomes a 2/3 white and blue bird creature with flying. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Bivouac",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {R} or {W}.\n{1}{R}{W}: This land becomes a 2/2 red and white Ox creature until end of turn. It's still a land.\nWhenever this land attacks, put a +1/+1 counter on target creature you control.",
+  "read": [
+   "{1}{r}{w}: ~ becomes a 2/2 red and white ox creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Cottage",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {B} or {G}.\n{2}{B}{G}: This land becomes a 4/4 black and green Horror creature until end of turn. It's still a land.\nWhenever this land attacks, create a Food token and exile up to one target card from a graveyard.",
+  "read": [
+   "{2}{b}{g}: ~ becomes a 4/4 black and green horror creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Fortress",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {W} or {B}.\n{2}{W}{B}: This land becomes a 1/4 white and black Nightmare creature until end of turn. It's still a land.\nWhenever this land attacks, defending player loses 2 life and you gain 2 life.",
+  "read": [
+   "{2}{w}{b}: ~ becomes a 1/4 white and black nightmare creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Prairie",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {G} or {W}.\n{2}{G}{W}: This land becomes a 3/3 green and white Llama creature until end of turn. It's still a land.\nWhenever this land attacks, other creatures you control get +1/+1 until end of turn.",
+  "read": [
+   "{2}{g}{w}: ~ becomes a 3/3 green and white llama creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Reef",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {U} or {B}.\n{2}{U}{B}: Until end of turn, this land becomes a 4/4 blue and black Shark creature with deathtouch. It's still a land.\nWhenever this land attacks, target player mills four cards.",
+  "read": [
+   "{2}{u}{b}: until end of turn, ~ becomes a 4/4 blue and black shark creature with deathtouch. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Ridgeline",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {R} or {G}.\n{2}{R}{G}: This land becomes a 3/4 red and green Dinosaur creature until end of turn. It's still a land.\nWhenever this land attacks, another target attacking creature gets +2/+0 until end of turn. Untap that creature.",
+  "read": [
+   "{2}{r}{g}: ~ becomes a 3/4 red and green dinosaur creature until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Vents",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {B} or {R}.\n{1}{B}{R}: Until end of turn, this land becomes a 2/3 black and red Insect creature with menace. It's still a land.\nWhenever this land attacks, you may discard a card. If you do, draw a card.",
+  "read": [
+   "{1}{b}{r}: until end of turn, ~ becomes a 2/3 black and red insect creature with menace. it's still a land."
+  ]
+ },
+ {
+  "n": "Restless Vinestalk",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {G} or {U}.\n{3}{G}{U}: Until end of turn, this land becomes a 5/5 green and blue Plant creature with trample. It's still a land.\nWhenever this land attacks, up to one other target creature has base power and toughness 3/3 until end of turn.",
+  "read": [
+   "{3}{g}{u}: until end of turn, ~ becomes a 5/5 green and blue plant creature with trample. it's still a land."
+  ]
+ },
+ {
+  "n": "Retrieval Agent",
+  "t": "Creature — Human Soldier",
+  "m": "{3}{U}",
+  "o": "{2}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "5",
+  "read": [
+   "{2}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Revenge of the Hunted",
+  "t": "Sorcery",
+  "m": "{4}{G}{G}",
+  "o": "Until end of turn, target creature gets +6/+6 and gains trample, and all creatures able to block it this turn do so.\nMiracle {G} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)",
+  "read": [
+   "until end of turn, target creature gets +6/+6 and gains trample, and all creatures able to block it this turn do so."
+  ]
+ },
+ {
+  "n": "Sandstorm Eidolon",
+  "t": "Creature — Spirit",
+  "m": "{3}{R}",
+  "o": "{R}, Sacrifice this creature: Target creature can't block this turn.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{r}, sacrifice ~: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Scion of Glaciers",
+  "t": "Creature — Elemental",
+  "m": "{2}{U}{U}",
+  "o": "{U}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "5",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Selesnya Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {G} or {W}.\n{G}{W}: This artifact becomes a 3/3 green and white Wolf artifact creature until end of turn.",
+  "read": [
+   "{g}{w}: ~ becomes a 3/3 green and white wolf artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Shambling Vent",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {W} or {B}.\n{1}{W}{B}: Until end of turn, this land becomes a 2/3 white and black Elemental creature with lifelink. It's still a land.",
+  "read": [
+   "{1}{w}{b}: until end of turn, ~ becomes a 2/3 white and black elemental creature with lifelink. it's still a land."
+  ]
+ },
+ {
+  "n": "Shipwreck Moray",
+  "t": "Creature — Fish",
+  "m": "{3}{U}",
+  "o": "When this creature enters, you get {E}{E}{E}{E} (four energy counters).\nPay {E}: This creature gets +2/-2 until end of turn.",
+  "p": "0",
+  "h": "5",
+  "read": [
+   "pay {e}: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Siegebreaker Giant",
+  "t": "Creature — Giant Warrior",
+  "m": "{3}{R}{R}",
+  "o": "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\n{3}{R}: Target creature can't block this turn.",
+  "p": "6",
+  "h": "3",
+  "read": [
+   "{3}{r}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Silumgar Monument",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {U} or {B}.\n{4}{U}{B}: This artifact becomes a 4/4 blue and black Dragon artifact creature with flying until end of turn.",
+  "read": [
+   "{4}{u}{b}: ~ becomes a 4/4 blue and black dragon artifact creature with flying until end of turn."
+  ]
+ },
+ {
+  "n": "Simic Keyrune",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {G} or {U}.\n{G}{U}: This artifact becomes a 2/3 green and blue Crab artifact creature with hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)",
+  "read": [
+   "{g}{u}: ~ becomes a 2/3 green and blue crab artifact creature with hexproof until end of turn."
+  ]
+ },
+ {
+  "n": "Sinuous Striker",
+  "t": "Creature — Snake Warrior",
+  "m": "{2}{U}",
+  "o": "{U}: This creature gets +1/-1 until end of turn.\nEternalize—{3}{U}{U}, Discard a card. ({3}{U}{U}, Discard a card, Exile this card from your graveyard: Create a token that's a copy of it, except it's a 4/4 black Zombie Snake Warrior with no mana cost. Eternalize only as a sorcery.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Skophos Maze-Warden",
+  "t": "Creature — Minotaur Warrior",
+  "m": "{3}{R}",
+  "o": "{1}: This creature gets +1/-1 until end of turn.\nWhenever another creature becomes the target of an ability of a land you control named Labyrinth of Skophos, you may have this creature fight that creature. (Each deals damage equal to its power to the other.)",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Smoldering Spires",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, target creature can't block this turn.\n{T}: Add {R}.",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Sower of Chaos",
+  "t": "Creature — Devil",
+  "m": "{3}{R}",
+  "o": "{2}{R}: Target creature can't block this turn.",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "{2}{r}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Steadfast Cathar",
+  "t": "Creature — Human Soldier",
+  "m": "{1}{W}",
+  "o": "Whenever this creature attacks, it gets +0/+2 until end of turn.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, it gets +0/+2 until end of turn."
+  ]
+ },
+ {
+  "n": "Stirring Wildwood",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {G} or {W}.\n{1}{G}{W}: Until end of turn, this land becomes a 3/4 green and white Elemental creature with reach. It's still a land.",
+  "read": [
+   "{1}{g}{w}: until end of turn, ~ becomes a 3/4 green and white elemental creature with reach. it's still a land."
+  ]
+ },
+ {
+  "n": "Storm God's Oracle",
+  "t": "Enchantment Creature — Human Shaman",
+  "m": "{1}{U}{R}",
+  "o": "{1}: This creature gets +1/-1 until end of turn.\nWhen this creature dies, it deals 3 damage to any target.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Stuffed Bear",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "{2}: This artifact becomes a 4/4 green Bear artifact creature until end of turn.",
+  "read": [
+   "{2}: ~ becomes a 4/4 green bear artifact creature until end of turn."
+  ]
+ },
+ {
+  "n": "Stun",
+  "t": "Instant",
+  "m": "{1}{R}",
+  "o": "Target creature can't block this turn.\nDraw a card.",
+  "read": [
+   "target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Summit Intimidator",
+  "t": "Creature — Yeti",
+  "m": "{3}{R}",
+  "o": "Reach\nWhen this creature enters, target creature can't block this turn.",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Surge Mare",
+  "t": "Creature — Horse Fish",
+  "m": "{U}{U}",
+  "o": "This creature can't be blocked by green creatures.\nWhenever this creature deals damage to an opponent, you may draw a card. If you do, discard a card.\n{1}{U}: This creature gets +2/-2 until end of turn.",
+  "p": "0",
+  "h": "5",
+  "read": [
+   "{1}{u}: ~ gets +2/-2 until end of turn."
+  ]
+ },
+ {
+  "n": "Swift Justice",
+  "t": "Instant",
+  "m": "{W}",
+  "o": "Until end of turn, target creature gets +1/+0 and gains first strike and lifelink.",
+  "read": [
+   "until end of turn, target creature gets +1/+0 and gains first strike and lifelink."
+  ]
+ },
+ {
+  "n": "Talonrend",
+  "t": "Creature — Elemental",
+  "m": "{4}{U}",
+  "o": "Flying\n{U/R}: This creature gets +1/-1 until end of turn.",
+  "p": "0",
+  "h": "5",
+  "read": [
+   "{u/r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Thornling",
+  "t": "Creature — Elemental Shapeshifter",
+  "m": "{3}{G}{G}",
+  "o": "{G}: This creature gains haste until end of turn.\n{G}: This creature gains trample until end of turn.\n{G}: This creature gains indestructible until end of turn.\n{1}: This creature gets +1/-1 until end of turn.\n{1}: This creature gets -1/+1 until end of turn.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Thunder Totem",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {W}.\n{1}{W}{W}: This artifact becomes a 2/2 white Spirit artifact creature with flying and first strike until end of turn.",
+  "read": [
+   "{1}{w}{w}: ~ becomes a 2/2 white spirit artifact creature with flying and first strike until end of turn."
+  ]
+ },
+ {
+  "n": "Torchling",
+  "t": "Creature — Shapeshifter",
+  "m": "{3}{R}{R}",
+  "o": "{R}: Untap this creature.\n{R}: Target creature blocks this creature this turn if able.\n{R}: Change the target of target spell that targets only this creature.\n{1}: This creature gets +1/-1 until end of turn.\n{1}: This creature gets -1/+1 until end of turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{1}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Treetop Village",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\n{T}: Add {G}.\n{1}{G}: This land becomes a 3/3 green Ape creature with trample until end of turn. It's still a land. (It can deal excess combat damage to the player or planeswalker it's attacking.)",
+  "read": [
+   "{1}{g}: ~ becomes a 3/3 green ape creature with trample until end of turn. it's still a land."
+  ]
+ },
+ {
+  "n": "Undead Leotau",
+  "t": "Creature — Zombie Cat",
+  "m": "{5}{B}",
+  "o": "{R}: This creature gets +1/-1 until end of turn.\nUnearth {2}{B} ({2}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Undulating Witness",
+  "t": "Creature — Serpent",
+  "m": "{4}{U}",
+  "o": "Flying\n{2}: This creature gets +1/-1 until end of turn.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+  "p": "3",
+  "h": "5",
+  "read": [
+   "{2}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Unliving Psychopath",
+  "t": "Creature — Zombie Assassin",
+  "m": "{2}{B}{B}",
+  "o": "{B}: This creature gets +1/-1 until end of turn.\n{B}, {T}: Destroy target creature with power less than this creature's power.",
+  "p": "0",
+  "h": "4",
+  "read": [
+   "{b}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Unstoppable Ogre",
+  "t": "Artifact Creature — Ogre Warrior",
+  "m": "{2}{R}",
+  "o": "When this creature enters, target creature can't block this turn.",
+  "p": "4",
+  "h": "1",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Viashino Firstblade",
+  "t": "Creature — Lizard Soldier",
+  "m": "{1}{R}{W}",
+  "o": "Haste\nWhen this creature enters, it gets +2/+2 until end of turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, it gets +2/+2 until end of turn."
+  ]
+ },
+ {
+  "n": "Viashino Slasher",
+  "t": "Creature — Lizard Warrior",
+  "m": "{1}{R}",
+  "o": "{R}: This creature gets +1/-1 until end of turn.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Vildin-Pack Outcast // Dronepack Kindred",
+  "t": "Creature — Werewolf Horror // Creature — Eldrazi Werewolf",
+  "m": "{4}{R} // ",
+  "o": "Trample\n{R}: This creature gets +1/-1 until end of turn.\n{5}{R}{R}: Transform this creature.\n//\nTrample\n{1}: This creature gets +1/+0 until end of turn.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{r}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Voldaren Duelist",
+  "t": "Creature — Vampire Warrior",
+  "m": "{3}{R}",
+  "o": "Haste\nWhen this creature enters, target creature can't block this turn.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Water Servant",
+  "t": "Creature — Elemental",
+  "m": "{2}{U}{U}",
+  "o": "{U}: This creature gets +1/-1 until end of turn.\n{U}: This creature gets -1/+1 until end of turn.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Watercourser",
+  "t": "Creature — Elemental",
+  "m": "{2}{U}",
+  "o": "{U}: This creature gets +1/-1 until end of turn.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{u}: ~ gets +1/-1 until end of turn."
+  ]
+ },
+ {
+  "n": "Weatherseed Totem",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add {G}.\n{2}{G}{G}{G}: This artifact becomes a 5/3 green Treefolk artifact creature with trample until end of turn.\nWhen this artifact is put into a graveyard from the battlefield, if it was a creature, return this card to its owner's hand.",
+  "read": [
+   "{2}{g}{g}{g}: ~ becomes a 5/3 green treefolk artifact creature with trample until end of turn."
+  ]
+ },
+ {
+  "n": "Zirda, the Dawnwaker",
+  "t": "Legendary Creature — Elemental Fox",
+  "m": "{1}{R/W}{R/W}",
+  "o": "Companion — Each permanent card in your starting deck has an activated ability. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nAbilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.\n{1}, {T}: Target creature can't block this turn.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{1}, {t}: target creature can't block this turn."
+  ]
+ },
+ {
+  "n": "Zog, Triceraton Castaway",
+  "t": "Legendary Creature — Dinosaur Soldier",
+  "m": "{4}{R}",
+  "o": "Reach, trample\nWhen Zog enters, target creature can't block this turn.\nMountaincycling {2} ({2}, Discard this card: Search your library for a Mountain card, reveal it, put it into your hand, then shuffle.)",
+  "p": "5",
+  "h": "4",
+  "read": [
+   "when ~ enters, target creature can't block this turn."
+  ]
+ }
+]

@@ -39,19 +39,19 @@ final class Rx: @unchecked Sendable {
     }
 }
 
-private let numberWords: [String: Int] = [
+let numberWords: [String: Int] = [
     "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
     "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fifteen": 15, "twenty": 20,
 ]
 private let numberPattern = #"an|a|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|twenty|x|\d+"#
 
-private func amount(_ word: String) -> Amount {
+func amount(_ word: String) -> Amount {
     let trimmed = word.trimmingCharacters(in: .whitespaces)
     if trimmed == "x" { return .x }
     return .fixed(numberWords[trimmed] ?? Int(trimmed) ?? 1)
 }
 
-private func number(_ word: String) -> Int {
+func number(_ word: String) -> Int {
     let trimmed = word.trimmingCharacters(in: .whitespaces)
     return numberWords[trimmed] ?? Int(trimmed) ?? 1
 }
@@ -120,6 +120,9 @@ private enum Patterns {
         "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
             + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached| equal to)"#
     )
+    static let flicker = Rx(#"(?:^|, )exile (~|it|(?:(up to (?:one|two) |another |other )*target |up to (?:one|two) (?:other )?target )([^.]*?))(?:, then|\.) return (?:it|that card|them|those cards) to the battlefield( tapped)? under (its owner's|their owners?'?s?|your) control( with a \+1/\+1 counter on it)?( at the beginning of the next end step)?\.$"#)
+    static let altCost = Rx(#"^(if it's not your turn, )?you may (.+?) rather than pay ~'s mana cost\.$"#)
+    static let exileFromHand = Rx(#"^exile (a|an|one|two|three) (white|blue|black|red|green) cards? from your hand$"#)
     static let artifactToken = Rx("creates? (\(numberPattern)) (?:tapped )?(clue|food|blood) tokens?")
     static let investigate = Rx(#"(?:^|, |then |\. |and )investigates?(?: (twice|three times))?"#)
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
@@ -150,6 +153,7 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let mutate = Rx(#"^mutate ((?:\{[^}]+\})+)\.?$"#)
     static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
     static let manifest = Rx("(manifest dread|manifests?|cloaks?) (?:the top (?:(\(numberPattern)) )?cards? of (?:your|their) library|(twice))?")
     static let voteWill = Rx(
@@ -157,7 +161,25 @@ private enum Patterns {
     )
     static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
     static let energyCost = Rx("^pay (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})$")
+    static let classLevel = Rx(#"^((?:\{[^}]+\})+): level (\d+)$"#)
+    static let levelBand = Rx(#"^level (\d+)(?:-\d+|\+)$"#)
+    static let bandStats = Rx(#"^(\d+)/(\d+)$"#)
+    static let levelUp = Rx(#"^level up ((?:\{[^}]+\})+)$"#)
+    static let becomesLevel = Rx(#"^when ~ becomes level (\d+), (.*)$"#)
+    static let transformSelf = Rx(#"^(?:transform ~|exile ~, then return (?:him|her|it) to the battlefield transformed under (?:his|her|its) owner's control)\.?$"#)
+    static let emblem = Rx(#"(you get|target opponent gets|each opponent gets|target player gets) an emblem with ((?:"[^"]*"(?: and )?)+)\.?"#)
+    static let diceRow = Rx(#"^(\d+)(?:—(\d+))? \| (.*)$"#)
+    static let rollDie = Rx(#"roll a d(\d+)\.?$"#)
+    static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
+    // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
+    static let enterNamed = Rx("^~ enters with (\(numberPattern)) ([a-z]+) counters? on it\\.?$")
+    static let namedScaling = Rx(#"^~ gets \+1/\+1 for each ([a-z]+) counter on it\.?$"#)
+    static let namedCost = Rx("^remove (\(numberPattern)) ([a-z]+) counters? from ~( and sacrifice it)?$")
+    static let namedPut = Rx("put (\(numberPattern)) ([a-z]+) counters? on (~|it|target creature you control|target creature)(?:\\.|$| )")
+    static let graveyardKeyword = Rx(#"^(unearth|embalm|eternalize|encore|scavenge) ((?:\{[^}]+\})+)\.?$"#)
+    static let graveyardExile = Rx(#"^((?:\{[^}]+\})+), exile ~ from your graveyard: (.+)$"#)
+    static let graveyardReturn = Rx(#"^((?:\{[^}]+\})+): return ~ from your graveyard to (your hand|the battlefield)(?: tapped)?\.?(?: activate only as a sorcery\.)?$"#)
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -212,12 +234,16 @@ private enum Patterns {
     static let attachHas = Rx(#"(?:equipped|enchanted) creature has ([^.]*)"#)
     static let castTrigger = Rx(#"^whenever you cast (?:or copy )?(?:a |an |your (?:first|second) )?(.*?)spells?[^,]*, (.+)$"#)
     static let trigger = Rx(#"^(when|whenever|at) ([^,]+), (.+)$"#)
+    static let addMana = Rx(#"\badd (one|two|three|four|five|x|\d+) mana (?:of any (?:one )?color|in any combination of colors)\.?$"#)
+    static let grantMana = Rx(
+        #"^(other )?(?:each |all )?([a-z]+ )?creatures? you control (with a counter on it )?(?:have|has) (?:([a-z, ]+) and )?"\{t\}: add (\{[wubrgc]\}|one mana of any color)\."\.?$"#
+    )
 }
 
 private let colorWords: Set<String> = ["white", "blue", "black", "red", "green", "colorless", "and", "artifact", "enchantment", "legendary", "snow"]
 
 /// Typy permanentů, na které věta míří („artifact or enchantment“, „nonland permanent“).
-private func permFilter(_ text: String) -> PermFilter? {
+func permFilter(_ text: String) -> PermFilter? {
     var types: CardTypes = []
     if text.contains("permanent") {
         types = .permanents
@@ -279,7 +305,7 @@ private func permFilter(_ text: String) -> PermFilter? {
 }
 
 /// Typy karet v knihovně nebo hřbitově („creature card“, „instant or sorcery card“; „card“ = jakákoli).
-private func cardTypes(_ text: String) -> CardTypes {
+func cardTypes(_ text: String) -> CardTypes {
     var types: CardTypes = []
     if text.contains("permanent") { types.formUnion(.permanents) }
     if text.contains("creature") { types.insert(.creature) }
@@ -302,10 +328,31 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    if let themed = themeEffects(text) { return themed }
+    // Emblém (CR 114): text v uvozovkách patří emblému, ne této schopnosti.
+    if text.contains("an emblem with"), let match = Patterns.emblem.first(text), let range = text.range(of: match[0]) {
+        let rest = text.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
+        let abilities = match[2].components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+        let body = abilities.joined(separator: "\n").replacingOccurrences(of: "this emblem", with: "~")
+        var effects = rest.isEmpty ? [] : parseEffects(rest)
+        if EngineCard.emblem(body) != nil { effects.append(.emblem(body, opponents: match[1].contains("opponent"))) }
+        return effects
+    }
     // „You may pay {2}. If you do, …“: platba je volitelná, efekty až po ní.
     if let match = Patterns.payThen.first(text) {
         let inner = parseEffects(match[2])
         return inner.isEmpty ? [] : [.payThen(EngineCost(match[1]), inner)]
+    }
+    if let match = Patterns.flicker.first(text) {
+        var flicker = Flicker(delayed: !match[7].isEmpty, tapped: !match[4].isEmpty, counter: !match[6].isEmpty, yourControl: match[5] == "your")
+        if match[1] != "~" && match[1] != "it" {
+            let what = match[3].replacingOccurrences(of: "you control", with: "").trimmingCharacters(in: .whitespaces)
+            guard let filter = permFilter(what) else { return [] }
+            flicker.filter = filter
+            flicker.own = match[3].contains("you control")
+            flicker.count = match[1].contains("up to two") ? 2 : 1
+        }
+        return [.flicker(flicker)]
     }
     let selfOnly = text.components(separatedBy: ", ").last ?? text
     if selfOnly == "sacrifice ~." || text == "sacrifice ~." { return [.sacrificeSelf] }
@@ -590,6 +637,20 @@ private func readEffects(_ text: String) -> [Effect] {
     if text.contains("copy"), let match = Patterns.copySpell.first(text) {
         effects.append(.copySpell(match[3].isEmpty ? 1 : 2, own: match[2] != " an opponent controls"))
     }
+    // Pojmenované žetony: „put a quest counter on ~“, „put a shield counter on target creature“.
+    if text.contains("counter"), let match = Patterns.namedPut.first(text), !["loyalty", "lore"].contains(match[2]),
+       !text.contains("for each") {
+        effects.append(.namedCounters(match[2], amount(match[1]), onTarget: match[3].hasPrefix("target")))
+    }
+    // Transform (CR 701.27): jen bezpodmínečná věta; „exile ~, then return … transformed“ zjednodušeně jako otočení.
+    if text.contains("transform"), Patterns.transformSelf.matches(text) { effects.append(.transform) }
+    // Prepare (CR 723.3a): jen bez podmínky „if …“, kterou engine u spouštěčů neověřuje.
+    if text.contains("~ becomes prepared"), !text.contains(" if ") { effects.append(.prepare) }
+    // Monstrosity a adapt (CR 701.37, 701.46); „monstrosity X, where X is …“ bez {X} v nákladu: odhad 3.
+    if let match = Patterns.monstrosity.first(text) {
+        let count: Amount = match[3].isEmpty ? amount(match[2]) : .fixed(3)
+        effects.append(match[1] == "adapt" ? .adapt(count) : .monstrosity(count))
+    }
     // Energie (CR 107.14): „you get {e}{e}“, „you get six {e}“.
     if text.contains("{e}"), let match = Patterns.energyGain.first(text) {
         effects.append(.energy(match[1].isEmpty ? amount(match[2]) : .fixed(match[1].components(separatedBy: "{e}").count - 1)))
@@ -699,6 +760,9 @@ private func readEffects(_ text: String) -> [Effect] {
         let kind = match[1].isEmpty || numberWords[match[1]] != nil ? "zombies" : match[1]
         effects.append(.amass(amount(match[2]), subtype: kind.hasSuffix("s") ? String(kind.dropLast()) : kind))
     }
+    // „Add four mana in any combination of colors“ ve spouštěči: mana do zásoby (ne „for each counter removed“).
+    if text.contains("mana"), let match = Patterns.addMana.first(text) { effects.append(.addMana(amount(match[1]))) }
+    queueEffects(text, &effects)
     // Jen jako efekt, ne v hlavičce spouštěče „Whenever the Ring tempts you, …“ (jinak by se svádění zacyklilo).
     if text.replacingOccurrences(of: "whenever the ring tempts you", with: "").contains("the ring tempts you") {
         effects.append(.ringTempts)
@@ -725,9 +789,11 @@ func readScaling(_ text: String) -> Scaling? {
 }
 
 /// Jednotné číslo podtypu („elves“ → „elf“, „faeries“ → „faerie“).
-private func singular(_ word: String) -> String {
+func singular(_ word: String) -> String {
     let irregular = ["elves": "elf", "dwarves": "dwarf", "wolves": "wolf", "faeries": "faerie", "zombies": "zombie", "mice": "mouse"]
     if let base = irregular[word] { return base }
+    // „Plains“, „fungus“, „Octopus“, „Mongoose“…: tvar je stejný v jednotném čísle.
+    if word == "plains" || word.hasSuffix("us") || word.hasSuffix("ss") { return word }
     if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
     return word.hasSuffix("s") ? String(word.dropLast()) : word
 }
@@ -742,6 +808,8 @@ func countPhrase(_ phrase: String) -> Count? {
     case "artifacts you control", "artifact you control": return .artifacts
     case "enchantments you control", "enchantment you control": return .enchantments
     case "your life total": return .life
+    case "land cards in your graveyard", "land card in your graveyard": return .landCardsInGraveyard
+    case "auras you control", "aura you control": return .auras
     case "cards in your opponents' graveyards", "card in your opponents' graveyards": return .opponentGraveyards
     case "creature cards in your graveyard", "creature card in your graveyard":
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: false)
@@ -749,7 +817,7 @@ func countPhrase(_ phrase: String) -> Count? {
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: true)
     case "cards in your graveyard", "card in your graveyard": return .graveyard(creaturesOnly: false, spellsOnly: false, all: false)
     case "cards in all graveyards", "card in all graveyards": return .graveyard(creaturesOnly: false, spellsOnly: false, all: true)
-    case "instant and sorcery cards in your graveyard", "instant and/or sorcery card in your graveyard":
+    case "instant and sorcery cards in your graveyard", "instant and/or sorcery card in your graveyard", "instant and/or sorcery cards in your graveyard":
         return .graveyard(creaturesOnly: false, spellsOnly: true, all: false)
     default: break
     }
@@ -759,7 +827,7 @@ func countPhrase(_ phrase: String) -> Count? {
         if ["forest", "island", "swamp", "mountain", "plain"].contains(kind) { return .landType(kind == "plain" ? "plains" : kind) }
         if !["permanent", "token", "card", "spell", "counter"].contains(kind) { return .subtype(kind) }
     }
-    return nil
+    return queueCountPhrase(text)
 }
 
 /// Hlasování: will of the council a council's dilemma se dvěma možnostmi, Council's Judgment.
@@ -805,6 +873,7 @@ private func topCast(_ kinds: String, minPower: String) -> TopCast? {
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
 private func isHarmless(_ text: String) -> Bool {
+    if themeHarmless(text) { return true }
     // Jen celé věty bez vlivu na hru: pravidla stavby balíčku a samotné zamíchání knihovny (pořadí engine nezná dopředu).
     let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).components(separatedBy: ". ")
     return clauses.allSatisfy { clause in
@@ -923,10 +992,52 @@ extension EngineCard {
         var paragraphs = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         // „Choose one —“ a odrážky: režimy jako samostatné odstavce za hlavičkou.
         var index = 0
+        // Class a level up: stav karty před první úrovní a rozpracovaná úroveň / pás.
+        var levelBase: EngineCard?
+        var levels: [ClassLevel] = []
+        var bands: [LevelBand] = []
+        var pendingLevel: (level: Int, cost: EngineCost)?
+        var pendingBand: Int?
+        func closeLevel(_ current: EngineCard) {
+            var model = current
+            model.finish(card, known: known, unknown: unknown)
+            if let pending = pendingLevel { levels.append(ClassLevel(level: pending.level, cost: pending.cost, model: model)) }
+            if let pending = pendingBand { bands.append(LevelBand(minimum: pending, model: model)) }
+        }
         while index < paragraphs.count {
             let paragraph = paragraphs[index]
+            if let match = Patterns.classLevel.first(paragraph) {
+                if levelBase == nil { levelBase = self } else { closeLevel(self) }
+                pendingLevel = (Int(match[2]) ?? 2, EngineCost(match[1]))
+                known += 1
+                index += 1
+                continue
+            }
+            if let match = Patterns.levelBand.first(paragraph) {
+                if levelBase == nil { levelBase = self } else { closeLevel(self) }
+                // Pásy se nesčítají (CR 711.2a): každý začíná od karty bez pásu.
+                self = levelBase!
+                pendingBand = Int(match[1]) ?? 1
+                known += 1
+                index += 1
+                continue
+            }
+            if pendingBand != nil, let match = Patterns.bandStats.first(paragraph) {
+                power = Int(match[1]) ?? power
+                toughness = Int(match[2]) ?? toughness
+                index += 1
+                continue
+            }
             var bullets: [String] = []
-            while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•") {
+            // Odrážky režimů a řádky tabulky hodu kostkou („1—9 | …“) patří k předchozímu odstavci.
+            while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•")
+                    || Patterns.rollDie.matches(paragraph) && Patterns.diceRow.matches(paragraphs[index + 1])
+                    && !paragraph.contains(": roll") {
+                if !paragraphs[index + 1].hasPrefix("•") {
+                    bullets.append(paragraphs[index + 1])
+                    paragraphs.remove(at: index + 1)
+                    continue
+                }
                 bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
                 paragraphs.remove(at: index + 1)
             }
@@ -946,6 +1057,36 @@ extension EngineCard {
             }
             index += 1
         }
+        if let base = levelBase {
+            closeLevel(self)
+            self = base
+            classLevels = levels
+            levelBands = bands
+        }
+        finish(card, known: known, unknown: unknown)
+        layout = card.json["layout"]?.stringValue ?? ""
+        faces = Self.backFace(card, commanderIdentity: commanderIdentity, scripts: scripts).map { [$0] } ?? []
+    }
+
+    /// Druhá strana z dat (`back` z MTGJSON nebo Scryfallu, text za „//“). Bez síly a odolnosti u bytosti ji nejde
+    /// zahrát přesně, takže chybí.
+    private static func backFace(_ card: CardPrinting, commanderIdentity: Set<String>, scripts: Bool) -> EngineCard? {
+        guard let back = card.json["back"]?.objectValue, let name = back["name"]?.stringValue,
+              let type = back["typeLine"]?.stringValue else { return nil }
+        let parts = (card.oracleText ?? "").components(separatedBy: "\n//\n")
+        if type.contains("Creature") && back["power"] == nil { return nil }
+        var json: [String: JSONValue] = [
+            "id": .string(card.id + ":back"), "name": .string(name), "typeLine": .string(type),
+            "manaCost": back["manaCost"] ?? .string(""), "colorIdentity": card.json["colorIdentity"] ?? .array([]),
+            "keywords": .array([]),
+        ]
+        if parts.count > 1 { json["oracleText"] = .string(parts[1]) }
+        for key in ["power", "toughness", "loyalty"] { if let value = back[key] { json[key] = value } }
+        return EngineCard(CardPrinting(json: json), commanderIdentity: commanderIdentity, scripts: scripts)
+    }
+
+    /// Dopočty po přečtení odstavců (podpora, statické schopnosti, hodnota).
+    private mutating func finish(_ card: CardPrinting, known: Int, unknown: Int) {
         if scaling != nil {
             // Hvězdička v síle (*/*, */4, 1+*) se počítá jako 0 (nebo 1) a celý počet přidá `scaling`.
             if card.power?.contains("*") == true { power = card.power == "1+*" ? 1 : 0 }
@@ -962,7 +1103,7 @@ extension EngineCard {
             let plays = isCreature || isLand || !mana.isEmpty || known > 0
             support = plays ? .partial : .none
         }
-        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil
+        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
@@ -970,6 +1111,15 @@ extension EngineCard {
 
     private init(name: String) {
         self.name = name
+    }
+
+    /// Model emblému (CR 114.3: jen schopnosti); `nil`, když engine některé jeho větě nerozumí.
+    static func emblem(_ text: String) -> EngineCard? {
+        let model = EngineCard(CardPrinting(json: [
+            "id": .string("emblem"), "name": .string("Emblém"), "typeLine": .string("Emblem"), "manaCost": .string(""),
+            "oracleText": .string(text), "colorIdentity": .array([]), "keywords": .array([]),
+        ]), scripts: false)
+        return model.unread.isEmpty && (!model.anthems.isEmpty || !model.triggers.isEmpty || !model.watches.isEmpty) ? model : nil
     }
 
     /// Karta lícem dolů (CR 708.2): bezbarvá bezejmenná bytost 2/2 bez schopností; disguise a cloak s ward {2}.
@@ -1002,6 +1152,28 @@ extension EngineCard {
         }
         if paragraph == "~ can't be countered." {
             uncounterable = true
+            return true
+        }
+        if let match = Patterns.altCost.first(paragraph) {
+            var text = match[2].replacingOccurrences(of: " and ", with: ", ")
+            if text.hasPrefix("pay {") { text = String(text.dropFirst(4)) }
+            var extra: [ExtraCost] = []
+            var parts: [String] = []
+            for part in text.components(separatedBy: ", ") {
+                if let exile = Patterns.exileFromHand.first(part) {
+                    let colors: [String: ManaMask] = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
+                    extra.append(.exileFromHand(colors[exile[2]]!, count: number(exile[1])))
+                } else {
+                    parts.append(part)
+                }
+            }
+            if !parts.isEmpty {
+                guard let cost = activationCost(parts.joined(separator: ", ")), !cost.tap, !cost.sacrifice, !cost.extra.contains(.exileSelf) else { return false }
+                extra = cost.extra + extra
+                altCost = AltCost(cost: cost.cost, extra: extra, notYourTurn: !match[1].isEmpty)
+            } else {
+                altCost = AltCost(extra: extra, notYourTurn: !match[1].isEmpty)
+            }
             return true
         }
         switch paragraph {
@@ -1037,10 +1209,40 @@ extension EngineCard {
             castExtra = cost.extra
             return true
         }
+        // Tabulka hodu kostkou (CR 706.2): „When ~ enters, roll a d20.“ a řádky „1—9 | …“.
+        if !bullets.isEmpty, let die = Patterns.rollDie.first(text), bullets.allSatisfy(Patterns.diceRow.matches) {
+            var rows: [DiceRow] = []
+            for bullet in bullets {
+                guard let row = Patterns.diceRow.first(bullet) else { continue }
+                let low = Int(row[1]) ?? 1
+                rows.append(DiceRow(low: low, high: row[2].isEmpty ? low : Int(row[2]) ?? low,
+                                    effects: parseEffects(row[3].replacingOccurrences(of: "you may ", with: ""))))
+            }
+            let effect = Effect.dice(sides: Int(die[1]) ?? 20, rows: rows)
+            var head = text
+            if let dash = head.range(of: " — "), head[..<dash.lowerBound].split(separator: " ").count <= 4 {
+                head = String(head[dash.upperBound...])
+            }
+            let understood = rows.allSatisfy { !$0.effects.isEmpty }
+            if types.contains(.instant) || types.contains(.sorcery) {
+                modes = [[effect]]
+                return understood
+            }
+            guard head.hasPrefix("when") || head.hasPrefix("at ") else { return false }
+            return store(trigger: head, effects: [effect]) && understood
+        }
         // Slovo schopnosti před modálním spouštěčem („Landfall — Whenever a land …, choose one —“).
         if !bullets.isEmpty, let dash = text.range(of: " — "), text[..<dash.lowerBound].split(separator: " ").count <= 3,
            text[dash.upperBound...].hasPrefix("when") || text[dash.upperBound...].hasPrefix("at ") {
             text = String(text[dash.upperBound...])
+        }
+        // „As ~ enters, choose Brotherhood or Enclave“ + odrážky: engine zvolí první možnost, které rozumí.
+        if !bullets.isEmpty, text.hasPrefix("as ~ enters, choose") {
+            for bullet in bullets {
+                let body = bullet.range(of: " — ").map { String(bullet[$0.upperBound...]) } ?? bullet
+                if read(body, bullets: []) { return true }
+            }
+            return false
         }
         if !bullets.isEmpty {
             // Hlavička režimů: u kouzla se režimy drží zvlášť, u spouštěče se vezme první, kterému engine rozumí.
@@ -1058,6 +1260,19 @@ extension EngineCard {
             for _ in match[1].split(separator: ",") { chapters.append(effects) }
             return !effects.isEmpty || isHarmless(match[2])
         }
+        // Channel (CR 207.2c): schopnost karty v ruce, náklad obsahuje „discard ~“; „it“ v efektu je ta karta.
+        if text.hasPrefix("channel — "), let colon = text.range(of: ": ") {
+            let costText = text[text.index(text.startIndex, offsetBy: "channel — ".count)..<colon.lowerBound]
+                .replacingOccurrences(of: ", discard ~", with: "").replacingOccurrences(of: "discard ~", with: "")
+            var body = String(text[colon.upperBound...]).replacingOccurrences(of: "you may ", with: "")
+            if body.hasPrefix("it deals") { body = "~" + body.dropFirst(2) }
+            let effects = parseEffects(body)
+            guard !effects.isEmpty, var ability = costText.isEmpty ? Activated(effects: []) : activationCost(costText),
+                  !ability.tap, !ability.sacrifice else { return false }
+            ability.effects = effects
+            channel.append(ability)
+            return true
+        }
         // Slova schopností („Landfall — …“, „Magecraft — …“) jsou jen nadpis.
         if let dash = text.range(of: " — "),
            text[..<dash.lowerBound].split(separator: " ").count <= 3 || text[..<dash.lowerBound].contains("council"),
@@ -1065,10 +1280,38 @@ extension EngineCard {
             text = String(text[dash.upperBound...])
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        // Monstrosity: spouštěč při zmonstróznění, „enters or becomes monstrous“ i statická schopnost.
+        for (prefix, enters) in [("when ~ becomes monstrous, ", false), ("when ~ enters or becomes monstrous, ", true)]
+        where text.hasPrefix(prefix) {
+            let effects = parseEffects(String(text.dropFirst(prefix.count)))
+            guard !effects.isEmpty else { return false }
+            triggers[.becomesMonstrous, default: []] += effects
+            if enters { triggers[.etb, default: []] += effects }
+            return true
+        }
+        if let match = Patterns.levelUp.first(text) {
+            activated.append(Activated(cost: EngineCost(match[1]), effects: [.levelUp]))
+            return true
+        }
+        if let match = Patterns.becomesLevel.first(text) {
+            let effects = parseEffects(match[2])
+            guard !effects.isEmpty else { return false }
+            levelTriggers[Int(match[1]) ?? 2, default: []] += effects
+            return true
+        }
+        if text.hasPrefix("as long as ~ is monstrous, it has ") {
+            monstrousKeywords = Abilities.parse(String(text.dropFirst("as long as ~ is monstrous, it has ".count)))
+            return !monstrousKeywords.isEmpty
+        }
+        if let ability = readGraveyardAbility(text) {
+            graveyardAbilities.append(ability)
+            return true
+        }
         if text.hasPrefix("while voting, vote an additional time") {
             extraVote = true
             return true
         }
+        if text == "as ~ enters, choose a creature type." { choosesCreatureType = true }
         if text.hasPrefix("~ enters tapped") || text.hasPrefix("as ~ enters") || text.hasPrefix("~ can't be blocked")
             || text.hasPrefix("~ can't block") {
             return true
@@ -1180,6 +1423,15 @@ extension EngineCard {
             disguise = match[1] == "disguise"
             return true
         }
+        if let match = Patterns.mutate.first(text) {
+            mutate = EngineCost(match[1])
+            return true
+        }
+        if text.hasPrefix("whenever ~ mutates, ") {
+            let effects = parseEffects(String(text.dropFirst("whenever ~ mutates, ".count)))
+            triggers[.mutates, default: []] += effects
+            return !effects.isEmpty
+        }
         if text.hasPrefix("when ~ is turned face up, ") {
             let effects = parseEffects(String(text.dropFirst("when ~ is turned face up, ".count)))
             triggers[.turnedFaceUp, default: []] += effects
@@ -1276,6 +1528,14 @@ extension EngineCard {
             enterCounters = amount(match[1])
             return true
         }
+        if let match = Patterns.enterNamed.first(text), match[2] != "x" {
+            enterNamed[match[2], default: 0] += number(match[1])
+            return true
+        }
+        if let match = Patterns.namedScaling.first(text) {
+            namedScaling = match[1]
+            return true
+        }
         if let match = Patterns.extraLand.first(text) {
             extraLands += number(match[1])
             return true
@@ -1284,7 +1544,17 @@ extension EngineCard {
             attackTax += Int(manaSymbols(text).first ?? "") ?? 2
             return true
         }
+        if readQueueStatic(text) { return true }
+        if let match = Patterns.grantMana.first(text) {
+            // „Other legendary creatures you control have vigilance and "{T}: Add one mana of any color."“
+            var anthem = anthem(match[1], match[2], keywords: match[4]) ?? Anthem(othersOnly: !match[1].isEmpty)
+            anthem.countersOnly = !match[3].isEmpty
+            anthem.mana = match[5] == "one mana of any color" ? ManaBit.anyColor : ManaBit.mask([match[5].dropFirst().dropLast().uppercased()])
+            anthems.append(anthem)
+            return true
+        }
         if !text.contains("until end of turn") {
+            let chosenType = text.contains("creatures you control of the chosen type") || text.contains("creatures of the chosen type you control")
             var text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
                 .replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
                 .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
@@ -1302,6 +1572,11 @@ extension EngineCard {
             if let match = Patterns.minLifeSuffix.first(text) {
                 condition.minLife = Int(match[1])
                 text = Patterns.minLifeSuffix.replace(text, with: ".")
+            }
+            readAsLongAs(&text, &condition)
+            if text.hasPrefix("during your turn, ") {
+                condition.yourTurnOnly = true
+                text = String(text.dropFirst("during your turn, ".count))
             }
             // „Goblins and Orcs you control have ward {2}“ (Saruman): ward pro zasažené bytosti.
             if let match = Patterns.wardAnthem.first(text) {
@@ -1327,7 +1602,19 @@ extension EngineCard {
                 parts = [String(text[..<range.lowerBound]), "creatures you control have " + text[range.upperBound...]]
             }
             for part in parts {
-                if let match = Patterns.selfBonus.first(part) {
+                if let bonus = selfBonusKeywords(part) {
+                    var anthem = condition
+                    anthem.selfOnly = true
+                    anthem.power = bonus.power
+                    anthem.toughness = bonus.toughness
+                    anthem.keywords = bonus.keywords
+                    found.append(anthem)
+                } else if let keywords = selfKeywords(part) {
+                    var anthem = condition
+                    anthem.selfOnly = true
+                    anthem.keywords = keywords
+                    found.append(anthem)
+                } else if let match = Patterns.selfBonus.first(part) {
                     var anthem = condition
                     anthem.selfOnly = true
                     anthem.power = Int(match[1]) ?? 0
@@ -1351,6 +1638,21 @@ extension EngineCard {
                     anthem.minLife = condition.minLife
                     anthem.lifeAboveStart = condition.lifeAboveStart
                     anthem.needsCommander = condition.needsCommander
+                    anthem.minCount = condition.minCount
+                    anthem.minCountValue = condition.minCountValue
+                    anthem.minCountOthers = condition.minCountOthers
+                    anthem.yourTurnOnly = condition.yourTurnOnly
+                    anthem.sourceState = condition.sourceState
+                    // Odklepnutí se mezi přepočty mění: podle něj jde jen schopnost, ne síla.
+                    if condition.untappedOnly && (anthem.power != 0 || anthem.toughness != 0) { return false }
+                    anthem.minNoncreatureCasts = condition.minNoncreatureCasts
+                    if condition.untappedOnly { anthem.untappedOnly = true }
+                    // „Creatures you control of the chosen type“: podtyp dosadí permanent podle své volby.
+                    if chosenType {
+                        guard anthem.subtype == nil, !anthem.selfOnly else { return false }
+                        anthem.subtype = chosenTypeMarker
+                        choosesCreatureType = true
+                    }
                     anthems.append(anthem)
                 }
                 return true
@@ -1391,7 +1693,8 @@ extension EngineCard {
             let effects = parseEffects(match[2])
             guard !effects.isEmpty else { return false }
             var probe = self
-            if probe.readCastFilter(what) {
+            // Filtr kouzla na kartě je jen jeden: druhý spouštěč při seslání (Rin and Seri) jde do vlastního CastWatch.
+            if triggers[.cast] == nil, probe.readCastFilter(what) {
                 _ = readCastFilter(what)
             } else if let filter = spellFilter(what) {
                 castWatches.append(CastWatch(filter: filter, effects: effects))
@@ -1413,6 +1716,11 @@ extension EngineCard {
                 body = body.replacingOccurrences(of: phrase, with: "x life")
                 measure = kind
             }
+            // „…, where X is that creature's power“ (Kresh): X ze síly bytosti, která spouštěč spustila.
+            if body.contains(", where x is that creature's power") {
+                body = body.replacingOccurrences(of: ", where x is that creature's power", with: "")
+                measure = .power
+            }
             // „Whenever ~ attacks, it gets +1/+0“: „it“ je ~ samo.
             if ["whenever ~ attacks,", "whenever ~ blocks,", "whenever ~ becomes blocked,", "whenever ~ attacks or blocks,"].contains(where: body.hasPrefix) {
                 body = body.replacingOccurrences(of: ", it gets ", with: ", ~ gets ").replacingOccurrences(of: ", it gains ", with: ", ~ gains ")
@@ -1421,6 +1729,14 @@ extension EngineCard {
             if once { body = String(body.dropLast(" this ability triggers only once each turn.".count)) }
             let effects = parseEffects(body)
             guard !effects.isEmpty else { return isHarmless(text) }
+            // X z permanentu nebo „jednou za tah“ umí jen obecný spouštěč: zkus ho dřív než pevné hlavy (Trostani).
+            if measure != nil || once, let comma = body.firstIndex(of: ","), var watch = watchHead(String(body[..<comma])) {
+                watch.effects = effects
+                watch.x = measure
+                watch.oncePerTurn = once
+                watches.append(watch)
+                return true
+            }
             let before = watches.count
             guard store(trigger: body, effects: effects) else { return false }
             if watches.count > before {
@@ -1433,6 +1749,29 @@ extension EngineCard {
             return true
         }
         return isHarmless(text)
+    }
+
+    /// Schopnost ze hřbitova; `nil` = odstavec takovou schopností není (nebo jí engine nerozumí).
+    private func readGraveyardAbility(_ text: String) -> GraveyardAbility? {
+        if let match = Patterns.graveyardKeyword.first(text) {
+            let cost = EngineCost(match[2])
+            switch match[1] {
+            case "unearth": return isCreature ? GraveyardAbility(cost: cost, kind: .unearth) : nil
+            case "embalm": return GraveyardAbility(cost: cost, kind: .embalm(eternalize: false))
+            case "eternalize": return GraveyardAbility(cost: cost, kind: .embalm(eternalize: true))
+            case "encore": return GraveyardAbility(cost: cost, kind: .encore)
+            case "scavenge": return GraveyardAbility(cost: cost, kind: .scavenge)
+            default: return nil
+            }
+        }
+        if let match = Patterns.graveyardExile.first(text) {
+            let effects = parseEffects(match[2])
+            return effects.isEmpty || text.contains("activate only if") ? nil : GraveyardAbility(cost: EngineCost(match[1]), kind: .exileFor(effects))
+        }
+        if let match = Patterns.graveyardReturn.first(text), !text.contains("activate only if") {
+            return GraveyardAbility(cost: EngineCost(match[1]), kind: .returnSelf(toBattlefield: match[2] == "the battlefield"))
+        }
+        return nil
     }
 
     /// Druh kouzla ve „whenever you cast a/an [druh] spell“: typy, barvy, vícebarevné, bezbarvé, podtyp.
@@ -1478,6 +1817,14 @@ extension EngineCard {
             return anthem
         }
         if ["attacking", "blocking", "enchanted", "equipped"].contains(word) { return nil }
+        // Schopnosti musí být jen výčet známých schopností („first strike and equip abilities … cost less“ ne).
+        if !onlyKeywords(keywords) { return nil }
+        // Barva, legendární, historický, artefakt, netoken: přesný filtr; jiné přívlastky (snow, outlaw…) neumíme.
+        if ["white", "blue", "black", "red", "green", "legendary", "historic", "artifact", "enchantment", "nontoken"].contains(word) {
+            anthem.kind = permanentFilter(word)
+            return anthem
+        }
+        if ["colorless", "snow", "multicolored", "monocolored", "outlaw", "modified", "nonland", "noncreature", "and"].contains(word) { return nil }
         if !word.isEmpty && !colorWords.contains(word) && !["token", "nontoken", "other"].contains(word) {
             anthem.subtype = word
         }
@@ -1520,6 +1867,7 @@ extension EngineCard {
     private mutating func store(trigger text: String, effects: [Effect]) -> Bool {
         guard let comma = text.firstIndex(of: ",") else { return false }
         let head = String(text[..<comma])
+        if storeQueue(head: head, effects: effects) { return true }
         func add(_ event: TriggerEvent) { triggers[event, default: []] += effects }
         // Spouštěče na cizí krok nebo cizí akci: „that player“ / „they“ je hráč, který ho spustil. Engine ten údaj
         // do efektu nepředává, takže takovou větu raději nepřečte, než aby zranění nebo líznutí šlo jinému hráči.
@@ -1625,6 +1973,8 @@ extension EngineCard {
             if head.hasPrefix("whenever ~ or another") { add(.dies) }
         } else if starts("whenever a commander an opponent controls dies", "whenever a commander an opponent controls is put into") {
             add(.opponentCommanderDies)
+        } else if starts("when ~ becomes monstrous") {
+            add(.becomesMonstrous)
         } else if starts("whenever the ring tempts you", "whenever you choose a creature as your ring-bearer") {
             add(.ringTempts)
         } else if starts("whenever an army you control deals combat damage to a player", "whenever an army you control deals combat damage to an opponent") {
@@ -1732,6 +2082,18 @@ func watchHead(_ head: String) -> Watch? {
         let whose: Watch.Whose = match[1] == "you" ? .you : match[1] == "an opponent" ? .opponent : .any
         return Watch(event: .sacrificed, whose: whose, filter: filter, batch: match[2] == "one or more ", effects: [])
     }
+    // „… with mana value 4 or greater enters“: podmínka na hodnotu, zbytek jako obvykle.
+    var head = head
+    var minValue: Int?
+    if let range = head.range(of: #" with mana value (\d+) or greater"#, options: .regularExpression) {
+        minValue = Int(head[range].filter(\.isNumber))
+        head.removeSubrange(range)
+    }
+    var maxValue: Int?
+    if let range = head.range(of: #" with mana value (\d+) or less"#, options: .regularExpression) {
+        maxValue = Int(head[range].filter(\.isNumber))
+        head.removeSubrange(range)
+    }
     guard let match = Patterns.watchHead.first(head) else { return nil }
     let event: Watch.Event
     switch match[8] {
@@ -1742,6 +2104,8 @@ func watchHead(_ head: String) -> Watch? {
     default: return nil
     }
     guard var filter = permanentFilter(match[4]) else { return nil }
+    filter.minValue = minValue
+    filter.maxValue = maxValue
     filter.other = match[2] == "another" || !match[3].isEmpty || !match[1].isEmpty
     if let minimum = Int(match[7]) { filter.minValue = minimum }
     if match[6].contains("counter") { filter.countersOnly = true }
@@ -1763,7 +2127,25 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
     let typeWords: [String: CardTypes] = [
         "creature": .creature, "artifact": .artifact, "enchantment": .enchantment, "land": .land, "planeswalker": .planeswalker,
     ]
+    var phrase = phrase
+    // „creature with flying“: schopnost permanentu (CR 702); jiné „with …“ (síla, žetony) tady nečteme.
+    if let range = phrase.range(of: #" with ([a-z ]+)$"#, options: .regularExpression) {
+        let keywords = Abilities.parse(String(phrase[range].dropFirst(" with ".count)))
+        guard !keywords.isEmpty else { return nil }
+        filter.keywords = keywords
+        phrase.removeSubrange(range)
+    }
     let words = phrase.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
+    // Slova, která nejsou podtyp: věta je složitější, než filtr umí.
+    let notSubtypes: Set<String> = [
+        "with", "without", "that", "you", "control", "controls", "of", "the", "card", "cards", "spell", "spells", "your", "other",
+        "another", "each", "from", "this", "turn", "power", "toughness", "counter", "counters", "mana", "value", "greater", "less",
+        "named", "chosen", "type", "among", "its", "their", "has", "have", "are", "is", "not", "one", "two", "three", "more",
+        "transformed", "basic", "face-down", "double-faced", "unspent", "all", "any", "in", "on", "attached", "to", "it", "him", "her",
+    ]
+    if words.contains(where: { notSubtypes.contains($0) || ($0.hasPrefix("non") && !["nontoken", "nonland", "noncreature"].contains($0)) }) {
+        return nil
+    }
     filter.any = words.contains("or") || words.contains("and") || words.contains("and/or")
     for raw in words where !["or", "and", "and/or"].contains(raw) {
         let word = raw == "creatures" || raw == "artifacts" || raw == "enchantments" || raw == "lands" || raw == "planeswalkers"
@@ -1774,6 +2156,10 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
             continue
         } else if word == "nontoken" {
             filter.nontoken = true
+        } else if word == "legendary" {
+            filter.legendary = true
+        } else if word == "historic" {
+            filter.historic = true
         } else if word == "token" {
             filter.tokenOnly = true
         } else if let color = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][word] {
@@ -1816,6 +2202,9 @@ func activationCost(_ text: String) -> Activated? {
             ability.extra.append(.discardKind(part.contains("land") ? .land : part.contains("creature") ? .creature : .artifact))
         } else if part == "discard two cards" || part == "discard three cards" {
             ability.extra.append(.discard(part == "discard two cards" ? 2 : 3))
+        } else if let named = Patterns.namedCost.first(part) {
+            ability.extra.append(.removeNamed(named[2], number(named[1])))
+            if !named[3].isEmpty { ability.sacrifice = true }
         } else if let counters = Patterns.counterCost.first(part) {
             ability.extra.append(.removeCounters(number(counters[1])))
         } else if let match = Patterns.sacrificeCost.first(part), var filter = permanentFilter(match[3]) {
@@ -1824,6 +2213,9 @@ func activationCost(_ text: String) -> Activated? {
         } else if let match = Patterns.tapCost.first(part), var filter = permanentFilter(match[2]) {
             filter.other = true
             ability.extra.append(.tapUntapped(filter, count: number(match[1])))
+        } else if let extra = queueCost(part) {
+            ability.extra += extra.costs
+            if extra.sacrificeSelf { ability.sacrifice = true }
         } else {
             return nil
         }

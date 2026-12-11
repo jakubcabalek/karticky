@@ -582,3 +582,495 @@ private let soloDraw = card("Solo Study", "Sorcery", "{1}{W}{W}", text: "Draw tw
     #expect(game.battlefield.contains { $0.card == rock })
     #expect(game.players[0].hand.contains(solo))
 }
+
+// MARK: - Pojmenované žetony (CR 122)
+
+private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Legends enters with a page counter on it.\nWhenever your commander enters or attacks, put a page counter on Tome of Legends.\n{1}, {T}, Remove a page counter from Tome of Legends: Draw a card.")
+
+@Test func namedCounterTextsAreRead() {
+    let model = EngineCard(tome)
+    #expect(model.enterNamed == ["page": 1])
+    #expect(model.activated.first?.extra == [.removeNamed("page", 1)])
+    let expedition = EngineCard(card("Ior Ruin Expedition", "Enchantment", "{1}{U}", text: "Landfall — Whenever a land you control enters, you may put a quest counter on Ior Ruin Expedition.\nRemove three quest counters from Ior Ruin Expedition and sacrifice it: Draw two cards."))
+    #expect(expedition.triggers[.landfall] == [.namedCounters("quest", .fixed(1), onTarget: false)])
+    #expect(expedition.activated.first?.extra == [.removeNamed("quest", 3)])
+    #expect(expedition.activated.first?.sacrifice == true)
+    #expect(expedition.unread.isEmpty)
+    #expect(parseEffects("put a shield counter on target creature.") == [.namedCounters("shield", .fixed(1), onTarget: true)])
+    let rose = EngineCard(card("Rose Tyler", "Legendary Creature — Human", "{2}{W}", text: "Rose Tyler gets +1/+1 for each time counter on it.", power: "1", toughness: "1"))
+    #expect(rose.namedScaling == "time")
+}
+
+@Test func namedCountersArePaidFromSource() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let id = put(game, tome)
+    #expect(game.battlefield.first { $0.id == id }?.named == ["page": 1])
+    let library = game.players[0].library.count
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Jeden žeton = jedno líznutí, pak už schopnost aktivovat nejde.
+    #expect(game.battlefield.first { $0.id == id }?.named["page"] == 0)
+    #expect(game.players[0].library.count == library - 1)
+}
+
+@Test func shieldCounterPreventsDamageAndDestruction() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.namedCounters("shield", .fixed(2), onTarget: true)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 2)
+    // CR 122.1c: zranění se nezapočítá, sundá se shield.
+    game.dealDamage(bearId, 5)
+    #expect(game.battlefield.first { $0.id == bearId }?.damage == 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 1)
+    game.apply([.destroyAll(.creature, exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    #expect(game.index(of: bearId) != nil)
+    #expect(game.battlefield.first { $0.id == bearId }?.named["shield"] == 0)
+    game.apply([.destroyAll(.creature, exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    #expect(game.index(of: bearId) == nil)
+}
+
+@Test func keywordCountersAndCounterScaling() {
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.namedCounters("flying", .fixed(1), onTarget: true)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.has(.flying) == true)
+    let rose = put(game, card("Rose Tyler", "Legendary Creature — Human", "{2}{W}", text: "Rose Tyler gets +1/+1 for each time counter on it.", power: "1", toughness: "1"))
+    game.apply([.namedCounters("time", .fixed(3), onTarget: false)], controller: 0, source: rose, x: 0)
+    #expect(game.battlefield.first { $0.id == rose }?.power == 4)
+    // Proliferate přidá i pojmenované žetony.
+    game.apply([.proliferate], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == rose }?.power == 5)
+}
+
+// MARK: - Schopnosti ze hřbitova (CR 113.6k, unearth 702.84, embalm 702.128, eternalize 702.129, encore 702.141, scavenge 702.97)
+
+@Test func graveyardAbilitiesAreRead() {
+    let steel = EngineCard(card("Spectral Steel", "Enchantment — Aura", "{1}{W}", text: "Enchant creature\nEnchanted creature gets +2/+2.\n{1}{W}, Exile this card from your graveyard: Return another target Aura or Equipment card from your graveyard to your hand."))
+    #expect(steel.graveyardAbilities.count == 1)
+    let fiend = EngineCard(card("Hellspark Fiend", "Creature — Elemental", "{1}{R}", text: "Haste\nUnearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)", power: "3", toughness: "1"))
+    #expect(fiend.graveyardAbilities == [GraveyardAbility(cost: EngineCost("{1}{R}"), kind: .unearth)])
+    let witness = EngineCard(card("Timeless Witness", "Creature — Human Shaman", "{2}{G}{G}", text: "When this creature enters, return target card from your graveyard to your hand.\nEternalize {5}{G}{G}", power: "2", toughness: "1"))
+    #expect(witness.graveyardAbilities == [GraveyardAbility(cost: EngineCost("{5}{G}{G}"), kind: .embalm(eternalize: true))])
+    let brawler = EngineCard(card("Dodgy Jalopy", "Creature — Beast", "{3}{G}", text: "Scavenge {2}{G}", power: "4", toughness: "4"))
+    #expect(brawler.graveyardAbilities.first?.kind == .scavenge)
+}
+
+@Test func unearthReturnsWithHasteAndIsExiledAtEnd() {
+    let game = table()
+    for _ in 0..<2 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let fiend = add(game, card("Fiend", "Creature — Elemental", "{1}{R}", text: "Unearth {1}{R}", power: "3", toughness: "1"))
+    game.players[0].graveyard = [fiend]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    let back = game.battlefield.first { $0.card == fiend }
+    #expect(back?.exileAtEnd == true)
+    #expect(back?.canAct == true)
+    // Kdyby odcházela jinam, jde do exilu (ne do hřbitova).
+    game.remove(back!.id, to: .graveyard)
+    #expect(!game.players[0].graveyard.contains(fiend))
+}
+
+@Test func eternalizeMakesFourFourTokenAndScavengeAddsCounters() {
+    let game = table()
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 7)
+    let witness = add(game, card("Witness", "Creature — Human", "{2}{G}{G}", text: "Eternalize {5}{G}{G}", power: "2", toughness: "1"))
+    game.players[0].graveyard = [witness]
+    #expect(game.activateFromGraveyard(0, index: 0, ability: game.cards[witness].graveyardAbilities[0]))
+    let token = game.battlefield.first { $0.isToken && game.cards[$0.card].name == "Witness" }
+    #expect(token?.power == 4 && token?.toughness == 4)
+    #expect(game.players[0].graveyard.isEmpty)
+
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 3)
+    let jalopy = add(game, card("Jalopy", "Creature — Beast", "{3}{G}", text: "Scavenge {2}{G}", power: "4", toughness: "4"))
+    game.players[0].graveyard = [jalopy]
+    #expect(game.activateFromGraveyard(0, index: 0, ability: game.cards[jalopy].graveyardAbilities[0]))
+    #expect(game.battlefield.first { $0.id == token?.id }?.power == 8)
+}
+
+// MARK: - Monstrosity, adapt (CR 701.37, 701.46) a channel (CR 207.2c)
+
+private let captain = card("Kalemne's Captain", "Creature — Giant Soldier", "{3}{W}{W}", text: "Vigilance\n{5}{W}{W}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it becomes monstrous.)\nWhen this creature becomes monstrous, exile all artifacts and enchantments.", power: "5", toughness: "5")
+
+@Test func monstrosityIsReadWithItsTrigger() {
+    let model = EngineCard(captain)
+    #expect(model.activated.first?.effects == [.monstrosity(.fixed(3))])
+    #expect(model.activated.first?.cost == EngineCost("{5}{W}{W}"))
+    #expect(!model.effects(.becomesMonstrous).isEmpty)
+    #expect(model.support == .full)
+    let lion = EngineCard(card("Fleecemane Lion", "Creature — Cat", "{G}{W}", text: "{3}{G}{W}: Monstrosity 1.\nAs long as this creature is monstrous, it has hexproof and indestructible.", power: "3", toughness: "3"))
+    #expect(lion.monstrousKeywords == [.hexproof, .indestructible])
+    let deathclaw = EngineCard(card("Alpha Deathclaw", "Creature — Lizard Mutant", "{5}{B}{G}", text: "Menace, trample\nWhen this creature enters or becomes monstrous, destroy target permanent.\n{5}{B}{G}: Monstrosity 4.", power: "6", toughness: "6"))
+    #expect(!deathclaw.effects(.etb).isEmpty && deathclaw.effects(.etb) == deathclaw.effects(.becomesMonstrous))
+    let maester = EngineCard(card("Maester Seymour", "Creature — Human", "{1}{G}{U}", text: "{3}{G}{G}: Monstrosity X, where X is the number of counters among creatures you control.", power: "3", toughness: "3"))
+    #expect(maester.activated.first?.effects == [.monstrosity(.fixed(3))])
+}
+
+@Test func monstrosityHappensOnlyOnceAndTriggersWithX() {
+    let game = table()
+    let hydra = put(game, card("Hydra Broodmaster", "Creature — Hydra", "{4}{G}{G}", text: "{X}{X}{G}: Monstrosity X.\nWhen this creature becomes monstrous, you gain X life.", power: "7", toughness: "7"))
+    let life = game.players[0].life
+    game.apply([.monstrosity(.x)], controller: 0, source: hydra, x: 3)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == hydra }?.power == 10)
+    #expect(game.battlefield.first { $0.id == hydra }?.monstrous == true)
+    #expect(game.players[0].life == life + 3)
+    // CR 701.37a: podruhé už nic.
+    game.apply([.monstrosity(.fixed(2))], controller: 0, source: hydra, x: 0)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == hydra }?.power == 10)
+    #expect(game.players[0].life == life + 3)
+
+    let lion = put(game, card("Fleecemane Lion", "Creature — Cat", "{G}{W}", text: "{3}{G}{W}: Monstrosity 1.\nAs long as this creature is monstrous, it has hexproof and indestructible.", power: "3", toughness: "3"))
+    #expect(game.battlefield.first { $0.id == lion }?.has(.hexproof) == false)
+    game.apply([.monstrosity(.fixed(1))], controller: 0, source: lion, x: 0)
+    #expect(game.battlefield.first { $0.id == lion }?.has(.indestructible) == true)
+}
+
+@Test func adaptOnlyWithoutCountersAndAIActivatesMonstrosityOnce() {
+    let game = table()
+    let druid = put(game, card("Benthic Biomancer", "Creature — Merfolk", "{U}", text: "{1}{U}: Adapt 1.", power: "1", toughness: "1"))
+    game.apply([.adapt(.fixed(1))], controller: 0, source: druid, x: 0)
+    game.apply([.adapt(.fixed(1))], controller: 0, source: druid, x: 0)
+    #expect(game.battlefield.first { $0.id == druid }?.counters == 1)
+
+    let ai = table()
+    for _ in 0..<14 { put(ai, card("Plains", "Basic Land — Plains", text: "({T}: Add {W}.)")) }
+    let id = put(ai, captain)
+    ai.active = 0
+    ai.useAbilities(0)
+    #expect(ai.battlefield.first { $0.id == id }?.monstrous == true)
+    #expect(ai.battlefield.first { $0.id == id }?.counters == 3)
+    // Další tah: už monstrózní, schopnost znovu nepoužije.
+    for index in ai.battlefield.indices { ai.battlefield[index].tapped = false; ai.battlefield[index].usedAbility = false }
+    ai.useAbilities(0)
+    #expect(ai.battlefield.first { $0.id == id }?.counters == 3)
+    #expect(ai.battlefield.filter { $0.controller == 0 && $0.tapped }.count == 0)
+}
+
+@Test func channelIsAHandAbility() {
+    let sniper = EngineCard(card("Twinshot Sniper", "Artifact Creature — Goblin Archer", "{3}{R}", text: "Reach\nWhen this creature enters, it deals 2 damage to any target.\nChannel — {1}{R}, Discard this card: It deals 2 damage to any target.", power: "2", toughness: "3"))
+    #expect(sniper.channel.count == 1)
+    #expect(sniper.channel.first?.cost == EngineCost("{1}{R}"))
+    #expect(sniper.channel.first?.effects.first.map { if case .damage = $0 { true } else { false } } == true)
+    #expect(sniper.activated.isEmpty)
+    let tanuki = EngineCard(card("Greater Tanuki", "Creature — Raccoon Dog", "{4}{G}{G}", text: "Trample\nChannel — {2}{G}, Discard this card: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", power: "6", toughness: "5"))
+    #expect(tanuki.channel.first?.effects == [.rampLand(count: 1, tapped: true)])
+    #expect(tanuki.support == .full)
+}
+
+@Test func aiChannelsCardItCannotCast() {
+    let game = table()
+    for _ in 0..<3 { put(game, forest) }
+    let tanuki = add(game, card("Greater Tanuki", "Creature — Raccoon Dog", "{4}{G}{G}", text: "Trample\nChannel — {2}{G}, Discard this card: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.", power: "6", toughness: "5"))
+    game.players[0].hand = [tanuki]
+    game.players[0].library += [add(game, forest)]
+    game.active = 0
+    game.mainPhase(0, precombat: false)
+    #expect(game.players[0].graveyard.contains(tanuki))
+    #expect(game.battlefield.filter { $0.controller == 0 && $0.types.contains(.land) }.count == 4)
+}
+
+// MARK: - Class (CR 716) a level up (CR 711)
+
+private let wizardClass = card("Wizard Class", "Enchantment — Class", "{U}", text: "(Gain the next level as a sorcery to add its ability.)\nYou have no maximum hand size.\n{2}{U}: Level 2\nWhen this Class becomes level 2, draw two cards.\n{4}{U}: Level 3\nWhenever you draw a card, put a +1/+1 counter on target creature you control.")
+private let tuskcaller = card("Kazandu Tuskcaller", "Creature — Human Shaman", "{1}{G}", text: "Level up {1}{G} ({1}{G}: Put a level counter on this. Level up only as a sorcery.)\nLEVEL 2-5\n1/1\n{T}: Create a 3/3 green Elephant creature token.\nLEVEL 6+\n1/1\n{T}: Create two 3/3 green Elephant creature tokens.", power: "1", toughness: "1")
+
+@Test func classLevelsAreReadSeparately() {
+    let model = EngineCard(wizardClass)
+    #expect(model.classLevels.map(\.level) == [2, 3])
+    #expect(model.classLevels.first?.cost == EngineCost("{2}{U}"))
+    #expect(model.classLevels.first?.model.levelTriggers[2] == [.draw(.fixed(2))])
+    // Úroveň 1 nemá schopnosti vyšších úrovní, úroveň 3 má všechny.
+    #expect(model.levelTriggers.isEmpty && model.triggers[.drawCard] == nil)
+    #expect(model.classLevels.last?.model.triggers[.drawCard] != nil)
+    #expect(model.support == .full)
+}
+
+@Test func gainingClassLevelTriggersAndAddsAbilities() {
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let id = put(game, wizardClass)
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 3)
+    #expect(game.gainClassLevel(id))
+    #expect(game.players[0].hand.count == 2)
+    #expect(game.battlefield.first { $0.id == id }?.classLevel == 2)
+    // Na úroveň 3 chybí mana.
+    #expect(!game.gainClassLevel(id))
+    // Při odchodu jde do hřbitova skutečná karta.
+    let real = game.battlefield.first { $0.id == id }!.printed!
+    game.remove(id, to: .graveyard)
+    #expect(game.players[0].graveyard.last == real)
+}
+
+@Test func levelUpBandsChangeAbilities() {
+    let model = EngineCard(tuskcaller)
+    #expect(model.levelBands.map(\.minimum) == [2, 6])
+    #expect(model.activated.map(\.effects) == [[.levelUp]])
+    #expect(model.levelBands[0].model.activated.count == 2)
+    #expect(model.support == .full)
+
+    let game = table()
+    let id = put(game, tuskcaller)
+    game.apply([.levelUp], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.band == 0)
+    game.apply([.levelUp], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.band == 2)
+    #expect(game.cards[game.battlefield.first { $0.id == id }!.card].activated.count == 2)
+    // AI: pás 2–5 dělá slony, takže je použije.
+    for _ in 0..<2 { put(game, forest) }
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.contains { $0.isToken && $0.power == 3 })
+}
+
+@Test func aiLevelsUpTowardsNextBand() {
+    let game = table()
+    for _ in 0..<2 { put(game, forest) }
+    let id = put(game, tuskcaller)
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.named["level"] == 1)
+}
+
+// MARK: - Vícestranné karty: transform (CR 701.27, 712) a modální oboustranné karty (CR 712.12)
+
+private func faced(_ name: String, _ type: String, _ cost: String, text: String, power: String? = nil, toughness: String? = nil,
+                   layout: String, back: [String: JSONValue]) -> CardPrinting {
+    var printing = card(name, type + " // " + (back["typeLine"]?.stringValue ?? ""), cost, text: text, power: power, toughness: toughness)
+    printing.json["layout"] = .string(layout)
+    printing.json["back"] = .object(back)
+    return printing
+}
+
+private let oddity = faced(
+    "Ulvenwald Oddity // Ulvenwald Behemoth", "Creature — Beast", "{2}{G}{G}",
+    text: "Trample, haste\n{5}{G}{G}: Transform this creature.\n//\nTrample, haste\nOther creatures you control get +1/+1 and have trample and haste.",
+    power: "4", toughness: "4", layout: "transform",
+    back: ["name": .string("Ulvenwald Behemoth"), "typeLine": .string("Creature — Horror"), "power": .string("8"), "toughness": .string("8")]
+)
+
+@Test func backFaceIsReadFromData() {
+    let model = EngineCard(oddity)
+    #expect(model.layout == "transform")
+    #expect(model.back?.name == "Ulvenwald Behemoth")
+    #expect(model.back?.power == 8)
+    #expect(model.back?.anthems.isEmpty == false)
+    #expect(model.activated.first?.effects == [.transform])
+    // Podmíněné otočení engine nehraje jako bezpodmínečné.
+    let keeper = EngineCard(card("Bloodline Keeper", "Creature — Vampire", "{2}{B}{B}", text: "{B}: Transform this creature. Activate only if you control five or more Vampires.", power: "3", toughness: "3"))
+    #expect(!keeper.activated.contains { $0.effects == [.transform] })
+}
+
+@Test func transformSwapsFacesAndBack() {
+    let game = table()
+    let id = put(game, oddity)
+    let bearId = put(game, bear)
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    let flipped = game.battlefield.first { $0.id == id }!
+    #expect(flipped.transformed && flipped.power == 8)
+    #expect(game.cards[flipped.card].name == "Ulvenwald Behemoth")
+    #expect(game.battlefield.first { $0.id == bearId }?.power == 3)
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 4)
+    // Do hřbitova jde karta, ne strana.
+    game.apply([.transform], controller: 0, source: id, x: 0)
+    let real = game.battlefield.first { $0.id == id }!.printed!
+    game.remove(id, to: .graveyard)
+    #expect(game.cards[game.players[0].graveyard.last!].name == "Ulvenwald Oddity // Ulvenwald Behemoth")
+    #expect(game.players[0].graveyard.last == real)
+}
+
+@Test func aiTransformsOnlyToStrongerSide() {
+    let game = table()
+    for _ in 0..<7 { put(game, forest) }
+    let id = put(game, oddity)
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.transformed == true)
+    for index in game.battlefield.indices { game.battlefield[index].tapped = false; game.battlefield[index].usedAbility = false }
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.transformed == true)
+}
+
+@Test func modalCardBackPlaysAsLand() {
+    let game = table()
+    let restoration = add(game, faced(
+        "Sea Gate Restoration // Sea Gate, Reborn", "Sorcery", "{4}{U}{U}{U}",
+        text: "Draw cards equal to the number of cards in your hand plus one. You have no maximum hand size for the rest of the game.\n//\nAs Sea Gate, Reborn enters, you may pay 3 life. If you don't, it enters tapped.\n{T}: Add {U}.",
+        layout: "modal_dfc", back: ["name": .string("Sea Gate, Reborn"), "typeLine": .string("Land")]
+    ))
+    game.players[0].hand = [restoration]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    let land = game.battlefield.first { $0.printed == restoration }
+    #expect(land != nil && land!.types.contains(.land))
+    #expect(game.players[0].hand.isEmpty)
+}
+
+// MARK: - Adventure (CR 715)
+
+private let lovestruck = faced(
+    "Lovestruck Beast // Heart's Desire", "Creature — Beast Noble", "{2}{G}",
+    text: "This creature can't attack unless you control a 1/1 creature.\n//\nCreate a 1/1 white Human creature token.",
+    power: "5", toughness: "5", layout: "adventure",
+    back: ["name": .string("Heart's Desire"), "typeLine": .string("Sorcery — Adventure"), "manaCost": .string("{G}")]
+)
+
+@Test func adventureGoesToExileAndCreatureIsCastLater() {
+    let game = table()
+    put(game, forest)
+    let beast = add(game, lovestruck)
+    game.players[0].hand = [beast]
+    #expect(game.cast(0, card: beast, handIndex: 0, commanderSlot: nil, adventure: true))
+    // Žeton 1/1 z adventure, karta v exilu s povolením seslat bytost.
+    #expect(game.battlefield.contains { $0.isToken && $0.power == 1 })
+    #expect(game.players[0].playable.map(\.card) == [beast])
+    #expect(!game.players[0].graveyard.contains(beast))
+    // Bytost z exilu.
+    for _ in 0..<3 { put(game, forest) }
+    #expect(game.cast(0, card: beast, handIndex: nil, commanderSlot: nil, exileIndex: 0))
+    #expect(game.battlefield.contains { $0.card == beast && $0.power == 5 })
+}
+
+@Test func aiPlaysAdventureFirstWhenItCannotCastCreature() {
+    let game = table()
+    put(game, forest)
+    let beast = add(game, lovestruck)
+    game.players[0].hand = [beast]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.players[0].playable.map(\.card) == [beast])
+}
+
+// MARK: - Prepare (CR 723)
+
+private let skypainter = faced(
+    "Inspired Skypainter // Maestro's Gift", "Creature — Lizard Wizard", "{2}{U}",
+    text: "Flying\nWhen this creature enters, this creature becomes prepared.\n//\nDraw two cards.",
+    power: "2", toughness: "2", layout: "prepare",
+    back: ["name": .string("Maestro's Gift"), "typeLine": .string("Sorcery"), "manaCost": .string("{1}{U}")]
+)
+
+@Test func preparedPermanentCastsCopyOfItsSpell() {
+    let model = EngineCard(skypainter)
+    #expect(model.effects(.etb) == [.prepare])
+    let conditional = EngineCard(card("Lorespinner", "Creature — Jackal Wizard", "{2}{R}", text: "At the beginning of your upkeep, if a player has one or fewer cards in hand, this creature becomes prepared.", power: "3", toughness: "2"))
+    #expect(!conditional.effects(.upkeep).contains(.prepare))
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let id = put(game, skypainter)
+    // Spouštěč při příchodu ho připraví.
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == id }?.prepared == true)
+    for _ in 0..<2 { put(game, forest) }
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 2)
+    let real = game.battlefield.first { $0.id == id }!.card
+    #expect(game.cast(0, card: real, handIndex: nil, commanderSlot: nil, prepared: id))
+    #expect(game.players[0].hand.count == 2)
+    #expect(game.battlefield.first { $0.id == id }?.prepared == false)
+    // Kopie nikam nejde a druhou už seslat nejde.
+    #expect(game.players[0].graveyard.isEmpty)
+    #expect(!game.cast(0, card: real, handIndex: nil, commanderSlot: nil, prepared: id))
+}
+
+@Test func aiCastsPreparedCopy() {
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    for _ in 0..<2 { put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)")) }
+    let id = put(game, skypainter)
+    game.resolveStack()
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    #expect(game.battlefield.first { $0.id == id }?.prepared == false)
+    #expect(game.players[0].hand.count >= 1)
+}
+
+// MARK: - Mutate (CR 702.140, 725)
+
+private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}", text: "Flash\nMutate {U} (If you cast this spell for its mutate cost, put it over or under target non-Human creature you own. They mutate into the creature on top plus all abilities from under it.)\nWhenever this creature mutates, draw a card.", power: "4", toughness: "3")
+
+@Test func mutateMergesAndTriggers() {
+    let model = EngineCard(pouncer)
+    #expect(model.mutate == EngineCost("{U}"))
+    #expect(model.effects(.mutates) == [.draw(.fixed(1))])
+
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let bearId = put(game, card("Flying Bear", "Creature — Bear", "{1}{G}", text: "Flying", power: "2", toughness: "2"))
+    let shark = add(game, pouncer)
+    game.players[0].hand = [shark]
+    game.players[0].floating = [ManaBit.anyColor]
+    #expect(game.cast(0, card: shark, handIndex: 0, commanderSlot: nil, mutateOnto: bearId))
+    let merged = game.battlefield.first { $0.id == bearId }!
+    // Žralok nahoře (4/3), schopnosti obou, tentýž permanent, který už může útočit.
+    #expect(merged.power == 4 && merged.has(.flying) && merged.canAct)
+    #expect(game.players[0].hand.count == 1)
+    #expect(game.battlefield.filter { $0.controller == 0 && $0.isCreature }.count == 1)
+    // Při smrti jdou do hřbitova obě karty.
+    game.remove(bearId, to: .graveyard)
+    #expect(game.players[0].graveyard.count == 2)
+}
+
+@Test func mutateOnHumanIsNotAllowedAndAiMutates() {
+    let game = table()
+    let human = put(game, card("Villager", "Creature — Human", "{G}", power: "1", toughness: "1"))
+    #expect(!game.canMutate(onto: game.battlefield.first { $0.id == human }!, seat: 0))
+
+    let ai = table()
+    ai.players[0].library = (0..<5).map { _ in add(ai, forest) }
+    put(ai, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)"))
+    let bearId = put(ai, bear)
+    let shark = add(ai, pouncer)
+    ai.players[0].hand = [shark]
+    ai.active = 0
+    ai.mainPhase(0, precombat: true)
+    #expect(ai.battlefield.first { $0.id == bearId }?.power == 4)
+}
+
+// MARK: - Emblémy (CR 114)
+
+@Test func emblemsAreReadAndWork() {
+    let elspeth = EngineCard(card("Elspeth, Sun's Champion", "Legendary Planeswalker — Elspeth", "{4}{W}{W}", text: "[+1]: Create three 1/1 white Soldier creature tokens.\n[−3]: Destroy all creatures with power 4 or greater.\n[−7]: You get an emblem with \"Creatures you control get +2/+2 and have flying.\""))
+    let ultimate = elspeth.activated.first { $0.loyalty == -7 }
+    #expect(ultimate?.effects == [.emblem("creatures you control get +2/+2 and have flying.", opponents: false)])
+    // Text emblému se nesmí přečíst jako efekt schopnosti (+2/+2 jen do konce tahu).
+    #expect(ultimate?.effects.count == 1)
+    let tamiyo = parseEffects("draw three cards. you get an emblem with \"you may cast spells from your hand without paying their mana costs.\"")
+    #expect(tamiyo.first == .draw(.fixed(3)))
+
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.emblem("creatures you control get +2/+2 and have flying.", opponents: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.power == 4)
+    #expect(game.battlefield.first { $0.id == bearId }?.has(.flying) == true)
+    // Emblém nejde zničit.
+    game.apply([.destroyAll(PermFilter(types: .nonland), exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    game.resolveStack()
+    #expect(game.battlefield.contains { $0.emblem && $0.controller == 0 })
+
+    // Emblém, jehož větě engine nerozumí, se nepřečte (a schopnost pak nic nedělá).
+    #expect(parseEffects("target opponent gets an emblem with \"whenever a player draws a card, you lose 2 life.\"").isEmpty)
+}
+
+// MARK: - Hod kostkou s tabulkou (CR 706.2)
+
+@Test func diceTableIsReadAndRolled() {
+    let channeler = EngineCard(card("Chaos Channeler", "Creature — Human Shaman", "{2}{R}", text: "Wild Magic Surge — Whenever this creature attacks, roll a d20.\n1—9 | Exile the top card of your library. You may play it this turn.\n10—19 | Exile the top two cards of your library. You may play them this turn.\n20 | Exile the top three cards of your library. You may play them this turn.", power: "2", toughness: "3"))
+    guard case .dice(let sides, let rows)? = channeler.effects(.attack).first else {
+        Issue.record("tabulka se nepřečetla")
+        return
+    }
+    #expect(sides == 20)
+    #expect(rows.map(\.low) == [1, 10, 20] && rows.map(\.high) == [9, 19, 20])
+    #expect(rows.allSatisfy { !$0.effects.isEmpty })
+    #expect(channeler.support == .full)
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    let gains: [DiceRow] = [DiceRow(low: 1, high: 10, effects: [.gainLife(.fixed(1))]), DiceRow(low: 11, high: 20, effects: [.gainLife(.fixed(2))])]
+    let life = game.players[0].life
+    game.apply([.dice(sides: 20, rows: gains)], controller: 0, source: nil, x: 0)
+    #expect([life + 1, life + 2].contains(game.players[0].life))
+}

@@ -1,0 +1,318 @@
+[
+ {
+  "n": "Aang, at the Crossroads // Aang, Destined Savior",
+  "t": "Legendary Creature — Human Avatar Ally // Legendary Creature — Avatar Ally",
+  "m": "{2}{G}{W}{U} // ",
+  "o": "Flying\nWhen Aang enters, look at the top five cards of your library. You may put a creature card with mana value 4 or less from among them onto the battlefield. Put the rest on the bottom of your library in a random order.\nWhen another creature you control leaves the battlefield, transform Aang at the beginning of the next upkeep.\n//\nFlying\nLand creatures you control have vigilance.\nAt the beginning of combat on your turn, earthbend 2. (Target land you control becomes a 0/0 creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is exiled, return it to the battlefield tapped.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, look at the top five cards of your library. you may put a creature card with mana value 4 or less from among them onto the battlefield. put the rest on the bottom of your library in a random order."
+  ]
+ },
+ {
+  "n": "Architects of Will",
+  "t": "Artifact Creature — Human Wizard",
+  "m": "{2}{U}{B}",
+  "o": "When this creature enters, look at the top three cards of target player's library, then put them back in any order.\nCycling {U/B} ({U/B}, Discard this card: Draw a card.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, look at the top three cards of target player's library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Brutal Deceiver",
+  "t": "Creature — Spirit",
+  "m": "{2}{R}",
+  "o": "{1}: Look at the top card of your library.\n{2}: Reveal the top card of your library. If it's a land card, this creature gets +1/+0 and gains first strike until end of turn. Activate only once each turn.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}: look at the top card of your library."
+  ]
+ },
+ {
+  "n": "Callous Deceiver",
+  "t": "Creature — Spirit",
+  "m": "{2}{U}",
+  "o": "{1}: Look at the top card of your library.\n{2}: Reveal the top card of your library. If it's a land card, this creature gets +1/+0 and gains flying until end of turn. Activate only once each turn.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "{1}: look at the top card of your library."
+  ]
+ },
+ {
+  "n": "Cruel Deceiver",
+  "t": "Creature — Spirit",
+  "m": "{1}{B}",
+  "o": "{1}: Look at the top card of your library.\n{2}: Reveal the top card of your library. If it's a land card, this creature gains \"Whenever this creature deals damage to a creature, destroy that creature\" until end of turn. Activate only once each turn.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "{1}: look at the top card of your library."
+  ]
+ },
+ {
+  "n": "Crystal Seer",
+  "t": "Creature — Vedalken Wizard",
+  "m": "{4}{U}",
+  "o": "When this creature enters, look at the top four cards of your library, then put them back in any order.\n{4}{U}: Return this creature to its owner's hand.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, look at the top four cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Descendant of Soramaro",
+  "t": "Creature — Human Wizard",
+  "m": "{3}{U}",
+  "o": "{1}{U}: Look at the top X cards of your library, where X is the number of cards in your hand, then put them back in any order.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{1}{u}: look at the top x cards of your library, where x is the number of cards in your hand, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Dewdrop Spy",
+  "t": "Creature — Faerie Rogue",
+  "m": "{1}{U}{U}",
+  "o": "Flash\nFlying\nWhen this creature enters, look at the top card of target player's library.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, look at the top card of target player's library."
+  ]
+ },
+ {
+  "n": "Elvish Rejuvenator",
+  "t": "Creature — Elf Druid",
+  "m": "{2}{G}",
+  "o": "When this creature enters, look at the top five cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, look at the top five cards of your library. you may put a land card from among them onto the battlefield tapped. put the rest on the bottom of your library in a random order."
+  ]
+ },
+ {
+  "n": "Explorer's Scope",
+  "t": "Artifact — Equipment",
+  "m": "{1}",
+  "o": "Whenever equipped creature attacks, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+  "read": [
+   "whenever equipped creature attacks, look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped."
+  ]
+ },
+ {
+  "n": "Feral Deceiver",
+  "t": "Creature — Spirit",
+  "m": "{3}{G}",
+  "o": "{1}: Look at the top card of your library.\n{2}: Reveal the top card of your library. If it's a land card, this creature gets +2/+2 and gains trample until end of turn. Activate only once each turn.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "{1}: look at the top card of your library."
+  ]
+ },
+ {
+  "n": "Gilt-Leaf Seer",
+  "t": "Creature — Elf Shaman",
+  "m": "{2}{G}",
+  "o": "{G}, {T}: Look at the top two cards of your library, then put them back in any order.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{g}, {t}: look at the top two cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Halimar Depths",
+  "t": "Land",
+  "m": "",
+  "o": "This land enters tapped.\nWhen this land enters, look at the top three cards of your library, then put them back in any order.\n{T}: Add {U}.",
+  "read": [
+   "when ~ enters, look at the top three cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Harsh Deceiver",
+  "t": "Creature — Spirit",
+  "m": "{3}{W}",
+  "o": "{1}: Look at the top card of your library.\n{2}: Reveal the top card of your library. If it's a land card, untap this creature and it gets +1/+1 until end of turn. Activate only once each turn.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{1}: look at the top card of your library."
+  ]
+ },
+ {
+  "n": "Ignis Scientia",
+  "t": "Legendary Creature — Human Advisor",
+  "m": "{1}{G}{U}",
+  "o": "When Ignis Scientia enters, look at the top six cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order.\nI've Come Up with a New Recipe! — {1}{G}{U}, {T}: Exile target card from a graveyard. If a creature card was exiled this way, create a Food token.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ enters, look at the top six cards of your library. you may put a land card from among them onto the battlefield tapped. put the rest on the bottom of your library in a random order."
+  ]
+ },
+ {
+  "n": "Index",
+  "t": "Sorcery",
+  "m": "{U}",
+  "o": "Look at the top five cards of your library, then put them back in any order.",
+  "read": [
+   "look at the top five cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Inkfathom Divers",
+  "t": "Creature — Merfolk Soldier",
+  "m": "{3}{U}{U}",
+  "o": "Islandwalk (This creature can't be blocked as long as defending player controls an Island.)\nWhen this creature enters, look at the top four cards of your library, then put them back in any order.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, look at the top four cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Into the Wilds",
+  "t": "Enchantment",
+  "m": "{3}{G}",
+  "o": "At the beginning of your upkeep, look at the top card of your library. If it's a land card, you may put it onto the battlefield.",
+  "read": [
+   "at the beginning of your upkeep, look at the top card of your library. if it's a land card, you may put it onto the battlefield."
+  ]
+ },
+ {
+  "n": "Kaslem's Stonetree // Kaslem's Strider",
+  "t": "Artifact // Artifact Creature — Golem",
+  "m": "{2}{G} // ",
+  "o": "When this artifact enters, look at the top six cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom in a random order.\nCraft with Cave {5}{G} ({5}{G}, Exile this artifact, Exile a Cave you control or a Cave card from your graveyard: Return this card transformed under its owner's control. Craft only as a sorcery.)\n//\n",
+  "read": [
+   "when ~ enters, look at the top six cards of your library. you may put a land card from among them onto the battlefield tapped. put the rest on the bottom in a random order."
+  ]
+ },
+ {
+  "n": "Mayael the Anima",
+  "t": "Legendary Creature — Elf Shaman",
+  "m": "{R}{G}{W}",
+  "o": "{3}{R}{G}{W}, {T}: Look at the top five cards of your library. You may put a creature card with power 5 or greater from among them onto the battlefield. Put the rest on the bottom of your library in any order.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{3}{r}{g}{w}, {t}: look at the top five cards of your library. you may put a creature card with power 5 or greater from among them onto the battlefield. put the rest on the bottom of your library in any order."
+  ]
+ },
+ {
+  "n": "Merfolk Observer",
+  "t": "Creature — Merfolk Rogue",
+  "m": "{1}{U}",
+  "o": "When this creature enters, look at the top card of target player's library.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "when ~ enters, look at the top card of target player's library."
+  ]
+ },
+ {
+  "n": "Mobile Homestead",
+  "t": "Artifact — Vehicle",
+  "m": "{2}",
+  "o": "This Vehicle has haste as long as you control a Mount.\nWhenever this Vehicle attacks, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped.\nCrew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped."
+  ]
+ },
+ {
+  "n": "Orcish Spy",
+  "t": "Creature — Orc Rogue",
+  "m": "{R}",
+  "o": "{T}: Look at the top three cards of target player's library.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{t}: look at the top three cards of target player's library."
+  ]
+ },
+ {
+  "n": "Raiders' Karve",
+  "t": "Artifact — Vehicle",
+  "m": "{3}",
+  "o": "Whenever this Vehicle attacks, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped.\nCrew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "whenever ~ attacks, look at the top card of your library. if it's a land card, you may put it onto the battlefield tapped."
+  ]
+ },
+ {
+  "n": "Sage Aven",
+  "t": "Creature — Bird Wizard",
+  "m": "{3}{U}",
+  "o": "Flying (This creature can't be blocked except by creatures with flying or reach.)\nWhen this creature enters, look at the top four cards of your library, then put them back in any order.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "when ~ enters, look at the top four cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Sage Owl",
+  "t": "Creature — Bird",
+  "m": "{1}{U}",
+  "o": "Flying\nWhen this creature enters, look at the top four cards of your library, then put them back in any order.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, look at the top four cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Sage of Epityr",
+  "t": "Creature — Human Wizard",
+  "m": "{U}",
+  "o": "When this creature enters, look at the top four cards of your library, then put them back in any order.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "when ~ enters, look at the top four cards of your library, then put them back in any order."
+  ]
+ },
+ {
+  "n": "Saheeli's Silverwing",
+  "t": "Artifact Creature — Drake",
+  "m": "{4}",
+  "o": "Flying\nWhen this creature enters, look at the top card of target opponent's library.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "when ~ enters, look at the top card of target opponent's library."
+  ]
+ },
+ {
+  "n": "Summoning Trap",
+  "t": "Instant — Trap",
+  "m": "{4}{G}{G}",
+  "o": "If a creature spell you cast this turn was countered by a spell or ability an opponent controlled, you may pay {0} rather than pay this spell's mana cost.\nLook at the top seven cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in any order.",
+  "read": [
+   "look at the top seven cards of your library. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in any order."
+  ]
+ },
+ {
+  "n": "Web of Life and Destiny",
+  "t": "Enchantment",
+  "m": "{6}{G}{G}",
+  "o": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nAt the beginning of combat on your turn, look at the top five cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.",
+  "read": [
+   "at the beginning of combat on your turn, look at the top five cards of your library. you may put a creature card from among them onto the battlefield. put the rest on the bottom of your library in a random order."
+  ]
+ }
+]
