@@ -1105,7 +1105,7 @@ extension EngineGame {
             case .returnLand:
                 // Jen spouštěč karoo země, nikdy z vlastní vůle.
                 return nil
-            case .untapSelf, .untapTarget:
+            case .untapSelf, .untapTarget, .dayNight:
                 // Odklepnutí samo nic nedá: pilot ho neaktivuje, spouštěče odklepnou samy.
                 return nil
             case .graveyardHate:

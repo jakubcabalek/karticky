@@ -1,0 +1,35 @@
+[
+ {
+  "n": "Catalyst Elemental",
+  "t": "Creature — Elemental",
+  "m": "{2}{R}",
+  "o": "Sacrifice this creature: Add {R}{R}.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "sacrifice ~: add {r}{r}."
+  ]
+ },
+ {
+  "n": "Composite Golem",
+  "t": "Artifact Creature — Golem",
+  "m": "{6}",
+  "o": "Sacrifice this creature: Add {W}{U}{B}{R}{G}.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "sacrifice ~: add {w}{u}{b}{r}{g}."
+  ]
+ },
+ {
+  "n": "Wild Cantor",
+  "t": "Creature — Human Druid",
+  "m": "{R/G}",
+  "o": "({R/G} can be paid with either {R} or {G}.)\nSacrifice this creature: Add one mana of any color.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "sacrifice ~: add one mana of any color."
+  ]
+ }
+]

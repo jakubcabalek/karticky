@@ -1739,6 +1739,12 @@ extension EngineCard {
             if match[2].hasPrefix("add ") {
                 // Skript karty („{t}: a player of your choice adds {c}“ → „{t}: add {c}.“): mana z přepsané věty.
                 if mana.isEmpty, costText == "{t}" { mana = scriptedMana(String(match[2].dropFirst(4))).map { ManaBit.mask($0) } }
+                // „Sacrifice ~: add {r}{r}.“ (Catalyst Elemental): jednorázový zdroj jako Treasure, bez klepnutí.
+                if mana.isEmpty, costText == "sacrifice ~", match[2].hasSuffix("."), !match[2].dropLast().contains(".") {
+                    mana = scriptedMana(String(match[2].dropFirst(4).dropLast())).map { ManaBit.mask($0) }
+                    sacrificeForMana = !mana.isEmpty
+                    return sacrificeForMana
+                }
                 return !mana.isEmpty || costText.contains("{t}")
             }
             guard let (body, limit) = activationLimit(match[2]) else { return false }

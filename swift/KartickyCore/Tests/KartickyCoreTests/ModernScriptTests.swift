@@ -381,3 +381,40 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     // Obětování sebe sama v ceně platí pro každý režim.
     #expect(try modern("Goblin Cratermaker").activated.allSatisfy(\.sacrifice))
 }
+
+// MARK: - Vlkodlaci
+
+@Test func werewolvesFlipByLastTurnsSpells() throws {
+    #expect(try modern("Afflicted Deserter // Werewolf Ransacker").effects(.eachUpkeep) == [.dayNight(toNight: true)])
+    let wolf = EngineCard(CardPrinting(json: [
+        "id": .string("Wolf"), "name": .string("Village Wolf"), "typeLine": .string("Creature — Human Werewolf"),
+        "manaCost": .string("{1}{G}"), "power": .string("2"), "toughness": .string("2"),
+        "oracleText": .string("At the beginning of each upkeep, if no spells were cast last turn, transform Village Wolf.\n//\nAt the beginning of each upkeep, if a player cast two or more spells last turn, transform Night Wolf."),
+        "back": .object(["name": .string("Night Wolf"), "typeLine": .string("Creature — Werewolf"), "power": .string("4"), "toughness": .string("4")]),
+    ]))
+    #expect(wolf.unread.isEmpty)
+    let game = try themeTable()
+    let id = put(game, wolf, seat: 0)
+    game.players[1].castLastTurn = 1
+    game.apply([.dayNight(toNight: true)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2, "po tahu s kouzlem zůstává den")
+    game.players[1].castLastTurn = 0
+    game.apply([.dayNight(toNight: true)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 4)
+    game.players[1].castLastTurn = 2
+    game.apply([.dayNight(toNight: false)], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2)
+}
+
+// MARK: - Mana za obětování
+
+@Test func sacrificeForManaPaysOnceAndSacrifices() throws {
+    let golem = try modern("Composite Golem")
+    #expect(golem.sacrificeForMana && golem.mana.count == 5)
+    let game = try themeTable()
+    let id = put(game, try modern("Catalyst Elemental"), seat: 0)
+    #expect(game.canPay(0, EngineCost("{r}{r}")))
+    #expect(game.pay(0, EngineCost("{r}{r}")))
+    #expect(!game.battlefield.contains { $0.id == id })
+    #expect(game.players[0].graveyard.contains { game.cards[$0].name == "Catalyst Elemental" })
+}

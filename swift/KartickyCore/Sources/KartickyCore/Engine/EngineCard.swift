@@ -311,6 +311,8 @@ enum Effect: Hashable, Sendable {
     case addColoredMana([ManaMask])
     case holdUntilNextTurn(Hold)
     case untapSelf
+    /// Vlkodlak: `toNight` = „if no spells were cast last turn, transform ~“, jinak „if a player cast two or more …“.
+    case dayNight(toNight: Bool)
     case bolster(Int)
     case support(Int)
     case returnLand
@@ -812,6 +814,8 @@ struct EngineCard: Sendable {
     var tappedUnless: [String] = []
     /// Co dá jedním klepnutím (prázdné = není zdroj many).
     var mana: [ManaMask] = []
+    /// Mana za obětování karty samé („sacrifice ~: add …“): zdroj se po zaplacení obětuje.
+    var sacrificeForMana = false
     /// Efekty instantu nebo sorcery; víc režimů u „Choose one“.
     var modes: [[Effect]] = []
     var counter: CounterSpec?
