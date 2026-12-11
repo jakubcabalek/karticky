@@ -40,6 +40,8 @@ private enum QueuePatterns {
     static let teamDamage = Rx(#"^whenever an? ([a-z]+) creature you control deals combat damage to a player$"#)
     static let commanderHead = Rx(#"^whenever (?:a commander you control|your commander) enters or attacks$"#)
     static let enterKindCounters = Rx(#"^~ enters with (a|an|one|two|three) ([a-z]+) counters? on it\.?$"#)
+    static let selfReductionControl = Rx(#"^~ costs \{(\d+)\} less to cast if you control (a|an|\w+ or more) ([^.]+?)\.?$"#)
+    static let selfReductionWhere = Rx(#"^~ costs \{x\} less to cast, where x is ([^.]+?)\.?$"#)
     static let selfReductionIf = Rx(#"^~ costs \{(\d+)\} less to cast if you have (\w+) or more ([^.]+?)\.?$"#)
     static let selfReductionX = Rx(#"^~ costs \{x\} less to cast, where x is the total mana value of noncreature artifacts you control\.?$"#)
     static let carefulCultivation = Rx(#"^as long as enchanted permanent is a creature, it gets \+(\d+)/\+(\d+) and has ([a-z]+) and "\{t\}: add ((?:\{[wubrgc]\})+)\."\.?$"#)
@@ -245,6 +247,16 @@ extension EngineCard {
             selfReduction = .fixed(Int(match[1]) ?? 0, what, atLeast: atLeast)
             return true
         }
+        if let match = QueuePatterns.selfReductionControl.first(text), let filter = permanentFilter(match[3]) {
+            let atLeast = match[2].hasPrefix("a") && match[2].count <= 2 ? 1 : numberWords[String(match[2].split(separator: " ")[0])]
+            guard let atLeast else { return false }
+            selfReduction = .fixed(Int(match[1]) ?? 0, .permanents(filter), atLeast: atLeast)
+            return true
+        }
+        if let match = QueuePatterns.selfReductionWhere.first(text), let what = countPhrase(match[1]) ?? countPhrase(match[1].replacingOccurrences(of: "the number of ", with: "")) {
+            selfReduction = .counted(what)
+            return true
+        }
         if QueuePatterns.selfReductionX.matches(text) {
             selfReduction = .counted(.noncreatureArtifactValue)
             return true
@@ -293,4 +305,20 @@ func selfKeywords(_ text: String) -> Abilities? {
     guard let match = QueuePatterns.selfKeywords.first(text) else { return nil }
     let keywords = Abilities.parse(match[1])
     return keywords.isEmpty ? nil : keywords
+}
+
+/// Počty, které zná jen fronta: „greatest power among creatures you control“, „your devotion to black“ …
+func queueCountPhrase(_ text: String) -> Count? {
+    switch text {
+    case "the greatest power among creatures you control", "greatest power among creatures you control": return .greatestPower
+    case "the greatest toughness among creatures you control", "greatest toughness among creatures you control": return .greatestToughness
+    case "the total power of creatures you control", "total power of creatures you control": return .totalPower(flyingOnly: false)
+    case "the total power of creatures you control with flying": return .totalPower(flyingOnly: true)
+    case "the total toughness of creatures you control", "total toughness of creatures you control": return .totalToughness
+    default: break
+    }
+    if text.hasPrefix("your devotion to "), let letter = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][String(text.dropFirst("your devotion to ".count))] {
+        return .devotion(ManaBit.mask([letter]))
+    }
+    return nil
 }

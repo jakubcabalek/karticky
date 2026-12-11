@@ -452,3 +452,25 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     #expect(permanent(game, bear)?.power == 3)
     #expect(permanent(game, goblin)?.power == 2)
 }
+
+// MARK: - Modern: „~ costs {N} less“
+
+@Test func selfCostReductionsReadConditionsExactly() {
+    let journeymage = EngineCard(printing("Journeymage", "Creature — Human Wizard", "{4}{U}", text: "This spell costs {1} less to cast if you control a Wizard.", power: "3", toughness: "2"))
+    #expect(journeymage.support == .full)
+    let flyer = EngineCard(printing("Skyrider", "Creature — Bird", "{4}{U}", text: "This spell costs {2} less to cast if you control a creature with flying.", power: "3", toughness: "3"))
+    let game = emptyTable()
+    #expect(game.selfReduction(0, journeymage) == 0)
+    put(game, creature("Wizard", 1, type: "Creature — Human Wizard"))
+    #expect(game.selfReduction(0, journeymage) == 1)
+    #expect(game.selfReduction(0, flyer) == 0)
+    put(game, creature("Bird", 1, text: "Flying", type: "Creature — Bird"))
+    #expect(game.selfReduction(0, flyer) == 2)
+
+    let colossus = EngineCard(printing("Colossus", "Creature — Giant", "{7}", text: "This spell costs {X} less to cast, where X is the greatest power among creatures you control.", power: "7", toughness: "7"))
+    put(game, creature("Ogre", 5, type: "Creature — Ogre"))
+    #expect(game.selfReduction(0, colossus) == 5)
+    let disciple = EngineCard(printing("Disciple", "Creature — Human", "{4}{B}{B}", text: "This spell costs {X} less to cast, where X is your devotion to black.", power: "4", toughness: "4"))
+    put(game, printing("Shade", "Creature — Shade", "{B}{B}", text: "", power: "1", toughness: "1"))
+    #expect(game.selfReduction(0, disciple) == 2)
+}

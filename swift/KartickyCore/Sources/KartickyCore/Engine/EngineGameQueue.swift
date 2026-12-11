@@ -147,6 +147,24 @@ extension EngineGame {
         }
     }
 
+    /// Počty z fronty: permanenty podle filtru, největší a celková síla, oddanost.
+    func queueCount(_ what: Count, for seat: Int) -> Int {
+        let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
+        switch what {
+        case .permanents(let filter): return battlefield.filter { $0.controller == seat && matches(filter, $0) }.count
+        case .greatestPower: return max(0, creatures.map(\.power).max() ?? 0)
+        case .greatestToughness: return max(0, creatures.map(\.toughness).max() ?? 0)
+        case .totalPower(let flyingOnly):
+            return creatures.filter { !flyingOnly || $0.has(.flying) }.reduce(0) { $0 + max(0, $1.power) }
+        case .totalToughness: return creatures.reduce(0) { $0 + max(0, $1.toughness) }
+        case .devotion(let color):
+            return battlefield.filter { $0.controller == seat }.reduce(0) { total, permanent in
+                total + cards[permanent.card].cost.colored.filter { $0 & color != 0 }.count
+            }
+        default: return 0
+        }
+    }
+
     /// Typ bytosti, který AI zvolí: nejčastější podtyp bytostí v jeho knihovně, ruce a na bojišti.
     func favoriteCreatureType(_ seat: Int) -> String? {
         var tally: [String: Int] = [:]

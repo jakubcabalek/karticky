@@ -635,7 +635,7 @@ func countPhrase(_ phrase: String) -> Count? {
         if ["forest", "island", "swamp", "mountain", "plain"].contains(kind) { return .landType(kind == "plain" ? "plains" : kind) }
         if !["permanent", "token", "card", "spell", "counter"].contains(kind) { return .subtype(kind) }
     }
-    return nil
+    return queueCountPhrase(text)
 }
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
@@ -1539,7 +1539,24 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
     let typeWords: [String: CardTypes] = [
         "creature": .creature, "artifact": .artifact, "enchantment": .enchantment, "land": .land, "planeswalker": .planeswalker,
     ]
+    var phrase = phrase
+    // „creature with flying“: schopnost permanentu (CR 702); jiné „with …“ (síla, žetony) tady nečteme.
+    if let range = phrase.range(of: #" with ([a-z ]+)$"#, options: .regularExpression) {
+        let keywords = Abilities.parse(String(phrase[range].dropFirst(" with ".count)))
+        guard !keywords.isEmpty else { return nil }
+        filter.keywords = keywords
+        phrase.removeSubrange(range)
+    }
     let words = phrase.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
+    // Slova, která nejsou podtyp: věta je složitější, než filtr umí.
+    let notSubtypes: Set<String> = [
+        "with", "without", "that", "you", "control", "controls", "of", "the", "card", "cards", "spell", "spells", "your", "other",
+        "another", "each", "from", "this", "turn", "power", "toughness", "counter", "counters", "mana", "value", "greater", "less",
+        "named", "chosen", "type", "among", "its", "their", "has", "have", "are", "is", "not", "one", "two", "three", "more",
+    ]
+    if words.contains(where: { notSubtypes.contains($0) || ($0.hasPrefix("non") && !["nontoken", "nonland", "noncreature"].contains($0)) }) {
+        return nil
+    }
     filter.any = words.contains("or") || words.contains("and") || words.contains("and/or")
     for raw in words where !["or", "and", "and/or"].contains(raw) {
         let word = raw == "creatures" || raw == "artifacts" || raw == "enchantments" || raw == "lands" || raw == "planeswalkers"

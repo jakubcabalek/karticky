@@ -817,6 +817,7 @@ final class EngineGame {
         }
         if filter.commander && permanent.commanderSlot == nil { return false }
         if let maximum = filter.maxValue, cards[permanent.card].manaValue > maximum { return false }
+        if !filter.keywords.isEmpty && !permanent.keywords.isSuperset(of: filter.keywords) { return false }
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
@@ -1345,6 +1346,8 @@ final class EngineGame {
     func count(_ what: Count, for seat: Int) -> Int {
         func mine(_ test: (Permanent) -> Bool) -> Int { battlefield.filter { $0.controller == seat && test($0) }.count }
         switch what {
+        case .permanents, .greatestPower, .greatestToughness, .totalToughness, .totalPower, .devotion:
+            return queueCount(what, for: seat)
         case .lands: return mine { $0.types.contains(.land) }
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count

@@ -103,6 +103,13 @@ enum Count: Hashable, Sendable {
     case auras
     /// Součet manových hodnot tvých nebytostních artefaktů (Metalwork Colossus).
     case noncreatureArtifactValue
+    /// Tvoje permanenty podle filtru („if you control a wizard“).
+    case permanents(PermanentFilter)
+    /// Největší síla / odolnost mezi tvými bytostmi; součet sil (jen létajících) / odolností.
+    case greatestPower, greatestToughness, totalToughness
+    case totalPower(flyingOnly: Bool)
+    /// Oddanost barvě: barevné symboly v nákladech tvých permanentů (CR 700.5).
+    case devotion(ManaMask)
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
@@ -387,6 +394,8 @@ struct PermanentFilter: Hashable, Sendable {
     var minValue: Int?
     /// „With mana value 3 or less“ (Tocasia's Welcome); žeton bez kopírované karty má hodnotu 0.
     var maxValue: Int?
+    /// „Creature with flying“: permanent musí mít všechny tyhle schopnosti.
+    var keywords: Abilities = []
     /// Historický permanent (artefakt, legenda nebo sága); velitel.
     var historic = false
     var commander = false
