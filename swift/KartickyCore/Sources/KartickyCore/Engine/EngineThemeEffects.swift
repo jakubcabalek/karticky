@@ -34,6 +34,12 @@ private enum ThemePatterns {
     static let lookOnly = Rx(
         #"^look at the top (?:card|(?:two|three|four|five|x) cards) of (?:your|target player's|target opponent's) library(?:, then put them back in any order)?(?:, where x is [a-z ]+, then put them back in any order)?\.$"#
     )
+    /// „(You may) gain N life.“ (po odříznutí „you may“ zbude „gain N life.“).
+    static let gainBare = Rx(#"^(?:you )?gain (\d+) life\.$"#)
+    static let eachLoses = Rx(#"^each player loses (\d+) life\.$"#)
+    static let tapOrUntap = Rx(#"^tap or untap target (?:creature|permanent|nonland permanent)\.$"#)
+    /// Mana jako efekt spouštěče nebo kouzla: „add {r}{r}.“, „add one mana of any color.“
+    static let addMana = Rx(#"^add ((?:\{[wubrgc]\})+|one mana of any color)\.$"#)
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -93,6 +99,21 @@ func themeEffects(_ text: String) -> [Effect]? {
     }
     if let match = ThemePatterns.topLand.first(body) {
         return [.digOnto(DigOnto(count: 1, types: .land, maxValue: nil, minPower: nil, tapped: !match[1].isEmpty))]
+    }
+    if let match = ThemePatterns.gainBare.first(body) {
+        return [.gainLife(.fixed(Int(match[1]) ?? 0))]
+    }
+    if let match = ThemePatterns.eachLoses.first(body) {
+        let amount = Int(match[1]) ?? 0
+        return [.loseLifeOpponents(.fixed(amount)), .loseLifeSelf(amount)]
+    }
+    if ThemePatterns.tapOrUntap.matches(body) {
+        // Volba „tap or untap“: pilot klepne nejsilnějšího soupeřova blokaře.
+        return [.tapDown(1, stun: false)]
+    }
+    if let match = ThemePatterns.addMana.first(body) {
+        if match[1] == "one mana of any color" { return [.addMana([ManaBit.anyColor])] }
+        return [.addMana(manaSymbols(match[1]).map { ManaBit.mask([$0]) })]
     }
     if ThemePatterns.fog.matches(body) {
         return [.fog]

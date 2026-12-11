@@ -249,3 +249,26 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(game.players[0].library.count == before + 2)
     #expect(Array(game.players[0].library.prefix(2)) == [small, small])
 }
+
+// MARK: - Životy, mana jako efekt, „tap or untap“
+
+@Test func lifeManaAndTapEffectsAreReadExactly() throws {
+    #expect(try modern("Akki Rockspeaker").effects(.etb) == [.addMana([ManaBit.red])])
+    #expect(try modern("Crumbling Vestige").effects(.etb) == [.addMana([ManaBit.anyColor])])
+    #expect(try modern("Caustic Hound").effects(.dies) == [.loseLifeOpponents(.fixed(4)), .loseLifeSelf(4)])
+    #expect(try modern("Pestermite").effects(.etb) == [.tapDown(1, stun: false)])
+    #expect(try modern("Ajani's Mantra").effects(.upkeep) == [.gainLife(.fixed(1))])
+    #expect(activates(try modern("Orzhov Guildmage"), .loseLifeSelf(1)))
+    // Mana jiného druhu nebo „tap or untap all“: věta zůstane nepřečtená.
+    #expect(themeEffects("add {e}{e}.") == nil)
+    #expect(themeEffects("tap or untap all creatures.") == nil)
+}
+
+@Test func ritualAddsFloatingManaAndEachPlayerLoses() throws {
+    let game = try themeTable()
+    game.apply(try #require(try modern("Desperate Ritual").modes.first), controller: 0, source: nil, x: 0)
+    #expect(game.players[0].floating.count == 3)
+    let life = game.players.map(\.life)
+    game.apply(try modern("Caustic Hound").effects(.dies), controller: 0, source: nil, x: 0)
+    #expect(game.players.map(\.life) == life.map { $0 - 4 })
+}
