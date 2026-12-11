@@ -230,6 +230,40 @@ private func permFilter(_ text: String) -> PermFilter? {
     }
     guard !types.isEmpty else { return nil }
     var filter = PermFilter(types: types)
+    // Každé slovo musí engine znát: neznámé omezení („non-Vampire“ bez podpory, „that was dealt damage“) se nesmí ztratit.
+    let colorBits: [String: ManaMask] = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
+    var rest = text
+    for phrase in ["an opponent controls", "your opponents control", "you don't control", "you control", "target player controls",
+                   "target opponent controls", "with mana value", "or less", "or greater", "with power", "without flying", "with flying"] {
+        rest = rest.replacingOccurrences(of: phrase, with: " ")
+    }
+    let known: Set<String> = [
+        "target", "targets", "creature", "creatures", "permanent", "permanents", "artifact", "artifacts", "enchantment", "enchantments",
+        "land", "lands", "planeswalker", "planeswalkers", "battle", "battles", "equipment", "aura", "auras", "vehicle", "vehicles",
+        "a", "an", "one", "two", "three", "up", "to", "each", "all", "other", "another", "or", "and", "and/or", "tapped",
+        "attacking", "blocking", "nonland", "noncreature", "nonartifact", "nonenchantment", "nonplaneswalker", "x", "of", "the",
+        "nonlegendary", "legendary", "nontoken", "token", "tokens", "untapped", "nonbasic", "multicolored", "monocolored",
+    ]
+    for raw in rest.split(whereSeparator: { $0 == " " || $0 == "," }) {
+        let word = String(raw)
+        if known.contains(word) || Int(word) != nil { continue }
+        if let bit = colorBits[word] { filter.colors |= bit; continue }
+        if word.hasPrefix("non"), let bit = colorBits[String(word.dropFirst(3))] { filter.excludedColors |= bit; continue }
+        if word.hasPrefix("non-") { filter.excludedSubtypes.append(String(word.dropFirst(4))); continue }
+        return nil
+    }
+    if !text.contains("permanent") {
+        if text.contains("nonartifact") { filter.excludedTypes.insert(.artifact) }
+        if text.contains("nonenchantment") { filter.excludedTypes.insert(.enchantment) }
+    }
+    if text.contains("untapped") { return nil }
+    filter.nonlegendary = text.contains("nonlegendary")
+    filter.legendaryOnly = containsWord(text, "legendary")
+    filter.nontoken = text.contains("nontoken")
+    filter.nonbasic = text.contains("nonbasic")
+    filter.multicolored = text.contains("multicolored")
+    filter.monocolored = text.contains("monocolored")
+    filter.tokenOnly = containsWord(text, "token") || containsWord(text, "tokens")
     filter.flyingOnly = text.contains("with flying")
     filter.noFlying = text.contains("without flying")
     filter.tappedOnly = containsWord(text, "tapped") || text.contains("attacking") || text.contains("blocking")
@@ -287,6 +321,8 @@ private func readEffects(_ text: String) -> [Effect] {
     var effects: [Effect] = []
     // Angel of Serenity: „creatures from the battlefield and/or creature cards from graveyards“ = bytosti na bojišti.
     let text = text.replacingOccurrences(of: "creatures from the battlefield and/or creature cards from graveyards", with: "creatures")
+        // „Non-Angel, non-Demon creature“: výčet výjimek drží pohromadě (čárka by jinak ukončila cíl).
+        .replacingOccurrences(of: ", non-", with: " non-")
     // Hlasování (CR 701.38): celá věta je jedna akce, části se nečtou zvlášť.
     if text.contains("votes for"), let vote = readVote(text) { return [vote] }
 
@@ -302,9 +338,16 @@ private func readEffects(_ text: String) -> [Effect] {
             }
         }
         for match in Patterns.destroyTarget.all(text) {
-            let what = match[3]
+            var what = match[3]
+            // „Exile target … until ~ leaves the battlefield“ (Banishing Light, CR 610.3).
+            let untilLeaves = match[1] == "exile" && what.hasSuffix(" until ~ leaves the battlefield")
+            if untilLeaves { what = String(what.dropLast(" until ~ leaves the battlefield".count)) }
             guard !what.contains("card"), !what.contains("spell"), !mine(what), let filter = permFilter(what) else { continue }
             let count = match[2].isEmpty ? 1 : number(match[2].replacingOccurrences(of: "up to ", with: ""))
+            if untilLeaves {
+                if count == 1 { effects.append(.exileUntilLeaves(filter)) }
+                continue
+            }
             // „Exile target creature you control, then return it“ (flicker) není odstranění.
             if match[1] == "exile" && text.contains("return") && (text.contains("to the battlefield") || text.contains("under")) {
                 continue
@@ -324,17 +367,21 @@ private func readEffects(_ text: String) -> [Effect] {
         }
         for match in Patterns.damage.all(text) {
             let value = amount(match[1])
-            let whom = match[2]
+            // „…, where X is …“ je výpočet X (počítá se jinde), ne část cíle.
+            let whom = match[2].components(separatedBy: ", where ")[0]
             if whom.hasPrefix("any target") || whom.contains("targets") || whom.contains("any number of") {
                 effects.append(.damage(value, .any))
             } else if whom.hasPrefix("each opponent") || whom.hasPrefix("each player") || whom.hasPrefix("each other player") {
                 effects.append(.damageOpponents(value))
             } else if whom.hasPrefix("each creature") || whom.hasPrefix("each other creature") || whom.hasPrefix("each attacking creature") {
-                effects.append(.damageAllCreatures(value, permFilter(whom) ?? .creature, oneSided: oneSided(whom)))
+                guard let filter = permFilter(whom.components(separatedBy: " and each ")[0]) else { continue }
+                effects.append(.damageAllCreatures(value, filter, oneSided: oneSided(whom)))
                 if whom.contains("each player") || whom.contains("each opponent") { effects.append(.damageOpponents(value)) }
             } else if whom.contains("target creature") || whom.contains("creature or planeswalker") || whom.contains("target attacking")
                         || whom.contains("target blocking") || (whom.contains("target") && whom.contains("creature")) {
-                effects.append(mine(whom) ? .draw(.fixed(0)) : .damage(value, .creature(permFilter(whom) ?? .creature)))
+                // „Target creature you control“ (na vlastní bytost) engine nehraje: věta se nečte.
+                guard !mine(whom), let filter = permFilter(whom) else { continue }
+                effects.append(.damage(value, .creature(filter)))
             } else if whom.hasPrefix("target player") || whom.hasPrefix("target opponent") || whom.hasPrefix("that player")
                         || whom.hasPrefix("target player or planeswalker") {
                 effects.append(.damage(value, .player))
