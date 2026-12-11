@@ -335,14 +335,14 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
 // MARK: - Klíčové akce: explore, connive, bolster, support, karoo
 
 @Test func keywordActionsAreReadExactly() throws {
-    #expect(try modern("Jadelight Ranger").effects(.etb) == [.explore(2)])
-    #expect(try modern("Kang, Temporal Tyrant").effects(.attack) == [.connive])
+    #expect(try modern("Jadelight Ranger").effects(.etb) == [.explore(onTarget: false), .explore(onTarget: false)])
+    #expect(try modern("Kang, Temporal Tyrant").effects(.attack) == [.connive(.fixed(1), onTarget: false)])
     #expect(try modern("Abzan Skycaptain").effects(.dies) == [.bolster(2)])
     #expect(try modern("Gladehart Cavalry").effects(.etb).contains(.support(6)))
     #expect(try modern("Azorius Chancery").effects(.etb) == [.returnLand])
     // „It“ u spouštěče jiné bytosti není karta sama: věta zůstane nepřečtená.
     #expect(themeEffects("whenever a creature you control enters, it explores.") == nil)
-    #expect(themeEffects("when ~ enters, it explores.") == [.explore(1)])
+    #expect(themeEffects("when ~ enters, it explores.") == [.explore(onTarget: false)])
 }
 
 @Test func keywordActionsResolve() throws {
@@ -353,7 +353,7 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     let land = game.cards.count - 1
     game.players[0].library.append(land)
     let hand = game.players[0].hand.count
-    game.apply([.explore(1)], controller: 0, source: scout, x: 0)
+    game.apply([.explore(onTarget: false)], controller: 0, source: scout, x: 0)
     #expect(game.players[0].hand.count == hand + 1 && game.players[0].hand.last == land)
 
     game.apply([.bolster(2)], controller: 0, source: nil, x: 0)
