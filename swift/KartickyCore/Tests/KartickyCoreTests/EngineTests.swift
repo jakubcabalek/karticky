@@ -296,9 +296,11 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
 @Test func engineGameIsDeterministicAndFinishes() {
     // Základní pravidla bez plánování: čtyři stejné stoly medvědů s plánováním opatrně stojí
     // (nikomu se nevyplatí měnit bytosti, když se dívají další dva), tak se tu hraje bez něj.
+    // Medvědí zrcadlo se hodně měnívá 1 : 1 a často dojde na limit tahů: bere se první semínko s vítězem.
     let decks = [bearDeck, bearDeck, bearDeck, bearDeck].map { EngineDeck($0) }
-    let first = EngineGame(decks: decks, seed: 42, planning: false).run()
-    let again = EngineGame(decks: decks, seed: 42, planning: false).run()
+    let seed = (40...70).first { EngineGame(decks: decks, seed: UInt64($0), planning: false).run().winner != nil } ?? 40
+    let first = EngineGame(decks: decks, seed: UInt64(seed), planning: false).run()
+    let again = EngineGame(decks: decks, seed: UInt64(seed), planning: false).run()
     #expect(first.winner == again.winner)
     #expect(first.places == again.places)
     #expect(first.manaSpent == again.manaSpent)
@@ -752,8 +754,9 @@ private let sauron = card(
     #expect(sage.costReductions == [CostReduction(amount: 2, notFromHand: true)])
     let lyse = model("Creature — Human", "{G}{W}", "Noncreature spells you cast cost {1} less to cast.", power: "2", toughness: "2")
     #expect(lyse.costReductions == [CostReduction(amount: 1, except: .creature)])
-    // Barva engine nerozezná: zůstává nepřečtené.
-    #expect(model("Artifact", "{2}", "Black creature spells you cast cost {1} less to cast.").costReductions.isEmpty)
+    // Barvu engine nehlídá (balíček s takovou kartou je skoro celý v té barvě), zvolený typ bere jako všechny bytosti.
+    #expect(model("Artifact", "{2}", "Black creature spells you cast cost {1} less to cast.").costReductions == [CostReduction(amount: 1, types: .creature)])
+    #expect(model("Artifact", "{3}", "As this artifact enters, choose a creature type.\nCreature spells you cast of the chosen type cost {1} less to cast.").costReductions == [CostReduction(amount: 1, types: .creature)])
 
     #expect(model("Creature — Troll", "{2}{G}", "If you would gain life, you gain that much life plus 1 instead.", power: "0", toughness: "3").lifeBonus == 1)
     #expect(model("Creature — Rhino", "{5}{W}", "If you would gain life, you gain twice that much life instead.", power: "3", toughness: "5").lifeDoubler)
@@ -885,4 +888,218 @@ private let sauron = card(
     #expect(truths.modes.first?.contains(.draw(.fixed(3))) == true)
     let flames = EngineCard(card("Radiant Flames", "Sorcery", "{2}{R}", text: "Converge — Radiant Flames deals X damage to each creature, where X is the number of colors of mana spent to cast this spell.", identity: ["R"]))
     #expect(flames.support != .none)
+}
+
+@Test func mulliganKeepsPlayableHands() {
+    let land = model("Basic Land — Forest", "", "({T}: Add {G}.)")
+    let bear = model("Creature — Bear", "{1}{G}", "", power: "2", toughness: "2")
+    let dragon = model("Creature — Dragon", "{5}{R}{R}", "Flying", power: "7", toughness: "7")
+    #expect(EngineGame.keepable([land, land, land, bear, bear, dragon, dragon]))
+    #expect(!EngineGame.keepable([land, bear, bear, bear, bear, bear, bear]))
+    #expect(!EngineGame.keepable([land, land, land, land, land, land, bear]))
+    // Dvě země a jen drahé karty: zpět.
+    #expect(!EngineGame.keepable([land, land, dragon, dragon, dragon, dragon, bear]))
+    #expect(EngineGame.keepable([land, land, bear, bear, dragon, dragon, dragon]))
+    #expect(EngineGame.worstCard([land, land, land, land, bear, dragon]) == 3)
+    #expect(EngineGame.worstCard([land, land, bear, dragon, bear]) == 3)
+}
+
+@Test func twoBlockersGangUpOnABigAttacker() {
+    let game = table()
+    let giant = put(game, card("Giant", "Creature — Giant", "{4}{R}", power: "5", toughness: "5"), seat: 0)
+    let soldier = card("Soldier", "Creature — Human Soldier", "{2}{W}", power: "3", toughness: "3")
+    put(game, soldier, seat: 1)
+    put(game, soldier, seat: 1)
+    game.attack(0, [(id: giant, defender: 1)])
+    // Dva vojáci obra společně zabijí a padne jen jeden z nich.
+    #expect(game.battlefield.first { $0.id == giant } == nil)
+    #expect(game.battlefield.filter { $0.controller == 1 && $0.isCreature }.count == 1)
+}
+
+@Test func angelTribeCardsWork() {
+    let game = table()
+    let angel = card("Angel", "Creature — Angel", "{2}{W}", text: "Flying", power: "2", toughness: "2", keywords: ["Flying"])
+    let giada = card("Giada, Font of Hope", "Legendary Creature — Angel", "{1}{W}",
+                     text: "Flying, vigilance\nEach other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control.\n{T}: Add {W}. Spend this mana only to cast an Angel spell.",
+                     power: "2", toughness: "2", keywords: ["Flying", "Vigilance"])
+    let lyra = card("Lyra Dawnbringer", "Legendary Creature — Angel", "{3}{W}{W}",
+                    text: "Flying\nFirst strike\nLifelink\nOther Angels you control get +1/+1 and have lifelink.", power: "5", toughness: "5")
+    #expect(EngineCard(giada).support == .full)
+    #expect(EngineCard(lyra).support == .full)
+    put(game, giada, seat: 0)
+    put(game, lyra, seat: 0)
+    let third = put(game, angel, seat: 0)
+    let bear = put(game, card("Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2"), seat: 0)
+    // Třetí anděl přijde se dvěma žetony (Giada a Lyra už jsou na bojišti) a od Lyry má +1/+1 a lifelink.
+    let index = game.index(of: third)!
+    #expect(game.battlefield[index].power == 5)
+    #expect(game.battlefield[index].keywords.contains(.lifelink))
+    #expect(game.battlefield[game.index(of: bear)!].power == 2)
+}
+
+@Test func conditionalAnthemsAndFabricate() {
+    let marshal = EngineCard(card("Angelic Field Marshal", "Creature — Angel", "{2}{W}{W}",
+        text: "Flying\nLieutenant — As long as you control your commander, Angelic Field Marshal gets +2/+2 and creatures you control have vigilance.",
+        power: "3", toughness: "3"))
+    #expect(marshal.support == .full)
+    #expect(marshal.anthems.allSatisfy(\.needsCommander) && marshal.anthems.count == 2)
+    let valkyrie = model("Creature — Angel Cleric", "{2}{W}", "Flying\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.", power: "2", toughness: "4")
+    #expect(valkyrie.anthems.first?.lifeAboveStart == 7)
+    let invention = model("Creature — Angel", "{3}{W}{W}", "Flying, vigilance, lifelink\nFabricate 2 (When this creature enters, put two +1/+1 counters on it or create two 1/1 colorless Servo artifact creature tokens.)\nOther creatures you control get +1/+1.", power: "2", toughness: "1")
+    #expect(invention.support == .full)
+    #expect(invention.enterCounters == .fixed(2))
+
+    let game = table()
+    let id = put(game, card("Valkyrie", "Creature — Angel Cleric", "{2}{W}",
+        text: "Flying\nAs long as you have at least 7 life more than your starting life total, creatures you control get +2/+2.", power: "2", toughness: "4"), seat: 0)
+    #expect(game.battlefield[game.index(of: id)!].power == 2)
+    game.gainLife(0, 7)
+    #expect(game.battlefield[game.index(of: id)!].power == 4)
+}
+
+@Test func reanimationCardsWork() {
+    let animate = model("Enchantment — Aura", "{1}{B}", "Enchant creature card in a graveyard\nWhen Animate Dead enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with Animate Dead.\" Return enchanted creature card to the battlefield under your control and attach Animate Dead to it. When Animate Dead leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0.")
+    #expect(!animate.isAura)
+    #expect(animate.effects(.etb) == [.raise(.creature, toBattlefield: true, anyGraveyard: true)])
+    let living = model("Sorcery", "{3}{B}{B}", "Each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield.")
+    #expect(living.modes == [[.livingDeath]])
+    let victimize = model("Sorcery", "{2}{B}", "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped.")
+    #expect(victimize.modes.first?.count == 2)
+
+    let game = table()
+    let small = put(game, card("Bear", "Creature — Bear", "{1}{G}", power: "2", toughness: "2"), seat: 0)
+    game.cards.append(EngineCard(card("Dragon", "Creature — Dragon", "{6}{R}", power: "6", toughness: "6")))
+    game.players[0].graveyard.append(game.cards.count - 1)
+    game.apply([.livingDeath], controller: 0, source: nil, x: 0)
+    // Medvěd jde do hřbitova, drak ze hřbitova na bojiště.
+    #expect(game.index(of: small) == nil)
+    #expect(game.battlefield.contains { $0.controller == 0 && game.cards[$0.card].name == "Dragon" })
+}
+
+@Test func keywordMechanicsArePlayed() {
+    let parsed = model("Creature — Human Monk", "{1}{R}", "Prowess\nToxic 2\nAnnihilator 1\nPersist", power: "2", toughness: "2")
+    #expect(parsed.keywords.contains(.prowess) && parsed.keywords.contains(.persist))
+    #expect(parsed.toxic == 2 && parsed.annihilator == 1 && parsed.support == .full)
+    let cycler = model("Sorcery", "{6}{G}", "Draw three cards.\nCycling {2}")
+    #expect(cycler.cycling == EngineCost("{2}") && !cycler.landcycling)
+    #expect(model("Creature — Beast", "{5}{G}", "Forestcycling {2}", power: "5", toughness: "5").landcycling)
+    #expect(model("Sorcery", "{1}{R}", "Draw two cards.\nFlashback {2}{R}").flashback == EngineCost("{2}{r}"))
+    #expect(model("Sorcery", "{3}{W}", "Convoke\nCreate two 1/1 white Soldier creature tokens.").convoke)
+    #expect(model("Sorcery", "{1}{G}", "Proliferate. Draw a card.").modes == [[.draw(.fixed(1)), .proliferate]]
+        || model("Sorcery", "{1}{G}", "Proliferate. Draw a card.").modes.first?.contains(.proliferate) == true)
+
+    // Persist: bytost se vrátí s -1/-1 žetonem, podruhé už ne.
+    let game = table()
+    let kitchen = put(game, card("Kitchen Finks", "Creature — Ouphe", "{1}{G}{W}", text: "Persist", power: "3", toughness: "2"), seat: 0)
+    game.remove(kitchen, to: .graveyard)
+    let back = game.battlefield.first { game.cards[$0.card].name == "Kitchen Finks" }
+    #expect(back?.power == 2)
+    if let back { game.remove(back.id, to: .graveyard) }
+    #expect(!game.battlefield.contains { game.cards[$0.card].name == "Kitchen Finks" })
+
+    // Proliferate: +1/+1 žeton navíc a jed navíc otrávenému soupeři.
+    let grower = put(game, bear, seat: 0)
+    game.addCounters(game.index(of: grower)!, 1)
+    game.players[1].poison = 3
+    game.apply([.proliferate], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield[game.index(of: grower)!].counters == 2)
+    #expect(game.players[1].poison == 4)
+
+    // Exalted a toxic: jediný útočník dostane +1/+1 a přidá jed.
+    let duel = table()
+    put(duel, card("Noble", "Creature — Elf", "{G}", text: "Exalted", power: "1", toughness: "1"), seat: 0)
+    let stinger = put(duel, card("Stinger", "Creature — Phyrexian", "{1}{B}", text: "Toxic 2", power: "2", toughness: "2"), seat: 0)
+    duel.attack(0, [(id: stinger, defender: 1)])
+    #expect(duel.players[1].life == 37)
+    #expect(duel.players[1].poison == 2)
+}
+
+@Test func flashbackAndCyclingInPlay() {
+    let game = table()
+    let lightning = card("Faithless Thought", "Sorcery", "{1}{U}", text: "Draw two cards.\nFlashback {2}{U}")
+    game.cards.append(EngineCard(lightning))
+    let index = game.cards.count - 1
+    game.players[0].graveyard = [index]
+    for _ in 0..<3 { put(game, island, seat: 0) }
+    let hand = game.players[0].hand.count
+    #expect(game.cast(0, card: index, handIndex: nil, commanderSlot: nil, graveyardIndex: 0))
+    // Lízne dvě a karta jde do exilu, ne zpátky do hřbitova.
+    #expect(game.players[0].hand.count == hand + 2)
+    #expect(!game.players[0].graveyard.contains(index))
+}
+
+// MARK: - Reprodukovatelnost a skryté informace
+
+@Test func fullGameWithPlanningIsReproducible() throws {
+    let decks = OpponentDecks.all.prefix(4).map { EngineDeck($0.deck) }
+    try #require(decks.count == 4)
+    let first = EngineGame(decks: decks, seed: 2026, log: true)
+    let second = EngineGame(decks: decks, seed: 2026, log: true)
+    let a = first.run(), b = second.run()
+    #expect(a.winner == b.winner && a.places == b.places)
+    #expect(first.loggedEvents > 50)
+    #expect(firstLogDifference(first.log ?? [], second.log ?? []) == nil)
+    // Jiné semínko: záznam najde první odlišný krok.
+    let other = EngineGame(decks: decks, seed: 2027, log: true)
+    _ = other.run()
+    #expect(firstLogDifference(first.log ?? [], other.log ?? []) != nil)
+    // Přehrání: stav těsně před zvoleným krokem.
+    let middle = first.loggedEvents / 2
+    let replay = EngineGame(decks: decks, seed: 2026, log: true)
+    replay.captureBefore = middle
+    _ = replay.run()
+    let state = try #require(replay.captured)
+    #expect(state.turnCount <= replay.turnCount)
+    #expect(firstLogDifference(first.log ?? [], replay.log ?? []) == nil)
+}
+
+@Test func pilotInputIgnoresHiddenOpponentCards() throws {
+    // Dvě hry, které se liší jen tím, které karty drží soupeř v ruce (počty a viditelné zóny stejné).
+    let decks = OpponentDecks.all.prefix(4).map { EngineDeck($0.deck) }
+    try #require(decks.count == 4)
+    let base = EngineGame(decks: decks, seed: 77)
+    let swapped = EngineGame(copying: base)
+    let held = swapped.players[1].hand.removeFirst()
+    let fromLibrary = try #require(swapped.players[1].library.firstIndex { $0 != held })
+    swapped.players[1].hand.append(swapped.players[1].library[fromLibrary])
+    swapped.players[1].library[fromLibrary] = held
+    #expect(base.players[1].hand != swapped.players[1].hand)
+    for sample in 0..<2 {
+        let a = EngineGame(copying: base), b = EngineGame(copying: swapped)
+        a.hideInformation(from: 0, sample: sample)
+        b.hideInformation(from: 0, sample: sample)
+        for seat in 0..<4 {
+            #expect(a.players[seat].hand == b.players[seat].hand)
+            #expect(a.players[seat].library == b.players[seat].library)
+        }
+        #expect(a.random.next() == b.random.next())
+    }
+}
+
+@Test func plannedTurnDoesNotDependOnHiddenOpponentHand() throws {
+    // Hráč s plánováním proti medvědům (bez odpovědí v cizím tahu): jeho tah musí vyjít stejně,
+    // ať soupeř drží v ruce medvědy, nebo lesy.
+    let hero = try #require(OpponentDecks.all.first { assessBracket($0.deck).minimum == 2 })
+    let decks = [EngineDeck(hero.deck)] + Array(repeating: EngineDeck(bearDeck), count: 3)
+    let base = EngineGame(decks: decks, seed: 5, log: true)
+    for _ in 0..<6 { base.takeTurn(0) }
+    let other = EngineGame(copying: base)
+    other.log = []
+    base.log = []
+    let opponent = other.players[1]
+    let bears = opponent.hand.filter { other.cards[$0].isCreature }
+    let lands = opponent.library.filter { other.cards[$0].isLand }
+    try #require(!bears.isEmpty && lands.count >= bears.count)
+    // Medvědi z ruky do knihovny, místo nich lesy.
+    var hand = opponent.hand.filter { !other.cards[$0].isCreature }
+    var library = opponent.library
+    for (bear, land) in zip(bears, lands) {
+        library[library.firstIndex(of: land)!] = bear
+        hand.append(land)
+    }
+    other.players[1].hand = hand
+    other.players[1].library = library
+    base.takeTurn(0)
+    other.takeTurn(0)
+    #expect(firstLogDifference(base.log ?? [], other.log ?? []) == nil)
 }

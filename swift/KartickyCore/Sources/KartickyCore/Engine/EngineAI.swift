@@ -214,7 +214,7 @@ extension EngineGame {
                 if mine >= 8 && opponents(of: seat).allSatisfy({ boardValue($0, filter: filter) <= mine }) { value += 8 }
             case .damageAllCreatures, .weakenAll:
                 if boardValue(seat, filter: .creature) >= 10 { value += 5 }
-            case .extraTurn, .massReanimate: value += 6
+            case .extraTurn, .massReanimate, .livingDeath: value += 6
             case .tutor: value += 2
             default: break
             }
@@ -251,6 +251,34 @@ extension EngineGame {
         }
         guard !finished, players[seat].alive else { return }
         useAbilities(seat)
+        if !precombat { cycleCards(seat) }
+    }
+
+    /// Cycling po hlavní fázi: karty, které se teď nehodí (přebytečná země, kouzlo daleko nad manou), a landcycling,
+    /// když chybí země.
+    private func cycleCards(_ seat: Int) {
+        var index = 0
+        while index < players[seat].hand.count, !finished, players[seat].alive {
+            let card = players[seat].hand[index]
+            let model = cards[card]
+            guard let cost = model.cycling else { index += 1; continue }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            let landsInHand = players[seat].hand.filter { cards[$0].isLand }.count
+            let wanted: Bool
+            if model.landcycling {
+                wanted = lands + landsInHand < 5 || model.manaValue > lands + 2
+            } else if model.isLand {
+                wanted = lands >= 6
+            } else {
+                wanted = model.manaValue > lands + landsInHand + 2 || model.support == .none
+            }
+            guard wanted, canPay(seat, cost), pay(seat, cost) else { index += 1; continue }
+            players[seat].hand.remove(at: index)
+            players[seat].graveyard.append(card)
+            note(seat, "cyklí \(model.name)")
+            apply([model.landcycling ? .landToHand(1) : .draw(.fixed(1))], controller: seat, source: nil, x: 0)
+            resolveStack()
+        }
     }
 
     private func playLand(_ seat: Int) {
@@ -299,6 +327,7 @@ extension EngineGame {
         var card: Int
         var handIndex: Int?
         var commanderSlot: Int?
+        var graveyardIndex: Int?
         var x = 0
         var mode = 0
         var score: Double
@@ -313,10 +342,10 @@ extension EngineGame {
         let reserve = reserve(seat, available: available)
         var plays: [Play] = []
         var seen = Set<Int>()
-        func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?) {
+        func consider(_ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil) {
             let model = cards[card]
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-            let cost = spellCost(seat, card, fromHand: handIndex != nil)
+            let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
             let base = cost.total + tax
             guard base <= available else { return }
             var x = 0
@@ -327,6 +356,7 @@ extension EngineGame {
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
             play.handIndex = handIndex
             play.commanderSlot = commanderSlot
+            play.graveyardIndex = graveyardIndex
             if commanderSlot != nil { play.score += 25 }
             // Rezerva na protikouzlo: kromě kombinace se nesesílá nic, co by ji sebralo.
             if play.score < 500 && base + x > available - reserve { return }
@@ -339,6 +369,10 @@ extension EngineGame {
         }
         for (slot, card) in players[seat].commanders.enumerated() where players[seat].inCommandZone[slot] {
             consider(card, handIndex: nil, commanderSlot: slot)
+        }
+        var flashbacks = Set<Int>()
+        for (index, card) in players[seat].graveyard.enumerated() where cards[card].flashback != nil && flashbacks.insert(card).inserted {
+            consider(card, handIndex: nil, commanderSlot: nil, graveyardIndex: index)
         }
         // Stabilní pořadí: při stejném skóre vyhrává karta, která přišla dřív (jako dřív).
         plays = plays.enumerated().sorted { lhs, rhs in
@@ -355,13 +389,16 @@ extension EngineGame {
                 let option = candidates[index]
                 game.cast(
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
-                    x: option.x, mode: option.mode
+                    x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
             play = candidates[pick]
         }
-        return cast(seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode)
+        return cast(
+            seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
+            graveyardIndex: play.graveyardIndex
+        )
     }
 
     /// Mana, kterou si hráč nechá na protikouzlo v ruce (jen když mu i tak zbude na rozvoj).
@@ -592,6 +629,21 @@ extension EngineGame {
                 let found = cards[players[pick.seat].graveyard[pick.index]]
                 if found.manaValue < 3 && toBattlefield { return nil }
                 value = (toBattlefield ? 55 : 35) + Double(found.manaValue)
+            case .proliferate:
+                let mine = battlefield.filter { $0.controller == seat && ($0.counters > 0 || $0.types.contains(.planeswalker)) }.count
+                let poisoned = opponents(of: seat).filter { players[$0].poison > 0 }.count
+                if mine + poisoned == 0 { return nil }
+                value = 15 + 5 * Double(mine + 2 * poisoned)
+            case .livingDeath:
+                // Vyplatí se, když mám ve hřbitově o hodně víc bytostí než na stole a soupeři naopak.
+                func swing(_ player: Int) -> Int {
+                    players[player].graveyard.filter { cards[$0].isCreature }.count
+                        - battlefield.filter { $0.controller == player && $0.isCreature }.count
+                }
+                let mine = swing(seat)
+                let theirs = opponents(of: seat).map(swing).max() ?? 0
+                if mine < 3 || mine <= theirs + 1 { return nil }
+                value = 60 + 6 * Double(mine - max(0, theirs))
             case .massReanimate:
                 let creatures = players[seat].graveyard.filter { cards[$0].isCreature }.count
                 if creatures < 2 { return nil }
@@ -892,6 +944,22 @@ extension EngineGame {
         note(seat, "útočí: " + assignment.map { entry in
             "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?") na \(names[entry.defender])"
         }.joined(separator: ", "))
+        // Exalted: útočí-li jediná bytost, dostane +1/+1 za každou exalted schopnost.
+        if assignment.count == 1, let index = index(of: assignment[0].id) {
+            let exalted = battlefield.filter { $0.controller == seat && $0.has(.exalted) }.count
+            battlefield[index].tempPower += exalted
+            battlefield[index].tempToughness += exalted
+        }
+        // Annihilator N: obránce obětuje N permanentů (ty nejméně cenné).
+        for entry in assignment {
+            guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
+            let count = cards[attacker.card].annihilator
+            guard count > 0, players[entry.defender].alive else { continue }
+            let victims = battlefield.filter { $0.controller == entry.defender && $0.attachedTo == nil }
+                .sorted { threat($0) < threat($1) }.prefix(count).map(\.id)
+            for id in victims { remove(id, to: .graveyard) }
+            note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
+        }
         trigger(.youAttack, of: seat)
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
@@ -939,6 +1007,24 @@ extension EngineGame {
             }
             if pumps > 0 { note(seat, "\(cards[attacker.card].name) +\(pumps)/+0 (firebreathing)") }
         }
+    }
+
+    /// Pořadí blokařů pro zranění: napřed ti nejcennější, které útočník opravdu zabije, pak ostatní.
+    private func damageOrder(_ attacker: Permanent, _ blockers: [Permanent]) -> [Permanent] {
+        guard blockers.count > 1 else { return blockers }
+        var budget = attacker.power
+        var killed: [Permanent] = []
+        var rest: [Permanent] = []
+        for blocker in blockers.sorted(by: { threat($0) > threat($1) }) {
+            let need = attacker.has(.deathtouch) ? 1 : max(1, blocker.toughness - blocker.damage)
+            if need <= budget && !blocker.has(.indestructible) {
+                killed.append(blocker)
+                budget -= need
+            } else {
+                rest.append(blocker)
+            }
+        }
+        return killed + rest
     }
 
     private func groupMatches(_ filter: String?, _ creature: Permanent) -> Bool {
@@ -1026,6 +1112,34 @@ extension EngineGame {
                 block(attacker, with: pick)
             }
         }
+        // 1b. Dvojblok: dvě bytosti společně zabijí silného útočníka a ztratí méně, než on stojí (i proti menace).
+        for attacker in attackers where battlefield.first(where: { $0.id == attacker.id })?.blockedBy.isEmpty ?? false {
+            guard !attacker.has(.indestructible), !attacker.has(.firstStrike), !attacker.has(.doubleStrike) else { continue }
+            let candidates = free(for: attacker)
+            guard candidates.count >= 2 else { continue }
+            var best: (Permanent, Permanent, Double)?
+            for (index, first) in candidates.enumerated() {
+                for second in candidates[(index + 1)...] {
+                    let pair = [first, second]
+                    let deadly = pair.contains { $0.has(.deathtouch) } || pair.reduce(0) { $0 + max(0, $1.power) } >= attacker.toughness - attacker.damage
+                    guard deadly else { continue }
+                    // Útočník rozdělí zranění tak, aby zabil co nejcennější blokaře (jako v `combatDamage`).
+                    var left = attacker.has(.deathtouch) ? Int.max / 4 : attacker.power
+                    var loss = 0.0
+                    for blocker in pair.sorted(by: { threat($0) > threat($1) }) {
+                        let need = attacker.has(.deathtouch) ? 1 : max(1, blocker.toughness - blocker.damage)
+                        guard left >= need, !blocker.has(.indestructible) else { continue }
+                        left -= need
+                        loss += threat(blocker)
+                    }
+                    if threat(attacker) > loss + 0.5, best == nil || loss < best!.2 { best = (first, second, loss) }
+                }
+            }
+            if let best {
+                block(attacker, with: best.0)
+                block(attacker, with: best.1)
+            }
+        }
         // 2. Přežít: dokud je útok smrtící (životy, jed nebo 21 od velitele), házet do cesty nejlevnější bytosti.
         var rounds = 0
         while rounds < 30 {
@@ -1072,7 +1186,8 @@ extension EngineGame {
         var hits: [Hit] = []
         for attacker in battlefield {
             guard let defender = attacker.attacking else { continue }
-            let blockers = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
+            // Útočník řadí blokaře tak, aby zabil ty nejcennější.
+            let blockers = damageOrder(attacker, attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } })
             if strikes(attacker) && attacker.power > 0 {
                 if !attacker.blocked {
                     hits.append(Hit(source: attacker.id, player: defender, amount: attacker.power))
@@ -1106,6 +1221,7 @@ extension EngineGame {
                 } else {
                     loseLife(player, hit.amount, cause: .combat)
                 }
+                players[player].poison += cards[source.card].toxic
                 if let slot = source.commanderSlot {
                     players[player].commanderDamage[source.owner * 2 + slot] += hit.amount
                 }

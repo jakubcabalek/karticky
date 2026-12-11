@@ -226,3 +226,37 @@ private func deck(_ extra: [CardPrinting], bears: Int = 40) -> Deck {
     #expect(fast.playstyle == .combo)
     #expect(fast.rating > plain.rating)
 }
+
+@Test func higherBracketWinRateIsExplained() {
+    var simulation = BracketSimulation(
+        matchups: [BracketMatchup(bracket: 2, games: 280, wins: 70), BracketMatchup(bracket: 3, games: 120, wins: 36)],
+        typicalFinishTurn: 9, unfinished: 0, comboWins: 0, playsLike: 2
+    )
+    simulation.opponentStrength = [BracketMatchup(bracket: 2, games: 800, wins: 210), BracketMatchup(bracket: 3, games: 400, wins: 76)]
+    let note = simulation.matchupNote ?? ""
+    #expect(note.contains("v rámci náhody"))
+    #expect(note.contains("19 %"))
+    // Proti B3 hůř než proti B2: nic vysvětlovat netřeba.
+    simulation.matchups[1].wins = 20
+    #expect(simulation.matchupNote == nil)
+}
+
+@Test func standardFieldHasUpgradedBracket3Decks() {
+    let field = OpponentField.standard
+    let upgraded = field.filter { $0.name.hasSuffix("(vylepšený)") }
+    #expect(upgraded.count >= 10)
+    #expect(upgraded.allSatisfy { $0.bracket >= 3 })
+    #expect(field.filter { !$0.name.hasSuffix("(vylepšený)") }.allSatisfy { $0.bracket == 2 })
+}
+
+@Test func upgradedPreconKeepsSizeAndColors() throws {
+    let precon = try #require(OpponentDecks.all.first { $0.name == "Maestros Massacre" })
+    let upgraded = try #require(UpgradedDecks.upgrade(precon))
+    let size = { (deck: Deck) in deck.main.reduce(0) { $0 + $1.quantity } }
+    #expect(size(upgraded.deck) == size(precon.deck))
+    let identity = Set(precon.deck.commander.flatMap(\.card.colorIdentity))
+    #expect(upgraded.deck.main.allSatisfy { Set($0.card.colorIdentity).isSubset(of: identity) })
+    let assessment = assessBracket(upgraded.deck)
+    #expect(assessment.minimum == 3)
+    #expect(assessment.gameChangers.count == 3)
+}

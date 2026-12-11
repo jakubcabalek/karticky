@@ -208,6 +208,8 @@ struct StackItem {
     var commanderSlot: Int?
     /// Protikouzlo: `uid` kouzla, na které míří.
     var counterTarget: Int?
+    /// Sesláno přes flashback: po vyhodnocení do exilu.
+    var exileAfter = false
 }
 
 enum Destination {
@@ -244,6 +246,10 @@ final class EngineGame {
     var comboWin = false
     var random: SeededRandom
     var log: [GameLogTurn]?
+    /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
+    var captureBefore: Int?
+    var captured: EngineGame?
+    private(set) var loggedEvents = 0
     /// Jména hráčů (balíčků) do záznamu.
     let names: [String]
     /// Kolik tahů smí každý hráč odehrát, než se hra prohlásí za nerozhodnou.
@@ -268,6 +274,10 @@ final class EngineGame {
     let duel: Bool
     /// Hra dvou hráčů (i Commander 1 na 1): začínající hráč si v prvním tahu nelíže.
     let twoPlayer: Bool
+    /// Životy na začátku hry (podmínky typu „7 life more than your starting life total“).
+    let startingLife: Int
+    /// Na bojiště už přišla karta s trvalým bonusem podmíněným životy: po změně životů se bonusy přepočítají.
+    var lifeStatics = false
 
     /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
     init(
@@ -277,6 +287,7 @@ final class EngineGame {
         duel = decks.count == 2 && decks.allSatisfy { $0.commanders.isEmpty }
         twoPlayer = decks.count == 2
         let life = life ?? (duel ? 20 : 40)
+        startingLife = life
         cards = []
         players = []
         random = SeededRandom(seed: seed)
@@ -297,23 +308,18 @@ final class EngineGame {
             var shuffle = SeededRandom(seed: seed &* 0x9E37_79B9 &+ UInt64(seat + 1) &* 0xD1B5_4A32_D192_ED03)
             var order = Array(deck.library.indices).shuffled(using: &shuffle)
             var hand = order.suffix(7).map { deck.library[$0] }
-            let lands = hand.filter { deck.cards[$0].isLand }.count
-            if lands < 2 || lands > 5 {
-                // Mulligan (první je v Commanderu zdarma): nová sedmička.
+            // London mulligan: v Commanderu je první zdarma, každý další (v souboji každý) stojí kartu pod knihovnu.
+            var mulligans = 0
+            while mulligans < 2, !Self.keepable(hand.map { deck.cards[$0] }) {
+                mulligans += 1
                 order = Array(deck.library.indices).shuffled(using: &shuffle)
                 hand = order.suffix(7).map { deck.library[$0] }
-                if duel, hand.count == 7 {
-                    // V souboji mulligan stojí kartu: pod knihovnu jde přebytečná země, jinak nejdražší kouzlo.
-                    let landCount = hand.filter { deck.cards[$0].isLand }.count
-                    let drop = landCount > 3
-                        ? hand.firstIndex { deck.cards[$0].isLand }
-                        : hand.indices.filter { !deck.cards[hand[$0]].isLand }
-                            .max { deck.cards[hand[$0]].cost.total < deck.cards[hand[$1]].cost.total }
-                    if let drop {
-                        let slot = order.count - 7 + drop
-                        order.insert(order.remove(at: slot), at: 0)
-                        hand.remove(at: drop)
-                    }
+                let bottom = duel ? mulligans : mulligans - 1
+                for _ in 0..<bottom where hand.count > 1 {
+                    let drop = Self.worstCard(hand.map { deck.cards[$0] })
+                    let slot = order.count - hand.count + drop
+                    order.insert(order.remove(at: slot), at: 0)
+                    hand.remove(at: drop)
                 }
             }
             let kept = hand.count
@@ -344,12 +350,17 @@ final class EngineGame {
         resolvingEffects = other.resolvingEffects
         duel = other.duel
         twoPlayer = other.twoPlayer
+        startingLife = other.startingLife
+        lifeStatics = other.lifeStatics
         withoutSynergy = other.withoutSynergy
         planning = false
     }
 
     func note(_ seat: Int?, _ text: @autoclosure () -> String) {
         guard log != nil, let last = log?.indices.last else { return }
+        // Přehrání: stav hry těsně před zvoleným krokem záznamu (pro rozbor podezřelého rozhodnutí).
+        if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
+        loggedEvents += 1
         log?[last].events.append(GameLogEvent(seat: seat, text: text()))
     }
 
@@ -370,6 +381,26 @@ final class EngineGame {
             active = nextAlive(after: active)
         }
         return result()
+    }
+
+    /// Ruka, kterou zkušený hráč nechá: 2–5 zemí (u 6 karet 2–4) a se dvěma zeměmi něco levného nebo ramp.
+    static func keepable(_ hand: [EngineCard]) -> Bool {
+        let lands = hand.filter(\.isLand).count
+        let spells = hand.filter { !$0.isLand }
+        guard lands >= 2, lands <= (hand.count >= 7 ? 5 : 4) else { return false }
+        if lands == 2 {
+            return spells.contains { $0.manaValue <= 2 && ($0.isRamp || $0.manaValue <= 1) } || spells.filter { $0.manaValue <= 3 }.count >= 2
+        }
+        // Se třemi a víc zeměmi aspoň jedno kouzlo, které půjde zahrát brzy.
+        return spells.contains { $0.manaValue <= lands + 1 }
+    }
+
+    /// Co dát pod knihovnu po mulliganu: přebytečnou zemi, jinak nejdražší kouzlo.
+    static func worstCard(_ hand: [EngineCard]) -> Int {
+        let lands = hand.indices.filter { hand[$0].isLand }
+        if lands.count > 3, let land = lands.last { return land }
+        let spells = hand.indices.filter { !hand[$0].isLand }
+        return spells.max { hand[$0].manaValue < hand[$1].manaValue } ?? hand.count - 1
     }
 
     func nextAlive(after seat: Int) -> Int {
@@ -405,6 +436,8 @@ final class EngineGame {
         players[seat].turns += 1
         players[seat].landsPlayed = 0
         if let count = log?.count {
+            if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
+            loggedEvents += 1
             log?.append(GameLogTurn(id: count, number: players[seat].turns, seat: seat, lives: players.map(\.life), events: []))
         }
         for index in battlefield.indices where battlefield[index].goadedBy == seat {
@@ -535,6 +568,7 @@ final class EngineGame {
             amount *= 2
         }
         players[seat].life += min(amount, 1000)
+        if lifeStatics { refreshStatics() }
         trigger(.gainLife, of: seat)
     }
 
@@ -614,6 +648,14 @@ final class EngineGame {
         if let counters = model.enterCounters {
             permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
+        if model.isCreature {
+            for other in battlefield where other.controller == controller {
+                guard let tribe = cards[other.card].tribeEnterBonus, model.isType(tribe) else { continue }
+                let already = battlefield.filter { $0.controller == controller && $0.isCreature && cards[$0.card].isType(tribe) }.count
+                permanent.counters += boostedCounters(already, controller: controller, creature: true)
+            }
+        }
+        if !lifeStatics, model.anthems.contains(where: { $0.minLife != nil || $0.lifeAboveStart != nil }) { lifeStatics = true }
         battlefield.append(permanent)
         let id = permanent.id
         refreshStatics()
@@ -666,7 +708,22 @@ final class EngineGame {
         }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
-            trigger(.creatureDies, of: permanent.controller)
+            for other in battlefield where other.controller == permanent.controller {
+                let source = cards[other.card]
+                guard let effects = source.triggers[.creatureDies] else { continue }
+                if let filter = source.diesFilter, !model.isType(filter) { continue }
+                push(effects, controller: permanent.controller, source: other.id)
+            }
+            // Persist (bez -1/-1 žetonu) a undying (bez +1/+1 žetonu): vrátí se s žetonem.
+            let back = !permanent.isToken && permanent.commanderSlot == nil
+                && (permanent.baseKeywords.contains(.persist) && permanent.counters >= 0
+                    || permanent.baseKeywords.contains(.undying) && permanent.counters <= 0)
+            if back, let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
+                players[permanent.owner].graveyard.remove(at: position)
+                let returned = enter(permanent.printed ?? permanent.card, controller: permanent.owner)
+                if let index = index(of: returned) { battlefield[index].counters = permanent.baseKeywords.contains(.persist) ? -1 : 1 }
+                refreshStatics()
+            }
         }
         for orphan in orphans { remove(orphan, to: .graveyard) }
         refreshStatics()
@@ -684,8 +741,14 @@ final class EngineGame {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
             for anthem in model.anthems {
-                for index in battlefield.indices where battlefield[index].controller == permanent.controller && battlefield[index].isCreature {
+                let seat = permanent.controller
+                if let minimum = anthem.minLife, players[seat].life < minimum { continue }
+                if let above = anthem.lifeAboveStart, players[seat].life < startingLife + above { continue }
+                if anthem.needsCommander && !battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) { continue }
+                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
+                    if anthem.selfOnly && index != source { continue }
+                    if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
@@ -724,7 +787,7 @@ final class EngineGame {
     }
 
     /// Náklad kouzla po slevách z permanentů hráče (snižuje se jen obecná mana).
-    func spellCost(_ seat: Int, _ card: Int, fromHand: Bool) -> EngineCost {
+    func spellCost(_ seat: Int, _ card: Int, fromHand: Bool, convoke: Bool = true) -> EngineCost {
         var cost = cards[card].cost
         if cards[card].freeWithCommander, battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) {
             return EngineCost()
@@ -735,7 +798,14 @@ final class EngineGame {
                 cost.generic = max(0, cost.generic - reduction.amount)
             }
         }
+        if convoke && cards[card].convoke { cost.generic -= min(cost.generic, convokers(seat).count) }
         return cost
+    }
+
+    /// Bytosti, které můžou zaplatit za kouzlo s convoke: odklepnuté, které nedávají manu, od nejslabší.
+    func convokers(_ seat: Int) -> [Int] {
+        battlefield.filter { $0.controller == seat && $0.isCreature && !$0.tapped && $0.mana.isEmpty }
+            .sorted { threat($0) < threat($1) }.map(\.id)
     }
 
     /// Co klon zkopíruje: nejsilnější vhodný permanent (bez legend vlastního hráče, aby neumřely pravidlem legend).
@@ -800,22 +870,37 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false
+        free: Bool = false, graveyardIndex: Int? = nil
     ) -> Bool {
         let model = cards[card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
-        guard free || pay(seat, spellCost(seat, card, fromHand: handIndex != nil), extra: tax + x) else { return false }
-        if let handIndex {
+        let cost = graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+        // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
+        let convoked = graveyardIndex == nil && model.convoke
+            ? spellCost(seat, card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
+        guard free || pay(seat, cost, extra: tax + x) else { return false }
+        for id in convokers(seat).prefix(max(0, convoked)) {
+            if let index = index(of: id) { battlefield[index].tapped = true }
+        }
+        if let graveyardIndex {
+            players[seat].graveyard.remove(at: graveyardIndex)
+        } else if let handIndex {
             players[seat].hand.remove(at: handIndex)
         } else if let commanderSlot {
             players[seat].inCommandZone[commanderSlot] = false
             players[seat].commanderCasts[commanderSlot] += 1
         }
         players[seat].spellsCast += 1
+        if !model.isCreature {
+            for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
+                battlefield[index].tempPower += 1
+                battlefield[index].tempToughness += 1
+            }
+        }
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
             uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil
         ))
         nextId += 1
         note(seat, "sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -836,8 +921,10 @@ final class EngineGame {
 
     /// Seslání kouzla včetně odpovědí a vyhodnocení.
     @discardableResult
-    func cast(_ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0) -> Bool {
-        guard putOnStack(seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode) else { return false }
+    func cast(_ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil) -> Bool {
+        guard putOnStack(
+            seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex
+        ) else { return false }
         resolveStack()
         return true
     }
@@ -893,7 +980,7 @@ final class EngineGame {
             enter(card, controller: item.controller, commanderSlot: item.commanderSlot, x: item.x, attachTo: host)
         } else {
             apply(item.effects, controller: item.controller, source: nil, x: item.x)
-            spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot)
+            if !item.exileAfter { spellLeavesStack(card, owner: item.controller, commanderSlot: item.commanderSlot) }
             checkCombo(item.controller, resolved: card)
         }
     }
@@ -927,6 +1014,7 @@ final class EngineGame {
     func loseLife(_ seat: Int, _ amount: Int, cause: LossReason) {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
+        if lifeStatics { refreshStatics() }
         players[seat].lastHit = cause
         if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
     }
@@ -1223,6 +1311,23 @@ final class EngineGame {
             } else {
                 players[controller].hand.append(card)
             }
+        case .proliferate:
+            for index in battlefield.indices where battlefield[index].controller == controller {
+                if battlefield[index].counters > 0 { addCounters(index, 1) }
+                if battlefield[index].types.contains(.planeswalker) { battlefield[index].loyalty += 1 }
+            }
+            for seat in opponents(of: controller) where players[seat].poison > 0 { players[seat].poison += 1 }
+        case .livingDeath:
+            let seats = players.indices.filter { players[$0].alive }
+            var returning: [Int: [Int]] = [:]
+            for seat in seats {
+                returning[seat] = players[seat].graveyard.filter { cards[$0].isCreature }
+                players[seat].graveyard.removeAll { cards[$0].isCreature }
+            }
+            for permanent in battlefield where permanent.isCreature { remove(permanent.id, to: .graveyard) }
+            for seat in seats where players[seat].alive {
+                for card in returning[seat] ?? [] { enter(card, controller: seat) }
+            }
         case .massReanimate:
             let creatures = players[controller].graveyard.filter { cards[$0].isCreature }
             players[controller].graveyard.removeAll { cards[$0].isCreature }
@@ -1408,4 +1513,21 @@ final class EngineGame {
         let library = players[seat].library
         return library.lastIndex { cards[$0].isLand && cards[$0].basic } ?? library.lastIndex { cards[$0].isLand }
     }
+}
+
+/// První krok, ve kterém se dva záznamy her liší: pořadové číslo kroku (přes všechny tahy) a oba texty,
+/// nebo `nil`, když jsou stejné. Kontrola reprodukovatelnosti a hledání, kde se dvě verze enginu rozešly.
+func firstLogDifference(_ first: [GameLogTurn], _ second: [GameLogTurn]) -> (step: Int, first: String?, second: String?)? {
+    func steps(_ log: [GameLogTurn]) -> [String] {
+        log.flatMap { turn in
+            ["tah \(turn.number) hráče \(turn.seat), životy \(turn.lives)"] + turn.events.map { "\($0.seat.map(String.init) ?? "-"): \($0.text)" }
+        }
+    }
+    let (a, b) = (steps(first), steps(second))
+    for index in 0..<max(a.count, b.count) {
+        let left = index < a.count ? a[index] : nil
+        let right = index < b.count ? b[index] : nil
+        if left != right { return (index, left, right) }
+    }
+    return nil
 }

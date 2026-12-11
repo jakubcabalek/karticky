@@ -88,6 +88,30 @@ public struct BracketSimulation: Hashable, Sendable {
     /// Podíl výher vyrovnaného balíčku: 25 % ve čtyřech, 50 % v duelu.
     public var fairWinRate: Double { 1 / Double(max(1, players)) }
     public var totalGames: Int { matchups.reduce(0) { $0 + $1.games } }
+    /// Jak si v simulaci vedli soupeři podle svého bracketu (hry a výhry soupeřů daného bracketu).
+    public var opponentStrength: [BracketMatchup] = []
+
+    /// Vysvětlení, když balíček proti vyššímu bracketu vychází líp než proti Bracketu 2: rozdíl v rámci náhody,
+    /// nebo soupeři z vyššího bracketu v těchto hrách vyhrávali méně.
+    public var matchupNote: String? {
+        guard let base = matchups.first(where: { $0.bracket <= 2 }),
+              let higher = matchups.filter({ $0.bracket > 2 && $0.winRate > base.winRate }).max(by: { $0.games < $1.games })
+        else { return nil }
+        var parts: [String] = []
+        if higher.confidence.lowerBound <= base.confidence.upperBound {
+            parts.append("Rozdíl mezi stoly s Bracketem 2 a \(higher.bracket) je v rámci náhody, tolik her ho nerozliší.")
+        }
+        if let weak = opponentStrength.first(where: { $0.bracket == higher.bracket }),
+           let normal = opponentStrength.first(where: { $0.bracket <= 2 }), weak.winRate <= normal.winRate {
+            parts.append(
+                "Soupeři z Bracketu \(higher.bracket) v těchto hrách vyhráli jen \(percent(weak.winRate)) svých her, "
+                    + "soupeři z Bracketu 2 \(percent(normal.winRate)), tvůj balíček proti nim tentokrát hrál líp."
+            )
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
+    private func percent(_ value: Double) -> String { "\(Int((value * 100).rounded())) %" }
 
     public init(
         matchups: [BracketMatchup], typicalFinishTurn: Int?, unfinished: Int, comboWins: Int, playsLike: Int,
@@ -122,7 +146,18 @@ public let fairWinRate = 0.25
 enum OpponentField {
     static let standard: [EngineDeck] = {
         let all = OpponentDecks.all
-        return stride(from: 2, to: all.count, by: 6).map { EngineDeck(all[$0].deck, bracket: assessBracket(all[$0].deck).minimum) }
+        // Bracket 2: vzorek preconů přes roky vydání (každý šestý), jen ty, které jsou Bracket 2 i podle obsahu.
+        // Bracket 3: vylepšené precony (každý dvanáctý, `UpgradedDecks`), protože precon s jedním Game Changerem
+        // je Bracket 3 jen podle pravidel, hraje ale pořád jako precon.
+        let core = stride(from: 2, to: all.count, by: 6).compactMap { index -> EngineDeck? in
+            let bracket = assessBracket(all[index].deck).minimum
+            return bracket <= 2 ? EngineDeck(all[index].deck, bracket: bracket) : nil
+        }
+        let upgraded = stride(from: 5, to: all.count, by: 12).compactMap { index -> EngineDeck? in
+            guard let deck = UpgradedDecks.upgrade(all[index]) else { return nil }
+            return EngineDeck(deck.deck, bracket: max(3, assessBracket(deck.deck).minimum))
+        }
+        return core + upgraded
     }()
 }
 
@@ -155,9 +190,18 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
     var summary = PodSummary()
     var played: [SimulatedGame] = []
     let gameSeed = seed ^ UInt64(truncatingIfNeeded: deckSignature(deck))
+    // Bracket soupeřů podle jména (jména v poli jsou jedinečná, u duplicit stačí první).
+    var bracketOf: [String: Int] = [:]
+    for deck in field where bracketOf[deck.name] == nil { bracketOf[deck.name] = deck.bracket }
+    var strength: [Int: (games: Int, wins: Int)] = [:]
     playPod(hero: hero, field: field, games: games, seed: gameSeed, opponents: opponents) {
         summary.add($0.result)
         played.append($0.game)
+        for (index, name) in $0.game.opponents.enumerated() {
+            let bracket = bracketOf[name] ?? 2
+            strength[bracket, default: (0, 0)].games += 1
+            if $0.result.winner == index + 1 { strength[bracket, default: (0, 0)].wins += 1 }
+        }
     }
     func perTurn(_ total: Int, _ turns: Int) -> Double { turns > 0 ? Double(total) / Double(turns) : 0 }
     // Výsledky podle nejsilnějšího soupeře u stolu. „Hraje jako“ se měří proti stolům čistě z Bracketu 2
@@ -167,7 +211,7 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
     }
     let core = matchups.first { $0.bracket <= 2 }
     let calibration = core.map { $0.games >= min(60, games / 4) ? $0.winRate : summary.winRate } ?? summary.winRate
-    return BracketSimulation(
+    var simulation = BracketSimulation(
         matchups: matchups,
         typicalFinishTurn: summary.typicalWinTurn, unfinished: summary.draws, comboWins: summary.comboWins,
         playsLike: playsLike(winRate: calibration, players: opponents + 1), averagePlace: summary.averagePlace, opponentDecks: field.count,
@@ -176,6 +220,8 @@ func simulateBrackets(_ deck: Deck, games: Int, seed: UInt64, field: [EngineDeck
         cardsPerTurn: perTurn(summary.heroCards, summary.heroTurns), opponentCardsPerTurn: perTurn(summary.otherCards, summary.otherTurns),
         games: played, players: opponents + 1
     )
+    simulation.opponentStrength = strength.sorted { $0.key < $1.key }.map { BracketMatchup(bracket: $0.key, games: $0.value.games, wins: $0.value.wins) }
+    return simulation
 }
 
 /// Záznam jedné hry ze simulace proti preconům: stejný balíček a stejná hra dají stejný průběh.
