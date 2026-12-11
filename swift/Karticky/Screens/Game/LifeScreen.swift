@@ -71,6 +71,8 @@ struct LifeScreen: View {
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .onChange(of: game.players.count) { _, count in controlsOpen = count <= 4 }
+        // Nová hra: otevřené žetony z minulé hry se zavřou, panely ukážou životy.
+        .onChange(of: game.startedAt) { trayPlayer = nil }
         // Konec hry (zbyl jeden hráč) se zapíše do Statistik; „Zpět“ zápis zase smaže.
         .onChange(of: game.winner?.id) { _, winner in
             stats.record(model.game)

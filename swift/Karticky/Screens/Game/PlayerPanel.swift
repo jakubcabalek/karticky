@@ -111,6 +111,9 @@ struct PlayerPanel: View {
         .onChange(of: trayOpen) { _, open in
             if open { page = .life }
         }
+        // Nová hra nebo „Znovu od začátku“: každý panel zase ukáže životy. Jinak zůstal na stránce,
+        // kam ho kdo naposledy přejel (commander damage, jed …), a ukazoval tam 0 místo životů.
+        .onChange(of: model.game.startedAt) { page = .life }
         .accessibilityElement(children: trayOpen ? .contain : .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityAdjustableAction { direction in
