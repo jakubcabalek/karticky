@@ -1500,7 +1500,11 @@ extension EngineGame {
             for attached in battlefield where attached.attachedTo == entry.source.id && attached.controller == owner {
                 push(cards[attached.card].effects(.hostCombatDamage), controller: owner, source: entry.source.id)
             }
-            trigger(.teamCombatDamage, of: entry.source.controller)
+            for permanent in battlefield where permanent.controller == owner {
+                let model = cards[permanent.card]
+                guard let effects = model.triggers[.teamCombatDamage], !model.teamDamageCountersOnly || entry.source.counters > 0 else { continue }
+                push(effects, controller: owner, source: permanent.id)
+            }
             if isArmy(entry.source) { trigger(.armyCombatDamage, of: owner) }
             // Prsten úrovně 4: když nositel zraní hráče, každý soupeř ztratí 3 životy.
             if isRingBearer(entry.source, level: 4) { push([.loseLifeOpponents(.fixed(3))], controller: owner, source: entry.source.id) }

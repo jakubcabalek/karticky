@@ -94,6 +94,8 @@ enum Count: Hashable, Sendable {
     case subtype(String)
     /// Karty ve hřbitově: `creaturesOnly` jen bytosti, `spellsOnly` instanty a sorcery, `all` všechny hřbitovy.
     case graveyard(creaturesOnly: Bool, spellsOnly: Bool, all: Bool)
+    /// Karty ve hřbitovech soupeřů (Consuming Aberration).
+    case opponentGraveyards
     case life
 }
 
@@ -347,6 +349,12 @@ struct PermanentFilter: Hashable, Sendable {
     var nontoken = false
     var tokenOnly = false
     var other = false
+    /// Barvy („black creature“): stačí jedna z nich; 0 = jakákoli.
+    var colors: ManaMask = 0
+    /// „With mana value 4 or greater“.
+    var minValue: Int?
+    /// „With a +1/+1 counter on it“.
+    var countersOnly = false
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
@@ -447,13 +455,12 @@ struct EngineCard: Sendable {
     var castSubtypes: [String] = []
     var castNth: Int?
 
-    /// Barvy karty podle manové ceny (CR 105.2, 202.2; barevné indikátory engine nezná).
-    var colors: ManaMask { cost.colored.reduce(0) { $0 | $1 } & ManaBit.anyColor }
 
     /// Jestli spouštěč „whenever you cast …“ téhle karty reaguje na kouzlo `spell` (bez pořadí v tahu).
     func castTriggers(on spell: EngineCard) -> Bool {
         if !castOnly.isEmpty && castOnly.isDisjoint(with: spell.types) { return false }
         if !castExcept.isDisjoint(with: spell.types) { return false }
+        if castHistoric && !spell.isHistoric { return false }
         if castColors != 0 && spell.colors & castColors == 0 { return false }
         if castMulticolored && spell.colors.nonzeroBitCount < 2 { return false }
         if castColorless && spell.colors != 0 { return false }
@@ -473,6 +480,16 @@ struct EngineCard: Sendable {
     /// Hardened Scales a spol.: o kolik víc +1/+1 žetonů dostanou tvoje bytosti; `counterDoubler`: dvojnásobek.
     var counterBonus = 0
     var counterDoubler = false
+    /// Anointed Procession a spol.: tvoje efekty vytvoří dvakrát tolik žetonů.
+    var tokenDoubler = false
+    /// Barvy karty (bity `ManaBit`), pro spouštěče typu „another black creature“.
+    var colors: ManaMask = 0
+    /// Spouštěč seslání jen na historické kouzlo (artefakt, legendární, sága).
+    var castHistoric = false
+    /// „Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player“.
+    var teamDamageCountersOnly = false
+    /// Avacyn, Angel of Horror: tvoje umřelé netokenové bytosti se vrátí na začátku dalšího end stepu.
+    var returnsDying = false
     /// Cascade: při seslání se odkrývá knihovna do prvního levnějšího kouzla a to se sešle zdarma.
     var cascade = false
     /// Morph / megamorph / disguise (CR 702.37, 702.168): náklad otočení lícem nahoru; sesílá se lícem dolů za {3}.
@@ -548,6 +565,8 @@ struct EngineCard: Sendable {
     func effects(_ event: TriggerEvent) -> [Effect] { triggers[event] ?? [] }
 
     var isLand: Bool { types.contains(.land) }
+    /// Historická karta: artefakt, legendární nebo sága.
+    var isHistoric: Bool { types.contains(.artifact) || legendary || subtypes.contains("saga") }
     var isCreature: Bool { types.contains(.creature) }
     var isPermanent: Bool { !types.isDisjoint(with: .permanents) }
     var isInstant: Bool { types.contains(.instant) }
