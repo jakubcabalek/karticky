@@ -169,6 +169,8 @@ struct Permanent {
     var attacking: Int?
     /// Štíty regenerace do konce kola (CR 701.19a).
     var regenShields = 0
+    /// Shield counters (CR 122.1c): místo zranění nebo zničení se odebere jeden.
+    var shields = 0
     /// Ward s manou od jiného permanentu (anthem „… have ward {2}“).
     var bonusWard = 0
     /// Spouštěče „only once each turn“, které už tenhle tah proběhly (číslo spouštěče).
@@ -722,6 +724,8 @@ final class EngineGame {
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
         if model.choosesCreatureType { permanent.chosenType = favoriteCreatureType(controller) }
+        permanent.shields = model.enterShields
+        permanent.counters -= model.enterMinusCounters
         if printed != card, cards[printed].cloneCounters > 0 { permanent.counters += cards[printed].cloneCounters }
         if let counters = model.enterCounters {
             permanent.counters += boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
@@ -782,6 +786,12 @@ final class EngineGame {
     @discardableResult
     func destroy(_ id: Int) -> Bool {
         guard let index = index(of: id) else { return false }
+        if battlefield[index].shields > 0 {
+            battlefield[index].shields -= 1
+            battlefield[index].damage = 0
+            battlefield[index].deathtouched = false
+            return false
+        }
         if battlefield[index].regenShields > 0 {
             battlefield[index].regenShields -= 1
             battlefield[index].damage = 0
@@ -951,7 +961,11 @@ final class EngineGame {
                 if let minimum = anthem.minLife, players[seat].life < minimum { continue }
                 if let above = anthem.lifeAboveStart, players[seat].life < startingLife + above { continue }
                 if anthem.needsCommander && !battlefield.contains(where: { $0.controller == seat && $0.commanderSlot != nil }) { continue }
-                if let what = anthem.minCount, count(what, for: seat) < anthem.minCountValue { continue }
+                if let what = anthem.minCount {
+                    var have = count(what, for: seat)
+                    if anthem.minCountOthers, case .permanents(let filter) = what, matches(filter, permanent) { have -= 1 }
+                    if have < anthem.minCountValue { continue }
+                }
                 if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
@@ -1858,6 +1872,10 @@ final class EngineGame {
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
         guard amount > 0, let index = index(of: id) else { return }
+        if battlefield[index].shields > 0 {
+            battlefield[index].shields -= 1
+            return
+        }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
     }

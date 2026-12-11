@@ -602,6 +602,8 @@ func readScaling(_ text: String) -> Scaling? {
 func singular(_ word: String) -> String {
     let irregular = ["elves": "elf", "dwarves": "dwarf", "wolves": "wolf", "faeries": "faerie", "zombies": "zombie", "mice": "mouse"]
     if let base = irregular[word] { return base }
+    // „Plains“, „fungus“, „Octopus“, „Mongoose“…: tvar je stejný v jednotném čísle.
+    if word == "plains" || word.hasSuffix("us") || word.hasSuffix("ss") { return word }
     if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
     return word.hasSuffix("s") ? String(word.dropLast()) : word
 }
@@ -1151,6 +1153,7 @@ extension EngineCard {
                     anthem.needsCommander = condition.needsCommander
                     anthem.minCount = condition.minCount
                     anthem.minCountValue = condition.minCountValue
+                    anthem.minCountOthers = condition.minCountOthers
                     anthem.minNoncreatureCasts = condition.minNoncreatureCasts
                     if condition.untappedOnly { anthem.untappedOnly = true }
                     // „Creatures you control of the chosen type“: podtyp dosadí permanent podle své volby.

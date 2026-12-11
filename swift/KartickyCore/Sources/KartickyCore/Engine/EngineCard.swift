@@ -311,6 +311,8 @@ struct Anthem: Hashable, Sendable {
     /// „As long as you control four or more artifacts“: počet aspoň tolik.
     var minCount: Count?
     var minCountValue = 0
+    /// „As long as you control another artifact“: zdroj sám se do počtu nepočítá.
+    var minCountOthers = false
     /// „As long as you've cast two or more noncreature spells this turn“.
     var minNoncreatureCasts: Int?
 }
@@ -646,6 +648,9 @@ struct EngineCard: Sendable {
     var castWatches: [CastWatch] = []
     /// „As ~ enters, choose a creature type“ (Kindred Discovery).
     var choosesCreatureType = false
+    /// „~ enters with a shield counter / two -1/-1 counters on it“.
+    var enterShields = 0
+    var enterMinusCounters = 0
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
     /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).

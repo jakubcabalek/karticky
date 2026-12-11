@@ -474,3 +474,33 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     put(game, printing("Shade", "Creature — Shade", "{B}{B}", text: "", power: "1", toughness: "1"))
     #expect(game.selfReduction(0, disciple) == 2)
 }
+
+@Test func shieldCounterReplacesDamageOrDestructionOnce() {
+    let game = emptyTable()
+    let guardian = put(game, creature("Guardian", 2, text: "This creature enters with a shield counter on it."))
+    #expect(permanent(game, guardian)?.shields == 1)
+    game.dealDamage(guardian, 5)
+    #expect(permanent(game, guardian)?.damage == 0 && permanent(game, guardian)?.shields == 0)
+    game.dealDamage(guardian, 5)
+    game.checkState()
+    #expect(permanent(game, guardian) == nil)
+
+    let knight = put(game, creature("Knight", 2, text: "This creature enters with a shield counter on it."))
+    #expect(game.destroy(knight) == false)
+    #expect(game.destroy(knight) == true)
+
+    let ghost = put(game, creature("Ghost", 3, text: "This creature enters with a -1/-1 counter on it."))
+    #expect(permanent(game, ghost)?.power == 2)
+}
+
+@Test func controlConditionCountsOthersOnlyWhenAsked() {
+    let game = emptyTable()
+    let golem = put(game, printing("Golem", "Artifact Creature — Golem", "{3}", text: "This creature gets +2/+2 as long as you control another artifact.", power: "1", toughness: "1"))
+    #expect(permanent(game, golem)?.power == 1)
+    put(game, printing("Relic", "Artifact", "{1}", text: ""))
+    #expect(permanent(game, golem)?.power == 3)
+    let scout = put(game, creature("Scout", 1, text: "This creature gets +1/+1 as long as you control a Plains."))
+    #expect(permanent(game, scout)?.power == 1)
+    put(game, printing("Plains", "Basic Land — Plains", "", text: "({T}: Add {W}.)"))
+    #expect(permanent(game, scout)?.power == 2)
+}

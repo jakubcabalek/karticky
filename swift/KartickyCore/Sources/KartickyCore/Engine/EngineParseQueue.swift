@@ -9,6 +9,7 @@ let chosenTypeMarker = "(chosen type)"
 private enum QueuePatterns {
     static let asLongAsSuffix = Rx(#" as long as (.+?)\.?$"#)
     static let asLongAsPrefix = Rx(#"^as long as ([^,]+), "#)
+    static let controlSome = Rx(#"^you control (a|an|another) ([^.]+)$"#)
     static let controlAtLeast = Rx(#"^you control (\w+) or more ([a-z ]+)$"#)
     static let castAtLeast = Rx(#"^you've cast (\w+) or more noncreature spells this turn$"#)
     static let selfKeywords = Rx(#"^~ has ([a-z ,]+?)\.?$"#)
@@ -39,6 +40,7 @@ private enum QueuePatterns {
     static let setBase = Rx(#"has base power and toughness (\d+)/(\d+) until end of turn"#)
     static let teamDamage = Rx(#"^whenever an? ([a-z]+) creature you control deals combat damage to a player$"#)
     static let commanderHead = Rx(#"^whenever (?:a commander you control|your commander) enters or attacks$"#)
+    static let enterShieldOrMinus = Rx(#"^~ enters with (a|an|one|two|three|four|five|six) (shield|-1/-1) counters? on (?:it|him|her|them)\.?$"#)
     static let enterKindCounters = Rx(#"^~ enters with (a|an|one|two|three) ([a-z]+) counters? on it\.?$"#)
     static let selfReductionControl = Rx(#"^~ costs \{(\d+)\} less to cast if you control (a|an|\w+ or more) ([^.]+?)\.?$"#)
     static let selfReductionWhere = Rx(#"^~ costs \{x\} less to cast, where x is ([^.]+?)\.?$"#)
@@ -239,6 +241,10 @@ extension EngineCard {
             anthems.append(anthem)
             return true
         }
+        if let match = QueuePatterns.enterShieldOrMinus.first(text), let count = match[1].hasPrefix("a") ? 1 : numberWords[match[1]] {
+            if match[2] == "shield" { enterShields = count } else if isCreature { enterMinusCounters = count } else { return false }
+            return true
+        }
         if let match = QueuePatterns.enterKindCounters.first(text), match[2] != "+1/+1", !isCreature {
             enterCounters = .fixed(number(match[1]))
             return true
@@ -289,7 +295,12 @@ func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
     let clause = match[1]
     if clause == "it's untapped" || clause == "~ is untapped" {
         condition.untappedOnly = true
-    } else if let count = QueuePatterns.controlAtLeast.first(clause), let what = countPhrase(count[2] + " you control") {
+    } else if let some = QueuePatterns.controlSome.first(clause), let filter = permanentFilter(some[2]) {
+        condition.minCount = .permanents(filter)
+        condition.minCountValue = 1
+        condition.minCountOthers = some[1] == "another"
+    } else if let count = QueuePatterns.controlAtLeast.first(clause),
+              let what = countPhrase(count[2] + " you control") ?? permanentFilter(count[2]).map(Count.permanents) {
         condition.minCount = what
         condition.minCountValue = number(count[1])
     } else if let casts = QueuePatterns.castAtLeast.first(clause) {
