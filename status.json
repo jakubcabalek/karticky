@@ -73,7 +73,7 @@
       "note": "Saruman: ward {2} pro Goblins a Orcs už v main (PR 119, test wardGrantedToTribe); soupeř za zamíření platí {2}."
     },
     "e04184a0-4589-4399-8a83-532efb546bf6": {
-      "state": "in-pr",
+      "state": "merged",
       "pr": 136,
       "note": "Brave the Elements: odpověď sedí s Oracle textem. Engine teď zná ochranu před barvou do konce tahu; AI ji hraje v reakci na cílené odstranění (barva kouzla) a ve svém útoku před blokováním (barva většiny blokérů)."
     }
