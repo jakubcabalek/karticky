@@ -478,5 +478,28 @@
       }
     ],
     "answer": null
+  },
+  {
+    "id": "bbf6c180-38a4-4837-a983-1ee4d904ed0c",
+    "key": "engine:Aven Mindcensor",
+    "kind": "engine",
+    "card": "Aven Mindcensor",
+    "situation": "Party Time sesílá Aven Mindcensor (engine hraje jen část textu)",
+    "detail": [
+      "if an opponent would search a library, that player searches the top four cards of that library instead."
+    ],
+    "question": "Co má v téhle situaci udělat text „if an opponent would search a library, that player searches the top four cards of that library instead.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:51:57.665Z",
+    "engine": "a6e7af5a31",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 7,
+        "round": 8,
+        "seat": 0,
+        "at": "2026-12-11T00:51:57.665Z"
+      }
+    ],
+    "answer": null
   }
 ]
