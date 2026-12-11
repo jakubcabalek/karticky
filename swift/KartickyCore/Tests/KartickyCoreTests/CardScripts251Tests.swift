@@ -51,7 +51,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(alela.castOnly == [.artifact, .enchantment])
     #expect(has(alela, .cast, .tokens(.fixed(1), power: 1, toughness: 1, keywords: .flying, subtype: "faerie")))
     let alistair = try scripted("Alistair, the Brigadier")
-    #expect(alistair.castOnly == .artifact)
+    #expect(alistair.castHistoric)
     #expect(has(alistair, .cast, .tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "soldier")))
     _ = try scripted("Altar of the Pantheon")
     _ = try scripted("Aminatou, Veil Piercer")
@@ -68,13 +68,14 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(activates(try scripted("Ashling the Pilgrim"), .counters(.fixed(1), .own)))
     #expect(try scripted("Atarka, World Render").anthems.contains { $0.subtype == "dragon" && $0.keywords.contains(.doubleStrike) })
     #expect(try scripted("Aura Gnarlid").scaling?.count == .enchantments)
-    #expect(has(try scripted("Avacyn, Angel of Horror"), .creatureDies, .raise(.creature, toBattlefield: true, anyGraveyard: false)))
+    #expect(try scripted("Avacyn, Angel of Horror").returnsDying)
     #expect(has(try scripted("Avenging Huntbonder"), .attack, .pump(power: .fixed(0), toughness: .fixed(0), keywords: .doubleStrike)))
     let ayara = try scripted("Ayara, First of Locthwain")
-    #expect(has(ayara, .creatureEnters, .loseLifeOpponents(.fixed(1))) && has(ayara, .etb, .gainLife(.fixed(1))))
+    #expect(ayara.watches.contains { $0.filter.colors == ManaBit.black && $0.effects.contains(.loseLifeOpponents(.fixed(1))) })
+    #expect(has(ayara, .etb, .gainLife(.fixed(1))))
     #expect(activates(ayara, .draw(.fixed(1))))
     _ = try scripted("Barbara Wright")
-    #expect(has(try scripted("Bast, Panther Goddess"), .youAttack, .pump(power: .fixed(3), toughness: .fixed(3), keywords: [])))
+    #expect(has(try scripted("Bast, Panther Goddess"), .youAttack, .pump(power: .perCreature, toughness: .perCreature, keywords: [])))
     let beregond = try scripted("Beregond of the Guard")
     #expect(beregond.entersFilter == "human")
     #expect(has(beregond, .creatureEnters, .pumpTeam(power: .fixed(1), toughness: .fixed(1), keywords: .vigilance)))
@@ -82,13 +83,14 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(try scripted("Boneyard Mycodrax").scaling?.count == .graveyard(creaturesOnly: true, spellsOnly: false, all: false))
     #expect(watches(try scripted("Boomer Scrapper"), .counters(.fixed(1), .own)))
     _ = try scripted("Breaching Dragonstorm")
-    #expect(has(try scripted("Bred for the Hunt"), .teamCombatDamage, .draw(.fixed(1))))
+    let bred = try scripted("Bred for the Hunt")
+    #expect(bred.teamDamageCountersOnly && has(bred, .teamCombatDamage, .draw(.fixed(1))))
     #expect(has(try scripted("Bribe Taker"), .etb, .counters(.fixed(1), .own)))
     let brood = try scripted("Brood Sliver")
     #expect(brood.groupDamageFilter == "sliver")
     #expect(has(brood, .groupCombatDamage, .tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "sliver")))
     _ = try scripted("Burakos, Party Leader")
-    #expect(has(try scripted("Caldaia Guardian"), .creatureDies, .tokens(.fixed(2), power: 1, toughness: 1, keywords: [], subtype: "citizen")))
+    #expect(try scripted("Caldaia Guardian").watches.contains { $0.event == .dies && $0.filter.minValue == 4 })
     #expect(try scripted("Callidus Assassin").clone != nil)
     _ = try scripted("Captain Lannery Storm")
     #expect(has(try scripted("Cavalier of Thorns"), .etb, .rampLand(count: 1, tapped: true)))
@@ -106,10 +108,9 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     #expect(try scripted("Commander's Plate").attach?.equip != nil)
     #expect(try !scripted("Component Pouch").mana.isEmpty)
     let aberration = try scripted("Consuming Aberration")
-    #expect(aberration.scaling?.count == .graveyard(creaturesOnly: false, spellsOnly: false, all: true))
+    #expect(aberration.scaling?.count == .opponentGraveyards)
     #expect(has(aberration, .cast, .mill(.fixed(3))))
     #expect(try scripted("Crackling Drake").scaling?.count == .graveyard(creaturesOnly: false, spellsOnly: true, all: false))
-    #expect(has(try scripted("Crawling Sensation"), .landfall, .tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "insect")))
     _ = try scripted("Cream of the Crop")
     _ = try scripted("Crimson Honor Guard")
     _ = try scripted("Crown of Skemfar")
@@ -139,3 +140,78 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     game.apply([.treasure(.fixed(1))], controller: 0, source: nil, x: 0)
     #expect(game.battlefield.filter { $0.isToken && $0.controller == 0 && $0.types.contains(.artifact) }.count == 2)
 }
+
+// MARK: - Přesné filtry spouštěčů (barva, hodnota many, +1/+1 žeton, historic) a Avacyn
+
+private func testCard(_ name: String, _ type: String, _ cost: String, text: String = "", power: String = "2", toughness: String = "2", colors: [String] = []) -> EngineCard {
+    let json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "oracleText": .string(text), "power": .string(power), "toughness": .string(toughness),
+        "colors": .array(colors.map(JSONValue.string)), "colorIdentity": .array(colors.map(JSONValue.string)), "keywords": .array([]),
+    ]
+    return EngineCard(CardPrinting(json: json))
+}
+
+private func emptyTable() throws -> EngineGame {
+    let deck = try #require(OpponentDecks.all.first).deck
+    let game = EngineGame(decks: [EngineDeck(deck), EngineDeck(deck)], seed: 1)
+    game.battlefield.removeAll()
+    game.stack.removeAll()
+    return game
+}
+
+@discardableResult
+private func enter(_ game: EngineGame, _ card: EngineCard, seat: Int) -> Int {
+    game.cards.append(card)
+    let id = game.enter(game.cards.count - 1, controller: seat)
+    game.resolveStack()
+    return id
+}
+
+@Test func colorAndManaValueWatchesFilterTheirCreatures() throws {
+    let game = try emptyTable()
+    enter(game, try scripted("Ayara, First of Locthwain"), seat: 0)
+    let life = game.players[1].life
+    enter(game, testCard("Green Bear", "Creature — Bear", "{1}{G}", colors: ["G"]), seat: 0)
+    #expect(game.players[1].life == life)
+    enter(game, testCard("Black Bear", "Creature — Bear", "{1}{B}", colors: ["B"]), seat: 0)
+    #expect(game.players[1].life == life - 1)
+
+    let other = try emptyTable()
+    enter(other, try scripted("Caldaia Guardian"), seat: 0)
+    let small = enter(other, testCard("Small", "Creature — Bear", "{1}{G}"), seat: 0)
+    let big = enter(other, testCard("Big", "Creature — Giant", "{3}{G}{G}"), seat: 0)
+    func tokens() -> Int { other.battlefield.filter { $0.isToken && $0.controller == 0 }.count }
+    other.remove(small, to: .graveyard)
+    other.resolveStack()
+    #expect(tokens() == 0)
+    other.remove(big, to: .graveyard)
+    other.resolveStack()
+    #expect(tokens() == 2)
+}
+
+@Test func historicCastTriggerAndCounterDamageFilter() throws {
+    let alistair = try scripted("Alistair, the Brigadier")
+    #expect(alistair.castHistoric)
+    #expect(testCard("Relic", "Artifact", "{2}").isHistoric)
+    #expect(testCard("Hero", "Legendary Creature — Human", "{2}").isHistoric)
+    #expect(!testCard("Bear", "Creature — Bear", "{2}").isHistoric)
+    #expect(try scripted("Bred for the Hunt").teamDamageCountersOnly)
+}
+
+@Test func avacynReturnsDyingCreaturesAtNextEndStep() throws {
+    let game = try emptyTable()
+    enter(game, try scripted("Avacyn, Angel of Horror"), seat: 0)
+    let bear = enter(game, testCard("Bear", "Creature — Bear", "{1}{G}"), seat: 0)
+    game.apply([.tokens(.fixed(1), power: 1, toughness: 1, keywords: [], subtype: "spirit")], controller: 0, source: nil, x: 0)
+    let spirit = try #require(game.battlefield.first { $0.isToken }).id
+    game.remove(bear, to: .graveyard)
+    game.remove(spirit, to: .graveyard)
+    #expect(!game.battlefield.contains { cards(game, $0) == "Bear" })
+    #expect(game.delayedReturns.count == 1)
+    game.returnDelayed()
+    #expect(game.battlefield.contains { cards(game, $0) == "Bear" && $0.controller == 0 })
+    #expect(!game.battlefield.contains { $0.isToken })
+}
+
+private func cards(_ game: EngineGame, _ permanent: Permanent) -> String { game.cards[permanent.card].name }

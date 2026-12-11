@@ -52,11 +52,6 @@
       "flying, first strike, vigilance, trample, haste, protection"
     ]
   },
-  "Alistair, the Brigadier": {
-    "whenever you cast a historic spell, create a 1/1 white soldier creature token.": [
-      "whenever you cast an artifact spell, create a 1/1 white soldier creature token."
-    ]
-  },
   "Altar of the Pantheon": {
     "your devotion to each color and each combination of colors is increased by one.": []
   },
@@ -111,22 +106,9 @@
       "~ gets +1/+1 for each enchantment you control."
     ]
   },
-  "Avacyn, Angel of Horror": {
-    "whenever ~ or another nontoken creature you control dies, return that card to the battlefield under your control at the beginning of the next end step.": [
-      "whenever another nontoken creature you control dies, return target creature card from your graveyard to the battlefield."
-    ]
-  },
   "Avenging Huntbonder": {
     "whenever ~ attacks, put a double strike counter on another target attacking creature.": [
       "whenever ~ attacks, target creature gains double strike until end of turn."
-    ]
-  },
-  "Ayara, First of Locthwain": {
-    "whenever ~ or another black creature you control enters, each opponent loses 1 life and you gain 1 life.": [
-      "whenever ~ or another creature you control enters, each opponent loses 1 life and you gain 1 life."
-    ],
-    "{t}, sacrifice another black creature: draw a card.": [
-      "{t}, sacrifice another creature: draw a card."
     ]
   },
   "Barbara Wright": {
@@ -135,7 +117,7 @@
   "Bast, Panther Goddess": {
     "~ can't attack or block unless you control three or more creatures.": [],
     "whenever you attack, target attacking creature gets +x/+x until end of turn, where x is the number of creatures you control.": [
-      "whenever you attack, target creature gets +3/+3 until end of turn."
+      "whenever you attack, target creature gets +x/+x until end of turn, where x is the number of creatures you control."
     ]
   },
   "Beregond of the Guard": {
@@ -162,11 +144,6 @@
   "Breaching Dragonstorm": {
     "when a dragon you control enters, return ~ to its owner's hand.": []
   },
-  "Bred for the Hunt": {
-    "whenever a creature you control with a +1/+1 counter on it deals combat damage to a player, you may draw a card.": [
-      "whenever a creature you control deals combat damage to a player, draw a card."
-    ]
-  },
   "Bribe Taker": {
     "when ~ enters, for each kind of counter on permanents you control, you may put your choice of a +1/+1 counter or a counter of that kind on ~.": [
       "when ~ enters, put a +1/+1 counter on ~."
@@ -179,11 +156,6 @@
   },
   "Burakos, Party Leader": {
     "~ is also a cleric, rogue, warrior, and wizard.": []
-  },
-  "Caldaia Guardian": {
-    "whenever ~ or another creature you control with mana value 4 or greater dies, create two 1/1 green and white citizen creature tokens.": [
-      "whenever ~ or another creature you control dies, create two 1/1 green and white citizen creature tokens."
-    ]
   },
   "Callidus Assassin": {
     "polymorphine — you may have ~ enter tapped as a copy of any creature on the battlefield, except it has \"when ~ enters, destroy up to one other target creature with the same name as ~.\"": [
@@ -252,9 +224,6 @@
     "10—20 | put two component counters on ~.": []
   },
   "Consuming Aberration": {
-    "~'s power and toughness are each equal to the number of cards in your opponents' graveyards.": [
-      "~'s power and toughness are each equal to the number of cards in all graveyards."
-    ],
     "whenever you cast a spell, each opponent reveals cards from the top of their library until they reveal a land card, then puts those cards into their graveyard.": [
       "whenever you cast a spell, each opponent mills three cards."
     ]
@@ -262,11 +231,6 @@
   "Crackling Drake": {
     "~'s power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.": [
       "~'s power is equal to the number of instant and sorcery cards in your graveyard."
-    ]
-  },
-  "Crawling Sensation": {
-    "whenever one or more land cards are put into your graveyard from anywhere for the first time each turn, create a 1/1 green insect creature token.": [
-      "whenever a land you control enters, create a 1/1 green insect creature token."
     ]
   },
   "Cream of the Crop": {

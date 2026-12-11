@@ -170,7 +170,7 @@ private enum Patterns {
     static let bareX = Rx(#"(?<![{/])\bx\b(?![}/])"#)
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let watchHead = Rx(
-        #"^whenever (~ or )?(another|an?|one or more) (other )?([a-z\- ]+?) (?:(you control|an opponent controls|your opponents control|you don't control) )?(enters|enter|dies|die|attacks|attack|becomes tapped|become tapped|is put into a graveyard from the battlefield|are put into a graveyard from the battlefield)(?: under (your|an opponent's) control)?$"#
+        #"^whenever (~ or )?(another|an?|one or more) (other )?([a-z\- ]+?) (?:(you control|an opponent controls|your opponents control|you don't control) )?(?:with (mana value (\d+) or greater|a \+1/\+1 counter on it) )?(enters|enter|dies|die|attacks|attack|becomes tapped|become tapped|is put into a graveyard from the battlefield|are put into a graveyard from the battlefield)(?: under (your|an opponent's) control)?$"#
     )
     static let lifeCost = Rx(#"^pay (\d+) life$"#)
     static let counterCost = Rx(#"^remove (an?|one|two|three|\d+) \+1/\+1 counters? from ~$"#)
@@ -339,7 +339,10 @@ private func readEffects(_ text: String) -> [Effect] {
             if match[3] == "-" {
                 effects.append(.weaken(amount(match[4])))
             } else if match[1] == "+" {
-                effects.append(.pump(power: amount(match[2]), toughness: amount(match[4]), keywords: Abilities.parse(match[5])))
+                // „Gets +X/+X …, where X is the number of creatures you control“ (Bast): X podle počtu bytostí.
+                let perCreature = text.contains("where x is the number of creatures you control")
+                func scaled(_ value: Amount) -> Amount { perCreature && value == .x ? .perCreature : value }
+                effects.append(.pump(power: scaled(amount(match[2])), toughness: scaled(amount(match[4])), keywords: Abilities.parse(match[5])))
             }
         } else if let match = Patterns.teamGains.first(text), !Abilities.parse(match[1]).isEmpty {
             effects.append(.pumpTeam(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
@@ -598,6 +601,7 @@ func countPhrase(_ phrase: String) -> Count? {
     case "artifacts you control", "artifact you control": return .artifacts
     case "enchantments you control", "enchantment you control": return .enchantments
     case "your life total": return .life
+    case "cards in your opponents' graveyards", "card in your opponents' graveyards": return .opponentGraveyards
     case "creature cards in your graveyard", "creature card in your graveyard":
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: false)
     case "creature cards in all graveyards", "creature card in all graveyards":
@@ -698,6 +702,7 @@ extension EngineCard {
         for keyword in card.keywords {
             keywords.formUnion(Abilities.parse(keyword.lowercased()))
         }
+        colors = ManaBit.mask(card.colors)
         cascade = card.keywords.contains("Cascade")
         changeling = card.keywords.contains("Changeling")
 
@@ -880,6 +885,10 @@ extension EngineCard {
                 anthems.append(Anthem(keywords: keywords, countersOnly: true))
                 return true
             }
+        }
+        if text == "whenever ~ or another nontoken creature you control dies, return that card to the battlefield under your control at the beginning of the next end step." {
+            returnsDying = true
+            return true
         }
         if text.contains("would create one or more tokens") && text.contains("twice that many") {
             // Anointed Procession, Parallel Lives: dvojnásobek žetonů.
@@ -1121,6 +1130,7 @@ extension EngineCard {
             case "artifact": castOnly = .artifact
             case "enchantment": castOnly = .enchantment
             case "artifact or enchantment": castOnly = [.artifact, .enchantment]
+            case "historic": castHistoric = true
             default: return false
             }
             triggers[.cast, default: []] += effects
@@ -1226,6 +1236,9 @@ extension EngineCard {
             guard !colorWords.contains(word) || word == "artifact" || word == "colorless" else { return false }
             groupDamageFilter = word
             add(.groupCombatDamage)
+        } else if starts("whenever a creature you control with a +1/+1 counter on it deals combat damage to a player") {
+            teamDamageCountersOnly = true
+            add(.teamCombatDamage)
         } else if starts("whenever a creature you control deals combat damage to a player",
                          "whenever a creature you control deals combat damage to an opponent") {
             add(.teamCombatDamage)
@@ -1240,7 +1253,8 @@ extension EngineCard {
                          "whenever ~ or another creature enters under your control") {
             add(.creatureEnters)
             if head.hasPrefix("whenever ~ or another") { add(.etb) }
-        } else if let match = Patterns.tribalEnters.first(head), !["artifact", "enchantment", "land", "permanent", "token", "nontoken"].contains(match[1]) {
+        } else if let match = Patterns.tribalEnters.first(head),
+                  !["artifact", "enchantment", "land", "permanent", "token", "nontoken", "white", "blue", "black", "red", "green", "colorless"].contains(match[1]) {
             entersFilter = singular(match[1])
             add(.creatureEnters)
             if head.hasPrefix("whenever ~ or another") { add(.etb) }
@@ -1368,7 +1382,7 @@ func watchHead(_ head: String) -> Watch? {
     }
     guard let match = Patterns.watchHead.first(head) else { return nil }
     let event: Watch.Event
-    switch match[6] {
+    switch match[8] {
     case "enters", "enter": event = .enters
     case "dies", "die", "is put into a graveyard from the battlefield", "are put into a graveyard from the battlefield": event = .dies
     case "attacks", "attack": event = .attacks
@@ -1377,9 +1391,11 @@ func watchHead(_ head: String) -> Watch? {
     }
     guard var filter = permanentFilter(match[4]) else { return nil }
     filter.other = match[2] == "another" || !match[3].isEmpty || !match[1].isEmpty
-    if (match[6] == "dies" || match[6] == "die") && filter.types.isEmpty && filter.subtype == nil { filter.types = .creature }
+    if let minimum = Int(match[7]) { filter.minValue = minimum }
+    if match[6].contains("counter") { filter.countersOnly = true }
+    if (match[8] == "dies" || match[8] == "die") && filter.types.isEmpty && filter.subtype == nil { filter.types = .creature }
     var whose: Watch.Whose = .any
-    switch match[5] + match[7] {
+    switch match[5] + match[9] {
     case "you control", "your": whose = .you
     case "an opponent controls", "your opponents control", "you don't control", "an opponent's": whose = .opponent
     case "": whose = .any
@@ -1405,6 +1421,8 @@ func permanentFilter(_ phrase: String) -> PermanentFilter? {
             filter.nontoken = true
         } else if word == "token" {
             filter.tokenOnly = true
+        } else if let color = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"][word] {
+            filter.colors |= ManaBit.mask([color])
         } else if filter.subtype == nil, word.count > 2, word.allSatisfy({ $0.isLetter || $0 == "-" }),
                   !["white", "blue", "black", "red", "green", "colorless", "legendary", "nonland", "noncreature", "snow", "multicolored",
                     "monocolored", "attacking", "blocking", "tapped", "untapped", "historic", "modified", "outlaw", "equipped", "enchanted"].contains(word) {

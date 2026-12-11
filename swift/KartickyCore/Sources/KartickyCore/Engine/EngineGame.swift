@@ -253,6 +253,8 @@ final class EngineGame {
     var finished = false
     var winner: Int?
     var comboWin = false
+    /// Karty, které se vrátí na bojiště na začátku dalšího end stepu (Avacyn, Angel of Horror).
+    var delayedReturns: [DelayedReturn] = []
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -496,6 +498,7 @@ final class EngineGame {
         clearFloating()
         if going() { mainPhase(seat, precombat: false) }
         if going() {
+            returnDelayed()
             trigger(.endStep, of: seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
@@ -700,6 +703,9 @@ final class EngineGame {
         if let subtype = filter.subtype, !cards[permanent.card].isType(subtype) { return false }
         if filter.nontoken && permanent.isToken { return false }
         if filter.tokenOnly && !permanent.isToken { return false }
+        if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
+        if let minimum = filter.minValue, cards[permanent.card].manaValue < minimum { return false }
+        if filter.countersOnly && permanent.counters <= 0 { return false }
         return true
     }
 
@@ -761,6 +767,13 @@ final class EngineGame {
                 guard let effects = source.triggers[.creatureDies] else { continue }
                 if let filter = source.diesFilter, !model.isType(filter) { continue }
                 push(effects, controller: permanent.controller, source: other.id)
+            }
+            // Avacyn, Angel of Horror: karta se vrátí na začátku dalšího end stepu pod kontrolu hráče s Avacyn.
+            if !permanent.isToken, permanent.commanderSlot == nil,
+               model.returnsDying || battlefield.contains(where: { $0.controller == permanent.controller && cards[$0.card].returnsDying }),
+               let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
+                players[permanent.owner].graveyard.remove(at: position)
+                delayedReturns.append(DelayedReturn(card: permanent.printed ?? permanent.card, seat: permanent.controller))
             }
             // Persist (bez -1/-1 žetonu) a undying (bez +1/+1 žetonu): vrátí se s žetonem.
             let back = !permanent.isToken && permanent.commanderSlot == nil
@@ -980,6 +993,7 @@ final class EngineGame {
             }
             guard let effects = source.triggers[.cast] else { continue }
             if !source.castOnly.isEmpty && source.castOnly.isDisjoint(with: model.types) { continue }
+            if source.castHistoric && !model.isHistoric { continue }
             if !source.castExcept.isDisjoint(with: model.types) { continue }
             // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
             push(effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
@@ -1165,6 +1179,8 @@ final class EngineGame {
         case .enchantments: return mine { $0.types.contains(.enchantment) }
         case .subtype(let type): return mine { $0.isCreature && cards[$0.card].subtypes.contains(type) }
         case .life: return max(0, players[seat].life)
+        case .opponentGraveyards:
+            return players.indices.filter { $0 != seat }.reduce(0) { $0 + players[$1].graveyard.count }
         case .graveyard(let creaturesOnly, let spellsOnly, let all):
             let seats = all ? Array(players.indices) : [seat]
             return seats.flatMap { players[$0].graveyard }.filter { card in
@@ -1484,6 +1500,14 @@ final class EngineGame {
         return min(total, 200)
     }
 
+    /// Vrátí karty čekající na „beginning of the next end step“ (jen hráčům, kteří ještě hrají).
+    func returnDelayed() {
+        let waiting = delayedReturns
+        delayedReturns = []
+        for entry in waiting where players[entry.seat].alive { enter(entry.card, controller: entry.seat) }
+        if !waiting.isEmpty { refreshStatics() }
+    }
+
     /// Počet žetonů po zdvojovačích (Anointed Procession, Parallel Lives).
     func tokenCount(_ count: Int, controller: Int) -> Int {
         var total = count
@@ -1619,4 +1643,10 @@ func firstLogDifference(_ first: [GameLogTurn], _ second: [GameLogTurn]) -> (ste
         if left != right { return (index, left, right) }
     }
     return nil
+}
+
+/// Karta čekající na návrat na bojiště (Avacyn, Angel of Horror).
+struct DelayedReturn: Hashable, Sendable {
+    var card: Int
+    var seat: Int
 }
