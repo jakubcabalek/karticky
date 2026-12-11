@@ -563,3 +563,48 @@ private let tome = card("Tome of Legends", "Artifact", "{2}", text: "Tome of Leg
     game.apply([.proliferate], controller: 0, source: nil, x: 0)
     #expect(game.battlefield.first { $0.id == rose }?.power == 5)
 }
+
+// MARK: - Schopnosti ze hřbitova (CR 113.6k, unearth 702.84, embalm 702.128, eternalize 702.129, encore 702.141, scavenge 702.97)
+
+@Test func graveyardAbilitiesAreRead() {
+    let steel = EngineCard(card("Spectral Steel", "Enchantment — Aura", "{1}{W}", text: "Enchant creature\nEnchanted creature gets +2/+2.\n{1}{W}, Exile this card from your graveyard: Return another target Aura or Equipment card from your graveyard to your hand."))
+    #expect(steel.graveyardAbilities.count == 1)
+    let fiend = EngineCard(card("Hellspark Fiend", "Creature — Elemental", "{1}{R}", text: "Haste\nUnearth {1}{R} ({1}{R}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)", power: "3", toughness: "1"))
+    #expect(fiend.graveyardAbilities == [GraveyardAbility(cost: EngineCost("{1}{R}"), kind: .unearth)])
+    let witness = EngineCard(card("Timeless Witness", "Creature — Human Shaman", "{2}{G}{G}", text: "When this creature enters, return target card from your graveyard to your hand.\nEternalize {5}{G}{G}", power: "2", toughness: "1"))
+    #expect(witness.graveyardAbilities == [GraveyardAbility(cost: EngineCost("{5}{G}{G}"), kind: .embalm(eternalize: true))])
+    let brawler = EngineCard(card("Dodgy Jalopy", "Creature — Beast", "{3}{G}", text: "Scavenge {2}{G}", power: "4", toughness: "4"))
+    #expect(brawler.graveyardAbilities.first?.kind == .scavenge)
+}
+
+@Test func unearthReturnsWithHasteAndIsExiledAtEnd() {
+    let game = table()
+    for _ in 0..<2 { put(game, card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")) }
+    let fiend = add(game, card("Fiend", "Creature — Elemental", "{1}{R}", text: "Unearth {1}{R}", power: "3", toughness: "1"))
+    game.players[0].graveyard = [fiend]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    let back = game.battlefield.first { $0.card == fiend }
+    #expect(back?.exileAtEnd == true)
+    #expect(back?.canAct == true)
+    // Kdyby odcházela jinam, jde do exilu (ne do hřbitova).
+    game.remove(back!.id, to: .graveyard)
+    #expect(!game.players[0].graveyard.contains(fiend))
+}
+
+@Test func eternalizeMakesFourFourTokenAndScavengeAddsCounters() {
+    let game = table()
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 7)
+    let witness = add(game, card("Witness", "Creature — Human", "{2}{G}{G}", text: "Eternalize {5}{G}{G}", power: "2", toughness: "1"))
+    game.players[0].graveyard = [witness]
+    #expect(game.activateFromGraveyard(0, index: 0, ability: game.cards[witness].graveyardAbilities[0]))
+    let token = game.battlefield.first { $0.isToken && game.cards[$0.card].name == "Witness" }
+    #expect(token?.power == 4 && token?.toughness == 4)
+    #expect(game.players[0].graveyard.isEmpty)
+
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 3)
+    let jalopy = add(game, card("Jalopy", "Creature — Beast", "{3}{G}", text: "Scavenge {2}{G}", power: "4", toughness: "4"))
+    game.players[0].graveyard = [jalopy]
+    #expect(game.activateFromGraveyard(0, index: 0, ability: game.cards[jalopy].graveyardAbilities[0]))
+    #expect(game.battlefield.first { $0.id == token?.id }?.power == 8)
+}

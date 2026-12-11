@@ -143,6 +143,8 @@ struct Permanent {
     var megamorph = false
     /// Pojmenované žetony kromě +1/+1 a věrnosti (CR 122): charge, quest, page, shield, flying …
     var named: [String: Int] = [:]
+    /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
+    var exileAtEnd = false
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -597,6 +599,7 @@ final class EngineGame {
 
     private func endTurn() {
         let seat = active
+        for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
         if players[seat].alive {
             while players[seat].hand.count > 7 { discard(seat, 1) }
         }
@@ -797,6 +800,8 @@ final class EngineGame {
     /// Permanent opustí bojiště. Velitel jde do zóny velitele, žeton zmizí, umírající bytost spustí „dies“.
     func remove(_ id: Int, to destination: Destination) {
         guard let position = index(of: id) else { return }
+        // Unearth (CR 702.84a): kdyby odcházela jinam než do exilu, jde do exilu.
+        let destination = battlefield[position].exileAtEnd && !battlefield[position].isToken ? .exile : destination
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
         note(permanent.controller, "z bojiště odchází \(model.name)")
@@ -1862,6 +1867,57 @@ final class EngineGame {
         guard amount > 0, !useShield(id), let index = index(of: id) else { return }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
+    }
+
+    /// Aktivuje schopnost karty ve hřbitově (karta je `graveyard[index]`). `false` = nejde zaplatit.
+    @discardableResult
+    func activateFromGraveyard(_ seat: Int, index: Int, ability: GraveyardAbility) -> Bool {
+        guard players[seat].graveyard.indices.contains(index), pay(seat, ability.cost) else { return false }
+        let card = players[seat].graveyard.remove(at: index)
+        let model = cards[card]
+        note(seat, "aktivuje ze hřbitova \(model.name)")
+        switch ability.kind {
+        case .exileFor(let effects):
+            apply(effects, controller: seat, source: nil, x: 0)
+        case .unearth:
+            let id = enter(card, controller: seat)
+            if let position = self.index(of: id) {
+                battlefield[position].exileAtEnd = true
+                battlefield[position].sick = false
+            }
+        case .embalm(let eternalize):
+            var copy = model
+            if eternalize {
+                copy.power = 4
+                copy.toughness = 4
+            }
+            cards.append(copy)
+            enter(cards.count - 1, controller: seat, token: true)
+        case .encore:
+            cards.append(model)
+            for _ in opponents(of: seat) {
+                let id = enter(cards.count - 1, controller: seat, token: true)
+                if let position = self.index(of: id) {
+                    battlefield[position].exileAtEnd = true
+                    battlefield[position].sick = false
+                }
+            }
+        case .scavenge:
+            if let best = battlefield.filter({ $0.controller == seat && $0.isCreature }).max(by: { threat($0) < threat($1) }),
+               let position = self.index(of: best.id) {
+                addCounters(position, model.power)
+            }
+        case .returnSelf(let toBattlefield):
+            if toBattlefield {
+                enter(card, controller: seat)
+            } else {
+                players[seat].hand.append(card)
+            }
+            resolveStack()
+            return true
+        }
+        resolveStack()
+        return true
     }
 
     /// Shield counter (CR 122.1c): místo zranění nebo zničení se sundá jeden shield žeton. `true` = permanent je chráněný.

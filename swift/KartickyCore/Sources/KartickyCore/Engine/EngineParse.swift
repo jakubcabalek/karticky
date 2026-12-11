@@ -154,6 +154,9 @@ private enum Patterns {
     static let namedScaling = Rx(#"^~ gets \+1/\+1 for each ([a-z]+) counter on it\.?$"#)
     static let namedCost = Rx("^remove (\(numberPattern)) ([a-z]+) counters? from ~( and sacrifice it)?$")
     static let namedPut = Rx("put (\(numberPattern)) ([a-z]+) counters? on (~|it|target creature you control|target creature)(?:\\.|$| )")
+    static let graveyardKeyword = Rx(#"^(unearth|embalm|eternalize|encore|scavenge) ((?:\{[^}]+\})+)\.?$"#)
+    static let graveyardExile = Rx(#"^((?:\{[^}]+\})+), exile ~ from your graveyard: (.+)$"#)
+    static let graveyardReturn = Rx(#"^((?:\{[^}]+\})+): return ~ from your graveyard to (your hand|the battlefield)(?: tapped)?\.?(?: activate only as a sorcery\.)?$"#)
     static let impulse = Rx("exile the top (?:(\(numberPattern)) )?cards? of your library")
     static let power = Rx(#"power (\d+) or (greater|less)"#)
     static let manaValue = Rx(#"mana value (\d+) or less"#)
@@ -936,6 +939,10 @@ extension EngineCard {
             text = String(text[dash.upperBound...])
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        if let ability = readGraveyardAbility(text) {
+            graveyardAbilities.append(ability)
+            return true
+        }
         if text.hasPrefix("while voting, vote an additional time") {
             extraVote = true
             return true
@@ -1270,6 +1277,29 @@ extension EngineCard {
             return store(trigger: text, effects: effects)
         }
         return isHarmless(text)
+    }
+
+    /// Schopnost ze hřbitova; `nil` = odstavec takovou schopností není (nebo jí engine nerozumí).
+    private func readGraveyardAbility(_ text: String) -> GraveyardAbility? {
+        if let match = Patterns.graveyardKeyword.first(text) {
+            let cost = EngineCost(match[2])
+            switch match[1] {
+            case "unearth": return isCreature ? GraveyardAbility(cost: cost, kind: .unearth) : nil
+            case "embalm": return GraveyardAbility(cost: cost, kind: .embalm(eternalize: false))
+            case "eternalize": return GraveyardAbility(cost: cost, kind: .embalm(eternalize: true))
+            case "encore": return GraveyardAbility(cost: cost, kind: .encore)
+            case "scavenge": return GraveyardAbility(cost: cost, kind: .scavenge)
+            default: return nil
+            }
+        }
+        if let match = Patterns.graveyardExile.first(text) {
+            let effects = parseEffects(match[2])
+            return effects.isEmpty || text.contains("activate only if") ? nil : GraveyardAbility(cost: EngineCost(match[1]), kind: .exileFor(effects))
+        }
+        if let match = Patterns.graveyardReturn.first(text), !text.contains("activate only if") {
+            return GraveyardAbility(cost: EngineCost(match[1]), kind: .returnSelf(toBattlefield: match[2] == "the battlefield"))
+        }
+        return nil
     }
 
     /// Druh kouzla ve „whenever you cast a/an [druh] spell“: typy, barvy, vícebarevné, bezbarvé, podtyp.

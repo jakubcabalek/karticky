@@ -291,8 +291,45 @@ extension EngineGame {
             if !castBest(seat, precombat: precombat) { break }
         }
         guard !finished, players[seat].alive else { return }
+        useGraveyard(seat, precombat: precombat)
         useAbilities(seat)
         if !precombat { cycleCards(seat) }
+    }
+
+    /// Schopnosti karet ve hřbitově: co se vyplatí a na co zbývá mana (unearth a encore jen před bojem).
+    private func useGraveyard(_ seat: Int, precombat: Bool) {
+        var rounds = 0
+        while rounds < 6, !finished, players[seat].alive {
+            rounds += 1
+            var best: (index: Int, ability: GraveyardAbility, score: Double)?
+            for (index, card) in players[seat].graveyard.enumerated() {
+                for ability in cards[card].graveyardAbilities where canPay(seat, ability.cost) {
+                    guard let value = graveyardScore(seat, card: card, ability: ability, precombat: precombat), value >= 25 else { continue }
+                    if best == nil || value > best!.score { best = (index, ability, value) }
+                }
+            }
+            guard let best else { return }
+            activateFromGraveyard(seat, index: best.index, ability: best.ability)
+        }
+    }
+
+    func graveyardScore(_ seat: Int, card: Int, ability: GraveyardAbility, precombat: Bool) -> Double? {
+        let model = cards[card]
+        let body = Double(model.power + model.toughness)
+        switch ability.kind {
+        case .exileFor(let effects):
+            return score(effects, seat: seat, x: 0, precombat: precombat)
+        case .unearth:
+            return precombat && model.isCreature ? 20 + 3 * Double(model.power) : nil
+        case .embalm(let eternalize):
+            return model.isPermanent ? 30 + 2 * (eternalize ? 8 : body) : nil
+        case .encore:
+            return precombat ? 20 + 3 * Double(model.power * opponents(of: seat).count) : nil
+        case .scavenge:
+            return battlefield.contains { $0.controller == seat && $0.isCreature } ? 20 + 4 * Double(model.power) : nil
+        case .returnSelf(let toBattlefield):
+            return toBattlefield ? 30 + 2 * body : 25 + Double(model.manaValue)
+        }
     }
 
     // MARK: - Hlasování

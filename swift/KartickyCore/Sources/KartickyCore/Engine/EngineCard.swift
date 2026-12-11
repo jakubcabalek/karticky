@@ -226,6 +226,26 @@ enum Effect: Hashable, Sendable {
     }
 }
 
+/// Aktivovaná schopnost karty ve hřbitově: náklad many a co udělá.
+struct GraveyardAbility: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        /// „Exile ~ from your graveyard: [efekty]“.
+        case exileFor([Effect])
+        /// Unearth (CR 702.84): zpět na bojiště s haste, na konci tahu do exilu, a kdyby odcházela jinam, jde do exilu.
+        case unearth
+        /// Embalm (CR 702.128) / eternalize (CR 702.129, 4/4): žeton jako kopie karty, karta do exilu.
+        case embalm(eternalize: Bool)
+        /// Encore (CR 702.141): za každého soupeře žeton kopie s haste, na konci tahu se obětuje.
+        case encore
+        /// Scavenge (CR 702.97): +1/+1 žetony podle síly karty na tvou bytost.
+        case scavenge
+        /// „Return ~ from your graveyard to your hand / the battlefield“.
+        case returnSelf(toBattlefield: Bool)
+    }
+    var cost: EngineCost
+    var kind: Kind
+}
+
 /// Hlasování o dvou možnostech (CR 701.38).
 struct Vote: Hashable, Sendable {
     var labels: [String]
@@ -505,6 +525,9 @@ struct EngineCard: Sendable {
     var enterNamed: [String: Int] = [:]
     /// „~ gets +1/+1 for each time counter on it“: +1/+1 za každý žeton tohoto jména.
     var namedScaling: String?
+    /// Schopnosti, které fungují ze hřbitova (CR 113.6k: „exile ~ from your graveyard: …“, unearth, embalm, eternalize,
+    /// encore, scavenge, „return ~ from your graveyard to …“).
+    var graveyardAbilities: [GraveyardAbility] = []
     /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
     var megamorph = false
     var disguise = false

@@ -93,3 +93,16 @@ sundá jeden shield žeton. Proliferate přidá po jednom od každého druhu.
 | `{1}, {t}, remove a page counter from ~: draw a card.` | náklad `.removeNamed("page", 1)` |
 | `remove three quest counters from ~ and sacrifice it: draw two cards.` | `.removeNamed` + obětování |
 | `~ gets +1/+1 for each time counter on it.` | `namedScaling` |
+
+## Schopnosti ze hřbitova (CR 113.6k)
+
+AI je po kouzlech zkusí v hlavní fázi (unearth a encore jen před bojem), když se vyplatí a je na ně mana.
+
+| Věta | Druh |
+| --- | --- |
+| `{1}{w}, exile ~ from your graveyard: return target … to your hand.` | `.exileFor(efekty)` |
+| `{2}{g}: return ~ from your graveyard to your hand.` | `.returnSelf` |
+| `unearth {1}{r}` | zpět s haste, na konci tahu a místo každého jiného odchodu do exilu (CR 702.84) |
+| `embalm {5}{w}` / `eternalize {2}{w}{w}` | žeton kopie (eternalize 4/4) |
+| `encore {3}{r}` | žeton kopie s haste za každého soupeře, na konci tahu pryč |
+| `scavenge {4}{b}` | +1/+1 žetony podle síly karty na tvou bytost |
