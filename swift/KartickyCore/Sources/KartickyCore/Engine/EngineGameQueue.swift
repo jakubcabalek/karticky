@@ -85,27 +85,6 @@ extension EngineGame {
             guard let index = mine.max(by: { size - battlefield[$0].basePower < size - battlefield[$1].basePower }) else { return }
             battlefield[index].tempPower += max(0, size - battlefield[index].basePower)
             battlefield[index].tempToughness += max(0, size - battlefield[index].baseToughness)
-        case .blinkOwn(let except):
-            // „You may“: AI bliká jen bytost, které návrat něco dá (spouštěč příchodu, zranění, −1/−1 žetony).
-            let candidates = battlefield.filter { permanent in
-                permanent.controller == controller && permanent.isCreature && !permanent.has(.shroud) && permanent.commanderSlot == nil
-                    && except.map { !cards[permanent.card].isType($0) } ?? true
-                    && (cards[permanent.card].triggers[.etb] != nil || permanent.damage > 0 || permanent.counters < 0)
-            }
-            guard let pick = candidates.max(by: { threat($0) < threat($1) }) else { return }
-            remove(pick.id, to: .exile)
-            // Žeton v exilu zaniká (CR 111.7); karta se vrací jako nový objekt (CR 400.7).
-            if !pick.isToken { enter(pick.printed ?? pick.card, controller: controller, owner: pick.owner) }
-        case .exileUntilEndStep:
-            // Odstraní soupeřova nejlepšího blokujícího na tenhle boj; vrátí se majiteli na začátku dalšího end stepu.
-            let candidates = battlefield.filter { permanent in
-                permanent.controller != controller && permanent.isCreature && permanent.id != source && permanent.commanderSlot == nil
-                    && targetable(permanent, by: controller)
-            }
-            guard let pick = candidates.max(by: { threat($0) < threat($1) }) else { return }
-            payWard(controller, pick.id)
-            remove(pick.id, to: .exile)
-            if !pick.isToken { delayedReturns.append(DelayedReturn(card: pick.printed ?? pick.card, seat: pick.owner)) }
         case .ifActiveHasMore(let what, let effects):
             // Intervening if (CR 603.4): podmínka platí i při vyhodnocení.
             guard active != controller, count(what, for: active) > count(what, for: controller) else { return }

@@ -1297,9 +1297,10 @@ final class EngineGame {
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
         free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
-        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil, alternative: Bool = false
     ) -> Bool {
         if mutateOnto != nil && cards[card].mutate == nil { return false }
+        if alternative && (cards[card].altCost == nil || handIndex == nil) { return false }
         // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
         let adventureSide = adventure || prepared != nil ? side(card) : nil
         if (adventure || prepared != nil) && adventureSide == nil { return false }
@@ -1311,6 +1312,7 @@ final class EngineGame {
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
+            : alternative ? cards[card].altCost!.cost
             : mutateOnto != nil ? cards[card].mutate!
             : graveyardIndex != nil ? (model.flashback ?? model.cost)
             : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
@@ -1346,6 +1348,10 @@ final class EngineGame {
             if battlefield.contains(where: { cards[$0.card].anthems.contains { $0.minNoncreatureCasts != nil } }) { refreshStatics() }
         }
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
+        if alternative, let alt = cards[card].altCost {
+            payExtra(alt.extra, seat: seat, source: nil)
+            note(seat, "platí alternativní cenu")
+        }
         touch(seat, card)
         if !model.isCreature {
             for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].has(.prowess) {
@@ -1388,12 +1394,12 @@ final class EngineGame {
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
         exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
-        mutateOnto: Int? = nil
+        mutateOnto: Int? = nil, alternative: Bool = false
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
             exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
-            mutateOnto: mutateOnto
+            mutateOnto: mutateOnto, alternative: alternative
         ) else { return false }
         resolveStack()
         return true
@@ -1410,7 +1416,7 @@ final class EngineGame {
             if top.card != nil, let response = counterResponse(to: top) {
                 if putOnStack(
                     response.seat, card: players[response.seat].hand[response.handIndex], handIndex: response.handIndex,
-                    commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid
+                    commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid, alternative: response.alternative
                 ) { continue }
             }
             if top.card != nil, let copy = copyResponse(to: top) {
@@ -1716,6 +1722,7 @@ final class EngineGame {
             for pick in flickerTargets(controller, flicker, source: source) {
                 guard let index = index(of: pick.id) else { continue }
                 let permanent = battlefield[index]
+                if permanent.controller != controller { payWard(controller, pick.id) }
                 remove(pick.id, to: .exile)
                 // Žeton v exilu zaniká, velitel jde do příkazové zóny (CR 111.7, 903.9a).
                 guard !permanent.isToken, permanent.commanderSlot == nil else { continue }
@@ -1969,7 +1976,7 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
-        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
+        case .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
             applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)
