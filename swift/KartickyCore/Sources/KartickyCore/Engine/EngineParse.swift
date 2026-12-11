@@ -1076,6 +1076,7 @@ extension EngineCard {
             return true
         }
         if !text.contains("until end of turn") {
+            let chosenType = text.contains("creatures you control of the chosen type") || text.contains("creatures of the chosen type you control")
             var text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
                 .replacingOccurrences(of: "creatures you control of the chosen type", with: "creatures you control")
                 .replacingOccurrences(of: "creatures of the chosen type you control", with: "creatures you control")
@@ -1152,6 +1153,12 @@ extension EngineCard {
                     anthem.minCountValue = condition.minCountValue
                     anthem.minNoncreatureCasts = condition.minNoncreatureCasts
                     if condition.untappedOnly { anthem.untappedOnly = true }
+                    // „Creatures you control of the chosen type“: podtyp dosadí permanent podle své volby.
+                    if chosenType {
+                        guard anthem.subtype == nil, !anthem.selfOnly else { return false }
+                        anthem.subtype = chosenTypeMarker
+                        choosesCreatureType = true
+                    }
                     anthems.append(anthem)
                 }
                 return true

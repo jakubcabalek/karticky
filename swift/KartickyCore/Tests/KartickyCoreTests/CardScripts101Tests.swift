@@ -443,3 +443,12 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     #expect(permanent(game, bear)?.counters == -1)
     #expect(permanent(game, shade)?.counters == 0)
 }
+
+@Test func chosenTypeLordBoostsOnlyThatType() {
+    let game = emptyTable()
+    put(game, printing("Banner", "Artifact", "{2}", text: "As this artifact enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1."))
+    let bear = put(game, creature("Bear", 2))
+    let goblin = put(game, creature("Goblin", 2, type: "Creature — Goblin"))
+    #expect(permanent(game, bear)?.power == 3)
+    #expect(permanent(game, goblin)?.power == 2)
+}

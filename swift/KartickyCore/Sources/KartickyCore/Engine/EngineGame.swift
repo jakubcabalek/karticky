@@ -958,7 +958,13 @@ final class EngineGame {
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
-                    if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
+                    if var subtype = anthem.subtype {
+                        if subtype == chosenTypeMarker {
+                            guard let chosen = permanent.chosenType else { continue }
+                            subtype = chosen
+                        }
+                        if !cards[battlefield[index].card].isType(subtype) { continue }
+                    }
                     if anthem.tappedOnly {
                         battlefield[index].tappedKeywords.formUnion(anthem.keywords)
                         continue
