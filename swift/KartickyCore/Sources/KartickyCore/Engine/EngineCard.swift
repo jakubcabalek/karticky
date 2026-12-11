@@ -314,8 +314,6 @@ enum Effect: Hashable, Sendable {
     case addColoredMana([ManaMask])
     case holdUntilNextTurn(Hold)
     case untapSelf
-    case explore(Int)
-    case connive
     case bolster(Int)
     case support(Int)
     case returnLand

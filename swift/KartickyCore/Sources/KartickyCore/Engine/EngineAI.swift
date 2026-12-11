@@ -1103,10 +1103,6 @@ extension EngineGame {
                 return nil
             case .digOnto(let dig):
                 value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
-            case .explore(let times):
-                value = 12 * Double(times)
-            case .connive:
-                value = 15
             case .bolster(let count), .support(let count):
                 guard !myCreatures.isEmpty else { break }
                 value = 8 * Double(count)
