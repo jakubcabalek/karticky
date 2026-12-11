@@ -225,7 +225,7 @@ enum Destination {
 
 /// Výsledek jedné hry.
 public struct EngineGameResult: Sendable {
-    /// Sedadlo vítěze; `nil` = hra se do limitu tahů nerozhodla.
+    /// Sedadlo vítěze; `nil` = remíza nebo dosažení limitu tahů.
     public var winner: Int?
     /// Umístění podle sedadel (1 = vítěz; kdo zůstal u nerozhodnuté hry, dělí nejlepší místo).
     public var places: [Int]
@@ -449,7 +449,7 @@ final class EngineGame {
         let winnerSeat = finished ? winner : nil
         return EngineGameResult(
             winner: winnerSeat, places: places,
-            turns: winnerSeat.map { players[$0].turns } ?? maxTurns,
+            turns: winnerSeat.map { players[$0].turns } ?? (finished ? players.map(\.turns).max() ?? 0 : maxTurns),
             reasons: players.map(\.lossReason), manaSpent: players.map(\.manaSpent),
             cardsDrawn: players.map(\.cardsDrawn), spellsCast: players.map(\.spellsCast),
             playerTurns: players.map(\.turns), comboWin: comboWin,
@@ -1123,17 +1123,26 @@ final class EngineGame {
 
     func eliminate(_ seat: Int, _ reason: LossReason) {
         guard players[seat].alive, !finished else { return }
-        players[seat].place = aliveCount
-        players[seat].alive = false
-        players[seat].lossReason = reason
-        note(seat, "vypadává ze hry (\(reason.label))")
-        battlefield.removeAll { $0.controller == seat || $0.owner == seat }
+        eliminate([(seat, reason)])
+    }
+
+    /// CR 104.4a, 704.3: ztráty v jedné kontrole se projeví současně.
+    private func eliminate(_ losses: [(seat: Int, reason: LossReason)]) {
+        let place = aliveCount - losses.count + 1
+        let seats = Set(losses.map(\.seat))
+        for (seat, reason) in losses {
+            players[seat].place = place
+            players[seat].alive = false
+            players[seat].lossReason = reason
+            note(seat, "vypadává ze hry (\(reason.label))")
+        }
+        battlefield.removeAll { seats.contains($0.controller) || seats.contains($0.owner) }
         for index in battlefield.indices {
             if let host = battlefield[index].attachedTo, self.index(of: host) == nil { battlefield[index].attachedTo = nil }
-            if battlefield[index].attacking == seat { battlefield[index].attacking = nil }
+            if let defender = battlefield[index].attacking, seats.contains(defender) { battlefield[index].attacking = nil }
         }
-        stack.removeAll { $0.controller == seat }
-        if monarch == seat { monarch = nil }
+        stack.removeAll { seats.contains($0.controller) }
+        if let monarch, seats.contains(monarch) { self.monarch = nil }
         refreshStatics()
         let left = players.indices.filter { players[$0].alive }
         if left.count <= 1 {
@@ -1149,17 +1158,17 @@ final class EngineGame {
         while changed && !finished && rounds < 50 {
             changed = false
             rounds += 1
-            for seat in players.indices where players[seat].alive {
-                if players[seat].life <= 0 {
-                    eliminate(seat, players[seat].lastHit)
-                    changed = true
-                } else if players[seat].poison >= 10 {
-                    eliminate(seat, .poison)
-                    changed = true
-                } else if players[seat].commanderDamage.contains(where: { $0 >= 21 }) {
-                    eliminate(seat, .commanderDamage)
-                    changed = true
-                }
+            let losses: [(seat: Int, reason: LossReason)] = players.indices.compactMap { seat in
+                let player = players[seat]
+                guard player.alive else { return nil }
+                if player.life <= 0 { return (seat, player.lastHit) }
+                if player.poison >= 10 { return (seat, .poison) }
+                if player.commanderDamage.contains(where: { $0 >= 21 }) { return (seat, .commanderDamage) }
+                return nil
+            }
+            if !losses.isEmpty {
+                eliminate(losses)
+                changed = true
             }
             if finished { return }
             var dead: [Int] = []
@@ -1176,6 +1185,10 @@ final class EngineGame {
                 } else if cards[permanent.card].isAura && permanent.attachedTo == nil && permanent.mana.isEmpty {
                     dead.append(permanent.id)
                 }
+            }
+            // CR 704.5h: deathtouch platí jen od předchozí kontroly, i když nezničitelnost zničení zabránila.
+            for index in battlefield.indices where battlefield[index].deathtouched {
+                battlefield[index].deathtouched = false
             }
             for id in dead {
                 remove(id, to: .graveyard)
