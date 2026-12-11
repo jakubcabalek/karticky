@@ -738,6 +738,11 @@ async function route(request, response) {
           // Vlastní sestava boje (attack:… / block:…): legálnost ověří engine při přehrání.
           const combat = current.pending.combat && /^(attack|block):/.test(String(input.optionId)) && String(input.optionId).startsWith(current.pending.combat.kind);
           if (!listed && !combat) throw httpError(400, 'Taková akce v seznamu enginu není');
+          // Oprava na stejný tah, jaký pilot navrhl, by do tréninku přidala šum: to je „Potvrdit tah“.
+          const sameMove = (id) => String(id).replace(/:(.*)$/, (_, rest) => `:${rest.split(',').filter(Boolean).sort().join(',')}`);
+          if (combat && sameMove(input.optionId) === sameMove(current.pending.options[current.pending.suggested].id)) {
+            throw httpError(400, 'Tohle je stejná sestava, jakou navrhl pilot. Pokud s ní souhlasíš, použij „Potvrdit tah“.');
+          }
           const before = [...game.choices];
           correction = correctionFrom(game, current, { kind: 'action', optionId: input.optionId, comment: input.comment });
           result = await runGame(game, { choices: [...before, input.optionId] });

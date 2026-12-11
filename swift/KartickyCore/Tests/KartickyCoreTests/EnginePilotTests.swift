@@ -133,7 +133,7 @@ private var precons: [Deck] {
         if !step.corrected { #expect(step.alternatives.allSatisfy { $0.whyNot != nil }) }
     }
     // Rozhodnutí soupeře se nepřehrávají volbami: steps jsou jen sledovaného hráče.
-    #expect(run.steps.allSatisfy(\.watched))
+    #expect(run.steps.allSatisfy { $0.watched })
     #expect(run.steps.map(\.index) == run.steps.indices.map { Optional($0) })
 }
 
