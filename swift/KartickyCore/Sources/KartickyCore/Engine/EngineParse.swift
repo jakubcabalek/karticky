@@ -156,6 +156,8 @@ private enum Patterns {
     static let annihilator = Rx(#"(?:^|, )annihilator (\d+)"#)
     static let cycling = Rx(#"^([a-z ]*?)cycling ((?:\{[^}]+\})+)"#)
     static let flashback = Rx(#"^flashback ((?:\{[^}]+\})+)$"#)
+    static let wardAnthem = Rx(#"^(other )?([a-z, ]*?)(?:creatures )?you control have ward \{(\d+)\}\.?$"#)
+    static let sacrificeHead = Rx(#"^whenever (you|a player|an opponent) sacrifices? (another |an? |one or more )(other )?([a-z\- ]+?)$"#)
     static let tribalLord = Rx(#"^(other )?([a-z]+s) you control (?=get|have)"#)
     static let selfBonus = Rx(#"^~ gets \+(\d+)/\+(\d+)\.?$"#)
     static let lifeAboveStart = Rx(#"^as long as you have at least (\d+) life more than your starting life total, "#)
@@ -355,6 +357,8 @@ private func readEffects(_ text: String) -> [Effect] {
         effects.append(.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
     } else if Patterns.regenerateSelf.matches(text) {
         effects.append(.regenerateSelf)
+    } else if text.hasPrefix("when ~ dies, put it on the bottom of its owner's library") {
+        effects.append(.tuckSelf)
     }
     if text.contains("target creature can't be blocked this turn") || text.contains("target creature you control can't be blocked this turn") {
         effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
@@ -1033,6 +1037,18 @@ extension EngineCard {
                 condition.minLife = Int(match[1])
                 text = Patterns.minLifeSuffix.replace(text, with: ".")
             }
+            // „Goblins and Orcs you control have ward {2}“ (Saruman): ward pro zasažené bytosti.
+            if let match = Patterns.wardAnthem.first(text) {
+                let kinds = match[2].replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
+                    .filter { !["and", "or", "creatures", "creature"].contains($0) }
+                let cost = Int(match[3]) ?? 2
+                if kinds.isEmpty {
+                    anthems.append(Anthem(othersOnly: !match[1].isEmpty, ward: cost))
+                } else {
+                    for kind in kinds { anthems.append(Anthem(othersOnly: !match[1].isEmpty, subtype: singular(kind), ward: cost)) }
+                }
+                return true
+            }
             // „Other Angels you control get +1/+1“: kmenový lord psaný množným číslem typu.
             if let match = Patterns.tribalLord.first(text), !["creatures", "permanents", "lands", "artifacts", "enchantments", "tokens"].contains(match[2]) {
                 text = match[1] + singular(match[2]) + " creatures you control " + String(text.dropFirst(match[0].count))
@@ -1121,9 +1137,27 @@ extension EngineCard {
             return true
         }
         if Patterns.trigger.matches(text) {
-            let effects = parseEffects(text)
+            var body = text
+            var measure: Watch.Measure?
+            for (phrase, kind) in [("life equal to that creature's toughness", Watch.Measure.toughness),
+                                   ("life equal to that creature's power", .power)] where body.contains(phrase) {
+                body = body.replacingOccurrences(of: phrase, with: "x life")
+                measure = kind
+            }
+            let once = body.hasSuffix(" this ability triggers only once each turn.")
+            if once { body = String(body.dropLast(" this ability triggers only once each turn.".count)) }
+            let effects = parseEffects(body)
             guard !effects.isEmpty else { return isHarmless(text) }
-            return store(trigger: text, effects: effects)
+            let before = watches.count
+            guard store(trigger: body, effects: effects) else { return false }
+            if watches.count > before {
+                watches[watches.count - 1].x = measure
+                watches[watches.count - 1].oncePerTurn = once
+            } else if measure != nil || once {
+                // Jen obecné spouštěče umí X z permanentu a „jednou za tah“; jinde by to bylo nepřesné.
+                return false
+            }
+            return true
         }
         return isHarmless(text)
     }
@@ -1275,7 +1309,7 @@ extension EngineCard {
                 case .enters: add(.etb)
                 case .dies: add(.dies)
                 case .attacks: add(.attack)
-                case .becomesTapped: break
+                case .becomesTapped, .sacrificed: break
                 }
             }
         } else {
@@ -1354,6 +1388,11 @@ private extension Set where Element == String {
 func watchHead(_ head: String) -> Watch? {
     if head == "whenever ~ becomes tapped" || head == "whenever ~ attacks or becomes tapped" {
         return Watch(event: .becomesTapped, selfOnly: true, effects: [])
+    }
+    if let match = Patterns.sacrificeHead.first(head), var filter = permanentFilter(match[4]) {
+        filter.other = match[2] == "another " || !match[3].isEmpty
+        let whose: Watch.Whose = match[1] == "you" ? .you : match[1] == "an opponent" ? .opponent : .any
+        return Watch(event: .sacrificed, whose: whose, filter: filter, batch: match[2] == "one or more ", effects: [])
     }
     guard let match = Patterns.watchHead.first(head) else { return nil }
     let event: Watch.Event

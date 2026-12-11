@@ -67,17 +67,27 @@ extension EngineGame {
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
     private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
-        switch cards[permanent.card].ward {
+        switch wardOf(permanent) {
         case nil: return true
         case .other: return false
         case .mana(let cost): return availableMana(seat).count >= cost
         }
     }
 
+    /// Ward permanentu: vlastní plus propůjčený (každá instance se platí zvlášť, CR 702.21).
+    func wardOf(_ permanent: Permanent) -> Ward? {
+        switch (cards[permanent.card].ward, permanent.bonusWard) {
+        case (.other, _): return .other
+        case (.mana(let own), let bonus): return .mana(own + bonus)
+        case (nil, 0): return nil
+        case (nil, let bonus): return .mana(bonus)
+        }
+    }
+
     /// Při vyhodnocení efektu: zaplatí ward vybraného cíle.
     private func payWard(_ seat: Int, _ id: Int?) {
         guard resolvingEffects > 0, let id, let permanent = battlefield.first(where: { $0.id == id }),
-              case .mana(let cost) = cards[permanent.card].ward else { return }
+              case .mana(let cost) = wardOf(permanent) else { return }
         pay(seat, EngineCost(generic: cost))
     }
 
@@ -659,6 +669,8 @@ extension EngineGame {
                 let ready = myCreatures.contains { $0.canAct && !$0.tapped }
                 if !precombat || !ready { return nil }
                 value = 30
+            case .tuckSelf:
+                value = 0
             case .regenerateSelf:
                 // Štít před bojem: jen jeden a jen když má hráč bytosti, o které může přijít.
                 if !precombat || myCreatures.isEmpty || myCreatures.contains(where: { $0.regenShields > 0 }) { return nil }
@@ -809,7 +821,7 @@ extension EngineGame {
         if ability.tap { watch(.becomesTapped, permanent) }
         let leaves = ability.sacrifice || ability.extra.contains(.exileSelf)
         let source: Int? = leaves ? nil : permanent.id
-        if ability.sacrifice { remove(permanent.id, to: .graveyard) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
+        if ability.sacrifice { sacrifice(permanent.id) } else if ability.extra.contains(.exileSelf) { remove(permanent.id, to: .exile) }
         push(ability.effects, controller: seat, source: source, x: x)
         resolveStack()
     }
@@ -1063,7 +1075,7 @@ extension EngineGame {
             guard count > 0, players[entry.defender].alive else { continue }
             let victims = battlefield.filter { $0.controller == entry.defender && $0.attachedTo == nil }
                 .sorted { threat($0) < threat($1) }.prefix(count).map(\.id)
-            for id in victims { remove(id, to: .graveyard) }
+            for id in victims { sacrifice(id) }
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
@@ -1154,7 +1166,7 @@ extension EngineGame {
         }
         for id in sacrificed where index(of: id) != nil {
             if let blocker = battlefield.first(where: { $0.id == id }) { note(blocker.controller, "obětuje \(cards[blocker.card].name) (Prsten)") }
-            remove(id, to: .graveyard)
+            sacrifice(id)
         }
         for index in battlefield.indices {
             battlefield[index].attacking = nil
@@ -1433,7 +1445,7 @@ extension EngineGame {
             switch cost {
             case let .sacrifice(filter, count):
                 let victims = costCandidates(filter, seat: seat, source: permanent, untapped: false).prefix(count).map(\.id)
-                for id in victims { remove(id, to: .graveyard) }
+                for id in victims { sacrifice(id) }
             case .discard(let count):
                 discard(seat, count)
             case .discardKind(let types):

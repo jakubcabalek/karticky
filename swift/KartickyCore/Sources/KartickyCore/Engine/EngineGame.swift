@@ -161,6 +161,10 @@ struct Permanent {
     var attacking: Int?
     /// Štíty regenerace do konce kola (CR 701.19a).
     var regenShields = 0
+    /// Ward s manou od jiného permanentu (anthem „… have ward {2}“).
+    var bonusWard = 0
+    /// Spouštěče „only once each turn“, které už tenhle tah proběhly (číslo spouštěče).
+    var triggeredThisTurn: Set<Int> = []
     var blockedBy: [Int] = []
     var blocked = false
 
@@ -546,7 +550,7 @@ final class EngineGame {
             if chapter >= chapters.count - 1 { finishedSagas.append(battlefield[index].id) }
         }
         resolveStack()
-        for id in finishedSagas { remove(id, to: .graveyard) }
+        for id in finishedSagas { sacrifice(id) }
     }
 
     private func endTurn() {
@@ -561,6 +565,7 @@ final class EngineGame {
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
             battlefield[index].regenShields = 0
+            battlefield[index].triggeredThisTurn = []
         }
         clearFloating()
         checkState()
@@ -715,6 +720,13 @@ final class EngineGame {
     /// Spouštěče „one or more …“, které už v téhle události (vyhodnocení, stavové akce, útok) proběhly (CR 603.2c).
     var batchFired: Set<Int> = []
 
+    /// Obětování (CR 701.21): spustí „whenever you sacrifice …“ (dívá se zpět v čase, CR 603.10a) a jde do hřbitova.
+    func sacrifice(_ id: Int) {
+        guard let permanent = battlefield.first(where: { $0.id == id }) else { return }
+        watch(.sacrificed, permanent)
+        remove(id, to: .graveyard)
+    }
+
     /// Zničení (ne obětování, ne exil): štít regenerace ho nahradí (CR 701.19a). Vrací, jestli permanent opravdu odešel.
     @discardableResult
     func destroy(_ id: Int) -> Bool {
@@ -767,7 +779,11 @@ final class EngineGame {
                     }
                 }
                 if watch.batch && !batchFired.insert(other.id * 64 + number).inserted { continue }
-                push(watch.effects, controller: other.controller, source: other.id)
+                if watch.oncePerTurn {
+                    guard let index = index(of: other.id), battlefield[index].triggeredThisTurn.insert(number).inserted else { continue }
+                }
+                let x = watch.x.map { $0 == .power ? max(0, permanent.power) : max(0, permanent.toughness) } ?? 0
+                push(watch.effects, controller: other.controller, source: other.id, x: x)
             }
         }
     }
@@ -803,6 +819,11 @@ final class EngineGame {
             }
         }
         if destination == .graveyard { watch(.dies, permanent) }
+        if destination == .graveyard && permanent.isCreature && model.effects(.dies).contains(.tuckSelf), !permanent.isToken,
+           let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
+            // „Put it on the bottom of its owner's library“: karta z hřbitova dospod knihovny.
+            players[permanent.owner].library.insert(players[permanent.owner].graveyard.remove(at: position), at: 0)
+        }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
             for other in battlefield where other.controller == permanent.controller {
@@ -835,6 +856,7 @@ final class EngineGame {
             battlefield[index].tappedKeywords = []
             battlefield[index].untappedKeywords = []
             battlefield[index].pacified = false
+            battlefield[index].bonusWard = 0
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
@@ -859,6 +881,7 @@ final class EngineGame {
                         battlefield[index].untappedKeywords.formUnion(anthem.keywords)
                         continue
                     }
+                    if let ward = anthem.ward { battlefield[index].bonusWard = max(battlefield[index].bonusWard, ward) }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
@@ -1353,7 +1376,7 @@ final class EngineGame {
                 for _ in 0..<count {
                     let creatures = battlefield.filter { $0.controller == seat && $0.isCreature }
                     guard let victim = creatures.min(by: { threat($0) < threat($1) }) else { break }
-                    remove(victim.id, to: .graveyard)
+                    sacrifice(victim.id)
                 }
             }
         case .steal(let filter):
@@ -1416,6 +1439,8 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .tuckSelf:
+            break
         case .regenerateSelf:
             if let source, let index = index(of: source) { battlefield[index].regenShields += 1 }
         case .pumpTeam(let power, let toughness, let keywords):

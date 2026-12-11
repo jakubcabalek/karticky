@@ -195,3 +195,49 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let cost = activationCost("{1}, discard a land card")
     #expect(cost?.extra == [.discardKind(.land)])
 }
+
+// MARK: - Karty z fronty: obětování, ward pro ostatní, X ze spouštějící bytosti
+
+@Test func sacrificeTriggersAndOncePerTurn() {
+    let game = table()
+    put(game, card("Dina", "Legendary Creature — Elf Druid", "{B}{G}", text: "Whenever you sacrifice a creature, draw a card. This ability triggers only once each turn.", power: "1", toughness: "3"), seat: 0)
+    put(game, card("Squirrel", "Creature — Squirrel", "{B}", text: "Whenever you sacrifice an artifact or creature, put a +1/+1 counter on this creature.", power: "1", toughness: "1"), seat: 0)
+    let first = put(game, bear, seat: 0)
+    let second = put(game, bear, seat: 0)
+    let hand = game.players[0].hand.count
+    game.sacrifice(first)
+    game.resolveStack()
+    game.sacrifice(second)
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand + 1)
+    let squirrel = game.battlefield.first { game.cards[$0.card].name == "Squirrel" }
+    #expect(squirrel?.counters == 2)
+}
+
+@Test func wardGrantedToTribe() {
+    let game = table()
+    put(game, card("Saruman", "Legendary Creature — Human Wizard", "{2}{U}{B}{R}", text: "Goblins and Orcs you control have ward {2}.", power: "4", toughness: "4"), seat: 0)
+    let orc = put(game, card("Orc", "Creature — Orc Soldier", "{1}{B}", text: "", power: "2", toughness: "2"), seat: 0)
+    let other = put(game, bear, seat: 0)
+    #expect(game.battlefield[game.index(of: orc)!].bonusWard == 2)
+    #expect(game.battlefield[game.index(of: other)!].bonusWard == 0)
+}
+
+@Test func lifeEqualToEnteringCreaturesToughness() {
+    let game = table()
+    put(game, card("Valkyrie", "Creature — Angel Cleric", "{2}{W}{W}", text: "Whenever another Angel or Cleric you control enters, you gain life equal to that creature's toughness.", power: "4", toughness: "5"), seat: 0)
+    let life = game.players[0].life
+    put(game, card("Big Angel", "Creature — Angel", "{4}{W}", text: "", power: "4", toughness: "6"), seat: 0)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 6)
+}
+
+@Test func diesToBottomOfLibrary() {
+    let game = table()
+    let rider = put(game, card("Rider", "Creature — Human Knight", "{1}{B}{B}", text: "Lifelink\nWhen this creature dies, put it on the bottom of its owner's library.", power: "2", toughness: "3"), seat: 0)
+    let bottom = game.players[0].library.count
+    game.remove(rider, to: .graveyard)
+    game.resolveStack()
+    #expect(game.players[0].library.count == bottom + 1)
+    #expect(game.cards[game.players[0].library[0]].name == "Rider")
+}

@@ -163,6 +163,8 @@ enum Effect: Hashable, Sendable {
     case pumpSelf(power: Amount, toughness: Amount, keywords: Abilities)
     /// „Regenerate ~“ (CR 701.19a): štít, který do konce kola nahradí příští zničení (odstraní zranění, tapne, vyřadí z boje).
     case regenerateSelf
+    /// „When ~ dies, put it on the bottom of its owner's library“ (Murderous Rider).
+    case tuckSelf
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
@@ -229,6 +231,8 @@ struct Anthem: Hashable, Sendable {
     var minLife: Int?
     var lifeAboveStart: Int?
     var needsCommander = false
+    /// „Goblins and Orcs you control have ward {2}“: ward s manou pro zasažené bytosti.
+    var ward: Int?
 }
 
 /// Sleva na kouzla („artifact spells you cast cost {1} less to cast“).
@@ -337,7 +341,9 @@ struct CastWatch: Hashable, Sendable {
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
 struct Watch: Hashable, Sendable {
-    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped }
+    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped, sacrificed }
+    /// X efektu z permanentu, který spouštěč spustil („life equal to that creature's toughness“).
+    enum Measure: Hashable, Sendable { case power, toughness }
     enum Whose: Hashable, Sendable { case you, opponent, any }
     var event: Event
     var whose: Whose = .any
@@ -346,6 +352,9 @@ struct Watch: Hashable, Sendable {
     var selfOnly = false
     /// „Whenever one or more …“: jednou za událost, ne za každý permanent (CR 603.2c).
     var batch = false
+    /// „This ability triggers only once each turn.“
+    var oncePerTurn = false
+    var x: Measure?
     var effects: [Effect]
 }
 
