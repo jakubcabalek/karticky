@@ -66,6 +66,7 @@ extension EngineGame {
     /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
     func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+        if permanent.emblem { return false }
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
         switch wardOf(permanent) {
         case nil: return true
@@ -302,8 +303,47 @@ extension EngineGame {
             if !castBest(seat, precombat: precombat) { break }
         }
         guard !finished, players[seat].alive else { return }
+        useGraveyard(seat, precombat: precombat)
+        levelClasses(seat)
         useAbilities(seat)
+        channelCards(seat)
         if !precombat { cycleCards(seat) }
+    }
+
+    /// Schopnosti karet ve hřbitově: co se vyplatí a na co zbývá mana (unearth a encore jen před bojem).
+    private func useGraveyard(_ seat: Int, precombat: Bool) {
+        var rounds = 0
+        while rounds < 6, !finished, players[seat].alive {
+            rounds += 1
+            var best: (index: Int, ability: GraveyardAbility, score: Double)?
+            for (index, card) in players[seat].graveyard.enumerated() {
+                for ability in cards[card].graveyardAbilities where canPay(seat, ability.cost) {
+                    guard let value = graveyardScore(seat, card: card, ability: ability, precombat: precombat), value >= 25 else { continue }
+                    if best == nil || value > best!.score { best = (index, ability, value) }
+                }
+            }
+            guard let best else { return }
+            activateFromGraveyard(seat, index: best.index, ability: best.ability)
+        }
+    }
+
+    func graveyardScore(_ seat: Int, card: Int, ability: GraveyardAbility, precombat: Bool) -> Double? {
+        let model = cards[card]
+        let body = Double(model.power + model.toughness)
+        switch ability.kind {
+        case .exileFor(let effects):
+            return score(effects, seat: seat, x: 0, precombat: precombat)
+        case .unearth:
+            return precombat && model.isCreature ? 20 + 3 * Double(model.power) : nil
+        case .embalm(let eternalize):
+            return model.isPermanent ? 30 + 2 * (eternalize ? 8 : body) : nil
+        case .encore:
+            return precombat ? 20 + 3 * Double(model.power * opponents(of: seat).count) : nil
+        case .scavenge:
+            return battlefield.contains { $0.controller == seat && $0.isCreature } ? 20 + 4 * Double(model.power) : nil
+        case .returnSelf(let toBattlefield):
+            return toBattlefield ? 30 + 2 * body : 25 + Double(model.manaValue)
+        }
     }
 
     // MARK: - Hlasování
@@ -426,6 +466,16 @@ extension EngineGame {
     }
 
     /// Země z vršku knihovny (Courser of Kruphix) nebo ze hřbitova (Crucible of Worlds), když v ruce žádná není.
+    /// Karta z ruky, jejíž zadní strana je země (modal_dfc): jen když přední strana nejde brzy seslat nebo chybí země.
+    private func modalLand(_ seat: Int) -> Int? {
+        let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+        return players[seat].hand.firstIndex { card in
+            let model = cards[card]
+            guard model.layout == "modal_dfc", !model.isLand, let back = model.back, back.isLand else { return false }
+            return lands < 4 || model.manaValue > lands + 2
+        }
+    }
+
     private func playLandElsewhere(_ seat: Int) -> Bool {
         let sources = battlefield.filter { $0.controller == seat }.map { cards[$0.card] }
         let card: Int
@@ -436,6 +486,16 @@ extension EngineGame {
                   let position = players[seat].graveyard.lastIndex(where: { cards[$0].isLand }) {
             card = players[seat].graveyard.remove(at: position)
             note(seat, "hraje zemi ze hřbitova")
+        } else if let position = modalLand(seat) {
+            // Modální oboustranná karta (CR 712.12): zadní stranu lze zahrát jako zemi.
+            let real = players[seat].hand.remove(at: position)
+            cards.append(cards[real].back!)
+            note(seat, "hraje zemi \(cards[real].back!.name) (zadní strana)")
+            players[seat].landsPlayed += 1
+            let id = enter(cards.count - 1, controller: seat)
+            if let index = index(of: id) { battlefield[index].printed = real }
+            resolveStack()
+            return true
         } else {
             return false
         }
@@ -453,6 +513,12 @@ extension EngineGame {
         var exileIndex: Int?
         var fromTop = false
         var faceDown = false
+        /// Adventure (CR 715): seslat druhou polovinu karty.
+        var adventure = false
+        /// Kopie prepare kouzla připraveného permanentu (CR 723.3c): id permanentu.
+        var prepared: Int?
+        /// Mutate (CR 702.140): id bytosti, na kterou se karta sloučí.
+        var mutateOnto: Int?
         var x = 0
         var mode = 0
         var score: Double
@@ -469,12 +535,16 @@ extension EngineGame {
         var plays: [Play] = []
         var seen = Set<Int>()
         func consider(
-            _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false
+            _ card: Int, handIndex: Int?, commanderSlot: Int?, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false,
+            adventure: Int? = nil, prepared: Int? = nil, mutateOnto: Int? = nil
         ) {
+            let real = card
+            let card = adventure ?? card
             let model = cards[card]
             let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
             let free = exileIndex.map { players[seat].playable[$0].free } ?? false
             let cost = free ? EngineCost()
+                : mutateOnto != nil ? (model.mutate ?? model.cost)
                 : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
             let base = cost.total + tax
             guard base <= available else { return }
@@ -484,6 +554,21 @@ extension EngineGame {
                 guard x >= 1 else { return }
             }
             guard var play = plan(seat, card: card, x: x, precombat: precombat) else { return }
+            if let mutateOnto {
+                // Sloučená bytost může hned útočit a spustí „whenever this creature mutates“ (ETB ne).
+                play.mutateOnto = mutateOnto
+                play.score += 10 + 0.5 * (score(model.effects(.mutates), seat: seat, x: 0, precombat: precombat) ?? 0)
+            } else if let prepared {
+                // Kopie prepare kouzla nic z ruky nestojí.
+                play.card = real
+                play.prepared = prepared
+                play.score += 8
+            } else if adventure != nil {
+                // Adventure dává kartu navíc: bytost zůstane k seslání z exilu.
+                play.card = real
+                play.adventure = true
+                play.score += 6
+            }
             if !model.castExtra.isEmpty {
                 guard let penalty = extraPenalty(model.castExtra, seat: seat, source: nil, inHand: handIndex != nil) else { return }
                 play.score -= penalty
@@ -524,6 +609,21 @@ extension EngineGame {
             play.faceDown = true
             plays.append(play)
         }
+        for (index, card) in players[seat].hand.enumerated() where cards[card].layout == "adventure" {
+            if let side = side(card), !cards[side].isPermanent {
+                consider(card, handIndex: index, commanderSlot: nil, adventure: side)
+            }
+        }
+        // Mutate na nejlepší vlastní ne-lidskou bytost, která už může útočit.
+        if let host = battlefield.filter({ canMutate(onto: $0, seat: seat) }).max(by: { (threat($0) + ($0.canAct ? 5 : 0)) < (threat($1) + ($1.canAct ? 5 : 0)) }) {
+            for (index, card) in players[seat].hand.enumerated() where cards[card].mutate != nil {
+                consider(card, handIndex: index, commanderSlot: nil, mutateOnto: host.id)
+            }
+        }
+        for permanent in battlefield where permanent.controller == seat && permanent.prepared {
+            let real = permanent.printed ?? permanent.card
+            if let side = side(real) { consider(real, handIndex: nil, commanderSlot: nil, adventure: side, prepared: permanent.id) }
+        }
         for (index, entry) in players[seat].playable.enumerated() where !cards[entry.card].isLand {
             consider(entry.card, handIndex: nil, commanderSlot: nil, exileIndex: index)
         }
@@ -553,7 +653,8 @@ extension EngineGame {
                 game.cast(
                     seat, card: option.card, handIndex: option.handIndex, commanderSlot: option.commanderSlot,
                     x: option.x, mode: option.mode, graveyardIndex: option.graveyardIndex,
-                    exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown
+                    exileIndex: option.exileIndex, fromTop: option.fromTop, faceDown: option.faceDown,
+                    adventure: option.adventure, prepared: option.prepared, mutateOnto: option.mutateOnto
                 )
                 game.finishTurn(seat, from: precombat ? .precombatMain : .postcombatMain)
             }
@@ -565,7 +666,8 @@ extension EngineGame {
         }
         return cast(
             seat, card: play.card, handIndex: play.handIndex, commanderSlot: play.commanderSlot, x: play.x, mode: play.mode,
-            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown
+            graveyardIndex: play.graveyardIndex, exileIndex: play.exileIndex, fromTop: play.fromTop, faceDown: play.faceDown,
+            adventure: play.adventure, prepared: play.prepared, mutateOnto: play.mutateOnto
         )
     }
 
@@ -864,12 +966,8 @@ extension EngineGame {
                 value = precombat && tribe > 0 ? 5 + Double(tribe * (power + toughness)) * 3 : nil
             case .populate:
                 value = myCreatures.contains { $0.isToken } ? 35 : nil
-            case .adapt(let count):
-                value = 10 + 4 * Double(count)
             case .graveToTop:
                 value = players[seat].graveyard.contains { cards[$0].isCreature } ? 20 : nil
-            case .monstrosity(let count):
-                value = 15 + 5 * Double(count)
             case .revealUntilLand:
                 value = 60
             case .blinkOwn, .exileUntilEndStep, .fetchBasic:
@@ -891,8 +989,6 @@ extension EngineGame {
                 value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
             case .raiseTribe(let subtype):
                 value = players[seat].graveyard.contains { cards[$0].isCreature && cards[$0].isType(subtype) } ? 70 : nil
-            case .chargeSelf(let count):
-                value = 18 + 2 * Double(count)
             case .manaFromCounters:
                 value = 10
             case .winGame:
@@ -920,10 +1016,37 @@ extension EngineGame {
                 value = Double(count) * (nested ? 10 : score(original.effects, seat: seat, x: original.x, precombat: precombat) ?? 10)
             case .energy(let count):
                 value = 6 * Double(max(0, amount(count)))
+            case .namedCounters(let name, let count, let onTarget):
+                if onTarget && myCreatures.isEmpty { return nil }
+                value = (name == "shield" || Abilities.names.contains { $0.0 == name } ? 20 : 8) + 2 * Double(max(0, amount(count)))
             case .vote(let vote):
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .emblem(_, let opponents):
+                // Emblém nikdo neodstraní: trvalé zesílení (nebo trvalá škoda soupeřům).
+                value = opponents ? 30 : 50
+            case .dice(let sides, let rows):
+                // Očekávaná hodnota: skóre řádků vážené podle toho, kolik čísel pokrývají.
+                let total = rows.reduce(0.0) { sum, row in
+                    let weight = Double(row.high - row.low + 1) / Double(max(1, sides))
+                    return sum + weight * (score(row.effects, seat: seat, x: x, precombat: precombat) ?? 0)
+                }
+                value = total > 0 ? total : nil
+            case .prepare:
+                // Kopie kouzla navíc (CR 723.3c).
+                value = 25
+            case .transform:
+                // Otočení se vyplatí, když je druhá strana silnější (odhad podle síly a hodnoty karty).
+                value = 30
+            case .levelUp:
+                // Cena úrovně se počítá v `growthBonus` podle toho, jak daleko je další pás.
+                value = 0
+            case .monstrosity(let count), .adapt(let count):
+                // Bonus za „becomes monstrous“ a podmínky (už monstrózní, už má žetony) dořeší `chooseAbility`.
+                let added = Double(max(0, amount(count)))
+                guard added > 0 else { return nil }
+                value = 14 + 6 * added
             case .voteExile:
                 let threat = bestTargetThreat(seat, filter: PermFilter(types: .nonland), destroy: false)
                 if threat < Self.removalThreshold { return nil }
@@ -1007,18 +1130,91 @@ extension EngineGame {
             }) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
-            // Monstrosity a adapt už nic neudělají (bytost je monstrózní / žetony už má).
-            if ability.effects.contains(where: { if case .monstrosity = $0 { permanent.monstrous } else { false } }) { continue }
-            if ability.effects.contains(where: { if case .adapt = $0 { permanent.counters > 0 } else { false } }) { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),
-                  let raw = score(ability.effects, seat: seat, x: x, precombat: true), raw - penalty >= 20
+                  var raw = score(ability.effects, seat: seat, x: x, precombat: true)
             else { continue }
+            if let bonus = growthBonus(ability.effects, permanent: permanent, model: model, seat: seat, x: x) {
+                raw += bonus
+            } else {
+                continue
+            }
+            guard raw - penalty >= 20 else { continue }
             let value = raw - penalty
             if best == nil || value > best!.score { best = (ability, value) }
         }
         return best?.ability
+    }
+
+    /// Monstrosity a adapt: `nil`, když by nic neudělaly (už monstrózní / už má žetony +1/+1), jinak hodnota
+    /// spouštěče „when ~ becomes monstrous“ (s X = N).
+    private func growthBonus(_ effects: [Effect], permanent: Permanent, model: EngineCard, seat: Int, x: Int) -> Double? {
+        var bonus = 0.0
+        for effect in effects {
+            switch effect {
+            case .monstrosity(let count):
+                if permanent.monstrous { return nil }
+                let added = count.isX ? x : amountValue(count, x: x, controller: seat)
+                bonus += score(model.effects(.becomesMonstrous), seat: seat, x: added, precombat: true) ?? 0
+            case .adapt:
+                if permanent.counters > 0 { return nil }
+            case .transform:
+                // Zpátky na přední stranu ani na slabší druhou stranu ne.
+                let front = cards[permanent.printed ?? permanent.card]
+                guard !permanent.transformed, let back = front.back else { return nil }
+                let gain = Double(back.power + back.toughness - front.power - front.toughness) + 3 * (back.value - front.value)
+                if gain < 0 { return nil }
+            case .levelUp:
+                // Vyplatí se, jen když další pás (nová síla a schopnosti) je nejvýš tři úrovně daleko.
+                let base = cards[permanent.printed ?? permanent.card]
+                let level = permanent.named["level"] ?? 0
+                guard let next = base.levelBands.first(where: { $0.minimum > level }) else { return nil }
+                let distance = next.minimum - level
+                if distance > 3 { return nil }
+                bonus += 35 - 5 * Double(distance - 1)
+            default:
+                break
+            }
+        }
+        return bonus
+    }
+
+    /// Class (CR 716.2a): další úroveň jako sorcery, když na ni po kouzlech zbývá mana.
+    private func levelClasses(_ seat: Int) {
+        for permanent in battlefield where permanent.controller == seat {
+            let base = cards[permanent.printed ?? permanent.card]
+            guard let next = base.classLevels.first(where: { $0.level == permanent.classLevel + 1 }),
+                  canPay(seat, next.cost) else { continue }
+            gainClassLevel(permanent.id)
+        }
+    }
+
+    /// Channel (CR 207.2c): odhoď kartu z ruky za její schopnost, když se vyplatí. Země jen při dostatku zemí,
+    /// ostatní karty, které AI v této fázi neseslala, když efekt teď za něco stojí.
+    private func channelCards(_ seat: Int) {
+        var index = 0
+        while index < players[seat].hand.count, !finished, players[seat].alive {
+            let card = players[seat].hand[index]
+            let model = cards[card]
+            guard let ability = model.channel.first else { index += 1; continue }
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            let landsInHand = players[seat].hand.filter { cards[$0].isLand }.count
+            let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            guard !ability.cost.hasX || x >= 1, canPay(seat, ability.cost, extra: x),
+                  let penalty = extraPenalty(ability.extra, seat: seat, source: nil),
+                  let raw = score(ability.effects, seat: seat, x: x, precombat: true)
+            else { index += 1; continue }
+            // Země je cennější na bojišti, dokud jich hráč nemá dost (nebo jich nemá víc v ruce).
+            let wanted = model.isLand ? lands >= 6 || (lands >= 4 && landsInHand >= 2) : raw - penalty >= 40
+            guard wanted, raw - penalty >= 20, pay(seat, ability.cost, extra: x) else { index += 1; continue }
+            players[seat].hand.remove(at: index)
+            players[seat].graveyard.append(card)
+            note(seat, "channel: odhazuje \(model.name)")
+            payExtra(ability.extra, seat: seat, source: nil)
+            push(ability.effects, controller: seat, source: nil, x: x)
+            resolveStack()
+        }
     }
 
     private func activate(_ permanent: Permanent, _ ability: Activated, seat: Int) {
@@ -1688,6 +1884,9 @@ extension EngineGame {
             case .payEnergy(let count):
                 guard players[seat].energy >= count else { return nil }
                 penalty += 3 * Double(count)
+            case let .removeNamed(name, count):
+                guard let source, (source.named[name] ?? 0) >= count else { return nil }
+                penalty += 2 * Double(count)
             }
         }
         return penalty
@@ -1728,6 +1927,9 @@ extension EngineGame {
                 }
             case .payEnergy(let count):
                 players[seat].energy -= count
+            case let .removeNamed(name, count):
+                if let source, let index = index(of: source) { battlefield[index].named[name, default: 0] -= count }
+                refreshStatics()
             }
         }
     }

@@ -39,18 +39,15 @@ private enum QueuePatterns {
     static let allTribeMana = Rx(#"^all ([a-z]+)s have "\{t\}: add (\{[wubrgc]\}|one mana of any color)\."\.?$"#)
     static let untapCountered = Rx(#"untap each creature you control with a counter on it"#)
     static let raiseTribe = Rx(#"return target ([a-z]+) creature card from your graveyard to the battlefield"#)
-    static let chargeSelf = Rx(#"put (a|an|one|two|three|\d+) ([a-z]+) counters? on ~"#)
     static let setBase = Rx(#"has base power and toughness (\d+)/(\d+) until end of turn"#)
     static let teamDamage = Rx(#"^whenever an? ([a-z]+) creature you control deals combat damage to a player$"#)
     static let commanderHead = Rx(#"^whenever (?:a commander you control|your commander) enters or attacks$"#)
     static let enterShieldOrMinus = Rx(#"^~ enters with (a|an|one|two|three|four|five|six) (shield|-1/-1) counters? on (?:it|him|her|them)\.?$"#)
-    static let enterKindCounters = Rx(#"^~ enters with (a|an|one|two|three) ([a-z]+) counters? on it\.?$"#)
     static let selfReductionControl = Rx(#"^~ costs \{(\d+)\} less to cast if you control (a|an|\w+ or more) ([^.]+?)\.?$"#)
     static let selfReductionWhere = Rx(#"^~ costs \{x\} less to cast, where x is ([^.]+?)\.?$"#)
     static let selfReductionIf = Rx(#"^~ costs \{(\d+)\} less to cast if you have (\w+) or more ([^.]+?)\.?$"#)
     static let selfReductionX = Rx(#"^~ costs \{x\} less to cast, where x is the total mana value of noncreature artifacts you control\.?$"#)
     static let carefulCultivation = Rx(#"^as long as enchanted permanent is a creature, it gets \+(\d+)/\+(\d+) and has ([a-z]+) and "\{t\}: add ((?:\{[wubrgc]\})+)\."\.?$"#)
-    static let removeKindCounters = Rx(#"^remove (a|an|one|two|three|\d+) ([a-z]+) counters? from ~( and sacrifice it)?$"#)
     static let untapCost = Rx(#"^untap (a|an|one|two|three|four|five|fifteen|\d+) tapped ([a-z]+?)s? you control$"#)
 }
 
@@ -91,9 +88,7 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
         effects += [.gainLife(.halfX), .draw(.halfX)]
     }
     if QueuePatterns.populate.matches(text) { effects.append(.populate) }
-    if let match = QueuePatterns.adapt.first(text) { effects.append(.adapt(Int(match[1]) ?? 1)) }
     if let match = QueuePatterns.graveToTop.first(text) { effects.append(.graveToTop(cardTypes(match[1]))) }
-    if let match = QueuePatterns.monstrosity.first(text) { effects.append(.monstrosity(Int(match[1]) ?? 1)) }
     if let match = QueuePatterns.powerLoss.first(text) {
         effects.append(match[1] == "target opponent" ? .loseLifeTarget(.sourcePower) : .loseLifeOpponents(.sourcePower))
     }
@@ -102,10 +97,9 @@ func queueEffects(_ text: String, _ effects: inout [Effect]) {
         effects.removeAll { if case .raise = $0 { true } else { false } }
         effects.append(.raiseTribe(match[1]))
     }
-    if let match = QueuePatterns.chargeSelf.first(text), !["+1/+1", "-1/-1", "loyalty"].contains(match[2]) {
-        effects.append(.chargeSelf(number(match[1])))
+    if text.contains("remove all charge counters from ~"), text.contains("add one mana of any color for each charge counter removed") {
+        effects.append(.manaFromCounters)
     }
-    if text.contains("remove all"), text.contains("add one mana of any color for each") { effects.append(.manaFromCounters) }
     if text.contains("you win the game") { effects.append(.winGame) }
     if text.contains("each opponent draws a card"), text.contains("you draw a card for each card drawn this way") {
         effects.removeAll { $0 == .draw(.fixed(1)) }
@@ -157,9 +151,6 @@ extension Effect {
 
 /// Části nákladu aktivované schopnosti, které obecná gramatika nezná.
 func queueCost(_ part: String) -> (costs: [ExtraCost], sacrificeSelf: Bool)? {
-    if let match = QueuePatterns.removeKindCounters.first(part), match[2] != "+1/+1" {
-        return ([.removeCounters(number(match[1]))], !match[3].isEmpty)
-    }
     if let match = QueuePatterns.untapCost.first(part), let filter = permanentFilter(match[2]) {
         return ([.untapTapped(filter, count: number(match[1]))], false)
     }
@@ -259,11 +250,9 @@ extension EngineCard {
             return true
         }
         if let match = QueuePatterns.enterShieldOrMinus.first(text), let count = match[1].hasPrefix("a") ? 1 : numberWords[match[1]] {
-            if match[2] == "shield" { enterShields = count } else if isCreature { enterMinusCounters = count } else { return false }
-            return true
-        }
-        if let match = QueuePatterns.enterKindCounters.first(text), match[2] != "+1/+1", !isCreature {
-            enterCounters = .fixed(number(match[1]))
+            // Shield žetony umí pojmenované žetony z mainu (`enterNamed`).
+            guard match[2] == "-1/-1", isCreature else { return false }
+            enterMinusCounters = count
             return true
         }
         if let match = QueuePatterns.selfReductionIf.first(text), let what = countPhrase(match[3]), let atLeast = numberWords[match[2]] {

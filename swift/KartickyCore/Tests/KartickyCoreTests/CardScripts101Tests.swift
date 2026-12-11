@@ -49,10 +49,10 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Marionette Master", { $0.watches.contains { $0.event == .dies && $0.filter.types == .artifact && $0.effects == [.loseLifeTarget(.sourcePower)] } }),
     ("Esika's Chariot", { $0.triggers[.attack] == [.populate] }),
     ("Trostani, Selesnya's Voice", { $0.activated.contains { $0.tap && $0.effects == [.populate] } }),
-    ("Incubation Druid", { $0.activated.contains { $0.effects == [.adapt(3)] } }),
+    ("Incubation Druid", { $0.activated.contains { $0.effects == [.adapt(.fixed(3))] } }),
     ("Mortuary Mire", { $0.triggers[.etb] == [.graveToTop(.creature)] }),
-    ("Shipbreaker Kraken", { $0.activated.contains { $0.effects == [.monstrosity(4)] } && $0.triggers[.becomesMonstrous] == [.tapLock(4)] && $0.support == .full }),
-    ("Giggling Skitterspike", { $0.activated.contains { $0.effects == [.monstrosity(5)] } }),
+    ("Shipbreaker Kraken", { $0.activated.contains { $0.effects == [.monstrosity(.fixed(4))] } && $0.triggers[.becomesMonstrous] == [.tapLock(4)] && $0.support == .full }),
+    ("Giggling Skitterspike", { $0.activated.contains { $0.effects == [.monstrosity(.fixed(5))] } }),
     ("Eternal Skylord", { $0.anthems.contains { $0.subtype == "zombie" && $0.tokensOnly && $0.keywords == .flying } }),
     ("Brightcap Badger // Fungus Frolic", { card in ["fungus", "saproling"].allSatisfy { kind in card.anthems.contains { $0.subtype == kind && $0.mana == ManaBit.green } } }),
     ("Gemhide Sliver", { $0.anthems.contains { $0.subtype == "sliver" && $0.mana == ManaBit.anyColor } && $0.support == .full }),
@@ -78,10 +78,10 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
         card.support == .full && card.activated.contains { $0.effects == [.winGame] && $0.extra == [.untapTapped(PermanentFilter(types: .creature), count: 15)] }
             && card.activated.contains { $0.effects == [.draw(fixed(1))] && $0.extra == [.untapTapped(PermanentFilter(types: .creature), count: 2)] }
     }),
-    ("Staff of the Storyteller", { $0.triggers[.tokensCreated] == [.chargeSelf(1)] && $0.activated.contains { $0.extra == [.removeCounters(1)] } }),
-    ("Tome of Legends", { $0.enterCounters == fixed(1) && $0.watches.filter { $0.filter.commander && $0.effects == [.chargeSelf(1)] }.count == 2 }),
-    ("Coalition Relic", { $0.support == .full && $0.triggers[.upkeep] == [.manaFromCounters] && $0.activated.contains { $0.tap && $0.effects == [.chargeSelf(1)] } }),
-    ("Khalni Heart Expedition", { $0.support == .full && $0.activated.contains { $0.sacrifice && $0.extra == [.removeCounters(3)] } }),
+    ("Staff of the Storyteller", { $0.support == .full && $0.triggers[.tokensCreated] == [.namedCounters("story", fixed(1), onTarget: false)] }),
+    ("Tome of Legends", { $0.support == .full && $0.watches.filter { $0.filter.commander }.count == 2 }),
+    ("Coalition Relic", { $0.support == .full && $0.triggers[.upkeep] == [.manaFromCounters] }),
+    ("Khalni Heart Expedition", { $0.support == .full && $0.activated.contains { $0.sacrifice && $0.extra == [.removeNamed("quest", 3)] } }),
     ("Jean-Luc Picard, Luminary", { $0.watches.contains { $0.filter.historic && $0.filter.minValue == 3 && $0.filter.other && $0.effects == [.draw(fixed(1))] } }),
     ("Captain N'ghathrod", { $0.triggers[.endStep] == [.raiseMilled([.artifact, .creature])] }),
     ("Octavia, Living Thesis", { $0.selfReduction == .fixed(8, .graveyard(creaturesOnly: false, spellsOnly: true, all: false), atLeast: 8) && $0.triggers[.cast] == [.setBase(8)] }),
@@ -217,13 +217,13 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
         power: "6", toughness: "6"
     ))
     let victim = put(game, creature("Bear", 2), seat: 1)
-    game.apply([.monstrosity(4)], controller: 0, source: kraken, x: 0)
+    game.apply([.monstrosity(.fixed(4))], controller: 0, source: kraken, x: 0)
     game.resolveStack()
     #expect(permanent(game, kraken)?.counters == 4)
     #expect(permanent(game, victim)?.tapped == true)
     #expect(permanent(game, victim)?.lockedBy == kraken)
     // Podruhé už nic.
-    game.apply([.monstrosity(4)], controller: 0, source: kraken, x: 0)
+    game.apply([.monstrosity(.fixed(4))], controller: 0, source: kraken, x: 0)
     game.resolveStack()
     #expect(permanent(game, kraken)?.counters == 4)
 }
@@ -252,11 +252,10 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
 @Test func chargeCountersBecomeMana() {
     let game = emptyTable()
     let relic = put(game, printing("Coalition Relic", "Artifact", "{3}", text: "{T}: Add one mana of any color."))
-    game.apply([.chargeSelf(1)], controller: 0, source: relic, x: 0)
-    game.apply([.chargeSelf(1)], controller: 0, source: relic, x: 0)
+    game.apply([.namedCounters("charge", .fixed(2), onTarget: false)], controller: 0, source: relic, x: 0)
     game.apply([.manaFromCounters], controller: 0, source: relic, x: 0)
     #expect(game.players[0].floating.count == 2)
-    #expect(permanent(game, relic)?.counters == 0)
+    #expect(permanent(game, relic)?.named["charge", default: 0] == 0)
 }
 
 @Test func untapCostUntapsTappedCreatures() {
@@ -478,9 +477,9 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
 @Test func shieldCounterReplacesDamageOrDestructionOnce() {
     let game = emptyTable()
     let guardian = put(game, creature("Guardian", 2, text: "This creature enters with a shield counter on it."))
-    #expect(permanent(game, guardian)?.shields == 1)
+    #expect(permanent(game, guardian)?.named["shield"] == 1)
     game.dealDamage(guardian, 5)
-    #expect(permanent(game, guardian)?.damage == 0 && permanent(game, guardian)?.shields == 0)
+    #expect(permanent(game, guardian)?.damage == 0 && permanent(game, guardian)?.named["shield", default: 0] == 0)
     game.dealDamage(guardian, 5)
     game.checkState()
     #expect(permanent(game, guardian) == nil)

@@ -45,12 +45,10 @@ extension EngineGame {
             guard let best = options.max(by: { cards[graveyard[$0]].manaValue < cards[graveyard[$1]].manaValue }) else { return }
             let card = players[controller].graveyard.remove(at: best)
             enter(card, controller: controller)
-        case .chargeSelf(let count):
-            if let source, let index = index(of: source) { battlefield[index].counters += count }
         case .manaFromCounters:
             guard let source, let index = index(of: source) else { return }
-            let count = max(0, battlefield[index].counters)
-            battlefield[index].counters = 0
+            let count = max(0, battlefield[index].named["charge", default: 0])
+            battlefield[index].named["charge"] = nil
             players[controller].floating += Array(repeating: ManaBit.anyColor, count: min(count, 20))
         case .winGame:
             for seat in opponents(of: controller) { eliminate(seat, .combo) }

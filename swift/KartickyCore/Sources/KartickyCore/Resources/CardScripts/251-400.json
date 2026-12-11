@@ -127,8 +127,7 @@
   "Boneyard Mycodrax": {
     "~'s power and toughness are each equal to the number of other creature cards in your graveyard.": [
       "~'s power and toughness are each equal to the number of creature cards in your graveyard."
-    ],
-    "scavenge {4}{b}": []
+    ]
   },
   "Boomer Scrapper": {
     "whenever a token you control leaves the battlefield, put a +1/+1 counter on ~.": [
@@ -214,9 +213,6 @@
   },
   "Crimson Honor Guard": {
     "at the beginning of each player's end step, ~ deals 4 damage to that player unless they control a commander.": []
-  },
-  "Crown of Skemfar": {
-    "{2}{g}: return ~ from your graveyard to your hand.": []
   },
   "Crypt Sliver": {
     "all slivers have \"{t}: regenerate target sliver.\"": []
