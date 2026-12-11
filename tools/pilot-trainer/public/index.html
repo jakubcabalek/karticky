@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trénink pilota – Kartičky</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Trénink pilota</h1>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="game" aria-selected="true">Partie</button>
+      <button role="tab" data-tab="decks">Balíčky <span id="decks-count" class="count"></span></button>
+      <button role="tab" data-tab="corrections">Opravy <span id="corrections-count" class="count"></span></button>
+      <button role="tab" data-tab="issues">K dořešení <span id="issues-count" class="count"></span></button>
+      <button role="tab" data-tab="reports">Autoplay <span id="reports-count" class="count"></span></button>
+    </nav>
+    <div id="sync" class="muted small"></div>
+    <div id="version" class="muted small"></div>
+  </header>
+
+  <section id="tab-game" class="tab">
+    <form id="new-game" class="launch">
+      <div class="pick">
+        <label>Balíček A <select name="deckA" id="deckA"></select></label>
+        <div id="deckA-info" class="deck-info"></div>
+      </div>
+      <div class="pick">
+        <label>Balíček B <select name="deckB" id="deckB"></select></label>
+        <div id="deckB-info" class="deck-info"></div>
+      </div>
+      <div class="pick narrow">
+        <label>Trénuji pilota <select name="seat" id="seat"><option value="0">balíčku A</option><option value="1">balíčku B</option></select></label>
+        <label>Seed <input name="seed" id="seed" type="number" min="0" placeholder="náhodný"></label>
+      </div>
+      <div class="pick narrow">
+        <button type="submit" class="primary big" id="launch">Spustit test</button>
+        <label>Uložené partie <select id="games"></select></label>
+      </div>
+    </form>
+
+    <div id="game-area" class="game-area" hidden>
+      <div class="table-wrap">
+        <div id="game-head" class="game-head"></div>
+        <div id="snapshot-banner" class="snapshot-banner" hidden></div>
+        <div id="table" class="table"></div>
+      </div>
+      <aside class="side">
+        <div id="decision" class="panel"></div>
+        <div id="history" class="panel"></div>
+      </aside>
+    </div>
+    <p id="empty-game" class="muted">Vyber dva balíčky, pilota, kterého chceš trénovat, a spusť test.</p>
+  </section>
+
+  <section id="tab-decks" class="tab" hidden>
+    <div class="toolbar">
+      <input id="deck-search" type="search" placeholder="Hledat podle názvu nebo commandera" size="40">
+      <button id="import-open" class="primary">Importovat balíček</button>
+    </div>
+    <div id="import" class="panel import" hidden></div>
+    <div id="deck-list"></div>
+  </section>
+
+  <section id="tab-corrections" class="tab" hidden>
+    <div class="toolbar">
+      <a class="button" href="/api/export" download>Export do JSON</a>
+      <span class="muted small">Export se zároveň uloží do <code id="data-dir"></code>/export-latest.json</span>
+    </div>
+    <div id="corrections"></div>
+  </section>
+
+  <section id="tab-reports" class="tab" hidden>
+    <form id="autoplay-form" class="panel autoplay">
+      <h2>Autoplay – partie hrají samy a píšou bug report</h2>
+      <p class="small muted">Pilot hraje za oba hráče bez zastavování. Z každé partie vznikne report: karty, které engine neumí, místa, kde si pilot nebyl jistý, a podezřelé situace. Všechno jde samo na GitHub do fronty oprav.</p>
+      <div class="toolbar">
+        <label>Partií <select name="count"><option>1</option><option selected>5</option><option>10</option><option>20</option><option>50</option></select></label>
+        <label>Balíčky <select name="mode"><option value="selected">vybrané nahoře v Partii (A vs. B)</option><option value="random">náhodné dvojice z registru a preconů</option></select></label>
+        <button type="submit" class="primary" id="autoplay-start">Spustit autoplay</button>
+        <button type="button" id="autoplay-stop" hidden>Zastavit</button>
+        <span id="autoplay-status" class="small"></span>
+      </div>
+    </form>
+    <div id="reports"></div>
+  </section>
+
+  <section id="tab-issues" class="tab" hidden>
+    <div id="issues"></div>
+  </section>
+
+  <div id="preview" class="card-preview" hidden></div>
+  <div id="explain" class="modal" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
