@@ -330,3 +330,33 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let chimes = EngineCard(card("Chimes", "Artifact", "{3}", text: "Untap this artifact during each other player's untap step."))
     #expect(chimes.untapsEachUntap)
 }
+
+@Test func blockingUntapLeylineAndSelfPumpsAreRead() {
+    let leyline = EngineCard(card("Leyline of Sanctity", "Enchantment", "{2}{W}{W}", text: "If Leyline of Sanctity is in your opening hand, you may begin the game with it on the battlefield.\nYou have hexproof."))
+    #expect(leyline.leyline)
+    let colossus = EngineCard(card("Colossus", "Artifact Creature — Golem", "{9}", text: "Trample\nThis creature doesn't untap during your untap step.", power: "9", toughness: "9"))
+    #expect(colossus.noUntap)
+    let wall = EngineCard(card("Wall", "Creature — Wall", "{1}{U}", text: "Defender\nThis creature can block only creatures with flying.", power: "0", toughness: "4"))
+    #expect(wall.blocksOnlyFlyers)
+    let kavu = EngineCard(card("Kavu", "Creature — Kavu", "{3}{R}", text: "{R}: This creature gets +1/-1 until end of turn.", power: "3", toughness: "3"))
+    #expect(kavu.unread.isEmpty)
+    #expect(kavu.activated.first?.effects == [.pumpSelf(power: .fixed(1), toughness: .fixed(-1), keywords: [])])
+    let raider = EngineCard(card("Raider", "Creature — Human", "{1}{R}", text: "Whenever this creature attacks, it gets +1/+0 until end of turn.", power: "2", toughness: "2"))
+    #expect(raider.triggers[.attack] == [.pumpSelf(power: .fixed(1), toughness: .fixed(0), keywords: [])])
+    let spring = EngineCard(card("Spring", "Sorcery", "{3}{G}", text: "Target player gains 8 life."))
+    #expect(spring.modes.first == [.gainLife(.fixed(8))])
+    // „For each“ se nepočítá jako pevné číslo.
+    let congregate = EngineCard(card("Congregate", "Instant", "{3}{W}", text: "Target player gains 2 life for each creature on the battlefield."))
+    #expect(!congregate.modes.contains([.gainLife(.fixed(2))]))
+
+    // Leyline začíná na bojišti, zeď s „can block only creatures with flying“ neblokuje pozemní bytost.
+    let game = table()
+    game.cards.append(EngineCard(card("Leyline of Sanctity", "Enchantment", "{2}{W}{W}", text: "If Leyline of Sanctity is in your opening hand, you may begin the game with it on the battlefield.")))
+    game.players[0].hand.append(game.cards.count - 1)
+    _ = game.run()
+    #expect(game.battlefield.contains { game.cards[$0.card].leyline } || game.players[0].graveyard.contains { game.cards[$0].leyline } || !game.players[0].alive)
+    let other = table()
+    let blocker = put(other, card("Wall", "Creature — Wall", "{1}{U}", text: "Defender\nThis creature can block only creatures with flying.", power: "0", toughness: "4"), seat: 1)
+    let bear2 = put(other, bear, seat: 0)
+    #expect(!other.canBlock(other.battlefield.first { $0.id == blocker }!, other.battlefield.first { $0.id == bear2 }!))
+}

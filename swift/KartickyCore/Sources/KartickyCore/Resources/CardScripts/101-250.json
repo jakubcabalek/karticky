@@ -11,11 +11,6 @@
   "Ichor Elixir": {
     "if you would roll one or more planar dice, instead roll that many planar dice plus one and ignore one.": []
   },
-  "Herald of Amity": {
-    "whenever ~ attacks, it gets +x/+x until end of turn, where x is the number of auras you control.": [
-      "whenever ~ attacks, ~ gets +x/+x until end of turn, where x is the number of auras you control."
-    ]
-  },
   "Kresh the Bloodbraided": {
     "whenever another creature dies, you may put x +1/+1 counters on kresh, where x is that creature's power.": [
       "whenever another creature dies, put x +1/+1 counters on ~, where x is that creature's power."
