@@ -275,10 +275,6 @@ enum Effect: Hashable, Sendable {
     case setBase(Int)
     /// Odkrývej vršek knihovny do první země, ta jde klepnutá na bojiště, zbytek pod knihovnu (Janice Rand).
     case revealUntilLand
-    /// „You may exile target non-angel creature you control, then return that card to the battlefield under your control“ (Restoration Angel).
-    case blinkOwn(except: String?)
-    /// „Exile another target creature. Return that card … under its owner's control at the beginning of the next end step“ (Galepowder Mage).
-    case exileUntilEndStep
     /// Podmínka spouštěče na konci soupeřova tahu: „if that player controls more creatures / lands than you“ (Keeper of the Accord).
     case ifActiveHasMore(Count, [Effect])
     /// „Search your library for a basic Plains card, put it onto the battlefield (tapped)“: jen základní země s tím podtypem.
@@ -556,6 +552,8 @@ enum ExtraCost: Hashable, Sendable {
     case untapTapped(PermanentFilter, count: Int)
     /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
     case payEnergy(Int)
+    /// Vyhoď z ruky N karet dané barvy (Force of Will, Commandeer).
+    case exileFromHand(ManaMask, count: Int)
     /// Sundej N pojmenovaných žetonů ze zdroje („remove a charge counter from ~“).
     case removeNamed(String, Int)
 }
@@ -741,6 +739,14 @@ struct Flicker: Hashable, Sendable {
     var yourControl = false
 }
 
+/// Alternativní cena (CR 118.9): „you may pay … rather than pay ~'s mana cost“.
+struct AltCost: Hashable, Sendable {
+    var cost = EngineCost()
+    var extra: [ExtraCost] = []
+    /// „If it's not your turn“.
+    var notYourTurn = false
+}
+
 /// Předdefinované artefaktové žetony (CR 111.10).
 enum ArtifactToken: String, Hashable, Sendable {
     case clue, food, blood
@@ -905,6 +911,7 @@ struct EngineCard: Sendable {
     var watches: [Watch] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
+    var altCost: AltCost?
     /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
     var castWatches: [CastWatch] = []
     /// „As ~ enters, choose a creature type“ (Kindred Discovery).
