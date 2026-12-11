@@ -420,5 +420,597 @@
       "Kolo 13: The Hosts of Mordor: ⚠︎ Lidless Gaze v simulaci nic nedělá, nehraje: „exile the top card of each player's library. until the end of your next turn, you may play those cards, and mana of any “",
       "Kolo 13: The Hosts of Mordor: ⚠︎ Sauron, Lord of the Rings hraje jen zčásti, nehraje: „whenever a commander an opponent controls dies, the ring tempts you.“"
     ]
+  },
+  {
+    "id": "9769cf01",
+    "at": "2026-12-11T01:06:19.701Z",
+    "gameId": "2aca3558",
+    "seed": 134716232,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:ChaosIncarnate_SCD",
+        "name": "Chaos Incarnate",
+        "version": null
+      },
+      {
+        "id": "precon:ElvenEmpire_KHC",
+        "name": "Elven Empire",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Elven Empire",
+    "rounds": 28,
+    "decisions": 62,
+    "engineIssues": [
+      {
+        "id": "0eee5373-c56f-4bae-a36e-93f9aa27c9a4",
+        "card": "Lathril, Blade of the Elves",
+        "situation": "Elven Empire sesílá Lathril, Blade of the Elves (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f156fb80-3a2e-4b43-bb9d-1fae55d9eedd",
+        "card": "Kardur, Doomscourge",
+        "situation": "Chaos Incarnate sesílá Kardur, Doomscourge (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fcb561b0-c36f-407a-8281-b819e7138744",
+        "card": "Prowess of the Fair",
+        "situation": "Elven Empire sesílá Prowess of the Fair (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "abb289d1-225a-4824-a696-f9f8a6353066",
+        "card": "Voice of the Woods",
+        "situation": "Elven Empire sesílá Voice of the Woods (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "06835e0a-2191-47c6-b394-bd666137a4a9",
+        "card": "Crown of Skemfar",
+        "situation": "Elven Empire sesílá Crown of Skemfar (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 3: Chaos Incarnate předal prioritu, i když mohl seslat abrade – režim 1 (Šetří removal: na stole soupeře není dost velká hrozba (největší 0.0, práh 3.5).).",
+      "Kolo 5: Chaos Incarnate předal prioritu, i když mohl seslat abrade – režim 1 (Šetří removal: na stole soupeře není dost velká hrozba (největší 0.0, práh 3.5).).",
+      "Kolo 8: Elven Empire předal prioritu, i když mohl seslat putrefy → nihil spellbomb (chaos incarnate) (Šetří removal: na stole soupeře není dost velká hrozba (největší 0.0, práh 3.5).).",
+      "Kolo 10: Elven Empire: ⚠︎ Lathril, Blade of the Elves hraje jen zčásti, nehraje: „whenever ~ deals combat damage to a player, create that many 1/1 green elf warrior creature tokens.“",
+      "Kolo 13: Chaos Incarnate: ⚠︎ Mana Geyser v simulaci nic nedělá, nehraje: „add {r} for each tapped land your opponents control.“",
+      "Kolo 14: Elven Empire: ⚠︎ Eyeblight Massacre v simulaci nic nedělá, nehraje: „non-elf creatures get -2/-2 until end of turn.“",
+      "Kolo 17: Chaos Incarnate: ⚠︎ Kardur, Doomscourge hraje jen zčásti, nehraje: „when ~ enters, until your next turn, creatures your opponents control attack each combat if able and attack a player oth“",
+      "Kolo 20: Elven Empire: ⚠︎ Prowess of the Fair v simulaci nic nedělá, nehraje: „whenever another nontoken elf is put into your graveyard from the battlefield, you may create a 1/1 green elf warrior cr“",
+      "Kolo 24: Elven Empire: ⚠︎ Voice of the Woods hraje jen zčásti, nehraje: „tap five untapped elves you control: create a 7/7 green elemental creature token with trample.“",
+      "Kolo 26: Elven Empire: ⚠︎ Crown of Skemfar hraje jen zčásti, nehraje: „{2}{g}: return ~ from your graveyard to your hand.“",
+      "Kolo 27: Chaos Incarnate: ⚠︎ Sunbird's Invocation v simulaci nic nedělá, nehraje: „whenever you cast a spell from your hand, reveal the top x cards of your library, where x is that spell's mana value. yo“"
+    ]
+  },
+  {
+    "id": "1d6c130e",
+    "at": "2026-12-11T01:06:19.796Z",
+    "gameId": "9c66c05e",
+    "seed": 679025488,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:PrismariPerformance_C21",
+        "name": "Prismari Performance",
+        "version": null
+      },
+      {
+        "id": "precon:RevenantRecon_MKC",
+        "name": "Revenant Recon",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Prismari Performance",
+    "rounds": 31,
+    "decisions": 131,
+    "engineIssues": [
+      {
+        "id": "a045518c-94e6-4811-a18c-bebda79cef05",
+        "card": "Everflowing Chalice",
+        "situation": "The Hosts of Mordor sesílá Everflowing Chalice (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "57418b54-e62a-4064-a026-c95ecf8281b4",
+        "card": "Mirko, Obsessive Theorist",
+        "situation": "Revenant Recon sesílá Mirko, Obsessive Theorist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ab0add4d-75c0-4f6a-9de4-1bffe5d8b89f",
+        "card": "Marvo, Deep Operative",
+        "situation": "Revenant Recon sesílá Marvo, Deep Operative (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "45ebe7c4-77d2-4618-a3da-a2d60b9a33aa",
+        "card": "Crackling Drake",
+        "situation": "Prismari Performance sesílá Crackling Drake (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "a5d4bf17-dbfa-4c46-bf1c-b28f621fbb74",
+        "card": "Wildfire Devils",
+        "situation": "Prismari Performance sesílá Wildfire Devils (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7a7042f2-711b-48d7-a03d-d64742c0ae3e",
+        "card": "Octavia, Living Thesis",
+        "situation": "Prismari Performance sesílá Octavia, Living Thesis (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7d8a52c5-816e-4548-9047-22477a42e012",
+        "card": "Dualcaster Mage",
+        "situation": "Prismari Performance sesílá Dualcaster Mage (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "c14981e4-9d8e-47ce-8827-e9824937eaec",
+        "card": "Rootha, Mercurial Artist",
+        "situation": "Prismari Performance sesílá Rootha, Mercurial Artist (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "95c3e71f-3c80-42e4-adaa-c5cad5c0ffa0",
+        "card": "Sunbird's Invocation",
+        "situation": "Prismari Performance sesílá Sunbird's Invocation (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "8ed0d414-690f-4a64-9987-5d6c7297fa7a",
+        "card": "Charmbreaker Devils",
+        "situation": "Prismari Performance sesílá Charmbreaker Devils (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7dacd389-9777-4a6a-9ce5-fdbee53bfa97",
+        "card": "Etali, Primal Storm",
+        "situation": "Prismari Performance sesílá Etali, Primal Storm (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "84be3f19-c2cf-4c27-ab6c-f4491ee77f87",
+        "card": "Master of Death",
+        "situation": "Revenant Recon sesílá Master of Death (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "fc633a84-e924-40c4-8d2e-5e6a8954611c",
+        "card": "Unshakable Tail",
+        "situation": "Revenant Recon sesílá Unshakable Tail (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4aa79c83-faa8-493d-b99f-e715b18d40d0",
+        "card": "Lazav, the Multifarious",
+        "situation": "Revenant Recon sesílá Lazav, the Multifarious (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "ce1dd245-4e98-4123-bf55-4e3fe1708b9b",
+        "situation": "1. hlavní fáze: Etali, Primal Storm nebo Pyromancer's Goggles",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 6: Revenant Recon předal prioritu, i když mohl seslat mission briefing (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 8: Revenant Recon předal prioritu, i když mohl seslat otherworldly gaze (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 10: Revenant Recon předal prioritu, i když mohl seslat otherworldly gaze (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 2: Revenant Recon: ⚠︎ Everflowing Chalice hraje jen zčásti, nehraje: „~ enters with a charge counter on it for each time it was kicked.“",
+      "Kolo 4: Revenant Recon: ⚠︎ Mirko, Obsessive Theorist hraje jen zčásti, nehraje: „whenever you surveil, put a +1/+1 counter on ~.“",
+      "Kolo 6: Revenant Recon: ⚠︎ Otherworldly Gaze v simulaci nic nedělá, karta nemá efekt, kterému by engine rozuměl",
+      "Kolo 8: Revenant Recon: ⚠︎ Marvo, Deep Operative hraje jen zčásti, nehraje: „whenever ~ attacks, clash with defending player.“",
+      "Kolo 13: Prismari Performance: ⚠︎ Crackling Drake hraje jen zčásti, nehraje: „~'s power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.“",
+      "Kolo 15: Prismari Performance: ⚠︎ Wildfire Devils hraje jen zčásti, nehraje: „when ~ enters and at the beginning of your upkeep, choose a player at random. that player exiles an instant or sorcery c“",
+      "Kolo 17: Prismari Performance: ⚠︎ Octavia, Living Thesis hraje jen zčásti, nehraje: „~ costs {8} less to cast if you have eight or more instant and/or sorcery cards in your graveyard.“",
+      "Kolo 17: Prismari Performance: ⚠︎ Sunbird's Invocation v simulaci nic nedělá, nehraje: „whenever you cast a spell from your hand, reveal the top x cards of your library, where x is that spell's mana value. yo“",
+      "Kolo 19: Prismari Performance: ⚠︎ Dualcaster Mage hraje jen zčásti, nehraje: „when ~ enters, copy target instant or sorcery spell. you may choose new targets for the copy.“",
+      "Kolo 21: Prismari Performance: ⚠︎ Rootha, Mercurial Artist hraje jen zčásti, nehraje: „{2}, return ~ to its owner's hand: copy target instant or sorcery spell you control. you may choose new targets for the “",
+      "Kolo 25: Prismari Performance: ⚠︎ Charmbreaker Devils hraje jen zčásti, nehraje: „at the beginning of your upkeep, return an instant or sorcery card at random from your graveyard to your hand.“",
+      "Kolo 27: Prismari Performance: ⚠︎ Etali, Primal Storm hraje jen zčásti, nehraje: „whenever ~ attacks, exile the top card of each player's library, then you may cast any number of spells from among those“",
+      "Kolo 28: Revenant Recon: ⚠︎ Master of Death hraje jen zčásti, nehraje: „at the beginning of your upkeep, if ~ is in your graveyard, you may pay 1 life. if you do, return it to your hand.“",
+      "Kolo 30: Revenant Recon: ⚠︎ Unshakable Tail hraje jen zčásti, nehraje: „{2}, sacrifice a clue: return ~ from your graveyard to your hand.“",
+      "Kolo 30: Revenant Recon: ⚠︎ Lazav, the Multifarious hraje jen zčásti, nehraje: „{x}: ~ becomes a copy of target creature card in your graveyard with mana value x, except its name is ~, it's legendary “",
+      "Kolo 31: Prismari Performance: ⚠︎ Seething Song v simulaci nic nedělá, nehraje: „add {r}{r}{r}{r}{r}.“"
+    ]
+  },
+  {
+    "id": "669b066a",
+    "at": "2026-12-11T01:06:19.882Z",
+    "gameId": "484f9370",
+    "seed": 657384726,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:HatsuneMiku_SLD",
+        "name": "Hatsune Miku",
+        "version": null
+      },
+      {
+        "id": "precon:BlightCurse_ECC",
+        "name": "Blight Curse",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Hatsune Miku",
+    "rounds": 15,
+    "decisions": 42,
+    "engineIssues": [
+      {
+        "id": "be274f5f-c4e4-435b-abe2-68026921bb77",
+        "card": "Shalai, Voice of Plenty",
+        "situation": "Hatsune Miku sesílá Shalai, Voice of Plenty (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "f53c30ce-fdc6-41c2-af90-c5a33f7d7c67",
+        "card": "Grove of the Guardian",
+        "situation": "Hatsune Miku hraje zemi Grove of the Guardian (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "bf0c2adc-e724-429c-a5a8-c62890444a7e",
+        "card": "Voice of Resurgence",
+        "situation": "Hatsune Miku sesílá Voice of Resurgence (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2ae40494-7f89-4e11-a290-5eea7286000d",
+        "card": "Auntie Ool, Cursewretch",
+        "situation": "Blight Curse sesílá Auntie Ool, Cursewretch (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "62d7734e-4bf9-4917-af19-e6d01e7b1cc9",
+        "card": "Massacre Girl, Known Killer",
+        "situation": "Blight Curse sesílá Massacre Girl, Known Killer (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "2c0df0ac-9748-4da2-8f0a-ccd530e535f3",
+        "card": "Trostani, Selesnya's Voice",
+        "situation": "Hatsune Miku sesílá Trostani, Selesnya's Voice (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "5a0ecf77-ec33-455a-a335-b70853be645f",
+        "card": "Bramble Sovereign",
+        "situation": "Hatsune Miku sesílá Bramble Sovereign (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "9311922d-60f4-4ddd-b46d-c6c18ad8aeaf",
+        "card": "Halo Fountain",
+        "situation": "Hatsune Miku sesílá Halo Fountain (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "7fa6300c-7b45-4745-adfb-c23d051cfb0f",
+        "card": "Midnight Banshee",
+        "situation": "Blight Curse sesílá Midnight Banshee (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "d33b9ff0-1b97-4ebd-8925-6de48a2d94f6",
+        "card": "Springleaf Drum",
+        "situation": "Hatsune Miku sesílá Springleaf Drum (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "0c5bec9f-b10b-43b4-ad09-6529de0b6d9c",
+        "card": "The Reaper, King No More",
+        "situation": "Blight Curse sesílá The Reaper, King No More (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 14: Blight Curse předal prioritu, i když mohl seslat putrefy → sol ring (hatsune miku) (Šetří removal: na stole soupeře není dost velká hrozba (největší 7.6, práh 3.5).).",
+      "Kolo 5: Hatsune Miku: ⚠︎ Shalai, Voice of Plenty hraje jen zčásti, nehraje: „you, planeswalkers you control, and other creatures you control have hexproof.“",
+      "Kolo 7: Hatsune Miku: ⚠︎ Grove of the Guardian hraje jen zčásti, nehraje: „{3}{g}{w}, {t}, tap two untapped creatures you control, sacrifice ~: create an 8/8 green and white elemental creature to“",
+      "Kolo 7: Hatsune Miku: ⚠︎ Voice of Resurgence hraje jen zčásti, nehraje: „whenever an opponent casts a spell during your turn and when ~ dies, create a green and white elemental creature token w“",
+      "Kolo 8: Blight Curse: ⚠︎ Auntie Ool, Cursewretch hraje jen zčásti, nehraje: „whenever one or more -1/-1 counters are put on a creature, draw a card if you control that creature. if you don't contro“",
+      "Kolo 10: Blight Curse: ⚠︎ Massacre Girl, Known Killer hraje jen zčásti, nehraje: „creatures you control have wither.“",
+      "Kolo 11: Hatsune Miku: ⚠︎ Trostani, Selesnya's Voice hraje jen zčásti, nehraje: „{1}{g}{w}, {t}: populate.“",
+      "Kolo 11: Hatsune Miku: ⚠︎ Bramble Sovereign hraje jen zčásti, nehraje: „whenever another nontoken creature enters, you may pay {1}{g}. if you do, that creature's controller creates a token tha“",
+      "Kolo 11: Hatsune Miku: ⚠︎ Halo Fountain v simulaci nic nedělá, nehraje: „{w}, {t}, untap a tapped creature you control: create a 1/1 green and white citizen creature token.“",
+      "Kolo 12: Blight Curse: ⚠︎ Midnight Banshee hraje jen zčásti, nehraje: „at the beginning of your upkeep, put a -1/-1 counter on each nonblack creature.“",
+      "Kolo 13: Hatsune Miku: ⚠︎ Springleaf Drum v simulaci nic nedělá, nehraje: „{t}, tap an untapped creature you control: add one mana of any color.“",
+      "Kolo 14: Blight Curse: ⚠︎ The Reaper, King No More hraje jen zčásti, nehraje: „when ~ enters, put a -1/-1 counter on each of up to two target creatures.“"
+    ]
+  },
+  {
+    "id": "139cb432",
+    "at": "2026-12-11T01:06:19.976Z",
+    "gameId": "f1ad4e2f",
+    "seed": 40512970,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:SilverquillStatement_C21",
+        "name": "Silverquill Statement",
+        "version": null
+      },
+      {
+        "id": "precon:LandingParty_TRC",
+        "name": "Landing Party",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Landing Party",
+    "rounds": 17,
+    "decisions": 59,
+    "engineIssues": [
+      {
+        "id": "97751ab0-9256-4fa6-b610-590bf178d3ea",
+        "card": "Jefferies Tube",
+        "situation": "Landing Party sesílá Jefferies Tube (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "786b3cc7-c9f3-4dca-af79-746844577f3e",
+        "card": "Fleet Captain Christopher Pike",
+        "situation": "Landing Party sesílá Fleet Captain Christopher Pike (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "68e2ac69-9214-4b9f-bf31-0f43e4fffcda",
+        "card": "U.S.S. Defiant, Mirror Migrant",
+        "situation": "Landing Party sesílá U.S.S. Defiant, Mirror Migrant (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ecbb4869-f58d-4087-ab72-e25e2e8f5580",
+        "card": "Breena, the Demagogue",
+        "situation": "Silverquill Statement sesílá Breena, the Demagogue (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "95285804-8969-4de0-9a9e-b96fa0b47a8b",
+        "card": "Combat Calligrapher",
+        "situation": "Silverquill Statement sesílá Combat Calligrapher (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "62aa40d6-4278-4f31-b98b-5fdb60429ca8",
+        "card": "Bloodthirsty Blade",
+        "situation": "Silverquill Statement sesílá Bloodthirsty Blade (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "407b2e4a-7384-4337-a536-5234ab4699e1",
+        "card": "Lt. Arex, Ever-Adapting",
+        "situation": "Landing Party sesílá Lt. Arex, Ever-Adapting (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4d7f85ad-a2eb-4c6b-99a0-508912406ced",
+        "card": "Victory Chimes",
+        "situation": "Silverquill Statement sesílá Victory Chimes (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "ce620c15-4711-4b2e-a179-03ebaaf6b2b0",
+        "card": "Spectral Searchlight",
+        "situation": "Silverquill Statement sesílá Spectral Searchlight (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "8015ac4a-ab02-4cc3-8436-0f396c8084d5",
+        "card": "Augur of Autumn",
+        "situation": "Landing Party sesílá Augur of Autumn (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "4179f51f-e288-432d-a20a-d97b4274bdd1",
+        "card": "Starship Enterprise",
+        "situation": "Landing Party sesílá Starship Enterprise (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "0b813a1e-351b-4924-9af2-379b06475208",
+        "card": "Chief Montgomery Scott",
+        "situation": "Landing Party sesílá Chief Montgomery Scott (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "325b2519-d9c4-4ba5-ad1f-6814bd4a4fd0",
+        "card": "Lieutenant Hikaru Sulu",
+        "situation": "Landing Party sesílá Lieutenant Hikaru Sulu (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 4: Silverquill Statement předal prioritu, i když mohl seslat bloodthirsty blade (Nemá bytost, na kterou ji připojit.).",
+      "Kolo 1: Landing Party: ⚠︎ Jefferies Tube hraje jen zčásti, nehraje: „{2}, {t}: put two charge counters on target artifact.“",
+      "Kolo 2: Silverquill Statement: ⚠︎ Spectral Searchlight v simulaci nic nedělá, nehraje: „{t}: choose a player. that player adds one mana of any color they choose.“",
+      "Kolo 3: Landing Party: ⚠︎ Fleet Captain Christopher Pike hraje jen zčásti, nehraje: „yes — {1}, {t}: untap two other target creatures.“",
+      "Kolo 5: Landing Party: ⚠︎ U.S.S. Defiant, Mirror Migrant hraje jen zčásti, nehraje: „when ~ enters, it and up to one target creature you control phase out.“",
+      "Kolo 6: Silverquill Statement: ⚠︎ Breena, the Demagogue hraje jen zčásti, nehraje: „whenever a player attacks one of your opponents, if that opponent has more life than another of your opponents, that att“",
+      "Kolo 8: Silverquill Statement: ⚠︎ Combat Calligrapher hraje jen zčásti, nehraje: „inklings can't attack you or planeswalkers you control.“",
+      "Kolo 10: Silverquill Statement: ⚠︎ Bloodthirsty Blade hraje jen zčásti, nehraje: „{1}: attach ~ to target creature an opponent controls. activate only as a sorcery.“",
+      "Kolo 11: Landing Party: ⚠︎ Lt. Arex, Ever-Adapting hraje jen zčásti, nehraje: „strange new worlds — ~'s power and toughness are each equal to the number of differently named lands you control.“",
+      "Kolo 12: Silverquill Statement: ⚠︎ Victory Chimes hraje jen zčásti, nehraje: „{t}: a player of your choice adds {c}.“",
+      "Kolo 13: Landing Party: ⚠︎ Augur of Autumn hraje jen zčásti, nehraje: „coven — as long as you control three or more creatures with different powers, you may cast creature spells from the top “",
+      "Kolo 17: Landing Party: ⚠︎ Starship Enterprise hraje jen zčásti, nehraje: „landfall — whenever a land you control enters, put four charge counters on ~.“",
+      "Kolo 17: Landing Party: ⚠︎ Chief Montgomery Scott hraje jen zčásti, nehraje: „strange new worlds — {6}, {t}: you may put a creature or spacecraft card from your hand onto the battlefield. it enters “",
+      "Kolo 17: Landing Party: ⚠︎ Lieutenant Hikaru Sulu hraje jen zčásti, nehraje: „whenever lieutenant sulu becomes tapped, he explores.“"
+    ]
+  },
+  {
+    "id": "bdf4f03b",
+    "at": "2026-12-11T01:06:20.066Z",
+    "gameId": "67a15876",
+    "seed": 465809742,
+    "seat": 0,
+    "decks": [
+      {
+        "id": "precon:BlastFromThePast_WHO",
+        "name": "Blast from the Past",
+        "version": null
+      },
+      {
+        "id": "precon:JumpScare_DSC",
+        "name": "Jump Scare!",
+        "version": null
+      }
+    ],
+    "engine": {
+      "commit": "7490b69",
+      "engine": "a6e7af5a31",
+      "pilot": "ac625c2ab3"
+    },
+    "finished": true,
+    "winner": "Blast from the Past",
+    "rounds": 24,
+    "decisions": 75,
+    "engineIssues": [
+      {
+        "id": "8015ac4a-ab02-4cc3-8436-0f396c8084d5",
+        "card": "Augur of Autumn",
+        "situation": "Landing Party sesílá Augur of Autumn (engine hraje jen část textu)",
+        "new": false
+      },
+      {
+        "id": "35364cdc-90fc-43e7-ba68-7dd2fd64ec37",
+        "card": "Drownyard Temple",
+        "situation": "Jump Scare! hraje zemi Drownyard Temple (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "14b990e9-7573-4e19-860f-690fa28a7c00",
+        "card": "Giggling Skitterspike",
+        "situation": "Jump Scare! sesílá Giggling Skitterspike (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "cd07c4fe-bbac-4c0e-a5b3-02b992549f99",
+        "card": "Sarah Jane Smith",
+        "situation": "Blast from the Past sesílá Sarah Jane Smith (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "feb69cfe-8a4e-4bda-96ec-a5ea1e4e22a6",
+        "card": "Zimone, Mystery Unraveler",
+        "situation": "Jump Scare! sesílá Zimone, Mystery Unraveler (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "7c3bd053-c4d4-4b77-965b-adb07dfc33e4",
+        "card": "Ian Chesterton",
+        "situation": "Blast from the Past sesílá Ian Chesterton (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "1d4d6a98-ebc4-47ee-85e5-64874539454a",
+        "card": "Leela, Sevateem Warrior",
+        "situation": "Blast from the Past sesílá Leela, Sevateem Warrior (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "b2b3d391-dd3f-4f2f-b15a-0870249fdb75",
+        "card": "Citanul Hierophants",
+        "situation": "Jump Scare! sesílá Citanul Hierophants (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "885bb5d4-38ed-4ef7-a597-00ca9d565f07",
+        "card": "Wilderness Reclamation",
+        "situation": "Jump Scare! sesílá Wilderness Reclamation (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "11b02e84-3cb4-4c71-86db-69a0c62ff309",
+        "card": "Trial of a Time Lord",
+        "situation": "Blast from the Past sesílá Trial of a Time Lord (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "45d0cd7e-f4e1-45ef-8086-f81058533b49",
+        "card": "Experimental Lab // Staff Room",
+        "situation": "Jump Scare! sesílá Experimental Lab // Staff Room (engine kartě nerozumí)",
+        "new": true
+      },
+      {
+        "id": "11a5d30e-6a53-460d-be4b-7bb649860b4b",
+        "card": "Vrestin, Menoptra Leader",
+        "situation": "Blast from the Past sesílá Vrestin, Menoptra Leader (engine hraje jen část textu)",
+        "new": true
+      },
+      {
+        "id": "6cee79f9-6717-4555-ad72-26eb4579ec1a",
+        "card": "Celestial Colonnade",
+        "situation": "Blast from the Past hraje zemi Celestial Colonnade (engine hraje jen část textu)",
+        "new": true
+      }
+    ],
+    "pilotIssues": [
+      {
+        "id": "e0935f58-b900-4681-95dd-9024cab653e4",
+        "situation": "1. hlavní fáze: Sarah Jane Smith nebo Nyssa of Traken",
+        "new": true
+      }
+    ],
+    "dataIssues": [],
+    "suspicious": [
+      "Kolo 6: Blast from the Past předal prioritu, i když mohl seslat swords to plowshares → giggling skitterspike (jump scare!) (Šetří removal: na stole soupeře není dost velká hrozba (největší 0.0, práh 3.5).).",
+      "Kolo 16: Blast from the Past předal prioritu, i když mohl seslat time lord regeneration (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 20: Blast from the Past předal prioritu, i když mohl seslat time lord regeneration (Engine kartě nerozumí, pilot ji nehraje.).",
+      "Kolo 1: Jump Scare!: ⚠︎ Drownyard Temple hraje jen zčásti, nehraje: „{3}: return ~ from your graveyard to the battlefield tapped.“",
+      "Kolo 4: Blast from the Past: ⚠︎ Time Lord Regeneration v simulaci nic nedělá, nehraje: „until end of turn, target time lord you control gains \"when ~ dies, reveal cards from the top of your library until you “",
+      "Kolo 5: Jump Scare!: ⚠︎ Giggling Skitterspike hraje jen zčásti, nehraje: „whenever ~ attacks, blocks, or becomes the target of a spell, it deals damage equal to its power to each opponent.“",
+      "Kolo 6: Blast from the Past: ⚠︎ Sarah Jane Smith hraje jen zčásti, nehraje: „whenever you cast a historic spell, investigate. this ability triggers only once each turn.“",
+      "Kolo 7: Jump Scare!: ⚠︎ Zimone, Mystery Unraveler hraje jen zčásti, nehraje: „landfall — whenever a land you control enters, manifest dread if this is the first time this ability has resolved this t“",
+      "Kolo 13: Jump Scare!: ⚠︎ Augur of Autumn hraje jen zčásti, nehraje: „coven — as long as you control three or more creatures with different powers, you may cast creature spells from the top “",
+      "Kolo 14: Blast from the Past: ⚠︎ Ian Chesterton hraje jen zčásti, nehraje: „science teacher — each saga spell you cast has replicate. the replicate cost is equal to its mana cost.“",
+      "Kolo 15: Jump Scare!: ⚠︎ Wilderness Reclamation v simulaci nic nedělá, nehraje: „at the beginning of your end step, untap all lands you control.“",
+      "Kolo 16: Blast from the Past: ⚠︎ Leela, Sevateem Warrior hraje jen zčásti, nehraje: „whenever an opponent draws a card except the first one they draw in each of their draw steps, put a +1/+1 counter on ~.“",
+      "Kolo 17: Jump Scare!: ⚠︎ Citanul Hierophants hraje jen zčásti, nehraje: „creatures you control have \"{t}: add {g}.\"“",
+      "Kolo 20: Blast from the Past: ⚠︎ Trial of a Time Lord hraje jen zčásti, nehraje: „iv — starting with you, each player votes for innocent or guilty. if guilty gets more votes, the owner of each card exil“",
+      "Kolo 21: Jump Scare!: ⚠︎ Experimental Lab // Staff Room v simulaci nic nedělá, nehraje: „when you unlock this door, manifest dread, then put two +1/+1 counters and a trample counter on that creature.“",
+      "Kolo 22: Blast from the Past: ⚠︎ Vrestin, Menoptra Leader hraje jen zčásti, nehraje: „whenever you attack with one or more insects, put a +1/+1 counter on each of them.“",
+      "Kolo 22: Blast from the Past: ⚠︎ Heroic Intervention v simulaci nic nedělá, nehraje: „permanents you control gain hexproof and indestructible until end of turn.“",
+      "Kolo 24: Blast from the Past: ⚠︎ Celestial Colonnade hraje jen zčásti, nehraje: „{3}{w}{u}: until end of turn, ~ becomes a 4/4 white and blue elemental creature with flying and vigilance. it's still a “"
+    ]
   }
 ]
