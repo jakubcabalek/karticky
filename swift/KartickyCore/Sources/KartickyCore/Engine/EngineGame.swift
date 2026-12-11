@@ -468,6 +468,14 @@ final class EngineGame {
 
     func run() -> EngineGameResult {
         active = Int.random(in: 0..<players.count, using: &random)
+        // Leyline (CR 103.6): po mulliganech začíná hru na bojišti.
+        for seat in players.indices {
+            for card in players[seat].hand where cards[card].leyline {
+                players[seat].hand.removeAll { $0 == card }
+                enter(card, controller: seat)
+                note(seat, "začíná hru s \(cards[card].name) na bojišti")
+            }
+        }
         var safety = 0
         while !finished && safety < maxTurns * players.count * 2 {
             safety += 1
@@ -547,7 +555,9 @@ final class EngineGame {
             battlefield[index].goadedBy = nil
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
-            if battlefield[index].stunned {
+            if cards[battlefield[index].card].noUntap {
+                // Zůstává klepnutý (jen untap efektem).
+            } else if battlefield[index].stunned {
                 battlefield[index].stunned = false
             } else {
                 battlefield[index].tapped = false

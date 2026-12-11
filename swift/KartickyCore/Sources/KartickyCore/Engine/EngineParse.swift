@@ -110,7 +110,7 @@ private enum Patterns {
     static let selfDiscard = Rx("(?:^|then |, |and )discard (\(numberPattern)) cards?")
     static let opponentsLose = Rx(#"each (?:opponent|other player) loses (x|\d+) life"#)
     static let targetLoses = Rx(#"target (?:player|opponent) loses (x|\d+) life"#)
-    static let gain = Rx(#"you gain (x|\d+) life"#)
+    static let gain = Rx(#"(?:you gain|target player gains) (x|\d+) life(?! for each)"#)
     static let selfLoses = Rx(#"you lose (\d+) life"#)
     static let tokens = Rx(
         "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
@@ -138,7 +138,7 @@ private enum Patterns {
     static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
     static let millSelf = Rx("(?:^|, |then |\\. )(?:you )?mill (\(numberPattern)) cards?")
     static let scry = Rx(#"(?:^|, |then |\. |and )(scry|surveil) (\d+)"#)
-    static let harmless = Rx(#"^(?:partner(?: with [^.]+)?|partner—[^.]+|choose a background|friends forever|doctor's companion|companion — [^.]+|~ can be your commander|(?:you may )?look at the top card of your library any time|play with the top card of your library revealed|(?:then )?shuffle(?: your library)?|(?:then )?(?:that player|its owner|their owners?|each player) shuffles?(?: (?:their|its|your) library)?)$"#)
+    static let harmless = Rx(#"^(?:partner(?: with [^.]+)?|partner—[^.]+|choose a background|friends forever|doctor's companion|companion — [^.]+|~ can be your commander|a deck can have any number of cards named ~|(?:you may )?look at the top card of your library any time|play with the top card of your library revealed|(?:then )?shuffle(?: your library)?|(?:then )?(?:that player|its owner|their owners?|each player) shuffles?(?: (?:their|its|your) library)?)$"#)
     static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
     static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
     static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
@@ -183,7 +183,7 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
-    static let selfPump = Rx(#"(?:^|, )~ gets \+(\d+|x)/\+(\d+|x)(?: and gains ([^.]*?))? until end of turn"#)
+    static let selfPump = Rx(#"(?:^|, )~ gets ([+-](?:\d+|x))/([+-](?:\d+|x))(?: and gains ([^.]*?))? until end of turn"#)
     static let selfGains = Rx(#"(?:^|, |\. )~ gains ([a-z, ]+?) until end of turn\.?$"#)
     static let selfUnblockable = Rx(#"(?:^|, |\. )~ can't be blocked this turn\.?$"#)
     static let regenerateSelf = Rx(#"^regenerate ~\.?$"#)
@@ -411,7 +411,16 @@ private func readEffects(_ text: String) -> [Effect] {
         }
     }
     if let match = Patterns.selfPump.first(text) {
-        effects.append(.pumpSelf(power: amount(match[1]), toughness: amount(match[2]), keywords: Abilities.parse(match[3])))
+        func signed(_ text: String) -> Amount {
+            let value = amount(String(text.dropFirst()))
+            guard text.hasPrefix("-") else { return value }
+            if case .fixed(let n) = value { return .fixed(-n) }
+            return .fixed(0)
+        }
+        // „-X“ engine neumí: taková věta se nečte.
+        if !(match[1] == "-x" || match[2] == "-x") {
+            effects.append(.pumpSelf(power: signed(match[1]), toughness: signed(match[2]), keywords: Abilities.parse(match[3])))
+        }
     } else if let match = Patterns.selfGains.first(text), !Abilities.parse(match[1]).isEmpty {
         effects.append(.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
     } else if Patterns.selfUnblockable.matches(text) {
@@ -1058,6 +1067,12 @@ extension EngineCard {
             uncounterable = true
             return true
         }
+        switch paragraph {
+        case "if ~ is in your opening hand, you may begin the game with it on the battlefield.": leyline = true; return true
+        case "~ doesn't untap during your untap step.": noUntap = true; return true
+        case "~ can block only creatures with flying.": blocksOnlyFlyers = true; return true
+        default: break
+        }
         if paragraph == "~ attacks each combat if able." {
             mustAttack = true
             return true
@@ -1539,6 +1554,10 @@ extension EngineCard {
                                    ("life equal to that creature's power", .power)] where body.contains(phrase) {
                 body = body.replacingOccurrences(of: phrase, with: "x life")
                 measure = kind
+            }
+            // „Whenever ~ attacks, it gets +1/+0“: „it“ je ~ samo.
+            if ["whenever ~ attacks,", "whenever ~ blocks,", "whenever ~ becomes blocked,", "whenever ~ attacks or blocks,"].contains(where: body.hasPrefix) {
+                body = body.replacingOccurrences(of: ", it gets ", with: ", ~ gets ").replacingOccurrences(of: ", it gains ", with: ", ~ gains ")
             }
             let once = body.hasSuffix(" this ability triggers only once each turn.")
             if once { body = String(body.dropLast(" this ability triggers only once each turn.".count)) }

@@ -730,6 +730,12 @@ struct EngineCard: Sendable {
     var uncounterable = false
     /// „You have no maximum hand size“.
     var noMaxHandSize = false
+    /// „If ~ is in your opening hand, you may begin the game with it on the battlefield“ (CR 103.6).
+    var leyline = false
+    /// „~ doesn't untap during your untap step“.
+    var noUntap = false
+    /// „~ can block only creatures with flying“.
+    var blocksOnlyFlyers = false
     /// „~ attacks each combat if able“.
     var mustAttack = false
     /// „Untap ~ during each other player's untap step“ (Victory Chimes, Seedborn Muse pro sebe).

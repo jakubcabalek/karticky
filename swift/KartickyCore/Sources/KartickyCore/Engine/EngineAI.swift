@@ -1071,6 +1071,11 @@ extension EngineGame {
                 continue
             }
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
+            // „+1/-1“: nezabít se vlastní schopností.
+            if ability.effects.contains(where: { effect in
+                if case .pumpSelf(_, .fixed(let toughness), _) = effect { return toughness < 0 && permanent.toughness + toughness - permanent.damage <= 0 }
+                return false
+            }) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
@@ -1187,6 +1192,7 @@ extension EngineGame {
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
         guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
+        if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
