@@ -124,6 +124,8 @@ enum CounterTarget: Hashable, Sendable {
     case own
     case target
     case team
+    /// Jen bytosti daného typu („each Wraith you control“).
+    case tribe(String)
 }
 
 /// Jeden efekt kouzla nebo schopnosti.
@@ -382,6 +384,10 @@ struct EngineCard: Sendable {
     var landsFromLibrary = false
     var isAura = false
     var enterCounters: Amount?
+    /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
+    var aloneKeywords: Abilities = []
+    var alonePower = 0
+    var aloneToughness = 0
     /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).
     var toxic = 0
     var annihilator = 0

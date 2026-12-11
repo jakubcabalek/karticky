@@ -126,7 +126,7 @@ private enum Patterns {
     static let extraLand = Rx(#"(?:you may )?play (an|one|two|three) additional lands? on each of your turns"#)
     static let plusCounters = Rx(
         "put (\(numberPattern)) \\+1/\\+1 counters? on "
-            + "(target creature|each (?:other )?(?:[a-z]+ )?creature you control|~|it|that creature|"
+            + "(target creature|each (?:other )?(?:[a-z]+ )?creature you control|each (?:other )?[a-z]+ you control|~|it|that creature|"
             + "up to (?:one|two) target creatures?|another target creature|each of up to (?:one|two|three) target creatures)"
     )
     static let enterCounters = Rx("enters with (\(numberPattern)) \\+1/\\+1 counters? on it")
@@ -147,6 +147,7 @@ private enum Patterns {
         #"^(?:have )?~ enter as a copy of (any creature|a creature an opponent controls|a creature you control|any artifact or creature|any artifact)\b"#
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
+    static let aloneBonus = Rx(#"^that creature gets \+(\d+)/\+(\d+)(?: and gains ([^.]*?))? until end of turn\.?$"#)
     static let toxic = Rx(#"(?:^|, )toxic (\d+)"#)
     static let annihilator = Rx(#"(?:^|, )annihilator (\d+)"#)
     static let cycling = Rx(#"^([a-z ]*?)cycling ((?:\{[^}]+\})+)"#)
@@ -475,6 +476,11 @@ private func readEffects(_ text: String) -> [Effect] {
             switch match[2] {
             case "~", "it", "that creature": target = .own
             case let whom where whom.hasPrefix("each ") && whom.hasSuffix("creature you control"): target = .team
+            case let whom where whom.hasPrefix("each ") && whom.hasSuffix(" you control"):
+                // „Each Wraith you control“: jen bytosti toho typu.
+                let word = whom.replacingOccurrences(of: "each ", with: "").replacingOccurrences(of: "other ", with: "")
+                    .replacingOccurrences(of: " you control", with: "")
+                target = ["permanent", "artifact", "land"].contains(word) ? .team : .tribe(word)
             default: target = .target
             }
             effects.append(.counters(amount(match[1]), target))
@@ -853,6 +859,20 @@ extension EngineCard {
                 ward = .other
             }
             return true
+        }
+        if text.hasPrefix("whenever a creature you control attacks alone, ") {
+            let rest = String(text.dropFirst("whenever a creature you control attacks alone, ".count))
+            if let match = Patterns.aloneBonus.first(rest) {
+                alonePower += Int(match[1]) ?? 0
+                aloneToughness += Int(match[2]) ?? 0
+                aloneKeywords.formUnion(Abilities.parse(match[3]))
+                return true
+            }
+            if rest.hasPrefix("that creature gains ") && rest.hasSuffix("until end of turn.") {
+                let keywords = Abilities.parse(rest)
+                aloneKeywords.formUnion(keywords)
+                return !keywords.isEmpty
+            }
         }
         // Schopnosti s číslem nebo nákladem, které engine hraje (zbytek řádku dořeší `isKeywordLine`).
         if let match = Patterns.toxic.first(text) { toxic = Int(match[1]) ?? 1 }

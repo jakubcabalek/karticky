@@ -1103,3 +1103,80 @@ private let sauron = card(
     other.takeTurn(0)
     #expect(firstLogDifference(base.log ?? [], other.log ?? []) == nil)
 }
+
+@Test func unsupportedCardsAreRecordedPerGame() throws {
+    // Karta, které engine nerozumí: když ji hráč lízne a zahraje, hra si ji zapíše i s důvodem.
+    let odd = card("Odd Relic", "Artifact", "{1}", text: "Each player can't search libraries.")
+    let decks = [deck(main: [(forest, 40), (odd, 59)]), bearDeck].map { EngineDeck($0) }
+    let game = EngineGame(decks: decks, seed: 3, log: true)
+    let result = game.run()
+    #expect(result.unsupported[0] == ["Odd Relic"])
+    #expect(result.unsupported[1].isEmpty)
+    let events = (game.log ?? []).flatMap(\.events).map(\.text)
+    #expect(events.contains { $0.contains("Odd Relic") && $0.contains("nehraje") })
+
+    let simulation = simulateBrackets(deck(main: [(forest, 40), (odd, 1), (bear, 58)]), games: 40, seed: 1, field: [EngineDeck(bearDeck)])
+    #expect(simulation.gamesWithUnsupportedHero > 0 && simulation.gamesWithUnsupportedHero < 40)
+    #expect(simulation.gamesWithUnsupportedOpponent == 0)
+    #expect(simulation.unsupportedHeroCards.first?.name == "Odd Relic")
+    #expect((simulation.cleanWinRate?.games ?? 0) == 40 - simulation.gamesWithUnsupportedHero)
+}
+
+// MARK: - Rafiq: exalted, útok jedinou bytostí a 21 zranění od velitele
+
+private let rafiq = card(
+    "Rafiq of the Many", "Legendary Creature — Human Knight", "{1}{G}{W}{U}",
+    text: "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn for each instance of exalted.)\nWhenever a creature you control attacks alone, that creature gains double strike until end of turn.",
+    power: "3", toughness: "3", keywords: ["Exalted"], identity: ["G", "W", "U"]
+)
+
+@discardableResult
+private func putCommander(_ game: EngineGame, _ card: CardPrinting, seat: Int) -> Int {
+    game.cards.append(EngineCard(card))
+    let id = game.enter(game.cards.count - 1, controller: seat, commanderSlot: 0)
+    if let index = game.index(of: id) { game.battlefield[index].sick = false }
+    return id
+}
+
+@Test func rafiqAloneDealsEightCommanderDamage() {
+    #expect(EngineCard(rafiq).support == .full)
+    #expect(EngineCard(rafiq).aloneKeywords.contains(.doubleStrike))
+    let game = table()
+    let id = putCommander(game, rafiq, seat: 0)
+    game.attack(0, [(id: id, defender: 1)])
+    // 3/3 + exalted = 4/4 s double strike: 8 zranění, všechno se počítá jako zranění od velitele.
+    #expect(game.players[1].life == 32)
+    #expect(game.players[1].commanderDamage[0] == 8)
+}
+
+@Test func pilotFindsLethalRafiqAttackAlone() {
+    let game = table()
+    putCommander(game, rafiq, seat: 0)
+    // Další bytosti doma: útok všemi by Rafiqovi vzal exalted i double strike (3 + 2 + 2 = 7, soupeři zůstane 33).
+    put(game, bear, seat: 0)
+    put(game, bear, seat: 0)
+    for seat in 1...3 { game.battlefield.removeAll { $0.controller == seat } }
+    game.players[1].commanderDamage[0] = 13
+    for seat in 2...3 { game.players[seat].life = 60 }
+    game.active = 0
+    game.combat(0)
+    game.checkState()
+    #expect(game.players[1].commanderDamage[0] == 21)
+    #expect(!game.players[1].alive)
+}
+
+@Test func pilotPrefersExaltedSoloOverWeakSwarm() {
+    // Jiné karty: exalted od tří stvoření a útočník s létáním proti stolu, kde ostatní útočníci narazí na blokaře.
+    let game = table()
+    let noble = card("Noble Hierarch", "Creature — Elf", "{G}", text: "Exalted", power: "0", toughness: "1", keywords: ["Exalted"])
+    for _ in 0..<3 { put(game, noble, seat: 0) }
+    let flyer = put(game, card("Hawk", "Creature — Bird", "{1}{W}", text: "Flying", power: "2", toughness: "2", keywords: ["Flying"]), seat: 0)
+    put(game, bear, seat: 0)
+    for seat in 1...3 { game.battlefield.removeAll { $0.controller == seat } }
+    for seat in 1...3 { put(game, card("Wall", "Creature — Wall", "{1}{W}", text: "Defender", power: "0", toughness: "6"), seat: seat) }
+    game.planning = false
+    game.combat(0)
+    // Pták sám s +3/+3 dá 5, medvěd by se jen odrazil od zdi.
+    #expect(game.players.dropFirst().map(\.life).contains(35))
+    #expect(game.battlefield.first { $0.id == flyer }?.tapped == true)
+}
