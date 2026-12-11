@@ -29,6 +29,19 @@ už sestavený, `--offline` nestahuje chybějící karty ze Scryfallu. Port: `PO
   „!“ = engine kartu nehraje celou. Najetí myší ukáže kartu zvětšenou a co z ní engine nečte. Obrázky jsou
   celé karty (s řádkem autora a copyrightu), odkazy na ně server jednou zjistí přes `/cards/collection`.
 
+- **Stůl a historie**: návrh pilota svítí žlutě, jeho cíl červeně. Hřbitovy obou hráčů jsou vidět celé.
+  V historii jsou rozhodnutí obou hráčů s „Co chce zahrát“ a „Proč“, proložená automatickými kroky;
+  „Ukázat stůl“ ukáže bojiště, ruku a hřbitovy přesně v okamžiku rozhodnutí.
+- **Boj**: u útoku a bloků jde přes „Opravit tah“ → „Vlastní sestava“ určit každé bytosti cíl. Engine
+  sestavu ověří (`custom` v `pilotAttack` / `pilotBlocks`), nelegální odmítne.
+- **Karty s ⚠** jdou rozkliknout přímo na stole a vysvětlit; vysvětlení jde do „K dořešení“.
+- **Balíčky**: registr s verzemi (`registry.json`), import z odkazu Archidekt (Moxfield odmítá automatické
+  načtení, HTTP 403 – vlož textový export) nebo z textu / .txt, náhled se sekcemi a opravou neznámých řádků.
+- **Automatické odesílání oprav**: po každé opravě nebo vysvětlení server do 5 s pošle `corrections.json`
+  a `issues.json` do větve `pilot-training` (git worktree v `PILOT_DATA/sync-repo`, přihlášení z Macu).
+  Naplánovaná úloha Clauda je třikrát denně zapracuje do PR a do `status.json` zapíše, v jakém PR jsou;
+  appka to ukazuje u oprav. Vypnout: `PILOT_SYNC=0` nebo `--no-sync`.
+
 ## Data (mimo repozitář)
 
 `~/karticky-pilot-data` (nebo `PILOT_DATA`):
