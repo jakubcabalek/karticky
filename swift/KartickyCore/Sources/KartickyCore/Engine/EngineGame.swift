@@ -1144,6 +1144,7 @@ final class EngineGame {
     }
 
     func checkState() {
+        refreshGraveyardTypeScaling()
         var changed = true
         var rounds = 0
         while changed && !finished && rounds < 50 {
@@ -1186,6 +1187,16 @@ final class EngineGame {
 
     // MARK: - Efekty
 
+    private func refreshGraveyardTypeScaling() {
+        // Karta kouzla už je ve hřbitově, když se po vyhodnocení kontroluje smrtelné zranění.
+        if battlefield.contains(where: {
+            if case .graveyardTypes? = cards[$0.card].scaling?.count { return true }
+            return false
+        }) {
+            refreshStatics()
+        }
+    }
+
     /// Kolik toho hráč má (pro sílu „podle počtu“).
     func count(_ what: Count, for seat: Int) -> Int {
         func mine(_ test: (Permanent) -> Bool) -> Int { battlefield.filter { $0.controller == seat && test($0) }.count }
@@ -1200,6 +1211,13 @@ final class EngineGame {
         case .life: return max(0, players[seat].life)
         case .opponentGraveyards:
             return players.indices.filter { $0 != seat }.reduce(0) { $0 + players[$1].graveyard.count }
+        case .graveyardTypes(let opponentsOnly):
+            let seats = opponentsOnly ? opponents(of: seat) : players.indices.filter { players[$0].alive }
+            var types = CardTypes()
+            for other in seats {
+                for card in players[other].graveyard { types.formUnion(cards[card].typesInGraveyard) }
+            }
+            return types.rawValue.nonzeroBitCount
         case .graveyard(let creaturesOnly, let spellsOnly, let all):
             let seats = all ? Array(players.indices) : [seat]
             return seats.flatMap { players[$0].graveyard }.filter { card in
@@ -1233,8 +1251,9 @@ final class EngineGame {
     func apply(_ effects: [Effect], controller: Int, source: Int?, x: Int) {
         resolvingEffects += 1
         defer { resolvingEffects -= 1 }
-        for effect in effects {
+        for (index, effect) in effects.enumerated() {
             guard !finished, players[controller].alive else { return }
+            if index > 0 { refreshGraveyardTypeScaling() }
             apply(effect, controller: controller, source: source, x: x)
         }
     }
