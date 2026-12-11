@@ -168,6 +168,31 @@ extension EngineGame {
         }
     }
 
+    /// Platí podmínka („you control another artifact“, „you've cast a noncreature spell this turn“…) pro zdroj?
+    func conditionHolds(_ condition: Anthem, source: Permanent) -> Bool {
+        let seat = source.controller
+        if condition.untappedOnly && source.tapped { return false }
+        if let what = condition.minCount {
+            var have = count(what, for: seat)
+            if condition.minCountOthers, case .permanents(let filter) = what, matches(filter, source) { have -= 1 }
+            if have < condition.minCountValue { return false }
+        }
+        if let casts = condition.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { return false }
+        if condition.yourTurnOnly && active != seat { return false }
+        return true
+    }
+
+    /// „~ can't attack unless …“ a „~ can't attack or block.“: přepočítá se s ostatními statiky.
+    func refreshAttackLocks() {
+        for index in battlefield.indices {
+            let model = cards[battlefield[index].card]
+            if model.cantAttackOrBlock { battlefield[index].pacified = true }
+            if let condition = model.attackUnless, !conditionHolds(condition, source: battlefield[index]) {
+                battlefield[index].attackLocked = true
+            }
+        }
+    }
+
     /// Typ bytosti, který AI zvolí: nejčastější podtyp bytostí v jeho knihovně, ruce a na bojišti.
     func favoriteCreatureType(_ seat: Int) -> String? {
         var tally: [String: Int] = [:]

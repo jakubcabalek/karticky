@@ -375,6 +375,10 @@ struct Anthem: Hashable, Sendable {
     var minCountValue = 0
     /// „As long as you control another artifact“: zdroj sám se do počtu nepočítá.
     var minCountOthers = false
+    /// „During your turn, ~ has first strike“: jen v tahu ovladatele.
+    var yourTurnOnly = false
+    /// „White creatures you control“, „legendary creatures you control“: bytosti musí odpovídat filtru.
+    var kind: PermanentFilter?
     /// „As long as you've cast two or more noncreature spells this turn“.
     var minNoncreatureCasts: Int?
 }
@@ -749,6 +753,9 @@ struct EngineCard: Sendable {
     /// „~ enters with a shield counter / two -1/-1 counters on it“.
     var enterShields = 0
     var enterMinusCounters = 0
+    /// „~ can't attack unless you control …“: podmínka, bez které karta nesmí útočit; „~ can't attack or block.“
+    var attackUnless: Anthem?
+    var cantAttackOrBlock = false
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
     /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).

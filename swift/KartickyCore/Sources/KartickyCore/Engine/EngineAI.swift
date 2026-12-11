@@ -1091,7 +1091,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         let ready = battlefield.filter {
-            $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && $0.power > 0
+            $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && !$0.attackLocked && $0.power > 0
         }
         let others = opponents(of: seat)
         guard !ready.isEmpty, !others.isEmpty else { return }
@@ -1224,7 +1224,8 @@ extension EngineGame {
         let others = opponents(of: seat)
         // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
         for creature in battlefield where creature.controller == seat && creature.isCreature {
-            guard let goader = creature.goadedBy, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified else { continue }
+            guard let goader = creature.goadedBy, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified,
+                  !creature.attackLocked else { continue }
             let allowed = others.filter { $0 != goader }
             let current = assignment.first { $0.id == creature.id }?.defender
             if let current, allowed.isEmpty || current != goader { continue }

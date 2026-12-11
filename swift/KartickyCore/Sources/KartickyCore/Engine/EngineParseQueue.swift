@@ -209,6 +209,16 @@ extension EngineCard {
             }
             return true
         }
+        if text == "~ can't attack or block." {
+            cantAttackOrBlock = true
+            return true
+        }
+        if text.hasPrefix("~ can't attack unless "), text.hasSuffix(".") {
+            var condition = Anthem()
+            guard readCondition(String(text.dropFirst("~ can't attack unless ".count).dropLast()), &condition) else { return false }
+            attackUnless = condition
+            return true
+        }
         if let match = QueuePatterns.opponentEndStepMore.first(text) {
             let inner = parseEffects(match[2])
             guard !inner.isEmpty else { return false }
@@ -292,7 +302,13 @@ extension EngineCard {
 func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
     let prefix = QueuePatterns.asLongAsPrefix.first(text)
     guard let match = prefix ?? QueuePatterns.asLongAsSuffix.first(text) else { return }
-    let clause = match[1]
+    guard readCondition(match[1], &condition) else { return }
+    text = prefix != nil ? String(text.dropFirst(match[0].count)) : QueuePatterns.asLongAsSuffix.replace(text, with: ".")
+}
+
+/// Podmínka věty („it's untapped“, „you control another artifact“, „you control four or more artifacts“,
+/// „you've cast two or more noncreature spells this turn“) do `condition`. `false` = neznámá podmínka.
+func readCondition(_ clause: String, _ condition: inout Anthem) -> Bool {
     if clause == "it's untapped" || clause == "~ is untapped" {
         condition.untappedOnly = true
     } else if let some = QueuePatterns.controlSome.first(clause), let filter = permanentFilter(some[2]) {
@@ -303,12 +319,15 @@ func readAsLongAs(_ text: inout String, _ condition: inout Anthem) {
               let what = countPhrase(count[2] + " you control") ?? permanentFilter(count[2]).map(Count.permanents) {
         condition.minCount = what
         condition.minCountValue = number(count[1])
+        if case .permanents(let filter) = what, filter.other { condition.minCountOthers = true }
     } else if let casts = QueuePatterns.castAtLeast.first(clause) {
         condition.minNoncreatureCasts = number(casts[1])
+    } else if clause == "you've cast a noncreature spell this turn" {
+        condition.minNoncreatureCasts = 1
     } else {
-        return
+        return false
     }
-    text = prefix != nil ? String(text.dropFirst(match[0].count)) : QueuePatterns.asLongAsSuffix.replace(text, with: ".")
+    return true
 }
 
 /// „~ has hexproof“, „~ has double strike“: klíčová slova karty samotné.
@@ -341,4 +360,11 @@ func queueCountPhrase(_ text: String) -> Count? {
         return .devotion(ManaBit.mask([letter]))
     }
     return nil
+}
+
+/// Je text jen výčet známých schopností („flying“, „first strike and lifelink“, „trample, haste“)? Prázdný text taky.
+func onlyKeywords(_ text: String) -> Bool {
+    var rest = text
+    for (name, _) in Abilities.names { rest = rest.replacingOccurrences(of: name, with: "") }
+    return rest.replacingOccurrences(of: ",", with: " ").split(separator: " ").allSatisfy { $0 == "and" }
 }

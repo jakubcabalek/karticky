@@ -504,3 +504,38 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     put(game, printing("Plains", "Basic Land — Plains", "", text: "({T}: Add {W}.)"))
     #expect(permanent(game, scout)?.power == 2)
 }
+
+// MARK: - Modern: „during your turn“, „can't attack unless“, lordi s barvou
+
+@Test func duringYourTurnAndAttackConditions() {
+    let game = emptyTable()
+    game.active = 0
+    let duelist = put(game, creature("Duelist", 2, text: "During your turn, this creature has first strike."))
+    game.refreshStatics()
+    #expect(permanent(game, duelist)?.has(.firstStrike) == true)
+    game.active = 1
+    game.refreshStatics()
+    #expect(permanent(game, duelist)?.has(.firstStrike) == false)
+
+    let golem = put(game, creature("Golem", 3, text: "This creature can't attack unless you control another artifact.", type: "Artifact Creature — Golem"))
+    #expect(permanent(game, golem)?.attackLocked == true)
+    put(game, printing("Relic", "Artifact", "{1}", text: ""))
+    #expect(permanent(game, golem)?.attackLocked == false)
+
+    let wall = put(game, creature("Statue", 4, text: "This creature can't attack or block."))
+    #expect(permanent(game, wall)?.pacified == true)
+}
+
+@Test func coloredAndLegendaryLordsBoostOnlyTheirCreatures() {
+    let game = emptyTable()
+    put(game, printing("Banner", "Enchantment", "{2}", text: "White creatures you control get +1/+1."))
+    let knight = put(game, printing("Knight", "Creature — Knight", "{W}", text: "", power: "2", toughness: "2"))
+    game.cards[permanent(game, knight)!.card].colors = ManaBit.white
+    let bear = put(game, creature("Bear", 2))
+    game.refreshStatics()
+    #expect(permanent(game, knight)?.power == 3)
+    #expect(permanent(game, bear)?.power == 2)
+    // „Have first strike and equip abilities … cost less“: druhou část engine neumí, věta zůstane nepřečtená.
+    let captain = EngineCard(printing("Captain", "Creature — Human", "{2}", text: "Creatures you control have first strike and equip abilities you activate cost {1} less to activate.", power: "2", toughness: "2"))
+    #expect(captain.support != .full)
+}

@@ -1226,6 +1226,10 @@ extension EngineCard {
                 text = Patterns.minLifeSuffix.replace(text, with: ".")
             }
             readAsLongAs(&text, &condition)
+            if text.hasPrefix("during your turn, ") {
+                condition.yourTurnOnly = true
+                text = String(text.dropFirst("during your turn, ".count))
+            }
             // „Goblins and Orcs you control have ward {2}“ (Saruman): ward pro zasažené bytosti.
             if let match = Patterns.wardAnthem.first(text) {
                 let kinds = match[2].replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init)
@@ -1282,6 +1286,7 @@ extension EngineCard {
                     anthem.minCount = condition.minCount
                     anthem.minCountValue = condition.minCountValue
                     anthem.minCountOthers = condition.minCountOthers
+                    anthem.yourTurnOnly = condition.yourTurnOnly
                     anthem.minNoncreatureCasts = condition.minNoncreatureCasts
                     if condition.untappedOnly { anthem.untappedOnly = true }
                     // „Creatures you control of the chosen type“: podtyp dosadí permanent podle své volby.
@@ -1427,6 +1432,14 @@ extension EngineCard {
             return anthem
         }
         if ["attacking", "blocking", "enchanted", "equipped"].contains(word) { return nil }
+        // Schopnosti musí být jen výčet známých schopností („first strike and equip abilities … cost less“ ne).
+        if !onlyKeywords(keywords) { return nil }
+        // Barva, legendární, historický, artefakt, netoken: přesný filtr; jiné přívlastky (snow, outlaw…) neumíme.
+        if ["white", "blue", "black", "red", "green", "legendary", "historic", "artifact", "enchantment", "nontoken"].contains(word) {
+            anthem.kind = permanentFilter(word)
+            return anthem
+        }
+        if ["colorless", "snow", "multicolored", "monocolored", "outlaw", "modified", "nonland", "noncreature", "and"].contains(word) { return nil }
         if !word.isEmpty && !colorWords.contains(word) && !["token", "nontoken", "other"].contains(word) {
             anthem.subtype = word
         }

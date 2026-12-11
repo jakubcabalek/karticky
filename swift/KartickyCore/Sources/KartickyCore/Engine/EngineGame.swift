@@ -169,6 +169,8 @@ struct Permanent {
     var bonusMana: [ManaMask] = []
     var untappedKeywords: Abilities = []
     var pacified = false
+    /// Teď nesmí útočit („can't attack unless …“ neplatí).
+    var attackLocked = false
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
@@ -528,7 +530,11 @@ final class EngineGame {
         players[seat].landsPlayed = 0
         spellsThisTurn = 0
         for index in players.indices { players[index].castThisTurn.removeAll() }
-        if battlefield.contains(where: { cards[$0.card].anthems.contains { $0.minNoncreatureCasts != nil } }) { refreshStatics() }
+        // Podmínky „this turn“, „during your turn“ a „can't attack unless“ se mění se začátkem tahu.
+        if battlefield.contains(where: { permanent in
+            cards[permanent.card].attackUnless != nil
+                || cards[permanent.card].anthems.contains { $0.minNoncreatureCasts != nil || $0.yourTurnOnly }
+        }) { refreshStatics() }
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
             loggedEvents += 1
@@ -989,6 +995,7 @@ final class EngineGame {
             battlefield[index].untappedKeywords = []
             battlefield[index].bonusMana = []
             battlefield[index].pacified = false
+            battlefield[index].attackLocked = false
             battlefield[index].bonusWard = 0
         }
         // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
@@ -1001,6 +1008,7 @@ final class EngineGame {
                 }
             }
         }
+        refreshAttackLocks()
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
@@ -1015,11 +1023,13 @@ final class EngineGame {
                     if have < anthem.minCountValue { continue }
                 }
                 if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
+                if anthem.yourTurnOnly && active != seat { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
+                    if let kind = anthem.kind, !matches(kind, battlefield[index]) { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if var subtype = anthem.subtype {
                         if subtype == chosenTypeMarker {
