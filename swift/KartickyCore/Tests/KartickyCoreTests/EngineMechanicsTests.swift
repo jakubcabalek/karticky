@@ -949,3 +949,28 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     ai.mainPhase(0, precombat: true)
     #expect(ai.battlefield.first { $0.id == bearId }?.power == 4)
 }
+
+// MARK: - Emblémy (CR 114)
+
+@Test func emblemsAreReadAndWork() {
+    let elspeth = EngineCard(card("Elspeth, Sun's Champion", "Legendary Planeswalker — Elspeth", "{4}{W}{W}", text: "[+1]: Create three 1/1 white Soldier creature tokens.\n[−3]: Destroy all creatures with power 4 or greater.\n[−7]: You get an emblem with \"Creatures you control get +2/+2 and have flying.\""))
+    let ultimate = elspeth.activated.first { $0.loyalty == -7 }
+    #expect(ultimate?.effects == [.emblem("creatures you control get +2/+2 and have flying.", opponents: false)])
+    // Text emblému se nesmí přečíst jako efekt schopnosti (+2/+2 jen do konce tahu).
+    #expect(ultimate?.effects.count == 1)
+    let tamiyo = parseEffects("draw three cards. you get an emblem with \"you may cast spells from your hand without paying their mana costs.\"")
+    #expect(tamiyo.first == .draw(.fixed(3)))
+
+    let game = table()
+    let bearId = put(game, bear)
+    game.apply([.emblem("creatures you control get +2/+2 and have flying.", opponents: false)], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.first { $0.id == bearId }?.power == 4)
+    #expect(game.battlefield.first { $0.id == bearId }?.has(.flying) == true)
+    // Emblém nejde zničit.
+    game.apply([.destroyAll(PermFilter(types: .nonland), exile: false, oneSided: false)], controller: 1, source: nil, x: 0)
+    game.resolveStack()
+    #expect(game.battlefield.contains { $0.emblem && $0.controller == 0 })
+
+    // Emblém, jehož větě engine nerozumí, se nepřečte (a schopnost pak nic nedělá).
+    #expect(parseEffects("target opponent gets an emblem with \"whenever a player draws a card, you lose 2 life.\"").isEmpty)
+}

@@ -66,6 +66,7 @@ extension EngineGame {
     /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
     private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+        if permanent.emblem { return false }
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
         switch wardOf(permanent) {
         case nil: return true
@@ -959,6 +960,9 @@ extension EngineGame {
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .emblem(_, let opponents):
+                // Emblém nikdo neodstraní: trvalé zesílení (nebo trvalá škoda soupeřům).
+                value = opponents ? 30 : 50
             case .prepare:
                 // Kopie kouzla navíc (CR 723.3c).
                 value = 25

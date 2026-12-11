@@ -177,3 +177,14 @@ Při odchodu jdou všechny jeho karty do téže zóny.
 | --- | --- |
 | `mutate {u}` | `mutate` (cena) |
 | `whenever ~ mutates, draw a card.` | spouštěč `.mutates` |
+
+## Emblémy (CR 114)
+
+Emblém je objekt hráče (u engine permanent bez typů s `emblem`), na který nejde cílit, zničit ho ani ho odstranit;
+působí jen jeho schopnosti. Text v uvozovkách se čte jako samostatná karta a emblém se přečte, jen když engine
+rozumí všem jeho větám.
+
+| Věta | Efekt |
+| --- | --- |
+| `you get an emblem with "creatures you control get +2/+2 and have flying."` | `.emblem(text, opponents: false)` |
+| `each opponent gets an emblem with "…"` / `target opponent gets …` | `.emblem(text, opponents: true)` |

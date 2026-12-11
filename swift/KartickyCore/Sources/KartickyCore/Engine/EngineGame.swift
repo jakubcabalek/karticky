@@ -153,6 +153,8 @@ struct Permanent {
     var prepared = false
     /// Další karty sloučeného permanentu (mutate, CR 725): při odchodu jdou do stejné zóny.
     var mergedCards: [Int] = []
+    /// Emblém (CR 114): neopouští zónu velitele, nedá se na něj cílit ani ho zničit; jen jeho schopnosti působí.
+    var emblem = false
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
@@ -851,6 +853,7 @@ final class EngineGame {
 
     /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
     func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
+        if permanent.emblem { return false }
         let model = cards[permanent.card]
         if filter.any {
             let typeHit = !filter.types.isDisjoint(with: permanent.types)
@@ -1489,6 +1492,7 @@ final class EngineGame {
     }
 
     func matches(_ filter: PermFilter, _ permanent: Permanent) -> Bool {
+        if permanent.emblem { return false }
         guard !filter.types.isDisjoint(with: permanent.types) else { return false }
         if filter.flyingOnly && !permanent.has(.flying) { return false }
         if filter.noFlying && permanent.has(.flying) { return false }
@@ -1788,6 +1792,18 @@ final class EngineGame {
             battlefield[index].baseKeywords.formUnion(model.monstrousKeywords)
             note(controller, "\(model.name) je monstrózní (+\(count))")
             push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
+            refreshStatics()
+        case .emblem(let text, let opponents):
+            guard let model = EngineCard.emblem(text) else { break }
+            for seat in opponents ? self.opponents(of: controller) : [controller] where players[seat].alive {
+                cards.append(model)
+                let id = enter(cards.count - 1, controller: seat)
+                if let index = index(of: id) {
+                    battlefield[index].emblem = true
+                    battlefield[index].sick = false
+                }
+                note(seat, "dostává emblém")
+            }
             refreshStatics()
         case .prepare:
             // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.

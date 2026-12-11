@@ -155,6 +155,7 @@ private enum Patterns {
     static let levelUp = Rx(#"^level up ((?:\{[^}]+\})+)$"#)
     static let becomesLevel = Rx(#"^when ~ becomes level (\d+), (.*)$"#)
     static let transformSelf = Rx(#"^(?:transform ~|exile ~, then return (?:him|her|it) to the battlefield transformed under (?:his|her|its) owner's control)\.?$"#)
+    static let emblem = Rx(#"(you get|target opponent gets|each opponent gets|target player gets) an emblem with ((?:"[^"]*"(?: and )?)+)\.?"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -275,6 +276,15 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    // Emblém (CR 114): text v uvozovkách patří emblému, ne této schopnosti.
+    if text.contains("an emblem with"), let match = Patterns.emblem.first(text), let range = text.range(of: match[0]) {
+        let rest = text.replacingCharacters(in: range, with: "").trimmingCharacters(in: .whitespaces)
+        let abilities = match[2].components(separatedBy: "\"").enumerated().filter { $0.offset % 2 == 1 }.map(\.element)
+        let body = abilities.joined(separator: "\n").replacingOccurrences(of: "this emblem", with: "~")
+        var effects = rest.isEmpty ? [] : parseEffects(rest)
+        if EngineCard.emblem(body) != nil { effects.append(.emblem(body, opponents: match[1].contains("opponent"))) }
+        return effects
+    }
     // „You may pay {2}. If you do, …“: platba je volitelná, efekty až po ní.
     if let match = Patterns.payThen.first(text) {
         let inner = parseEffects(match[2])
@@ -978,6 +988,15 @@ extension EngineCard {
 
     private init(name: String) {
         self.name = name
+    }
+
+    /// Model emblému (CR 114.3: jen schopnosti); `nil`, když engine některé jeho větě nerozumí.
+    static func emblem(_ text: String) -> EngineCard? {
+        let model = EngineCard(CardPrinting(json: [
+            "id": .string("emblem"), "name": .string("Emblém"), "typeLine": .string("Emblem"), "manaCost": .string(""),
+            "oracleText": .string(text), "colorIdentity": .array([]), "keywords": .array([]),
+        ]), scripts: false)
+        return model.unread.isEmpty && (!model.anthems.isEmpty || !model.triggers.isEmpty || !model.watches.isEmpty) ? model : nil
     }
 
     /// Karta lícem dolů (CR 708.2): bezbarvá bezejmenná bytost 2/2 bez schopností; disguise a cloak s ward {2}.
