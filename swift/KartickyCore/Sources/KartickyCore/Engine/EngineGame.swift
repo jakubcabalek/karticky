@@ -1000,7 +1000,24 @@ final class EngineGame {
     }
 
     /// Trvalé bonusy: lordi a připojené aury a vybavení. Volá se po každé změně bojiště.
+    /// Oddanost (CR 700.5): barevné symboly v manových cenách permanentů hráče, které mají některou z barev
+    /// (hybridní symbol jednou).
+    func devotion(_ seat: Int, to colors: ManaMask) -> Int {
+        battlefield.filter { $0.controller == seat && !$0.faceDown && !$0.emblem }.reduce(0) { sum, permanent in
+            sum + cards[permanent.printed ?? permanent.card].cost.colored.filter { $0 & colors != 0 }.count
+        }
+    }
+
     func refreshStatics() {
+        // Bůh je bytost, jen když má hráč dost oddanosti (CR 700.5, 205.1b).
+        for index in battlefield.indices {
+            guard let god = cards[battlefield[index].card].devotionCreature else { continue }
+            if devotion(battlefield[index].controller, to: god.colors) >= god.minimum {
+                battlefield[index].types.insert(.creature)
+            } else {
+                battlefield[index].types.remove(.creature)
+            }
+        }
         for index in battlefield.indices {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0

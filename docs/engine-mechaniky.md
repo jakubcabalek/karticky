@@ -224,3 +224,9 @@ Multikicker a „… instead“ varianty engine nečte (hraje základ).
 Karta bez manové ceny (`noManaCost`, např. Ancestral Vision, Living End) se z ruky normálně nesešle. `suspend N—{cost}`:
 AI ji za cenu suspendu vyhostí s N časovými žetony (když jinak seslat nejde nebo je daleko nad manou), na začátku
 každé své údržby sundá jeden a po posledním ji sešle zdarma; bytost má haste.
+
+## Oddanost (CR 700.5)
+
+`devotion(seat, to:)` počítá barevné symboly v manových cenách permanentů hráče (hybridní jednou). Bohové z Therosu:
+„as long as your devotion to white is less than five, ~ isn't a creature“ (`devotionCreature`) – při přepočtu statik
+je permanent bytostí, jen když má hráč dost oddanosti.

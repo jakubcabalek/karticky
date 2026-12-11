@@ -1130,3 +1130,21 @@ private let vision = card("Ancestral Vision", "Sorcery", "", text: "Suspend 4—
     #expect(game.players[0].hand.count == 3)
     #expect(game.players[0].graveyard.contains(spell))
 }
+
+// MARK: - Oddanost (CR 700.5)
+
+@Test func godIsCreatureOnlyWithEnoughDevotion() {
+    let heliod = card("Heliod, Sun-Crowned", "Legendary Enchantment Creature — God", "{2}{W}", text: "Indestructible\nAs long as your devotion to white is less than five, Heliod isn't a creature.", power: "5", toughness: "5")
+    let model = EngineCard(heliod)
+    #expect(model.devotionCreature?.minimum == 5)
+    #expect(model.support == .full)
+
+    let game = table()
+    let id = put(game, heliod)
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.isCreature == false)
+    #expect(game.devotion(0, to: ManaBit.mask(["W"])) == 1)
+    for _ in 0..<2 { put(game, card("Knight", "Creature — Knight", "{W}{W}", power: "2", toughness: "2")) }
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.isCreature == true)
+}

@@ -750,6 +750,8 @@ struct EngineCard: Sendable {
     var suspend: (count: Int, cost: EngineCost)?
     /// Karta bez manové ceny (CR 202.1b) jde seslat jen jinak než za manu (suspend, efekt „without paying“).
     var noManaCost = false
+    /// Bohové z Therosu (CR 700.5): „as long as your devotion to [barvy] is less than N, ~ isn't a creature“.
+    var devotionCreature: (colors: ManaMask, minimum: Int)?
     var kickedEffects: [Effect] = []
     var kickedEnters: [Effect] = []
     /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.

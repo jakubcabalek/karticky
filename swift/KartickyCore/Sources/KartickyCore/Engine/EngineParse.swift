@@ -146,6 +146,7 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let godDevotion = Rx(#"^as long as your devotion to (white|blue|black|red|green)(?: and (white|blue|black|red|green))? is less than (\w+), ~ isn't a creature\.?$"#)
     static let suspend = Rx(#"^suspend (\d+)—((?:\{[^}]+\})+)"#)
     static let kicker = Rx(#"^kicker ((?:\{[^}]+\})+)$"#)
     static let mutate = Rx(#"^mutate ((?:\{[^}]+\})+)\.?$"#)
@@ -1368,6 +1369,12 @@ extension EngineCard {
             morph = EngineCost(match[2])
             megamorph = match[1] == "megamorph"
             disguise = match[1] == "disguise"
+            return true
+        }
+        if let match = Patterns.godDevotion.first(text) {
+            let letters = ["white": "W", "blue": "U", "black": "B", "red": "R", "green": "G"]
+            let colors = [match[1], match[2]].compactMap { letters[$0] }
+            devotionCreature = (ManaBit.mask(colors), number(match[3]))
             return true
         }
         if let match = Patterns.suspend.first(text) {
