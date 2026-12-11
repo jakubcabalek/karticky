@@ -192,6 +192,8 @@ struct Permanent {
     var animation: Animation?
     /// „Can't block this turn“.
     var cantBlock = false
+    /// Účinky „until your next turn“ (`EngineThemeEffects`), započtené v `refreshStatics`.
+    var untilNextTurn: [HeldEffect] = []
     /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
     var borrowedFrom: Int?
     var sacrificeAtEnd = false
@@ -605,6 +607,10 @@ final class EngineGame {
         }
         for index in battlefield.indices where battlefield[index].goadedBy == seat {
             battlefield[index].goadedBy = nil
+        }
+        if battlefield.contains(where: { $0.untilNextTurn.contains { $0.seat == seat } }) {
+            for index in battlefield.indices { battlefield[index].untilNextTurn.removeAll { $0.seat == seat } }
+            refreshStatics()
         }
         for index in battlefield.indices where battlefield[index].controller == seat {
             if let lock = battlefield[index].lockedBy, self.index(of: lock) != nil {
@@ -1099,6 +1105,11 @@ final class EngineGame {
             battlefield[index].pacified = false
             battlefield[index].attackLocked = false
             battlefield[index].bonusWard = 0
+            for held in battlefield[index].untilNextTurn {
+                battlefield[index].bonusPower -= held.hold.power
+                battlefield[index].bonusToughness -= held.hold.toughness
+                if held.hold.pacify { battlefield[index].pacified = true }
+            }
         }
         // Anger: „as long as ~ is in your graveyard and you control a Mountain, creatures you control have haste“.
         for seat in players.indices where players[seat].alive {
@@ -2034,6 +2045,26 @@ final class EngineGame {
             copySelf(source, seat: controller)
         case .digOnto(let dig):
             digOnto(controller, dig)
+        case .explore(let times):
+            explore(controller, times: times, source: source)
+        case .connive:
+            connive(controller, source: source)
+        case .bolster(let count):
+            bolster(controller, count: count)
+        case .support(let count):
+            support(controller, count: count, source: source)
+        case .returnLand:
+            returnLand(controller, source: source)
+        case .untapSelf:
+            if let source, let index = index(of: source) { battlefield[index].tapped = false }
+        case .untapTarget(let types, let another):
+            untapTarget(types, another: another, controller: controller, source: source)
+        case .graveyardHate(let count, let bottom):
+            graveyardHate(count, bottom: bottom, controller: controller)
+        case .holdUntilNextTurn(let hold):
+            applyHold(hold, controller: controller)
+        case .addColoredMana(let masks):
+            players[controller].floating += masks
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)

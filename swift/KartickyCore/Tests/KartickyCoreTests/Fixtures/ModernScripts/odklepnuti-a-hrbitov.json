@@ -1,0 +1,1284 @@
+[
+ {
+  "n": "Afterthought Sentry",
+  "t": "Artifact Creature — Gargoyle",
+  "m": "{2}",
+  "o": "{2}: This creature gains flying until end of turn.\nWhenever this creature attacks, exile up to one target card from a graveyard.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Ambling Stormshell",
+  "t": "Creature — Turtle",
+  "m": "{3}{U}{U}",
+  "o": "Ward {2}\nWhenever this creature attacks, put three stun counters on it and draw three cards. (If a permanent with a stun counter would become untapped, remove one from it instead.)\nWhenever you cast a Turtle spell, untap this creature.",
+  "p": "5",
+  "h": "9",
+  "read": [
+   "whenever you cast a turtle spell, untap ~."
+  ]
+ },
+ {
+  "n": "Ambush Wolf",
+  "t": "Creature — Wolf",
+  "m": "{2}{G}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, exile up to one target card from a graveyard.",
+  "p": "4",
+  "h": "2",
+  "read": [
+   "when ~ enters, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Apostle of Purifying Light",
+  "t": "Creature — Human Cleric",
+  "m": "{1}{W}",
+  "o": "Protection from black (This creature can't be blocked, targeted, dealt damage, enchanted, or equipped by anything black.)\n{2}: Exile target card from a graveyard.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "{2}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Arashin Sunshield",
+  "t": "Creature — Human Warrior",
+  "m": "{3}{W}",
+  "o": "When this creature enters, exile up to two target cards from a single graveyard.\n{W}, {T}: Tap target creature.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "when ~ enters, exile up to two target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Ascendant Dustspeaker",
+  "t": "Creature — Orc Cleric",
+  "m": "{4}{W}",
+  "o": "Flying\nWhen this creature enters, put a +1/+1 counter on another target creature you control.\nAt the beginning of combat on your turn, exile up to one target card from a graveyard.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "at the beginning of combat on your turn, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Ashnod's Harvester",
+  "t": "Artifact Creature — Construct",
+  "m": "{2}",
+  "o": "Whenever this creature attacks, exile target card from a graveyard.\nUnearth {1}{B} ({1}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Ballynock Trapper",
+  "t": "Creature — Kithkin Soldier",
+  "m": "{3}{W}",
+  "o": "{T}: Tap target creature.\nWhenever you cast a white spell, you may untap this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a white spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Beacon Hawk",
+  "t": "Creature — Bird",
+  "m": "{1}{W}",
+  "o": "Flying\nWhenever this creature deals combat damage to a player, you may untap target creature.\n{W}: This creature gets +0/+1 until end of turn.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever ~ deals combat damage to a player, you may untap target creature."
+  ]
+ },
+ {
+  "n": "Blisterspit Gremlin",
+  "t": "Creature — Gremlin",
+  "m": "{R}",
+  "o": "{1}, {T}: This creature deals 1 damage to each opponent.\nWhenever you cast a noncreature spell, untap this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever you cast a noncreature spell, untap ~."
+  ]
+ },
+ {
+  "n": "Blood Operative",
+  "t": "Creature — Vampire Assassin",
+  "m": "{1}{B}{B}",
+  "o": "Lifelink\nWhen this creature enters, you may exile target card from a graveyard.\nWhenever you surveil, if this card is in your graveyard, you may pay 3 life. If you do, return this card to your hand.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "when ~ enters, you may exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Blossom Dryad",
+  "t": "Creature — Dryad",
+  "m": "{2}{G}",
+  "o": "{T}: Untap target land.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{t}: untap target land."
+  ]
+ },
+ {
+  "n": "Boiling Rock Rioter",
+  "t": "Creature — Human Rogue Ally",
+  "m": "{2}{B}",
+  "o": "Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)\nTap an untapped Ally you control: Exile target card from a graveyard.\nWhenever this creature attacks, you may cast an Ally spell from among cards you own exiled with this creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "tap an untapped ally you control: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Breaching Hippocamp",
+  "t": "Creature — Horse Fish",
+  "m": "{3}{U}",
+  "o": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, untap another target creature you control.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, untap another target creature you control."
+  ]
+ },
+ {
+  "n": "Cat-Owl",
+  "t": "Creature — Cat Bird",
+  "m": "{3}{W/U}",
+  "o": "Flying\nWhenever this creature attacks, untap target artifact or creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, untap target artifact or creature."
+  ]
+ },
+ {
+  "n": "Chandra, Fire of Kaladesh // Chandra, Roaring Flame",
+  "t": "Legendary Creature — Human Shaman // Legendary Planeswalker — Chandra",
+  "m": "{1}{R}{R} // ",
+  "o": "Whenever you cast a red spell, untap Chandra.\n{T}: Chandra deals 1 damage to target player or planeswalker. If Chandra has dealt 3 or more damage this turn, exile her, then return her to the battlefield transformed under her owner's control.\n//\n[+1]: Chandra deals 2 damage to target player or planeswalker.\n[−2]: Chandra deals 2 damage to target creature.\n[−7]: Chandra deals 6 damage to each opponent. Each player dealt damage this way gets an emblem with \"At the beginning of your upkeep, this emblem deals 3 damage to you.\"",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a red spell, untap ~."
+  ]
+ },
+ {
+  "n": "Chrome Companion",
+  "t": "Artifact Creature — Dog",
+  "m": "{2}",
+  "o": "Whenever this creature becomes tapped, you gain 1 life.\n{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "{2}, {t}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Cinder Pyromancer",
+  "t": "Creature — Elemental Shaman",
+  "m": "{2}{R}",
+  "o": "{T}: This creature deals 1 damage to target player or planeswalker.\nWhenever you cast a red spell, you may untap this creature.",
+  "p": "0",
+  "h": "1",
+  "read": [
+   "whenever you cast a red spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Civic Gardener",
+  "t": "Creature — Human Citizen",
+  "m": "{1}{G}",
+  "o": "Whenever this creature attacks, untap target creature or land.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever ~ attacks, untap target creature or land."
+  ]
+ },
+ {
+  "n": "Clock of Omens",
+  "t": "Artifact",
+  "m": "{4}",
+  "o": "Tap two untapped artifacts you control: Untap target artifact.",
+  "read": [
+   "tap two untapped artifacts you control: untap target artifact."
+  ]
+ },
+ {
+  "n": "Cogwork Archivist",
+  "t": "Artifact Creature — Construct",
+  "m": "{6}",
+  "o": "Reach\n{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "4",
+  "h": "5",
+  "read": [
+   "{2}, {t}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Consecrate // Consume",
+  "t": "Instant // Sorcery",
+  "m": "{1}{W/B} // {2}{W}{B}",
+  "o": "Exile target card from a graveyard.\nDraw a card.\n//\nTarget player sacrifices a creature with the greatest power among creatures they control. You gain life equal to its power.",
+  "read": [
+   "exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Corridor Monitor",
+  "t": "Artifact Creature — Construct",
+  "m": "{1}{U}",
+  "o": "When this creature enters, untap target artifact or creature you control.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "when ~ enters, untap target artifact or creature you control."
+  ]
+ },
+ {
+  "n": "Cremate",
+  "t": "Instant",
+  "m": "{B}",
+  "o": "Exile target card from a graveyard.\nDraw a card.",
+  "read": [
+   "exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Crook of Condemnation",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "{1}, {T}: Exile target card from a graveyard.\n{1}, Exile this artifact: Exile all graveyards.",
+  "read": [
+   "{1}, {t}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Crossroads Candleguide",
+  "t": "Artifact Creature — Scarecrow",
+  "m": "{4}",
+  "o": "When this creature enters, exile up to one target card from a graveyard.\n{2}: Add one mana of any color.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "when ~ enters, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Crypt Creeper",
+  "t": "Creature — Zombie",
+  "m": "{1}{B}",
+  "o": "Sacrifice this creature: Exile target card from a graveyard.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "sacrifice ~: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "D'Vana Tendi, Optimistic Ensign",
+  "t": "Legendary Creature — Orion Scientist",
+  "m": "{1}{G/U}{G/U}",
+  "o": "{T}: Untap another target permanent.\n{3}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)",
+  "p": "2",
+  "h": "4",
+  "read": [
+   "{t}: untap another target permanent."
+  ]
+ },
+ {
+  "n": "Dauntless Aven",
+  "t": "Creature — Bird Warrior",
+  "m": "{2}{W}",
+  "o": "Flying\nWhenever this creature attacks, untap target creature you control.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "whenever ~ attacks, untap target creature you control."
+  ]
+ },
+ {
+  "n": "Deserted Temple",
+  "t": "Land",
+  "m": "",
+  "o": "{T}: Add {C}.\n{1}, {T}: Untap target land.",
+  "read": [
+   "{1}, {t}: untap target land."
+  ]
+ },
+ {
+  "n": "Dross Scorpion",
+  "t": "Artifact Creature — Scorpion",
+  "m": "{4}",
+  "o": "Whenever this creature or another artifact creature dies, you may untap target artifact.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "whenever ~ or another artifact creature dies, you may untap target artifact."
+  ]
+ },
+ {
+  "n": "Emperor of Bones",
+  "t": "Creature — Skeleton Noble",
+  "m": "{1}{B}",
+  "o": "At the beginning of combat on your turn, exile up to one target card from a graveyard.\n{1}{B}: Adapt 2.\nWhenever one or more +1/+1 counters are put on this creature, put a creature card exiled with this creature onto the battlefield under your control with a finality counter on it. It gains haste. Sacrifice it at the beginning of the next end step.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "at the beginning of combat on your turn, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Feral Deathgorger // Dusk Sight",
+  "t": "Creature — Dragon // Sorcery — Omen",
+  "m": "{5}{B} // {1}{B}",
+  "o": "Flying, deathtouch\nWhen this creature enters, exile up to two target cards from a single graveyard.\n//\nPut a +1/+1 counter on up to one target creature. Draw a card. (Then shuffle this card into its owner's library.)",
+  "p": "3",
+  "h": "5",
+  "read": [
+   "when ~ enters, exile up to two target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Filigree Sages",
+  "t": "Artifact Creature — Vedalken Wizard",
+  "m": "{3}{U}",
+  "o": "{2}{U}: Untap target artifact.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{2}{u}: untap target artifact."
+  ]
+ },
+ {
+  "n": "Forensic Researcher",
+  "t": "Creature — Merfolk Detective",
+  "m": "{2}{U}",
+  "o": "{T}: Untap another target permanent you control.\n{T}, Collect evidence 3: Tap target creature you don't control. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "{t}: untap another target permanent you control."
+  ]
+ },
+ {
+  "n": "Formidable Speaker",
+  "t": "Creature — Elf Druid",
+  "m": "{2}{G}",
+  "o": "When this creature enters, you may discard a card. If you do, search your library for a creature card, reveal it, put it into your hand, then shuffle.\n{1}, {T}: Untap another target permanent.",
+  "p": "2",
+  "h": "4",
+  "read": [
+   "{1}, {t}: untap another target permanent."
+  ]
+ },
+ {
+  "n": "Galvanic Key",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "Flash\n{3}, {T}: Untap target artifact.",
+  "read": [
+   "{3}, {t}: untap target artifact."
+  ]
+ },
+ {
+  "n": "Gelectrode",
+  "t": "Creature — Weird",
+  "m": "{1}{U}{R}",
+  "o": "{T}: This creature deals 1 damage to any target.\nWhenever you cast an instant or sorcery spell, you may untap this creature.",
+  "p": "0",
+  "h": "1",
+  "read": [
+   "whenever you cast an instant or sorcery spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Ghost Vacuum",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{T}: Exile target card from a graveyard.\n{6}, {T}, Sacrifice this artifact: Put each creature card exiled with this artifact onto the battlefield under your control with a flying counter on it. Each of them is a 1/1 Spirit in addition to its other types. Activate only as a sorcery.",
+  "read": [
+   "{t}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Gravestone Strider",
+  "t": "Artifact Creature — Golem",
+  "m": "{2}",
+  "o": "{1}: Add one mana of any color. Activate only once each turn.\n{2}, Exile this card from your graveyard: Exile target card from a graveyard.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "{2}, exile ~ from your graveyard: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Grazing Kelpie",
+  "t": "Creature — Beast",
+  "m": "{3}{G/U}",
+  "o": "{G/U}, Sacrifice this creature: Put target card from a graveyard on the bottom of its owner's library.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{g/u}, sacrifice ~: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Griffnaut Tracker",
+  "t": "Creature — Human Detective",
+  "m": "{3}{W}",
+  "o": "Flying\nWhen this creature enters, exile up to two target cards from a single graveyard.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, exile up to two target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Hapatra, the Desert Frost",
+  "t": "Legendary Creature — Human Wizard",
+  "m": "{3}{U}",
+  "o": "When Hapatra enters, for each opponent, tap up to one target creature that player controls. Put a stun counter on each of those creatures. (If a permanent with a stun counter would become untapped, remove one from it instead.)\n{2}{U}: Untap target creature.",
+  "p": "4",
+  "h": "3",
+  "read": [
+   "{2}{u}: untap target creature."
+  ]
+ },
+ {
+  "n": "Heap Doll",
+  "t": "Artifact Creature — Scarecrow",
+  "m": "{1}",
+  "o": "Sacrifice this creature: Exile target card from a graveyard.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "sacrifice ~: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "High Alert",
+  "t": "Enchantment",
+  "m": "{1}{W}{U}",
+  "o": "Each creature you control assigns combat damage equal to its toughness rather than its power.\nCreatures you control can attack as though they didn't have defender.\n{2}{W}{U}: Untap target creature.",
+  "read": [
+   "{2}{w}{u}: untap target creature."
+  ]
+ },
+ {
+  "n": "Honored Heirloom",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{T}: Add one mana of any color.\n{2}, {T}: Exile target card from a graveyard.",
+  "read": [
+   "{2}, {t}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Hope Tender",
+  "t": "Creature — Human Druid",
+  "m": "{1}{G}",
+  "o": "{1}, {T}: Untap target land.\n{1}, {T}, Exert this creature: Untap two target lands. (An exerted creature won't untap during your next untap step.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}, {t}: untap target land."
+  ]
+ },
+ {
+  "n": "Hoverstone Pilgrim",
+  "t": "Artifact Creature — Golem",
+  "m": "{5}",
+  "o": "Flying\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\n{2}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "2",
+  "h": "5",
+  "read": [
+   "{2}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Hyrax Tower Scout",
+  "t": "Creature — Human Scout",
+  "m": "{2}{G}",
+  "o": "When this creature enters, untap target creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, untap target creature."
+  ]
+ },
+ {
+  "n": "Initiate's Companion",
+  "t": "Creature — Cat",
+  "m": "{1}{G}",
+  "o": "Whenever this creature deals combat damage to a player, untap target creature or land.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "whenever ~ deals combat damage to a player, untap target creature or land."
+  ]
+ },
+ {
+  "n": "Innocence Kami",
+  "t": "Creature — Spirit",
+  "m": "{3}{W}{W}",
+  "o": "{W}, {T}: Tap target creature.\nWhenever you cast a Spirit or Arcane spell, untap this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever you cast a spirit or arcane spell, untap ~."
+  ]
+ },
+ {
+  "n": "Inspired Sprite",
+  "t": "Creature — Faerie Wizard",
+  "m": "{3}{U}",
+  "o": "Flash\nFlying\nWhenever you cast a Wizard spell, you may untap this creature.\n{T}: Draw a card, then discard a card.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a wizard spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Intrepid Paleontologist",
+  "t": "Creature — Human Druid",
+  "m": "{1}{G}",
+  "o": "{T}: Add one mana of any color.\n{2}: Exile target card from a graveyard.\nYou may cast Dinosaur creature spells from among cards you own exiled with this creature. If you cast a spell this way, that creature enters with a finality counter on it. (If a creature with a finality counter on it would die, exile it instead.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{2}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Ioreth of the Healing House",
+  "t": "Legendary Creature — Human Cleric",
+  "m": "{2}{U}",
+  "o": "{T}: Untap another target permanent.\n{T}: Untap two other target legendary creatures.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{t}: untap another target permanent."
+  ]
+ },
+ {
+  "n": "Jade-Cast Sentinel",
+  "t": "Artifact Creature — Ape Snake",
+  "m": "{4}",
+  "o": "Reach\n{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "1",
+  "h": "5",
+  "read": [
+   "{2}, {t}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Junktroller",
+  "t": "Artifact Creature — Golem",
+  "m": "{4}",
+  "o": "Defender\n{T}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "0",
+  "h": "6",
+  "read": [
+   "{t}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Keen-Eyed Curator",
+  "t": "Creature — Raccoon Scout",
+  "m": "{G}{G}",
+  "o": "As long as there are four or more card types among cards exiled with this creature, it gets +4/+4 and has trample.\n{1}: Exile target card from a graveyard.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{1}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Kelpie Guide",
+  "t": "Creature — Beast",
+  "m": "{2}{U}",
+  "o": "{T}: Untap another target permanent you control.\n{T}: Tap target permanent. Activate only if you control eight or more lands.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{t}: untap another target permanent you control."
+  ]
+ },
+ {
+  "n": "Kindlespark Duo",
+  "t": "Creature — Lizard Otter",
+  "m": "{2}{R}",
+  "o": "{T}: This creature deals 1 damage to target opponent.\nWhenever you cast a noncreature spell, untap this creature.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "whenever you cast a noncreature spell, untap ~."
+  ]
+ },
+ {
+  "n": "Kiora's Follower",
+  "t": "Creature — Merfolk",
+  "m": "{G}{U}",
+  "o": "{T}: Untap another target permanent.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{t}: untap another target permanent."
+  ]
+ },
+ {
+  "n": "Kiora, Behemoth Beckoner",
+  "t": "Legendary Planeswalker — Kiora",
+  "m": "{2}{G/U}",
+  "o": "Whenever a creature you control with power 4 or greater enters, draw a card.\n[−1]: Untap target permanent.",
+  "l": "7",
+  "read": [
+   "[−1]: untap target permanent."
+  ]
+ },
+ {
+  "n": "Lantern of the Lost",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "When this artifact enters, exile target card from a graveyard.\n{1}, {T}, Exile this artifact: Exile all cards from all graveyards, then draw a card.",
+  "read": [
+   "when ~ enters, exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Leonin Battlemage",
+  "t": "Creature — Cat Wizard",
+  "m": "{3}{W}",
+  "o": "{T}: Target creature gets +1/+1 until end of turn.\nWhenever you cast a spell, you may untap this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever you cast a spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Ley Druid",
+  "t": "Creature — Human Druid",
+  "m": "{2}{G}",
+  "o": "{T}: Untap target land.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{t}: untap target land."
+  ]
+ },
+ {
+  "n": "Lightning-Rig Crew",
+  "t": "Creature — Goblin Pirate",
+  "m": "{2}{R}",
+  "o": "{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a Pirate spell, untap this creature.",
+  "p": "0",
+  "h": "5",
+  "read": [
+   "whenever you cast a pirate spell, untap ~."
+  ]
+ },
+ {
+  "n": "Lobber Crew",
+  "t": "Creature — Goblin Warrior",
+  "m": "{2}{R}",
+  "o": "Defender\n{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a multicolored spell, untap this creature.",
+  "p": "0",
+  "h": "4",
+  "read": [
+   "whenever you cast a multicolored spell, untap ~."
+  ]
+ },
+ {
+  "n": "Magic Pot",
+  "t": "Artifact Creature — Goblin Construct",
+  "m": "{3}",
+  "o": "When this creature dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")\n{2}, {T}: Exile target card from a graveyard.",
+  "p": "1",
+  "h": "4",
+  "read": [
+   "{2}, {t}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Manifold Key",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{1}, {T}: Untap another target artifact.\n{3}, {T}: Target creature can't be blocked this turn.",
+  "read": [
+   "{1}, {t}: untap another target artifact."
+  ]
+ },
+ {
+  "n": "Merfolk Skyscout",
+  "t": "Creature — Merfolk Scout",
+  "m": "{2}{U}{U}",
+  "o": "Flying\nWhenever this creature attacks or blocks, untap target permanent.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks or blocks, untap target permanent."
+  ]
+ },
+ {
+  "n": "Merrow Bonegnawer",
+  "t": "Creature — Merfolk Rogue",
+  "m": "{B}",
+  "o": "{T}: Target player exiles a card from their graveyard.\nWhenever you cast a black spell, you may untap this creature.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "whenever you cast a black spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Merrow Levitator",
+  "t": "Creature — Merfolk Wizard",
+  "m": "{3}{U}",
+  "o": "{T}: Target creature gains flying until end of turn.\nWhenever you cast a blue spell, you may untap this creature.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever you cast a blue spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Militia Rallier",
+  "t": "Creature — Human Soldier",
+  "m": "{2}{W}",
+  "o": "This creature can't attack alone.\nWhenever this creature attacks, untap target creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, untap target creature."
+  ]
+ },
+ {
+  "n": "Mirran Spy",
+  "t": "Creature — Drone",
+  "m": "{2}{U}",
+  "o": "Flying\nWhenever you cast an artifact spell, you may untap target creature.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "whenever you cast an artifact spell, you may untap target creature."
+  ]
+ },
+ {
+  "n": "Mobile Garrison",
+  "t": "Artifact — Vehicle",
+  "m": "{3}",
+  "o": "Whenever this Vehicle attacks, untap another target artifact or creature you control.\nCrew 2 (Tap any number of creatures you control with total power 2 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "whenever ~ attacks, untap another target artifact or creature you control."
+  ]
+ },
+ {
+  "n": "Moratorium Stone",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{2}, {T}: Exile target card from a graveyard.\n{2}{W}{B}, {T}, Sacrifice this artifact: Exile target nonland card from a graveyard, all other cards from graveyards with the same name as that card, and all permanents with that name.",
+  "read": [
+   "{2}, {t}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Nettle Drone",
+  "t": "Creature — Eldrazi Drone",
+  "m": "{2}{R}",
+  "o": "Devoid (This card has no color.)\n{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a colorless spell, untap this creature.",
+  "p": "3",
+  "h": "1",
+  "read": [
+   "whenever you cast a colorless spell, untap ~."
+  ]
+ },
+ {
+  "n": "Nettle Sentinel",
+  "t": "Creature — Elf Warrior",
+  "m": "{G}",
+  "o": "This creature doesn't untap during your untap step.\nWhenever you cast a green spell, you may untap this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a green spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "North Pole Patrol",
+  "t": "Creature — Human Soldier Ally",
+  "m": "{2}{U}",
+  "o": "{T}: Untap another target permanent you control.\nWaterbend {3}, {T}: Tap target creature an opponent controls. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "{t}: untap another target permanent you control."
+  ]
+ },
+ {
+  "n": "Offalsnout",
+  "t": "Creature — Elemental",
+  "m": "{2}{B}",
+  "o": "Flash\nWhen this creature leaves the battlefield, exile target card from a graveyard.\nEvoke {B} (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "when ~ leaves the battlefield, exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Phyrexian Archivist",
+  "t": "Artifact Creature — Phyrexian Construct",
+  "m": "{6}",
+  "o": "Reach\n{2}, {T}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "4",
+  "h": "5",
+  "read": [
+   "{2}, {t}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Portent Tracker",
+  "t": "Creature — Satyr Scout",
+  "m": "{1}{G}",
+  "o": "{T}: Untap target land.\n{T}: Choose target battle. If an opponent protects it, remove a defense counter from it. Otherwise, put a defense counter on it. Activate only as a sorcery.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{t}: untap target land."
+  ]
+ },
+ {
+  "n": "Pristine Angel",
+  "t": "Creature — Angel",
+  "m": "{4}{W}{W}",
+  "o": "Flying\nAs long as this creature is untapped, it has protection from artifacts and from each color.\nWhenever you cast a spell, you may untap this creature.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "whenever you cast a spell, you may untap ~."
+  ]
+ },
+ {
+  "n": "Purify the Grave",
+  "t": "Instant",
+  "m": "{W}",
+  "o": "Exile target card from a graveyard.\nFlashback {W} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "read": [
+   "exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Rag Dealer",
+  "t": "Creature — Human Rogue",
+  "m": "{B}",
+  "o": "{2}{B}, {T}: Exile up to three target cards from a single graveyard.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{2}{b}, {t}: exile up to three target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Refocus",
+  "t": "Instant",
+  "m": "{1}{U}",
+  "o": "Untap target creature.\nDraw a card.",
+  "read": [
+   "untap target creature."
+  ]
+ },
+ {
+  "n": "Reito Lantern",
+  "t": "Artifact",
+  "m": "{2}",
+  "o": "{3}: Put target card from a graveyard on the bottom of its owner's library.",
+  "read": [
+   "{3}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Reito Sentinel",
+  "t": "Artifact Creature — Construct",
+  "m": "{3}",
+  "o": "Defender\nWhen this creature enters, target player mills three cards. (They put the top three cards of their library into their graveyard.)\n{3}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{3}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Rustvine Cultivator",
+  "t": "Creature — Phyrexian Elf Druid",
+  "m": "{G}",
+  "o": "{T}: Put an oil counter on this creature.\n{T}, Remove an oil counter from this creature: Untap target land.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{t}, remove an oil counter from ~: untap target land."
+  ]
+ },
+ {
+  "n": "Samut, Voice of Dissent",
+  "t": "Legendary Creature — Human Warrior",
+  "m": "{3}{R}{G}",
+  "o": "Flash\nDouble strike, vigilance, haste\nOther creatures you control have haste.\n{W}, {T}: Untap another target creature.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{w}, {t}: untap another target creature."
+  ]
+ },
+ {
+  "n": "Saryth, the Viper's Fang",
+  "t": "Legendary Creature — Human Warlock",
+  "m": "{2}{G}{G}",
+  "o": "Other tapped creatures you control have deathtouch.\nOther untapped creatures you control have hexproof.\n{1}, {T}: Untap another target creature or land you control.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "{1}, {t}: untap another target creature or land you control."
+  ]
+ },
+ {
+  "n": "Scarab Feast",
+  "t": "Instant",
+  "m": "{B}",
+  "o": "Exile up to three target cards from a single graveyard.\nCycling {B} ({B}, Discard this card: Draw a card.)",
+  "read": [
+   "exile up to three target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Sela, Tal Shiar Paradox",
+  "t": "Legendary Creature — Romulan Human Rogue",
+  "m": "{3}{B}",
+  "o": "Whenever Sela attacks, exile up to one target card from a graveyard.\nWhenever one or more cards leave your graveyard, create a tapped 2/2 black Romulan creature token.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Sewerdreg",
+  "t": "Creature — Spirit",
+  "m": "{3}{B}{B}",
+  "o": "Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)\nSacrifice this creature: Exile target card from a graveyard.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "sacrifice ~: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Shred Memory",
+  "t": "Instant",
+  "m": "{1}{B}",
+  "o": "Exile up to four target cards from a single graveyard.\nTransmute {1}{B}{B} ({1}{B}{B}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+  "read": [
+   "exile up to four target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Sokka's Haiku",
+  "t": "Instant — Lesson",
+  "m": "{3}{U}{U}",
+  "o": "Counter target spell.\nDraw a card, then mill three cards.\nUntap target land.",
+  "read": [
+   "untap target land."
+  ]
+ },
+ {
+  "n": "Soul-Guide Gryff",
+  "t": "Creature — Hippogriff Spirit",
+  "m": "{4}{W}",
+  "o": "Flying\nWhen this creature enters, exile up to one target card from a graveyard.",
+  "p": "3",
+  "h": "4",
+  "read": [
+   "when ~ enters, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Soul-Guide Lantern",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "When this artifact enters, exile target card from a graveyard.\n{T}, Sacrifice this artifact: Exile each opponent's graveyard.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+  "read": [
+   "when ~ enters, exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Sparring Mummy",
+  "t": "Creature — Zombie",
+  "m": "{3}{W}",
+  "o": "When this creature enters, untap target creature.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "when ~ enters, untap target creature."
+  ]
+ },
+ {
+  "n": "Spider Manifestation",
+  "t": "Creature — Spider Avatar",
+  "m": "{1}{R/G}",
+  "o": "Reach\n{T}: Add {R} or {G}.\nWhenever you cast a spell with mana value 4 or greater, untap this creature.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "whenever you cast a spell with mana value 4 or greater, untap ~."
+  ]
+ },
+ {
+  "n": "Staff of Domination",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "{1}: Untap this artifact.\n{2}, {T}: You gain 1 life.\n{3}, {T}: Untap target creature.\n{4}, {T}: Tap target creature.\n{5}, {T}: Draw a card.",
+  "read": [
+   "{3}, {t}: untap target creature."
+  ]
+ },
+ {
+  "n": "Startled Relic Sloth",
+  "t": "Creature — Sloth Beast",
+  "m": "{2}{R}{W}",
+  "o": "Trample, lifelink\nAt the beginning of combat on your turn, exile up to one target card from a graveyard.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "at the beginning of combat on your turn, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Stone-Seeder Hierophant",
+  "t": "Creature — Human Druid",
+  "m": "{2}{G}{G}",
+  "o": "Landfall — Whenever a land you control enters, untap this creature.\n{T}: Untap target land.",
+  "p": "1",
+  "h": "1",
+  "read": [
+   "{t}: untap target land."
+  ]
+ },
+ {
+  "n": "Stonecloaker",
+  "t": "Creature — Gargoyle",
+  "m": "{2}{W}",
+  "o": "Flash\nFlying\nWhen this creature enters, return a creature you control to its owner's hand.\nWhen this creature enters, exile target card from a graveyard.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "when ~ enters, exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Sundering Archaic",
+  "t": "Creature — Avatar",
+  "m": "{6}",
+  "o": "Converge — When this creature enters, exile target nonland permanent an opponent controls with mana value less than or equal to the number of colors of mana spent to cast this creature.\n{2}: Put target card from a graveyard on the bottom of its owner's library.",
+  "p": "3",
+  "h": "3",
+  "read": [
+   "{2}: put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Sungold Sentinel",
+  "t": "Creature — Human Soldier",
+  "m": "{1}{W}",
+  "o": "Whenever this creature enters or attacks, exile up to one target card from a graveyard.\nCoven — {1}{W}: Choose a color. This creature gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn. Activate only if you control three or more creatures with different powers.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "whenever ~ enters or attacks, exile up to one target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Tal Shiar Analyst",
+  "t": "Creature — Romulan Scientist",
+  "m": "{2}{R}",
+  "o": "{T}: This creature deals 1 damage to each opponent.\nWhenever you cast a noncreature spell, untap this creature.",
+  "p": "3",
+  "h": "2",
+  "read": [
+   "whenever you cast a noncreature spell, untap ~."
+  ]
+ },
+ {
+  "n": "Tenth District Veteran",
+  "t": "Creature — Human Soldier",
+  "m": "{2}{W}",
+  "o": "Vigilance\nWhenever this creature attacks, untap another target creature you control.",
+  "p": "2",
+  "h": "3",
+  "read": [
+   "whenever ~ attacks, untap another target creature you control."
+  ]
+ },
+ {
+  "n": "Thermo-Alchemist",
+  "t": "Creature — Human Shaman",
+  "m": "{1}{R}",
+  "o": "Defender\n{T}: This creature deals 1 damage to each opponent.\nWhenever you cast an instant or sorcery spell, untap this creature.",
+  "p": "0",
+  "h": "3",
+  "read": [
+   "whenever you cast an instant or sorcery spell, untap ~."
+  ]
+ },
+ {
+  "n": "Thousand-Year Elixir",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "You may activate abilities of creatures you control as though those creatures had haste.\n{1}, {T}: Untap target creature.",
+  "read": [
+   "{1}, {t}: untap target creature."
+  ]
+ },
+ {
+  "n": "Tidewater Minion",
+  "t": "Creature — Elemental Minion",
+  "m": "{3}{U}{U}",
+  "o": "Defender (This creature can't attack.)\n{4}: This creature loses defender until end of turn.\n{T}: Untap target permanent.",
+  "p": "4",
+  "h": "4",
+  "read": [
+   "{t}: untap target permanent."
+  ]
+ },
+ {
+  "n": "Traxos, Scourge Eternal",
+  "t": "Legendary Artifact Creature — Dragon Construct",
+  "m": "{4}",
+  "o": "Trample\nTraxos doesn't untap during your untap step.\nWhenever you cast an artifact or creature spell, untap Traxos.",
+  "p": "5",
+  "h": "4",
+  "read": [
+   "whenever you cast an artifact or creature spell, untap ~."
+  ]
+ },
+ {
+  "n": "Traxos, Scourge of Kroog",
+  "t": "Legendary Artifact Creature — Dragon Construct",
+  "m": "{4}",
+  "o": "Trample\nTraxos enters tapped and doesn't untap during your untap step.\nWhenever you cast a historic spell, untap Traxos. (Artifacts, legendaries, and Sagas are historic.)",
+  "p": "7",
+  "h": "7",
+  "read": [
+   "whenever you cast a historic spell, untap ~."
+  ]
+ },
+ {
+  "n": "Unbender Tine",
+  "t": "Artifact",
+  "m": "{2}{W}{U}",
+  "o": "{T}: Untap another target permanent.",
+  "read": [
+   "{t}: untap another target permanent."
+  ]
+ },
+ {
+  "n": "Unlicensed Hearse",
+  "t": "Artifact — Vehicle",
+  "m": "{2}",
+  "o": "{T}: Exile up to two target cards from a single graveyard.\nUnlicensed Hearse's power and toughness are each equal to the number of cards exiled with it.\nCrew 2",
+  "p": "*",
+  "h": "*",
+  "read": [
+   "{t}: exile up to two target cards from a single graveyard."
+  ]
+ },
+ {
+  "n": "Unruly Catapult",
+  "t": "Artifact Creature — Construct",
+  "m": "{2}{R}",
+  "o": "Defender\n{T}: This creature deals 1 damage to each opponent.\nWhenever you cast an instant or sorcery spell, untap this creature.",
+  "p": "0",
+  "h": "4",
+  "read": [
+   "whenever you cast an instant or sorcery spell, untap ~."
+  ]
+ },
+ {
+  "n": "Vessel of Endless Rest",
+  "t": "Artifact",
+  "m": "{3}",
+  "o": "When this artifact enters, put target card from a graveyard on the bottom of its owner's library.\n{T}: Add one mana of any color.",
+  "read": [
+   "when ~ enters, put target card from a graveyard on the bottom of its owner's library."
+  ]
+ },
+ {
+  "n": "Voltaic Key",
+  "t": "Artifact",
+  "m": "{1}",
+  "o": "{1}, {T}: Untap target artifact.",
+  "read": [
+   "{1}, {t}: untap target artifact."
+  ]
+ },
+ {
+  "n": "Voltaic Servant",
+  "t": "Artifact Creature — Construct",
+  "m": "{2}",
+  "o": "At the beginning of your end step, untap target artifact.",
+  "p": "1",
+  "h": "3",
+  "read": [
+   "at the beginning of your end step, untap target artifact."
+  ]
+ },
+ {
+  "n": "Voyaging Satyr",
+  "t": "Creature — Satyr Druid",
+  "m": "{1}{G}",
+  "o": "{T}: Untap target land.",
+  "p": "1",
+  "h": "2",
+  "read": [
+   "{t}: untap target land."
+  ]
+ },
+ {
+  "n": "Withered Wretch",
+  "t": "Creature — Zombie Cleric",
+  "m": "{B}{B}",
+  "o": "{1}: Exile target card from a graveyard.",
+  "p": "2",
+  "h": "2",
+  "read": [
+   "{1}: exile target card from a graveyard."
+  ]
+ },
+ {
+  "n": "Zephyr Scribe",
+  "t": "Creature — Human Monk",
+  "m": "{2}{U}",
+  "o": "{U}, {T}: Draw a card, then discard a card.\nWhenever you cast a noncreature spell, untap this creature.",
+  "p": "2",
+  "h": "1",
+  "read": [
+   "whenever you cast a noncreature spell, untap ~."
+  ]
+ }
+]
