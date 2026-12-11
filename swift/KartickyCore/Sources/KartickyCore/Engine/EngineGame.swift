@@ -152,6 +152,9 @@ struct Permanent {
     var bonusPower = 0
     var bonusToughness = 0
     var bonusKeywords: Abilities = []
+    /// Schopnosti jen pro klepnutou / odklepnutou bytost (Saryth: „other tapped creatures you control have deathtouch“).
+    var tappedKeywords: Abilities = []
+    var untappedKeywords: Abilities = []
     var pacified = false
     var attachedTo: Int?
     var usedAbility = false
@@ -161,7 +164,9 @@ struct Permanent {
 
     var power: Int { basePower + counters + tempPower + bonusPower }
     var toughness: Int { baseToughness + counters + tempToughness + bonusToughness }
-    var keywords: Abilities { baseKeywords.union(tempKeywords).union(bonusKeywords) }
+    var keywords: Abilities {
+        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+    }
     var isCreature: Bool { types.contains(.creature) }
     func has(_ keyword: Abilities) -> Bool { keywords.contains(keyword) }
     var canAct: Bool { !sick || has(.haste) }
@@ -713,6 +718,11 @@ final class EngineGame {
                 }
             }
         }
+        if destination == .graveyard && permanent.isCreature && permanent.commanderSlot != nil {
+            for other in battlefield where other.controller != permanent.controller && players[other.controller].alive {
+                if let effects = cards[other.card].triggers[.opponentCommanderDies] { push(effects, controller: other.controller, source: other.id) }
+            }
+        }
         if destination == .graveyard && permanent.isCreature && players[permanent.controller].alive {
             push(model.effects(.dies), controller: permanent.controller, source: nil)
             for other in battlefield where other.controller == permanent.controller {
@@ -742,6 +752,8 @@ final class EngineGame {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0
             battlefield[index].bonusKeywords = []
+            battlefield[index].tappedKeywords = []
+            battlefield[index].untappedKeywords = []
             battlefield[index].pacified = false
         }
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
@@ -759,6 +771,14 @@ final class EngineGame {
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if let subtype = anthem.subtype, !cards[battlefield[index].card].isType(subtype) { continue }
+                    if anthem.tappedOnly {
+                        battlefield[index].tappedKeywords.formUnion(anthem.keywords)
+                        continue
+                    }
+                    if anthem.untappedOnly {
+                        battlefield[index].untappedKeywords.formUnion(anthem.keywords)
+                        continue
+                    }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)

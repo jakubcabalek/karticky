@@ -220,6 +220,9 @@ struct Anthem: Hashable, Sendable {
     var flyingOnly = false
     /// Jen karta sama („~ gets +2/+2 as long as …“).
     var selfOnly = false
+    /// Jen klepnuté / odklepnuté bytosti (jen schopnosti, ne síla).
+    var tappedOnly = false
+    var untappedOnly = false
     /// Podmínky: aspoň tolik životů, aspoň o tolik víc než na začátku, velitel na bojišti (lieutenant).
     var minLife: Int?
     var lifeAboveStart: Int?
@@ -307,6 +310,8 @@ enum TriggerEvent: Hashable, Sendable {
     case ringTempts, armyCombatDamage
     /// „Whenever one or more [Faeries / artifact creatures] you control deal combat damage to a player“: jednou za zraněného hráče.
     case groupCombatDamage
+    /// „Whenever a commander an opponent controls dies“.
+    case opponentCommanderDies
 }
 
 /// Ward: kolik stojí zamířit na permanent (mana, nebo jiný náklad jako obětování či životy).

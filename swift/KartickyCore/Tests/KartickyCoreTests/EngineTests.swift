@@ -1201,3 +1201,31 @@ private func putCommander(_ game: EngineGame, _ card: CardPrinting, seat: Int) -
     #expect(game.battlefield.first { $0.id == id }?.power == 4)
     #expect(game.battlefield.first { game.cards[$0.card].name == "Grizzly Bears" }?.power == 2)
 }
+
+@Test func sarythAndRingTemptsOnCommanderDeath() {
+    let saryth = EngineCard(card("Saryth, the Viper's Fang", "Legendary Creature — Human Warlock", "{2}{G}",
+        text: "Other tapped creatures you control have deathtouch.\nOther untapped creatures you control have hexproof.\n{1}, {T}: Untap another target creature or land.",
+        power: "3", toughness: "3"))
+    #expect(saryth.anthems.count == 2)
+    #expect(!saryth.unread.contains { $0.contains("tapped creatures") })
+    let game = table()
+    put(game, card("Saryth, the Viper's Fang", "Legendary Creature — Human Warlock", "{2}{G}",
+        text: "Other tapped creatures you control have deathtouch.\nOther untapped creatures you control have hexproof.", power: "3", toughness: "3"), seat: 0)
+    let other = put(game, bear, seat: 0)
+    let index = game.index(of: other)!
+    #expect(game.battlefield[index].has(.hexproof) && !game.battlefield[index].has(.deathtouch))
+    game.battlefield[index].tapped = true
+    #expect(game.battlefield[index].has(.deathtouch) && !game.battlefield[index].has(.hexproof))
+
+    let sauron = EngineCard(card("Sauron, Lord of the Rings", "Legendary Creature — Avatar Horror", "{3}{U}{B}{R}",
+        text: "Whenever a commander an opponent controls dies, the Ring tempts you.", power: "9", toughness: "9"))
+    #expect(sauron.triggers[.opponentCommanderDies] == [.ringTempts])
+    put(game, card("Sauron, Lord of the Rings", "Legendary Creature — Avatar Horror", "{3}{U}{B}{R}",
+        text: "Whenever a commander an opponent controls dies, the Ring tempts you.", power: "9", toughness: "9"), seat: 0)
+    game.cards.append(EngineCard(general))
+    let boss = game.enter(game.cards.count - 1, controller: 1, commanderSlot: 0)
+    let before = game.players[0].ringLevel
+    game.remove(boss, to: .graveyard)
+    game.resolveStack()
+    #expect(game.players[0].ringLevel == before + 1)
+}

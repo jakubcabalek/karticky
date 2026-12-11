@@ -1083,7 +1083,14 @@ extension EngineCard {
     private func anthem(_ other: String, _ kind: String, keywords: String) -> Anthem? {
         let word = kind.trimmingCharacters(in: .whitespaces)
         var anthem = Anthem(keywords: Abilities.parse(keywords), othersOnly: !other.isEmpty)
-        if ["attacking", "blocking", "tapped", "untapped", "enchanted", "equipped"].contains(word) { return nil }
+        if word == "tapped" || word == "untapped" {
+            // Saryth: jen schopnosti, bonus k síle by závisel na klepnutí i mezi přepočty.
+            guard !anthem.keywords.isEmpty else { return nil }
+            anthem.tappedOnly = word == "tapped"
+            anthem.untappedOnly = word == "untapped"
+            return anthem
+        }
+        if ["attacking", "blocking", "enchanted", "equipped"].contains(word) { return nil }
         if !word.isEmpty && !colorWords.contains(word) && !["token", "nontoken", "other"].contains(word) {
             anthem.subtype = word
         }
@@ -1200,6 +1207,8 @@ extension EngineCard {
                          "whenever one or more other creatures die", "whenever one or more creatures die") {
             add(.creatureDies)
             if head.hasPrefix("whenever ~ or another") { add(.dies) }
+        } else if starts("whenever a commander an opponent controls dies", "whenever a commander an opponent controls is put into") {
+            add(.opponentCommanderDies)
         } else if starts("whenever the ring tempts you", "whenever you choose a creature as your ring-bearer") {
             add(.ringTempts)
         } else if starts("whenever an army you control deals combat damage to a player", "whenever an army you control deals combat damage to an opponent") {
