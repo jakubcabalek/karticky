@@ -86,6 +86,9 @@ public struct SimulatedGame: Sendable, Hashable, Identifiable {
     public var loss: LossReason?
     /// Nejvyšší bracket mezi soupeři u stolu.
     public var tableBracket: Int
+    /// Karty, které engine nehraje celé a v téhle hře se objevily: tvoje a soupeřů.
+    public var heroUnsupported: [String] = []
+    public var opponentUnsupported: [String] = []
 
     public init(
         id: Int, seed: UInt64, opponents: [String], won: Bool, draw: Bool, place: Int, turns: Int, loss: LossReason?,
@@ -154,7 +157,10 @@ func playPod(
             draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0],
             tableBracket: table.dropFirst().map(\.bracket).max() ?? 2
         )
-        results.set(index, (game, result))
+        var recorded = game
+        recorded.heroUnsupported = result.unsupported.first ?? []
+        recorded.opponentUnsupported = Array(Set(result.unsupported.dropFirst().joined())).sorted()
+        results.set(index, (recorded, result))
     }
     for entry in results.all { each(entry) }
 }

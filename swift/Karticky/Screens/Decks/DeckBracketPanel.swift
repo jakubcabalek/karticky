@@ -290,6 +290,12 @@ extension DeckBracketPanel {
                         .foregroundStyle(Color.kartickyMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let note = simulated.unsupportedNote {
+                    Text(verbatim: note)
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 HStack(alignment: .firstTextBaseline) {
                     Text("Hraje jako")
                     Spacer()
