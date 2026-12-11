@@ -62844,6 +62844,13 @@
         "round": 13,
         "seat": 1,
         "at": "2026-12-11T01:34:31.459Z"
+      },
+      {
+        "gameId": "d2a9ecdf",
+        "decision": 2,
+        "round": 6,
+        "seat": 1,
+        "at": "2026-12-11T13:41:06.567Z"
       }
     ],
     "answer": null
