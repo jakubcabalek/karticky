@@ -266,6 +266,10 @@ final class EngineGame {
     var planners: Set<Int>?
     /// Hráči, kteří při výběru kouzla nepočítají synergie (pro srovnání v testech).
     var withoutSynergy: Set<Int> = []
+    /// Trénink pilota (`EnginePilot.swift`): rozhodnutí sledovaného hráče jdou přes něj. Kopie hry ho nemají.
+    var pilot: PilotSession?
+    /// Skóre možností z posledního zkušebního dohrání (`bestOption`), pro zdůvodnění v tréninku.
+    var lastPlanningScores: [Double] = []
 
     func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
@@ -664,6 +668,7 @@ final class EngineGame {
         } else {
             note(controller, model.isLand ? "země \(model.name)" : "na bojiště přichází \(model.name)")
         }
+        if !token { pilot?.played(self, card: printed, seat: controller, how: model.isLand ? "hraje zemi" : "dává na bojiště") }
         push(model.effects(.etb), controller: controller, source: id, x: x)
         if !model.chapters.isEmpty { push(model.chapters[0], controller: controller, source: id) }
         if model.isLand { trigger(.landfall, of: controller) }
@@ -904,6 +909,7 @@ final class EngineGame {
         ))
         nextId += 1
         note(seat, "sesílá \(model.name)\(x > 0 ? " (X = \(x))" : "")")
+        pilot?.played(self, card: card, seat: seat, how: "sesílá")
         for permanent in battlefield {
             let source = cards[permanent.card]
             if permanent.controller != seat {

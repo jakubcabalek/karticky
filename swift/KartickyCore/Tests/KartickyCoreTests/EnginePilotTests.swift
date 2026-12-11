@@ -1,0 +1,104 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Trénink pilota (`EnginePilot.swift`): přehrání partie ze semínka a voleb, oprava rozhodnutí, nepodporovaná karta.
+
+private func pilotCard(_ name: String, _ type: String, _ cost: String = "", text: String? = nil, power: String? = nil, toughness: String? = nil) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "colorIdentity": .array([]), "keywords": .array([]),
+    ]
+    if let text { json["oracleText"] = .string(text) }
+    if let power { json["power"] = .string(power) }
+    if let toughness { json["toughness"] = .string(toughness) }
+    return CardPrinting(json: json)
+}
+
+private func pilotEntry(_ card: CardPrinting, _ quantity: Int) -> CardEntry {
+    CardEntry(key: entryKey(card.id, .nonfoil), card: card, quantity: quantity, finish: .nonfoil, addedAt: nil)
+}
+
+private let plains = pilotCard("Plains", "Basic Land — Plains", text: "({T}: Add {W}.)")
+private let lion = pilotCard("Test Lion", "Creature — Cat", "{1}{W}", power: "2", toughness: "2")
+/// Kouzlo, kterému engine nerozumí (žádná známá věta).
+private let mystery = pilotCard("Moon Mystery", "Sorcery", "{1}{W}", text: "Exchange your hand with the far side of the moon.")
+
+private let duelDeck = Deck(
+    id: "pilot", name: "Lvi", format: "modern",
+    main: [pilotEntry(plains, 24), pilotEntry(lion, 28), pilotEntry(mystery, 8)], createdAt: "", updatedAt: ""
+)
+
+private var precons: [Deck] {
+    let all = OpponentDecks.all
+    return [all[0].deck, all[min(5, all.count - 1)].deck]
+}
+
+@Test func pilotStopsAtFirstDecisionWithLegalOptions() throws {
+    let run = PilotTrainer.run(decks: precons, seed: 3, seat: 0, choices: [])
+    let pending = try #require(run.pending)
+    #expect(pending.index == 0)
+    #expect(pending.options.count >= 2)
+    #expect(pending.options.indices.contains(pending.suggested))
+    #expect(Set(pending.options.map(\.id)).count == pending.options.count)
+    #expect(!pending.reason.isEmpty)
+    // Pohled sledovaného hráče: vlastní ruka ano, soupeřova ne.
+    #expect(pending.view.players[0].hand != nil)
+    #expect(pending.view.players[1].hand == nil)
+}
+
+@Test func pilotReplayIsDeterministic() {
+    let auto = PilotTrainer.run(decks: precons, seed: 11, seat: 1, choices: [], auto: 6)
+    let replay = PilotTrainer.run(decks: precons, seed: 11, seat: 1, choices: auto.steps.map(\.chosenId))
+    #expect(replay.steps.map(\.chosenId) == auto.steps.map(\.chosenId))
+    #expect(replay.pending == auto.pending)
+}
+
+@Test func pilotCorrectionPlaysTheChosenAction() throws {
+    let first = PilotTrainer.run(decks: precons, seed: 5, seat: 0, choices: [], auto: 3)
+    let pending = try #require(first.pending)
+    let other = try #require(pending.options.indices.first { $0 != pending.suggested })
+    let corrected = PilotTrainer.run(decks: precons, seed: 5, seat: 0, choices: first.steps.map(\.chosenId) + [pending.options[other].id])
+    let step = corrected.steps[pending.index]
+    #expect(step.corrected)
+    #expect(step.chosenId == pending.options[other].id)
+    #expect(step.suggestedId == pending.options[pending.suggested].id)
+    // Návrat před rozhodnutí: stejný stav a stejný návrh.
+    let back = PilotTrainer.run(decks: precons, seed: 5, seat: 0, choices: Array(first.steps.map(\.chosenId)))
+    #expect(back.pending == pending)
+}
+
+@Test func pilotFollowingTheAIPlaysTheSameGame() {
+    let decks = precons
+    let trained = PilotTrainer.run(decks: decks, seed: 21, seat: 0, choices: [], auto: 100_000, pauseOnIssues: false)
+    let plain = EngineGame(decks: decks.map { EngineDeck($0) }, seed: 21).run()
+    #expect(trained.finished)
+    #expect(trained.winner == plain.winner)
+}
+
+@Test func unsupportedCardIsRecordedWithItsDecision() throws {
+    var choices: [String] = []
+    var issue: PilotIssue?
+    for _ in 0..<60 {
+        let run = PilotTrainer.run(decks: [duelDeck, duelDeck], seed: 2, seat: 0, choices: choices)
+        if let found = run.issues.first(where: { $0.kind == "engine" && $0.card == "Moon Mystery" }) {
+            issue = found
+            break
+        }
+        guard let pending = run.pending else { break }
+        // Pilot by Moon Mystery nehrál; oprava ji zahraje.
+        let pick = pending.options.first { $0.id == "cast:Moon Mystery" } ?? pending.options[pending.suggested]
+        choices.append(pick.id)
+    }
+    let found = try #require(issue)
+    #expect(found.detail.contains("Exchange your hand with the far side of the moon."))
+    #expect(found.decision <= choices.count)
+    #expect(!found.question.isEmpty)
+}
+
+@Test func pilotDeckFromTextReportsMissingCards() {
+    let text = "1x Sol Ring (trc) 499 [Ramp]\n1x Nonexistent Card Of Testing (xyz) 1\n1x Giada, Font of Hope (fdc) 4 [Commander{top}]"
+    let result = PilotTrainer.deck(name: "Test", text: text)
+    #expect(result.missing == ["Nonexistent Card Of Testing"])
+    #expect(result.deck.commander.map(\.card.name) == ["Giada, Font of Hope"] || result.missing.contains("Giada, Font of Hope"))
+}
