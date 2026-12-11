@@ -167,10 +167,10 @@ func themeEffects(_ text: String) -> [Effect]? {
     // „It“ ve spouštěči znamená kartu samu jen u hlavy „when(ever) ~ …“.
     let selfSubject = { (word: String) in word == "~" || text.hasPrefix("when ~ ") || text.hasPrefix("whenever ~ ") }
     if let match = ThemePatterns.explore.first(body), selfSubject(match[1]) {
-        return [.explore(match[2].isEmpty ? 1 : 2)]
+        return Array(repeating: .explore(onTarget: false), count: match[2].isEmpty ? 1 : 2)
     }
     if let match = ThemePatterns.connive.first(body), selfSubject(match[1]) {
-        return [.connive]
+        return [.connive(.fixed(1), onTarget: false)]
     }
     if let match = ThemePatterns.bolster.first(body) {
         return [.bolster(Int(match[1]) ?? 1)]
@@ -338,31 +338,6 @@ extension EngineGame {
             if bottom { players[victim].library.insert(card, at: 0) }
         }
         func rank(_ card: Int) -> Int { (cards[card].isCreature ? 100 : 0) + cards[card].manaValue }
-    }
-
-    /// Explore (CR 701.44): země z vršku do ruky, jinak +1/+1 žeton; karta zůstane navrchu, pokud ji jde brzy zahrát.
-    func explore(_ seat: Int, times: Int, source: Int?) {
-        for _ in 0..<times {
-            guard let top = players[seat].library.last else { return }
-            if cards[top].isLand {
-                players[seat].hand.append(players[seat].library.removeLast())
-                continue
-            }
-            if let source, let index = index(of: source), battlefield[index].isCreature { addCounters(index, 1) }
-            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
-            if cards[top].manaValue > lands + 2 { players[seat].graveyard.append(players[seat].library.removeLast()) }
-        }
-    }
-
-    /// Connive (CR 701.50): lízni a odhoď; za odhozenou nezemi +1/+1 žeton.
-    func connive(_ seat: Int, source: Int?) {
-        draw(seat, 1)
-        let before = players[seat].graveyard.count
-        discard(seat, 1)
-        guard players[seat].graveyard.count > before, let card = players[seat].graveyard.last, !cards[card].isLand,
-              let source, let index = index(of: source), battlefield[index].isCreature
-        else { return }
-        addCounters(index, 1)
     }
 
     /// Bolster (CR 701.39): N žetonů na moji bytost s nejmenší odolností (při shodě ta nejsilnější).
