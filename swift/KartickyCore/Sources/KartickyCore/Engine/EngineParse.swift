@@ -148,6 +148,9 @@ private enum Patterns {
     )
     static let groupDamage = Rx(#"^whenever one or more ([a-z]+(?: creatures)?) you control deal combat damage to (?:a player|an opponent|one or more)"#)
     static let selfPump = Rx(#"(?:^|, )~ gets \+(\d+|x)/\+(\d+|x)(?: and gains ([^.]*?))? until end of turn"#)
+    static let selfGains = Rx(#"(?:^|, |\. )~ gains ([a-z, ]+?) until end of turn\.?$"#)
+    static let selfUnblockable = Rx(#"(?:^|, |\. )~ can't be blocked this turn\.?$"#)
+    static let regenerateSelf = Rx(#"^regenerate ~\.?$"#)
     static let aloneBonus = Rx(#"^that creature gets \+(\d+)/\+(\d+)(?: and gains ([^.]*?))? until end of turn\.?$"#)
     static let toxic = Rx(#"(?:^|, )toxic (\d+)"#)
     static let annihilator = Rx(#"(?:^|, )annihilator (\d+)"#)
@@ -345,6 +348,13 @@ private func readEffects(_ text: String) -> [Effect] {
     }
     if let match = Patterns.selfPump.first(text) {
         effects.append(.pumpSelf(power: amount(match[1]), toughness: amount(match[2]), keywords: Abilities.parse(match[3])))
+    } else if let match = Patterns.selfGains.first(text), !Abilities.parse(match[1]).isEmpty {
+        effects.append(.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: Abilities.parse(match[1])))
+    } else if Patterns.selfUnblockable.matches(text) {
+        effects.append(.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))
+    } else if Patterns.regenerateSelf.matches(text) {
+        // Regenerace jako nezničitelnost do konce kola (engine nemá štíty regenerace).
+        effects.append(.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible))
     }
     if text.contains("target creature can't be blocked this turn") || text.contains("target creature you control can't be blocked this turn") {
         effects.append(.pump(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable))

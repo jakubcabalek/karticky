@@ -134,3 +134,9 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(Double(full) / total >= 0.50)
     #expect(Double(none) / total <= 0.078)
 }
+
+@Test func selfGrantPhrasesAreRead() {
+    #expect(parseEffects("~ gains indestructible until end of turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
+    #expect(parseEffects("~ can't be blocked this turn.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .unblockable)])
+    #expect(parseEffects("regenerate ~.") == [.pumpSelf(power: .fixed(0), toughness: .fixed(0), keywords: .indestructible)])
+}
