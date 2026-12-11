@@ -380,7 +380,7 @@ private let plea = card("Plea for Power", "Sorcery", "{3}{U}", text: "Will of th
     #expect(judgment.modes == [[.voteExile]])
     let tivit = EngineCard(card("Tivit, Seller of Secrets", "Legendary Creature — Sphinx Demon Rogue", "{4}{W}{U}{B}", text: "Flying, ward {3}\nCouncil's dilemma — Whenever Tivit enters or deals combat damage to a player, starting with you, each player votes for evidence or bribery. For each evidence vote, investigate. For each bribery vote, create a Treasure token.\nWhile voting, you may vote an additional time. (The votes can be for different choices or for the same choice.)", power: "6", toughness: "6"))
     #expect(tivit.extraVote)
-    let vote = Effect.vote(Vote(labels: ["evidence", "bribery"], options: [[], [.treasure(.fixed(1))]], dilemma: true))
+    let vote = Effect.vote(Vote(labels: ["evidence", "bribery"], options: [[.artifactToken(.fixed(1), .clue)], [.treasure(.fixed(1))]], dilemma: true))
     #expect(tivit.triggers[.etb] == [vote], "\(tivit.triggers) \(tivit.unread)")
     // Tajné hlasování engine nehraje (zůstane nepřečtené).
     #expect(model("Sorcery", "{3}{R}", "Secret council — Each player secretly votes for truth or consequences, then those votes are revealed.").modes.isEmpty)
