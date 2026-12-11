@@ -849,6 +849,13 @@ extension EngineGame {
             case .fog:
                 // Hraje se jen v boji soupeře (`castFogs`).
                 return nil
+            case .tapHost, .attachSelf:
+                // Jen spouštěné schopnosti aur a výbavy (aktivované „{1}: tap enchanted creature“ pilot nepoužívá).
+                return nil
+            case .copySelf:
+                value = 50
+            case .digOnto(let dig):
+                value = dig.types == .land ? 30 + 3 * Double(dig.count) : 45 + 3 * Double(dig.count)
             case .cantBlock:
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
                 let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count

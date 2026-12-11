@@ -184,3 +184,68 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(game.players[1].hand.isEmpty)
     #expect(game.players[1].graveyard.contains { game.cards[$0].name == "Fog" })
 }
+
+// MARK: - Aury a výbava: „tap enchanted creature“, „attach it to target …“, kopie sebe sama
+
+@Test func attachTapAndSelfCopyAreReadExactly() throws {
+    #expect(try modern("Charmed Sleep").effects(.etb) == [.tapHost])
+    #expect(try modern("Embercleave").effects(.etb) == [.attachSelf(subtype: nil, legendary: false, keywords: [])])
+    #expect(try modern("Coral Sword").effects(.etb) == [.attachSelf(subtype: nil, legendary: false, keywords: .firstStrike)])
+    #expect(try modern("Pirate's Cutlass").effects(.etb) == [.attachSelf(subtype: "pirate", legendary: false, keywords: [])])
+    #expect(try modern("Mithril Coat").effects(.etb) == [.attachSelf(subtype: nil, legendary: true, keywords: [])])
+    #expect(activates(try modern("Myr Propagator"), .copySelf))
+    #expect(try modern("Spawnwrithe").effects(.combatDamage) == [.copySelf])
+    // Schopnost, kterou engine nezná (wither): věta zůstane nepřečtená.
+    #expect(themeEffects("when ~ enters, attach it to target creature you control. that creature gains wither until end of turn.") == nil)
+}
+
+@Test func equipmentAttachesAuraTapsAndCopiesEnter() throws {
+    let game = try themeTable()
+    let pirate = put(game, EngineCard(CardPrinting(json: [
+        "id": .string("Pirate"), "name": .string("Pirate"), "typeLine": .string("Creature — Human Pirate"), "manaCost": .string("{1}{R}"),
+        "power": .string("1"), "toughness": .string("1"),
+    ])), seat: 0)
+    put(game, bear("Giant", power: 6), seat: 0)
+    let cutlass = put(game, try modern("Pirate's Cutlass"), seat: 0)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == cutlass }?.attachedTo == pirate, "Cutlass jde na piráta, ne na silnější bytost")
+    #expect(game.battlefield.first { $0.id == pirate }?.power == 3)
+
+    let enemy = put(game, bear("Enemy", power: 4), seat: 1)
+    game.cards.append(try modern("Charmed Sleep"))
+    let sleep = game.enter(game.cards.count - 1, controller: 0, attachTo: enemy)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == enemy }?.tapped == true)
+    #expect(game.battlefield.contains { $0.id == sleep })
+
+    let propagator = put(game, try modern("Myr Propagator"), seat: 0)
+    game.apply([.copySelf], controller: 0, source: propagator, x: 0)
+    #expect(game.battlefield.filter { $0.isToken && game.cards[$0.card].name == "Myr Propagator" }.count == 1)
+}
+
+// MARK: - Vršek knihovny
+
+@Test func lookAtTheTopIsReadExactly() throws {
+    #expect(try modern("Elvish Rejuvenator").effects(.etb) == [.digOnto(DigOnto(count: 5, types: .land, maxValue: nil, minPower: nil, tapped: true))])
+    #expect(activates(try modern("Mayael the Anima"), .digOnto(DigOnto(count: 5, types: .creature, maxValue: nil, minPower: 5, tapped: false))))
+    #expect(try modern("Into the Wilds").effects(.upkeep) == [.digOnto(DigOnto(count: 1, types: .land, maxValue: nil, minPower: nil, tapped: false))])
+    // Jen pohled nebo přerovnání vršku: přečte se bez efektu.
+    let seer = try modern("Crystal Seer")
+    #expect(seer.unread.isEmpty && seer.effects(.etb).isEmpty)
+}
+
+@Test func digOntoPutsTheBestFittingCardAndBottomsTheRest() throws {
+    let game = try themeTable()
+    let forest = basic("Forest", "G")
+    game.cards.append(forest)
+    let land = game.cards.count - 1
+    game.cards.append(bear("Small"))
+    let small = game.cards.count - 1
+    let before = game.players[0].library.count
+    // Vršek knihovny je konec pole: bear, forest, bear.
+    game.players[0].library += [small, land, small]
+    game.apply([.digOnto(DigOnto(count: 3, types: .land, maxValue: nil, minPower: nil, tapped: true))], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.contains { $0.card == land && $0.tapped })
+    #expect(game.players[0].library.count == before + 2)
+    #expect(Array(game.players[0].library.prefix(2)) == [small, small])
+}

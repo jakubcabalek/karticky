@@ -207,6 +207,14 @@ enum Effect: Hashable, Sendable {
     case threaten(PermFilter, power: Int, keywords: Abilities, sacrifice: Bool)
     /// „Prevent all combat damage that would be dealt this turn“.
     case fog
+    /// „Tap enchanted creature“ (aura).
+    case tapHost
+    /// „When ~ enters, attach it to target creature you control“ (výbava), případně s „that creature gains … until end of turn“.
+    case attachSelf(subtype: String?, legendary: Bool, keywords: Abilities)
+    /// „Create a token that's a copy of ~“.
+    case copySelf
+    /// „Look at the top N cards … you may put a [druh] card from among them onto the battlefield“.
+    case digOnto(DigOnto)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)

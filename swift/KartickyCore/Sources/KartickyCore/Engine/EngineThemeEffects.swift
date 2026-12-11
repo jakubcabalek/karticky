@@ -20,6 +20,20 @@ private enum ThemePatterns {
         #"^gain control of target ([a-z0-9 ]+?)( until end of turn)?\. untap (?:that creature|it|that permanent|that artifact)\. (?:it gains (haste|trample and haste|haste and menace) until end of turn|it gets \+(\d+)/\+0 and gains haste until end of turn|until end of turn, it gets \+(\d+)/\+0 and gains haste)\.( sacrifice it at the beginning of the next end step\.)?$"#
     )
     static let fog = Rx(#"^prevent all combat damage that would be dealt this turn\.?$"#)
+    static let tapHost = Rx(#"^tap enchanted creature\.$"#)
+    /// Výbava, která se při příchodu sama připojí (Embercleave, Bladed Battle-Fan …).
+    static let attachSelf = Rx(#"^attach it to target (creature|legendary creature|[a-z]+) you control\.(?: that creature gains ([a-z, ]+?) until end of turn\.)?$"#)
+    static let copySelf = Rx(#"^create a token that's a copy of ~\.$"#)
+    /// Aang, Elvish Rejuvenator, Mayael …: z vršku knihovny jedna karta daného druhu na bojiště, zbytek dospod.
+    static let digOnto = Rx(
+        #"^look at the top (two|three|four|five|six|seven|eight|nine|ten) cards of your library\. (?:you may )?put an? (land|creature|permanent|artifact) card(?: with mana value (\d+) or less| with power (\d+) or greater)? from among them onto the battlefield( tapped)?\. put the rest on the bottom(?: of your library)? in (?:a random|any) order\.$"#
+    )
+    /// Into the Wilds, Raiders' Karve: „look at the top card of your library. if it's a land card, (?:you may )?put it onto the battlefield (tapped).“
+    static let topLand = Rx(#"^look at the top card of your library\. if it's a land card, (?:you may )?put it onto the battlefield( tapped)?\.$"#)
+    /// Jen informace nebo přerovnání vršku (engine pořadí vršku nesleduje): věta nemá na simulaci vliv.
+    static let lookOnly = Rx(
+        #"^look at the top (?:card|(?:two|three|four|five|x) cards) of (?:your|target player's|target opponent's) library(?:, then put them back in any order)?(?:, where x is [a-z ]+, then put them back in any order)?\.$"#
+    )
     static let leadingUntil = Rx(#"^until end of turn, (?:up to one )?target creature gets \+(\d+)/\+(\d+)(?: and gains ([a-z, ]+?))?\.?$"#)
 }
 
@@ -27,7 +41,7 @@ private enum ThemePatterns {
 func themeEffects(_ text: String) -> [Effect]? {
     // Spouštěč: efekty jsou za první čárkou, hlava zůstává pro `store(trigger:)`.
     let body: String
-    if text.hasPrefix("when"), let comma = text.range(of: ", ") {
+    if text.hasPrefix("when") || text.hasPrefix("at "), let comma = text.range(of: ", ") {
         body = String(text[comma.upperBound...])
     } else {
         body = text
@@ -60,6 +74,26 @@ func themeEffects(_ text: String) -> [Effect]? {
         let bonus = Int(match[4]) ?? Int(match[5]) ?? 0
         return [.threaten(filter, power: bonus, keywords: keywords, sacrifice: !match[6].isEmpty)]
     }
+    if ThemePatterns.tapHost.matches(body) {
+        return [.tapHost]
+    }
+    if let match = ThemePatterns.attachSelf.first(body) {
+        let keywords = Abilities.parse(match[2])
+        if !match[2].isEmpty && keywords.isEmpty { return nil }
+        let kind = match[1]
+        let subtype = kind == "creature" || kind == "legendary creature" ? nil : (kind.hasSuffix("s") ? String(kind.dropLast()) : kind)
+        return [.attachSelf(subtype: subtype, legendary: kind == "legendary creature", keywords: keywords)]
+    }
+    if ThemePatterns.copySelf.matches(body) {
+        return [.copySelf]
+    }
+    if let match = ThemePatterns.digOnto.first(body) {
+        let types: CardTypes = match[2] == "land" ? .land : match[2] == "creature" ? .creature : match[2] == "artifact" ? .artifact : .permanents
+        return [.digOnto(DigOnto(count: themeNumbers[match[1]] ?? 1, types: types, maxValue: Int(match[3]), minPower: Int(match[4]), tapped: !match[5].isEmpty))]
+    }
+    if let match = ThemePatterns.topLand.first(body) {
+        return [.digOnto(DigOnto(count: 1, types: .land, maxValue: nil, minPower: nil, tapped: !match[1].isEmpty))]
+    }
     if ThemePatterns.fog.matches(body) {
         return [.fog]
     }
@@ -69,6 +103,25 @@ func themeEffects(_ text: String) -> [Effect]? {
         return [.pump(power: .fixed(Int(match[1]) ?? 0), toughness: .fixed(Int(match[2]) ?? 0), keywords: keywords)]
     }
     return nil
+}
+
+private let themeNumbers = ["two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10]
+
+/// Věta jen o pohledu na vršek knihovny (bez efektu v simulaci); spouštěč nebo cena se odřízne.
+func themeHarmless(_ text: String) -> Bool {
+    var body = text
+    if let match = text.range(of: #"^[^:"]{1,90}: "#, options: .regularExpression) { body = String(text[match.upperBound...]) }
+    if body.hasPrefix("when") || body.hasPrefix("at "), let comma = body.range(of: ", ") { body = String(body[comma.upperBound...]) }
+    return ThemePatterns.lookOnly.matches(body)
+}
+
+/// „Look at the top N cards … put a [druh] card from among them onto the battlefield“.
+struct DigOnto: Hashable, Sendable {
+    var count: Int
+    var types: CardTypes
+    var maxValue: Int?
+    var minPower: Int?
+    var tapped: Bool
 }
 
 /// Co jde „ukrást do konce tahu“: jen tvary, které engine umí přesně.
@@ -179,6 +232,58 @@ extension EngineGame {
             note(defender, "hraje \(cards[card].name) proti útoku za \(incoming)")
             resolveStack()
         }
+    }
+
+    /// „Tap enchanted creature“: klepne bytost, ke které je zdroj připojený.
+    func tapHost(_ source: Int?) {
+        guard let source, let aura = battlefield.first(where: { $0.id == source }), let host = aura.attachedTo,
+              let index = index(of: host) else { return }
+        battlefield[index].tapped = true
+    }
+
+    /// „When ~ enters, attach it to target creature you control“: připojí se k nejlepší vlastní bytosti.
+    func attachSelf(_ source: Int?, seat: Int, subtype: String?, legendary: Bool, keywords: Abilities) {
+        guard let source, let equipment = index(of: source) else { return }
+        let hosts = battlefield.filter { permanent in
+            guard permanent.controller == seat, permanent.isCreature, permanent.id != source else { return false }
+            if let subtype, !cards[permanent.card].isType(subtype) { return false }
+            return !legendary || cards[permanent.card].legendary
+        }
+        guard let host = hosts.max(by: { threat($0) < threat($1) }), let hostIndex = index(of: host.id) else { return }
+        battlefield[equipment].attachedTo = host.id
+        battlefield[hostIndex].tempKeywords.formUnion(keywords)
+        refreshStatics()
+    }
+
+    /// „Create a token that's a copy of ~“: žeton je kopie karty, které schopnost patří.
+    func copySelf(_ source: Int?, seat: Int) {
+        guard let source, let permanent = battlefield.first(where: { $0.id == source }) else { return }
+        let model = cards[permanent.printed ?? permanent.card]
+        for _ in 0..<min(6, tokenCount(1, controller: seat)) { enter(permanent.card, controller: seat, token: true) }
+        note(seat, "kopíruje \(model.name)")
+    }
+
+    /// Z vršku knihovny vybere nejlepší vhodnou kartu na bojiště, zbytek jde dospod.
+    func digOnto(_ seat: Int, _ dig: DigOnto) {
+        let library = players[seat].library
+        let seen = Array(library.suffix(dig.count))
+        guard !seen.isEmpty else { return }
+        players[seat].library.removeLast(seen.count)
+        let fits = seen.filter { card in
+            let model = cards[card]
+            guard !model.types.isDisjoint(with: dig.types) else { return false }
+            if let maximum = dig.maxValue, model.manaValue > maximum { return false }
+            if let minimum = dig.minPower, !model.isCreature || model.power < minimum { return false }
+            return true
+        }
+        let pick = fits.max { cards[$0].manaValue + (cards[$0].isLand ? 0 : 1) < cards[$1].manaValue + (cards[$1].isLand ? 0 : 1) }
+        var rest = seen
+        if let pick, let position = rest.firstIndex(of: pick) { rest.remove(at: position) }
+        players[seat].library.insert(contentsOf: rest.shuffled(using: &random), at: 0)
+        guard let pick else { return }
+        let id = enter(pick, controller: seat)
+        if dig.tapped, let index = index(of: id) { battlefield[index].tapped = true }
+        note(seat, "z vršku knihovny dává na bojiště \(cards[pick].name)")
     }
 
     /// Platba bez many ze zdroje samého (manland se nesmí klepnout na vlastní oživení).

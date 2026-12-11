@@ -719,6 +719,7 @@ private func topCast(_ kinds: String, minPower: String) -> TopCast? {
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
 private func isHarmless(_ text: String) -> Bool {
+    if themeHarmless(text) { return true }
     let phrases = [
         "scry", "surveil", "investigate", "food token", "clue token", "blood token", "map token", "untap ~",
         "you may look at", "shuffle", "can't be countered", "partner", "choose a background", "friends forever",

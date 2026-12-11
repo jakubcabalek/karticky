@@ -1685,6 +1685,14 @@ final class EngineGame {
             threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
         case .fog:
             fogged = true
+        case .tapHost:
+            tapHost(source)
+        case .attachSelf(let subtype, let legendary, let keywords):
+            attachSelf(source, seat: controller, subtype: subtype, legendary: legendary, keywords: keywords)
+        case .copySelf:
+            copySelf(source, seat: controller)
+        case .digOnto(let dig):
+            digOnto(controller, dig)
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)
