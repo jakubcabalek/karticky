@@ -116,6 +116,8 @@ private enum Patterns {
         "creates? (\(numberPattern)) (?:tapped )?(?:and attacking )?(?:legendary )?(\\d+|x)/(\\d+|x) ([^.]*?)creature tokens?"
             + #"(?: with ([^.]*?))?(?:\.|$|, | and | for each| that| named| attached| equal to)"#
     )
+    static let artifactToken = Rx("creates? (\(numberPattern)) (?:tapped )?(clue|food|blood) tokens?")
+    static let investigate = Rx(#"(?:^|, |then |\. |and )investigates?(?: (twice|three times))?"#)
     static let treasure = Rx("creates? (\(numberPattern)) (?:tapped )?treasure tokens?")
     static let searchLand = Rx(
         "search your library for (?:(up to )?(\(numberPattern)) )?(?:basic |snow )?"
@@ -134,6 +136,9 @@ private enum Patterns {
         #"return (?:up to (?:one|two|three) )?(?:another )?target ((?:[^.]*? )?)cards?(?: with [^.]*?)? from (your|a|any) graveyard to (your hand|the battlefield|its owner's hand)"#
     )
     static let reanimate = Rx(#"put target ([^.]*?) card(?: with [^.]*?)? from (your|a|any) graveyard onto the battlefield"#)
+    static let millSelf = Rx("(?:^|, |then |\\. )(?:you )?mill (\(numberPattern)) cards?")
+    static let scry = Rx(#"(?:^|, |then |\. |and )(scry|surveil) (\d+)"#)
+    static let harmless = Rx(#"^(?:partner(?: with [^.]+)?|partner—[^.]+|choose a background|friends forever|doctor's companion|companion — [^.]+|~ can be your commander|(?:you may )?look at the top card of your library any time|play with the top card of your library revealed|(?:then )?shuffle(?: your library)?|(?:then )?(?:that player|its owner|their owners?|each player) shuffles?(?: (?:their|its|your) library)?)$"#)
     static let mill = Rx("(target player|target opponent|each opponent|each player|that player) mills? (\(numberPattern)|\\w+) cards?")
     static let dig = Rx("put (\(numberPattern)) (?:of them|of those cards|cards from among them) into your hand")
     static let minusCounters = Rx("put (\(numberPattern)) -1/-1 counters? on (target creature|each creature[^.]*|each other creature[^.]*)")
@@ -476,6 +481,9 @@ private func readEffects(_ text: String) -> [Effect] {
             ))
         }
         if let match = Patterns.treasure.first(text) { effects.append(.treasure(amount(match[1]))) }
+        for match in Patterns.artifactToken.all(text) {
+            effects.append(.artifactToken(amount(match[1]), ArtifactToken(rawValue: match[2])!))
+        }
     }
     if text.contains("search your library for") {
         if let match = Patterns.searchLand.first(text) {
@@ -588,7 +596,21 @@ private func readEffects(_ text: String) -> [Effect] {
         }
     }
     if text.contains("mill"), let match = Patterns.mill.first(text) {
-        effects.append(.mill(match[2] == "x" ? .x : .fixed(numberWords[match[2]] ?? Int(match[2]) ?? 3)))
+        let amount: Amount = match[2] == "x" ? .x : .fixed(numberWords[match[2]] ?? Int(match[2]) ?? 3)
+        effects.append(match[1] == "each player" ? .millEach(amount) : .mill(amount))
+    } else if text.contains("mill"), let match = Patterns.millSelf.first(text) {
+        effects.append(.millSelf(match[1] == "x" ? .x : .fixed(numberWords[match[1]] ?? Int(match[1]) ?? 1)))
+    }
+    if text.contains("investigate"), let match = Patterns.investigate.first(text) {
+        effects.append(.artifactToken(.fixed(match[1] == "twice" ? 2 : match[1] == "three times" ? 3 : 1), .clue))
+    }
+    for match in Patterns.scry.all(text) {
+        let count = Int(match[2]) ?? 1
+        effects.append(match[1] == "scry" ? .scry(count) : .surveil(count))
+    }
+    if text.contains("exile all graveyards") { effects.append(.exileGraveyards(all: true)) }
+    else if text.contains("exile target player's graveyard") || text.contains("exile target opponent's graveyard") {
+        effects.append(.exileGraveyards(all: false))
     }
     if text.contains("extra turn after this one") { effects.append(.extraTurn) }
     if text.contains("you become the monarch") { effects.append(.monarch) }
@@ -729,16 +751,11 @@ private func topCast(_ kinds: String, minPower: String) -> TopCast? {
 
 /// Věty, které engine nehraje, ale na výsledek hry skoro nemají vliv (karta se kvůli nim nepočítá jako částečná).
 private func isHarmless(_ text: String) -> Bool {
-    let phrases = [
-        "scry", "surveil", "investigate", "food token", "clue token", "blood token", "map token", "untap ~",
-        "you may look at", "shuffle", "can't be countered", "partner", "choose a background", "friends forever",
-        "doctor's companion", "companion", "eminence", "commander ninjutsu", "no maximum hand size", "can be your commander",
-        "attacks each combat if able", "exile target player's graveyard", "exile all graveyards", "~ can't be countered",
-        "mill ", "mills ", "return a land you control to its owner's hand", "look at the top card of your library any time",
-        "lands you control have \"{t}: add one mana of any color.\"", "~ is the chosen type",
-        "play with the top card of your library revealed", "return the exiled cards to their owners' hands",
-    ]
-    return phrases.contains { text.contains($0) }
+    // Jen celé věty bez vlivu na hru: pravidla stavby balíčku a samotné zamíchání knihovny (pořadí engine nezná dopředu).
+    let clauses = text.trimmingCharacters(in: CharacterSet(charactersIn: ". ")).components(separatedBy: ". ")
+    return clauses.allSatisfy { clause in
+        Patterns.harmless.first(clause.trimmingCharacters(in: .whitespaces)) != nil
+    }
 }
 
 /// Schopnosti ze slovníku, které engine umí (zbytek je jen jméno na kartě).
@@ -923,6 +940,22 @@ extension EngineCard {
         var text = paragraph
         if paragraph == "if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." {
             stealsDraws = true
+            return true
+        }
+        if paragraph == "~ can't be countered." {
+            uncounterable = true
+            return true
+        }
+        if paragraph == "~ attacks each combat if able." {
+            mustAttack = true
+            return true
+        }
+        if paragraph == "untap ~ during each other player's untap step." {
+            untapsEachUntap = true
+            return true
+        }
+        if paragraph == "you have no maximum hand size." {
+            noMaxHandSize = true
             return true
         }
         if let match = Patterns.graveyardGrant.first(paragraph), !Abilities.parse(match[2]).isEmpty {
