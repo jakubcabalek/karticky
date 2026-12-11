@@ -31,8 +31,8 @@ private let none: Abilities = []
 /// Karta → co z její definice musí engine mít.
 private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     // Skripty (101-250.json)
-    ("Coral Atoll", { $0.support == .full }),
-    ("Karoo", { $0.support == .full }),
+    ("Coral Atoll", { $0.support == .full && $0.triggers[.etb] == [.bounceLandOrSacrifice("island")] }),
+    ("Karoo", { $0.support == .full && $0.triggers[.etb] == [.bounceLandOrSacrifice("plains")] }),
     ("Council of Reeds", { $0.unread.count == 1 }),
     ("Sliver Gravemother", { $0.unread.count == 1 }),
     ("Fractured Powerstone", { $0.support == .full }),
@@ -549,4 +549,17 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     game.refreshStatics()
     #expect(permanent(game, squire)?.power == 2)
     #expect(permanent(game, squire)?.has(.firstStrike) == true)
+}
+
+@Test func karooReturnsAnUntappedLandOrIsSacrificed() {
+    let game = emptyTable()
+    let atoll = put(game, printings["Coral Atoll"]!)
+    game.resolveStack()
+    #expect(permanent(game, atoll) == nil)
+    let island = put(game, printing("Island", "Basic Land — Island", "", text: "({T}: Add {U}.)"))
+    let second = put(game, printings["Coral Atoll"]!)
+    game.resolveStack()
+    #expect(permanent(game, second) != nil)
+    #expect(permanent(game, island) == nil)
+    #expect(game.players[0].hand.contains { game.cards[$0].name == "Island" })
 }

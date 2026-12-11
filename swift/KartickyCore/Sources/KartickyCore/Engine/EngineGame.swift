@@ -1820,7 +1820,7 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
-        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor:
+        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
             applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .chargeSelf, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)

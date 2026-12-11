@@ -117,6 +117,16 @@ extension EngineGame {
                 enter(players[controller].library.remove(at: position), controller: controller, tapped: tapped)
             }
             players[controller].library.shuffle(using: &random)
+        case .bounceLandOrSacrifice(let subtype):
+            // Vrátit odklepnutou zemi (i zdroj sám, když má ten podtyp) je vždy lepší než přijít o zdroj.
+            let lands = battlefield.filter {
+                $0.controller == controller && !$0.tapped && $0.types.contains(.land) && cards[$0.card].isType(subtype)
+            }
+            if let land = lands.min(by: { ($0.id == source ? 1 : 0, threat($0)) < ($1.id == source ? 1 : 0, threat($1)) }) {
+                remove(land.id, to: .hand)
+            } else if let source, index(of: source) != nil {
+                sacrifice(source)
+            }
         case .minusCounterNonColor(let color):
             for index in battlefield.indices where battlefield[index].isCreature && cards[battlefield[index].card].colors & color == 0 {
                 battlefield[index].counters -= 1

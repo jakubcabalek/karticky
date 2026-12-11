@@ -871,6 +871,8 @@ extension EngineGame {
                 value = 25
             case .ifActiveHasMore:
                 value = 20
+            case .bounceLandOrSacrifice:
+                value = 0
             case .minusCounterNonColor:
                 value = 20
             case .doubleStrikeDistinctPowers:

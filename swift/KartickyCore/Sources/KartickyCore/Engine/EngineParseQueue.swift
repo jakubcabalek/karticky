@@ -23,6 +23,7 @@ private enum QueuePatterns {
     static let edictLostLife = Rx(#"each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control"#)
     static let distinctPowers = Rx(#"choose any number of creatures with different powers\. those creatures gain double strike until end of turn"#)
     static let minusNonColor = Rx(#"put a -1/-1 counter on each non(white|blue|black|red|green) creature"#)
+    static let karoo = Rx(#"^when ~ enters, sacrifice it unless you return an untapped ([a-z]+) you control to its owner's hand\.?$"#)
     static let thirdOfLife = Rx(#"each player loses a third of their life, rounded up"#)
     static let tribePump = Rx(#"(?:^|: |, |\. )([a-z]+s) you control get \+(\d+)/\+(\d+) until end of turn"#)
     static let whereX = Rx(#"where x is the number of ([^.,]+)"#)
@@ -209,6 +210,10 @@ extension EngineCard {
             for event in match[1].components(separatedBy: " or ") {
                 watches.append(Watch(event: event == "enters" ? .enters : .attacks, whose: .you, filter: filter, effects: effects))
             }
+            return true
+        }
+        if let match = QueuePatterns.karoo.first(text) {
+            triggers[.etb, default: []].append(.bounceLandOrSacrifice(singular(match[1])))
             return true
         }
         if text == "~ can't attack or block." {

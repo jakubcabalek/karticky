@@ -1,14 +1,4 @@
 {
-  "Coral Atoll": {
-    "when ~ enters, sacrifice it unless you return an untapped island you control to its owner's hand.": [
-      "return a land you control to its owner's hand."
-    ]
-  },
-  "Karoo": {
-    "when ~ enters, sacrifice it unless you return an untapped plains you control to its owner's hand.": [
-      "return a land you control to its owner's hand."
-    ]
-  },
   "Council of Reeds": {
     "the \"legend rule\" doesn't apply to creatures you control.": []
   },

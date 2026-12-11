@@ -280,6 +280,8 @@ enum Effect: Hashable, Sendable {
     case doubleStrikeDistinctPowers
     /// „Put a -1/-1 counter on each nonblack creature“ (Midnight Banshee): trvalý žeton, i na vlastní bytosti.
     case minusCounterNonColor(ManaMask)
+    /// „Sacrifice it unless you return an untapped Island you control to its owner's hand“ (Coral Atoll, Karoo).
+    case bounceLandOrSacrifice(String)
     /// Impulse (CR 601.3, 305.2): vyhosť N vrchních karet knihovny; dokud platí `window`, jde je zahrát jako z ruky
     /// (`spellsOnly`: jen seslat, ne zahrát zemi; `free`: bez placení many).
     case impulse(Amount, ImpulseWindow, spellsOnly: Bool, free: Bool)
