@@ -148,7 +148,7 @@ struct DeckCardSearchSheet: View {
         let full = deck.flatMap { deckCopyLimit($0.deckFormat, card) }.map { inDeck >= $0 } ?? false
         let owned = copiesOf(model.library.collection, card)
         return HStack(spacing: 12) {
-            CardImage(summary).frame(width: 44)
+            ZoomableCardImage(card: card, width: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(summary.name).font(.body.weight(.semibold)).lineLimit(2)
                 Text(verbatim: card.typeLine).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)

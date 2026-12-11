@@ -143,7 +143,7 @@ private struct MoveRow: View {
     var body: some View {
         let card = CardSummary(entry: move.entry, currency: display.currency)
         HStack(spacing: 12) {
-            CardImage(card).frame(width: 40)
+            ZoomableCardImage(card: move.entry.card, finish: move.entry.finish, width: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(card.name).font(.body.weight(.semibold)).lineLimit(2)
                 HStack(spacing: 4) {

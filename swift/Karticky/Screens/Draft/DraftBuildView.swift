@@ -7,6 +7,7 @@ import SwiftUI
 struct DraftBuildView: View {
     let model: DraftModel
     let save: () -> Void
+    @State private var zoomed: DraftCard?
 
     private let columns = [GridItem(.adaptive(minimum: 84), spacing: 8)]
 
@@ -53,6 +54,7 @@ struct DraftBuildView: View {
             .padding(.bottom, 24)
         }
         .navigationTitle(Text(verbatim: model.draft?.pool.name ?? ""))
+        .cardZoom(item: $zoomed) { $0.card }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button(action: save) {
                 Label("Uložit do Balíčků", systemImage: "tray.and.arrow.down")
@@ -99,8 +101,13 @@ struct DraftBuildView: View {
                         .shadow(color: .black.opacity(0.35), radius: 4, y: 3)
                 }
                 .buttonStyle(.plain)
+                // Ťuknutí přesouvá kartu, zvětšení je v podržení (jako ve výběru draftu).
+                .contextMenu {
+                    Button("Zvětšit", systemImage: "plus.magnifyingglass") { zoomed = card }
+                }
                 .accessibilityLabel(Text(verbatim: card.card.printedName ?? card.card.name))
                 .accessibilityHint(inDeck ? Text("Přesune do sideboardu") : Text("Přidá do balíčku"))
+                .accessibilityAction(named: Text("Zvětšit")) { zoomed = card }
             }
         }
     }

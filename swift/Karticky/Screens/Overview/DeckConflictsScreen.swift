@@ -65,12 +65,9 @@ struct DeckConflictsScreen: View {
     }
 
     private func header(_ conflict: DeckConflict) -> some View {
-        let summary = CardSummary(
-            entry: CardEntry(key: conflict.card.id, card: conflict.card, quantity: conflict.owned, finish: .nonfoil, addedAt: nil)
-        )
         let inWishlist = copiesOf(model.library.wishlist, conflict.card)
         return HStack(spacing: 12) {
-            CardImage(summary).frame(width: 40)
+            ZoomableCardImage(card: conflict.card, width: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: conflict.card.name)
                     .font(.body.weight(.semibold))
