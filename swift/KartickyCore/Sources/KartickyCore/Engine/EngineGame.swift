@@ -192,6 +192,8 @@ struct Permanent {
     var animation: Animation?
     /// „Can't block this turn“.
     var cantBlock = false
+    /// Ochrana před barvami do konce tahu (CR 702.16): nejde zablokovat, zamířit ani zranit nikým té barvy.
+    var protection: ManaMask = 0
     /// Účinky „until your next turn“ (`EngineThemeEffects`), započtené v `refreshStatics`.
     var untilNextTurn: [HeldEffect] = []
     /// Ukradený do konce tahu: původní kontrolor (a jestli se na konci tahu obětuje).
@@ -375,6 +377,8 @@ final class EngineGame {
     private(set) var turnCount = 0
     /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
     var resolvingEffects = 0
+    /// Barvy kouzla nebo zdroje schopnosti, které se právě vyhodnocuje (ochrana před barvou, `EngineProtection`).
+    var resolvingColors: ManaMask = 0
     /// Hráči si před důležitými rozhodnutími (co seslat, kým a na koho útočit) zkusmo dohrají
     /// každou možnost až do svého dalšího tahu a vyberou tu, po které stojí nejlíp. Ve zkušebních
     /// kopiích je vypnuté, takže se nevětví donekonečna.
@@ -482,6 +486,7 @@ final class EngineGame {
         sides = other.sides
         turnCount = other.turnCount
         resolvingEffects = other.resolvingEffects
+        resolvingColors = other.resolvingColors
         duel = other.duel
         twoPlayer = other.twoPlayer
         startingLife = other.startingLife
@@ -721,6 +726,7 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
+            battlefield[index].protection = 0
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
@@ -1464,6 +1470,12 @@ final class EngineGame {
                     commanderSlot: nil, x: 0, mode: 0, counterTarget: top.uid, alternative: response.alternative
                 ) { continue }
             }
+            if let shield = protectionResponse(to: top) {
+                if putOnStack(
+                    shield.seat, card: players[shield.seat].hand[shield.handIndex], handIndex: shield.handIndex,
+                    commanderSlot: nil, x: 0, mode: shield.mode
+                ) { continue }
+            }
             if top.card != nil, let copy = copyResponse(to: top) {
                 if putOnStack(
                     top.controller, card: players[top.controller].hand[copy.handIndex], handIndex: copy.handIndex,
@@ -1480,6 +1492,9 @@ final class EngineGame {
 
     private func resolve(_ item: StackItem) {
         guard players[item.controller].alive else { return }
+        let outerColors = resolvingColors
+        resolvingColors = colorsOf(item)
+        defer { resolvingColors = outerColors }
         if let pilot {
             pilot.resolving = item.card.map { cards[$0].name }
                 ?? item.source.flatMap { id in battlefield.first { $0.id == id } }.map { "schopnost \(cards[$0.card].name)" }
@@ -2043,6 +2058,8 @@ final class EngineGame {
             threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
         case .fog:
             fogged = true
+        case .protectionFromColor(let creatures):
+            grantProtection(controller, creatures: creatures)
         case .tapHost:
             tapHost(source)
         case .attachSelf(let subtype, let legendary, let keywords):
@@ -2668,7 +2685,10 @@ final class EngineGame {
     }
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
-        guard amount > 0, !useShield(id), let index = index(of: id) else { return }
+        guard amount > 0, let index = index(of: id) else { return }
+        // Ochrana před barvou: zranění od zdroje té barvy se předejde (CR 702.16e).
+        if battlefield[index].protection & resolvingColors != 0 { return }
+        guard !useShield(id) else { return }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
         if let effects = cards[battlefield[index].card].triggers[.dealtDamage] {
