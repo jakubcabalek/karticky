@@ -78,3 +78,123 @@ Barva karty se bere z manové ceny (hybrid má obě barvy, karta lícem dolů je
 
 Hráč má energetické žetony (`energy`). `you get {e}{e}` nebo `you get six {e}` → `.energy(N)`; v nákladu aktivace
 `pay {e}{e}` nebo `pay eight {e}` → `ExtraCost.payEnergy(N)` (bez energie se schopnost nedá aktivovat).
+
+## Pojmenované žetony (CR 122)
+
+Permanent má kromě +1/+1 a věrnosti slovník `named` (charge, quest, page, time, shield …). Žetony schopností
+(flying, deathtouch, lifelink …) dávají schopnost (CR 122.1b). Shield (CR 122.1c): místo zranění nebo zničení se
+sundá jeden shield žeton. Proliferate přidá po jednom od každého druhu.
+
+| Věta | Efekt |
+| --- | --- |
+| `~ enters with a page counter on it.` | `enterNamed` |
+| `put a quest counter on ~.` | `.namedCounters("quest", 1, onTarget: false)` |
+| `put a shield counter on target creature.` | `.namedCounters("shield", 1, onTarget: true)` (tvoje nejlepší bytost) |
+| `{1}, {t}, remove a page counter from ~: draw a card.` | náklad `.removeNamed("page", 1)` |
+| `remove three quest counters from ~ and sacrifice it: draw two cards.` | `.removeNamed` + obětování |
+| `~ gets +1/+1 for each time counter on it.` | `namedScaling` |
+
+## Schopnosti ze hřbitova (CR 113.6k)
+
+AI je po kouzlech zkusí v hlavní fázi (unearth a encore jen před bojem), když se vyplatí a je na ně mana.
+
+| Věta | Druh |
+| --- | --- |
+| `{1}{w}, exile ~ from your graveyard: return target … to your hand.` | `.exileFor(efekty)` |
+| `{2}{g}: return ~ from your graveyard to your hand.` | `.returnSelf` |
+| `unearth {1}{r}` | zpět s haste, na konci tahu a místo každého jiného odchodu do exilu (CR 702.84) |
+| `embalm {5}{w}` / `eternalize {2}{w}{w}` | žeton kopie (eternalize 4/4) |
+| `encore {3}{r}` | žeton kopie s haste za každého soupeře, na konci tahu pryč |
+| `scavenge {4}{b}` | +1/+1 žetony podle síly karty na tvou bytost |
+
+## Monstrosity (CR 701.37), adapt (CR 701.46) a channel (CR 207.2c)
+
+Monstrosity přidá žetony jen bytosti, která ještě není monstrózní, a spustí „when ~ becomes monstrous“ s X = N.
+Adapt přidá žetony jen bytosti bez +1/+1 žetonů. AI schopnost nepoužije, když by nic neudělala.
+Channel je schopnost karty v ruce; AI ji použije po kouzlech, když efekt teď za něco stojí (země až při dostatku zemí).
+
+| Věta | Efekt |
+| --- | --- |
+| `{5}{w}{w}: monstrosity 3.` | `.monstrosity(3)` (X v nákladu: `.monstrosity(.x)`, „where X is …“: odhad 3) |
+| `when ~ becomes monstrous, …` | spouštěč `.becomesMonstrous` |
+| `when ~ enters or becomes monstrous, …` | `.etb` i `.becomesMonstrous` |
+| `as long as ~ is monstrous, it has hexproof and indestructible.` | `monstrousKeywords` |
+| `{2}{g}{u}: adapt 1.` | `.adapt(1)` |
+| `channel — {1}{r}, discard ~: it deals 2 damage to any target.` | `channel` (náklad bez „discard ~“) |
+
+## Class (CR 716) a level up (CR 711)
+
+Úrovně jsou samostatné modely téže karty (`classLevels`, `levelBands`). Permanent při změně úrovně dostane model
+úrovně, skutečná karta zůstává v `printed` (do hřbitova jde ona). Class: model úrovně N má schopnosti všech úrovní
+do N, „when this Class becomes level N“ se spustí jen při dosažení N. Level up: pásy se nesčítají, platí nejvyšší
+dosažený. AI zvedá Class po kouzlech, když zbývá mana, a level up, když je další pás nejvýš tři úrovně daleko.
+
+| Věta | Efekt |
+| --- | --- |
+| `{2}{u}: level 2` | začátek úrovně 2 s nákladem |
+| `when ~ becomes level 2, draw two cards.` | `levelTriggers[2]` |
+| `level up {1}{g}` | aktivovaná `.levelUp` (žeton „level“) |
+| `level 2-5` / `level 6+` a pod tím `1/1` | pás od úrovně 2 / 6 se sílou a odolností |
+
+## Vícestranné karty: transform (CR 701.27, 712) a modální oboustranné karty (CR 712.12)
+
+Druhá strana přichází z dat: u preconů pole `b` a druh karty `y` z `scripts/opponent-decks.mjs` (loader je dá do
+`back` a `layout`), engine z ní postaví `EngineCard.back`. Bytost na druhé straně bez síly a odolnosti v datech
+engine nepostaví. Otočený permanent má model druhé strany, karta zůstává v `printed`.
+
+| Věta | Efekt |
+| --- | --- |
+| `{5}{g}{g}: transform ~.` | `.transform` (AI jen na silnější stranu, zpátky ne) |
+| `exile ~, then return her to the battlefield transformed under her owner's control.` | `.transform` (zjednodušeně, CR 712.14a) |
+| `{b}: transform ~. activate only if …` | engine nečte (podmínku neumí ověřit) |
+| modal_dfc se zemí vzadu | AI zahraje zadní stranu jako zemi, když nemá jinou a přední strana je daleko |
+
+## Adventure (CR 715)
+
+Karta s `layout` adventure a druhou polovinou (instant nebo sorcery) jde seslat jako adventure: kouzlo má jen
+vlastnosti druhé poloviny (cena, efekty, spouštěče seslání). Po vyhodnocení jde karta do exilu s povolením seslat
+bytost (`playable`, okno `whileExiled`), při zrušení kouzla do hřbitova. AI dává adventure malý bonus, protože
+karta zůstane k seslání.
+
+## Prepare (CR 723)
+
+Karta s `layout` prepare má prepare kouzlo jako druhou stranu. Připravený permanent (`prepared`) smí jeho hráč
+seslat kopii prepare kouzla; seslání ho odpřipraví a kopie po vyhodnocení nikam nejde (CR 707.10a). Při odchodu
+permanentu z bojiště možnost zmizí.
+
+| Věta | Efekt |
+| --- | --- |
+| `when ~ enters, ~ becomes prepared.` | `.prepare` |
+| `at the beginning of your upkeep, if …, ~ becomes prepared.` | engine nečte (podmínku „if“ u spouštěčů neověřuje) |
+
+## Mutate (CR 702.140, 725)
+
+Bytost seslaná za mutate cenu se sloučí s tvou ne-lidskou bytostí: nahoru jde silnější (síla, odolnost, typ),
+sloučený permanent má schopnosti všech karet, zůstává tentýž objekt (může útočit, pokud mohl) a nespouští ETB.
+Při odchodu jdou všechny jeho karty do téže zóny.
+
+| Věta | Efekt |
+| --- | --- |
+| `mutate {u}` | `mutate` (cena) |
+| `whenever ~ mutates, draw a card.` | spouštěč `.mutates` |
+
+## Emblémy (CR 114)
+
+Emblém je objekt hráče (u engine permanent bez typů s `emblem`), na který nejde cílit, zničit ho ani ho odstranit;
+působí jen jeho schopnosti. Text v uvozovkách se čte jako samostatná karta a emblém se přečte, jen když engine
+rozumí všem jeho větám.
+
+| Věta | Efekt |
+| --- | --- |
+| `you get an emblem with "creatures you control get +2/+2 and have flying."` | `.emblem(text, opponents: false)` |
+| `each opponent gets an emblem with "…"` / `target opponent gets …` | `.emblem(text, opponents: true)` |
+
+## Hod kostkou s tabulkou výsledků (CR 706.2)
+
+Odstavec končící „roll a dN.“ a pod ním řádky „1—9 | …“ jsou jeden efekt: engine hodí kostkou a provede řádek,
+do kterého výsledek padne. AI počítá s průměrem řádků vážených rozsahem. Aktivované „{t}: roll a d20.“ a hody
+s pravidly navíc („roll two d20 and ignore the lower roll“) engine zatím nečte.
+
+| Věta | Efekt |
+| --- | --- |
+| `whenever ~ attacks, roll a d20.` + `1—9 | …` `10—19 | …` `20 | …` | `.dice(sides: 20, rows:)` ve spouštěči |

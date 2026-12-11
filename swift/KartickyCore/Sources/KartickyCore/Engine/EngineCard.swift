@@ -238,8 +238,26 @@ enum Effect: Hashable, Sendable {
     case vote(Vote)
     /// „You get {E}{E}“: hráč dostane N energetických žetonů (CR 107.14, 122.1).
     case energy(Amount)
+    /// Pojmenované žetony (CR 122): „put a charge counter on ~“ (`onTarget`: na tvou nejlepší bytost, např. shield).
+    /// Žetony schopností (flying, deathtouch …) dávají tu schopnost (CR 122.1b), shield chrání (CR 122.1c).
+    case namedCounters(String, Amount, onTarget: Bool)
     /// Council's Judgment: každý hráč hlasuje pro nezemní permanent, který neovládáš; vyhostí se ty s nejvíc hlasy.
     case voteExile
+    /// Monstrosity N (CR 701.37): když zdroj ještě není monstrózní, dostane N žetonů +1/+1 a stane se monstrózním
+    /// (spustí „when ~ becomes monstrous“, X v něm je N).
+    case monstrosity(Amount)
+    /// Adapt N (CR 701.46): N žetonů +1/+1 na zdroj, jen když na něm žádné nejsou.
+    case adapt(Amount)
+    /// Level up (CR 702.87): žeton úrovně na zdroj; od dané úrovně platí jiný pás (síla, odolnost, schopnosti).
+    case levelUp
+    /// Transform (CR 701.27): permanent se otočí na druhou stranu (nebo zpět).
+    case transform
+    /// Prepare (CR 723.3a): zdroj se stane připraveným; jeho hráč smí seslat kopii prepare kouzla (druhé strany).
+    case prepare
+    /// Hod kostkou s tabulkou výsledků (CR 706.2): efekt řádku, do kterého padne výsledek.
+    case dice(sides: Int, rows: [DiceRow])
+    /// Emblém (CR 114): objekt v zóně velitele se schopnostmi z textu v uvozovkách (`opponents`: dostane ho každý soupeř).
+    case emblem(String, opponents: Bool)
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -256,6 +274,26 @@ enum Effect: Hashable, Sendable {
         default: false
         }
     }
+}
+
+/// Aktivovaná schopnost karty ve hřbitově: náklad many a co udělá.
+struct GraveyardAbility: Hashable, Sendable {
+    enum Kind: Hashable, Sendable {
+        /// „Exile ~ from your graveyard: [efekty]“.
+        case exileFor([Effect])
+        /// Unearth (CR 702.84): zpět na bojiště s haste, na konci tahu do exilu, a kdyby odcházela jinam, jde do exilu.
+        case unearth
+        /// Embalm (CR 702.128) / eternalize (CR 702.129, 4/4): žeton jako kopie karty, karta do exilu.
+        case embalm(eternalize: Bool)
+        /// Encore (CR 702.141): za každého soupeře žeton kopie s haste, na konci tahu se obětuje.
+        case encore
+        /// Scavenge (CR 702.97): +1/+1 žetony podle síly karty na tvou bytost.
+        case scavenge
+        /// „Return ~ from your graveyard to your hand / the battlefield“.
+        case returnSelf(toBattlefield: Bool)
+    }
+    var cost: EngineCost
+    var kind: Kind
 }
 
 /// Hlasování o dvou možnostech (CR 701.38).
@@ -369,6 +407,26 @@ struct Activated: Hashable, Sendable {
     var extra: [ExtraCost] = []
 }
 
+/// Řádek tabulky výsledků hodu („10—19 | …“).
+struct DiceRow: Hashable, Sendable {
+    var low: Int
+    var high: Int
+    var effects: [Effect]
+}
+
+/// Úroveň Class (CR 716.2a): „{cost}: Level N“ a co karta na té úrovni umí.
+struct ClassLevel: Sendable {
+    var level: Int
+    var cost: EngineCost
+    var model: EngineCard
+}
+
+/// Pás úrovní karty s level up (CR 711.2): platí od `minimum` žetonů úrovně.
+struct LevelBand: Sendable {
+    var minimum: Int
+    var model: EngineCard
+}
+
 /// Nemanová část nákladu aktivované schopnosti.
 enum ExtraCost: Hashable, Sendable {
     /// Obětuj N permanentů daného druhu (jiných než zdroj, pokud `other`).
@@ -385,6 +443,8 @@ enum ExtraCost: Hashable, Sendable {
     case tapUntapped(PermanentFilter, count: Int)
     /// Zaplať N energie (CR 107.14: {E} je energetický žeton hráče).
     case payEnergy(Int)
+    /// Sundej N pojmenovaných žetonů ze zdroje („remove a charge counter from ~“).
+    case removeNamed(String, Int)
 }
 
 /// Popis „jakého permanentu“ se týká spouštěč nebo náklad: typy (stačí jeden), podtyp, token / netoken, „another“.
@@ -514,6 +574,10 @@ enum TriggerEvent: Hashable, Sendable {
     case discard, opponentDiscards, opponentDraws
     /// „When ~ is turned face up“ (CR 708.8).
     case turnedFaceUp
+    /// „When ~ becomes monstrous“ (CR 701.37b).
+    case becomesMonstrous
+    /// „Whenever this creature mutates“ (CR 702.140d).
+    case mutates
 }
 
 /// Předdefinované artefaktové žetony (CR 111.10).
@@ -608,6 +672,19 @@ struct EngineCard: Sendable {
     var morph: EngineCost?
     /// „While voting, you may vote an additional time“ (Tivit, The Valeyard).
     var extraVote = false
+    /// Pojmenované žetony při příchodu („~ enters with a page counter on it“).
+    var enterNamed: [String: Int] = [:]
+    /// „~ gets +1/+1 for each time counter on it“: +1/+1 za každý žeton tohoto jména.
+    var namedScaling: String?
+    /// Schopnosti, které fungují ze hřbitova (CR 113.6k: „exile ~ from your graveyard: …“, unearth, embalm, eternalize,
+    /// encore, scavenge, „return ~ from your graveyard to …“).
+    var graveyardAbilities: [GraveyardAbility] = []
+    /// Class (CR 716): úrovně 2, 3 … s nákladem; model úrovně obsahuje schopnosti všech úrovní do ní.
+    var classLevels: [ClassLevel] = []
+    /// Level up (CR 711): pásy úrovní („LEVEL 2-5“), model pásu má vlastní sílu, odolnost a schopnosti.
+    var levelBands: [LevelBand] = []
+    /// „When this Class becomes level N, …“ (CR 716.4).
+    var levelTriggers: [Int: [Effect]] = [:]
     /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
     var megamorph = false
     var disguise = false
@@ -646,6 +723,13 @@ struct EngineCard: Sendable {
     var landsFromLibrary = false
     /// „You may cast [druh] spells from the top of your library“ (Mystic Forge, Melek, Future Sight).
     var castFromTop: TopCast?
+    /// Mutate (CR 702.140): alternativní cena za seslání na tvou ne-lidskou bytost.
+    var mutate: EngineCost?
+    /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
+    var layout = ""
+    /// Druhá strana (nejvýš jedna), když ji data mají.
+    var faces: [EngineCard] = []
+    var back: EngineCard? { faces.first }
     var isAura = false
     var enterCounters: Amount?
     /// „Whenever a creature you control attacks alone, that creature gains double strike / gets +1/+1“ (Rafiq).
@@ -685,6 +769,10 @@ struct EngineCard: Sendable {
     var annihilator = 0
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
+    /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.
+    var channel: [Activated] = []
+    /// „As long as ~ is monstrous, it has …“.
+    var monstrousKeywords: Abilities = []
     var landcycling = false
     /// Flashback: náklad seslání ze hřbitova (pak jde do exilu).
     var flashback: EngineCost?
@@ -731,4 +819,19 @@ struct EngineCard: Sendable {
     }
 
     var isRemoval: Bool { counter != nil || allEffects.contains { $0.isRemoval || $0.isWipe } }
+}
+
+extension EngineCard {
+    /// Sloučený permanent (CR 725.1, 702.140c): vlastnosti horní karty a schopnosti všech kart.
+    func merged(with under: EngineCard) -> EngineCard {
+        var result = self
+        result.keywords.formUnion(under.keywords)
+        for (event, effects) in under.triggers { result.triggers[event, default: []] += effects }
+        result.activated += under.activated
+        result.anthems += under.anthems
+        result.watches += under.watches
+        result.mana += under.mana
+        result.hasStatics = result.hasStatics || under.hasStatics
+        return result
+    }
 }

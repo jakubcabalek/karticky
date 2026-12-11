@@ -143,6 +143,23 @@ struct Permanent {
     var faceDown = false
     var upCost: EngineCost?
     var megamorph = false
+    /// Pojmenované žetony kromě +1/+1 a věrnosti (CR 122): charge, quest, page, shield, flying …
+    var named: [String: Int] = [:]
+    /// Monstrózní (CR 701.37b): monstrosity už podruhé nic neudělá.
+    var monstrous = false
+    /// Úroveň Class (CR 716.3: vstupuje na úrovni 1) a pás level up (0 = karta bez pásu).
+    var classLevel = 1
+    /// Otočený na druhou stranu (CR 712.8e).
+    var transformed = false
+    /// Připravený (CR 723.3a): hráč smí seslat kopii jeho prepare kouzla.
+    var prepared = false
+    /// Další karty sloučeného permanentu (mutate, CR 725): při odchodu jdou do stejné zóny.
+    var mergedCards: [Int] = []
+    /// Emblém (CR 114): neopouští zónu velitele, nedá se na něj cílit ani ho zničit; jen jeho schopnosti působí.
+    var emblem = false
+    var band = 0
+    /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
+    var exileAtEnd = false
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -178,7 +195,14 @@ struct Permanent {
     var power: Int { basePower + counters + tempPower + bonusPower }
     var toughness: Int { baseToughness + counters + tempToughness + bonusToughness }
     var keywords: Abilities {
-        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords).union(counterKeywords)
+    }
+    /// Žetony schopností (CR 122.1b): flying counter dává flying atd.
+    var counterKeywords: Abilities {
+        guard !named.isEmpty else { return [] }
+        var result: Abilities = []
+        for (name, keyword) in Abilities.names where (named[name] ?? 0) > 0 { result.insert(keyword) }
+        return result
     }
     var isCreature: Bool { types.contains(.creature) }
     func has(_ keyword: Abilities) -> Bool { keywords.contains(keyword) }
@@ -257,6 +281,12 @@ struct StackItem {
     var exileAfter = false
     /// Kouzlo seslané lícem dolů za {3} (morph, megamorph, disguise).
     var faceDown = false
+    /// Seslané jako adventure (CR 715.3): po vyhodnocení do exilu, odkud jde seslat bytost.
+    var adventure = false
+    /// Kopie (prepare kouzlo, CR 723.3c): po vyhodnocení nebo zrušení nikam nejde (CR 707.10a).
+    var copy = false
+    /// Mutate (CR 702.140): permanent, na který se bytost sloučí.
+    var mutateOnto: Int?
 }
 
 enum Destination {
@@ -308,6 +338,8 @@ final class EngineGame {
     private var stackGuard = 0
     /// Kouzla seslaná v tomto tahu všemi hráči (storm, CR 702.40a).
     var spellsThisTurn = 0
+    /// Model druhé strany karty v `cards` (adventure, transform), aby se nepřidával pořád znovu.
+    var sides: [Int: Int] = [:]
     private(set) var turnCount = 0
     /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
     var resolvingEffects = 0
@@ -415,6 +447,7 @@ final class EngineGame {
         maxTurns = other.maxTurns
         stackGuard = other.stackGuard
         spellsThisTurn = other.spellsThisTurn
+        sides = other.sides
         turnCount = other.turnCount
         resolvingEffects = other.resolvingEffects
         duel = other.duel
@@ -613,6 +646,7 @@ final class EngineGame {
 
     private func endTurn() {
         let seat = active
+        for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
         if players[seat].alive {
             let unlimited = battlefield.contains { $0.controller == seat && cards[$0.card].noMaxHandSize }
             while !unlimited && players[seat].hand.count > 7 { discard(seat, 1) }
@@ -757,6 +791,7 @@ final class EngineGame {
         }
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
+        permanent.named = model.enterNamed
         if let counters = model.enterCounters {
             permanent.counters = boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
         }
@@ -813,6 +848,8 @@ final class EngineGame {
     /// Zničení (ne obětování, ne exil): štít regenerace ho nahradí (CR 701.19a). Vrací, jestli permanent opravdu odešel.
     @discardableResult
     func destroy(_ id: Int) -> Bool {
+        // Shield žeton (CR 122.1c): místo zničení se sundá.
+        if useShield(id) { return false }
         guard let index = index(of: id) else { return false }
         if battlefield[index].regenShields > 0 {
             battlefield[index].regenShields -= 1
@@ -832,6 +869,7 @@ final class EngineGame {
 
     /// Odpovídá permanent filtru spouštěče nebo nákladu (typ, podtyp, token)?
     func matches(_ filter: PermanentFilter, _ permanent: Permanent) -> Bool {
+        if permanent.emblem { return false }
         let model = cards[permanent.card]
         if filter.any {
             let typeHit = !filter.types.isDisjoint(with: permanent.types)
@@ -877,6 +915,8 @@ final class EngineGame {
     /// Permanent opustí bojiště. Velitel jde do zóny velitele, žeton zmizí, umírající bytost spustí „dies“.
     func remove(_ id: Int, to destination: Destination) {
         guard let position = index(of: id) else { return }
+        // Unearth (CR 702.84a): kdyby odcházela jinam než do exilu, jde do exilu.
+        let destination = battlefield[position].exileAtEnd && !battlefield[position].isToken ? .exile : destination
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
         note(permanent.controller, "z bojiště odchází \(model.name)")
@@ -903,6 +943,14 @@ final class EngineGame {
                 case .hand: players[permanent.owner].hand.append(permanent.printed ?? permanent.card)
                 case .exile, .nowhere: break
                 }
+            }
+        }
+        // Sloučený permanent (mutate): ostatní jeho karty jdou do téže zóny (CR 725.4), i když je nahoře token.
+        if players[permanent.owner].alive {
+            switch destination {
+            case .graveyard: players[permanent.owner].graveyard += permanent.mergedCards
+            case .hand: players[permanent.owner].hand += permanent.mergedCards
+            case .exile, .nowhere: break
             }
         }
         if destination == .graveyard && permanent.isCreature && permanent.commanderSlot != nil {
@@ -995,6 +1043,11 @@ final class EngineGame {
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
                 }
+            }
+            if let name = model.namedScaling, permanent.isCreature {
+                let value = permanent.named[name] ?? 0
+                battlefield[source].bonusPower += value
+                battlefield[source].bonusToughness += value
             }
             if let scaling = model.scaling, permanent.isCreature {
                 let value = scaling.multiplier * count(scaling.count, for: permanent.controller)
@@ -1142,22 +1195,35 @@ final class EngineGame {
     /// Zaplatí a dá kouzlo na zásobník (bez vyhodnocení). `false` = nejde zaplatit.
     func putOnStack(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int, mode: Int, counterTarget: Int? = nil,
-        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
+        free: Bool = false, graveyardIndex: Int? = nil, exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false,
+        adventure: Bool = false, prepared: Int? = nil, mutateOnto: Int? = nil
     ) -> Bool {
+        if mutateOnto != nil && cards[card].mutate == nil { return false }
+        // Adventure (CR 715.3) a kopie prepare kouzla (CR 723.3c): kouzlo má jen vlastnosti druhé poloviny karty.
+        let adventureSide = adventure || prepared != nil ? side(card) : nil
+        if (adventure || prepared != nil) && adventureSide == nil { return false }
+        if let prepared {
+            guard let index = index(of: prepared), battlefield[index].prepared, battlefield[index].controller == seat else { return false }
+        }
         // Lícem dolů je to bezbarvé bezejmenné kouzlo bytosti 2/2 bez schopností (CR 708.4).
-        let model = faceDown ? EngineCard.faceDown(ward: false) : cards[card]
+        let model = faceDown ? EngineCard.faceDown(ward: false) : cards[adventureSide ?? card]
         let tax = commanderSlot.map { 2 * players[seat].commanderCasts[$0] } ?? 0
         let free = free || exileIndex.map { players[seat].playable[$0].free } ?? false
         let cost = faceDown ? EngineCost(generic: 3)
-            : graveyardIndex != nil ? (model.flashback ?? model.cost) : spellCost(seat, card, fromHand: handIndex != nil)
+            : mutateOnto != nil ? cards[card].mutate!
+            : graveyardIndex != nil ? (model.flashback ?? model.cost)
+            : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
         let convoked = graveyardIndex == nil && !faceDown && model.convoke
-            ? spellCost(seat, card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
+            ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
         guard free || pay(seat, cost, extra: tax + x) else { return false }
         for id in convokers(seat).prefix(max(0, convoked)) {
             if let index = index(of: id) { battlefield[index].tapped = true }
         }
-        if let graveyardIndex {
+        if let prepared {
+            // CR 723.3c: seslání kopie permanent „odpřipraví“.
+            if let index = index(of: prepared) { battlefield[index].prepared = false }
+        } else if let graveyardIndex {
             players[seat].graveyard.remove(at: graveyardIndex)
         } else if let exileIndex {
             players[seat].playable.remove(at: exileIndex)
@@ -1171,7 +1237,7 @@ final class EngineGame {
         }
         players[seat].spellsCast += 1
         if faceDown { cards.append(model) }
-        players[seat].castThisTurn.append(faceDown ? cards.count - 1 : card)
+        players[seat].castThisTurn.append(faceDown ? cards.count - 1 : adventureSide ?? card)
         let stormCount = spellsThisTurn
         spellsThisTurn += 1
         if !model.castExtra.isEmpty { payExtra(model.castExtra, seat: seat, source: nil) }
@@ -1184,8 +1250,9 @@ final class EngineGame {
         }
         let effects = model.modes.indices.contains(mode) ? model.modes[mode] : []
         stack.append(StackItem(
-            uid: nextId, controller: seat, card: card, effects: effects, source: nil, x: x,
-            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil, faceDown: faceDown
+            uid: nextId, controller: seat, card: prepared != nil ? adventureSide : card, effects: effects, source: nil, x: x,
+            commanderSlot: commanderSlot, counterTarget: counterTarget, exileAfter: graveyardIndex != nil || prepared != nil,
+            faceDown: faceDown, adventure: adventure, copy: prepared != nil, mutateOnto: mutateOnto
         ))
         nextId += 1
         note(seat, "sesílá \(faceDown ? "kartu lícem dolů" : model.name)\(x > 0 ? " (X = \(x))" : "")")
@@ -1215,11 +1282,13 @@ final class EngineGame {
     @discardableResult
     func cast(
         _ seat: Int, card: Int, handIndex: Int?, commanderSlot: Int?, x: Int = 0, mode: Int = 0, graveyardIndex: Int? = nil,
-        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false
+        exileIndex: Int? = nil, fromTop: Bool = false, faceDown: Bool = false, adventure: Bool = false, prepared: Int? = nil,
+        mutateOnto: Int? = nil
     ) -> Bool {
         guard putOnStack(
             seat, card: card, handIndex: handIndex, commanderSlot: commanderSlot, x: x, mode: mode, graveyardIndex: graveyardIndex,
-            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown
+            exileIndex: exileIndex, fromTop: fromTop, faceDown: faceDown, adventure: adventure, prepared: prepared,
+            mutateOnto: mutateOnto
         ) else { return false }
         resolveStack()
         return true
@@ -1267,7 +1336,7 @@ final class EngineGame {
             } else {
                 stack.remove(at: position)
                 note(spell.controller, "kouzlo \(spell.card.map { cards[$0].name } ?? "?") je zrušeno")
-                if let card = spell.card { spellLeavesStack(card, owner: spell.controller, commanderSlot: spell.commanderSlot) }
+                if let card = spell.card, !spell.copy { spellLeavesStack(card, owner: spell.controller, commanderSlot: spell.commanderSlot) }
             }
         }
         guard let card = item.card else {
@@ -1277,6 +1346,17 @@ final class EngineGame {
         let model = cards[card]
         if item.faceDown {
             enterFaceDown(card, controller: item.controller, upCost: model.morph, megamorph: model.megamorph, ward: model.disguise)
+            return
+        }
+        if let target = item.mutateOnto, mutate(card, onto: target, controller: item.controller) { return }
+        if item.adventure {
+            // CR 715.4: vyhodnocené adventure jde do exilu a bytost z něj jde později seslat.
+            apply(item.effects, controller: item.controller, source: nil, x: item.x)
+            if players[item.controller].alive {
+                players[item.controller].playable.append(
+                    PlayableExile(card: card, window: .whileExiled, since: players[item.controller].turns, spellsOnly: true)
+                )
+            }
             return
         }
         if model.isPermanent {
@@ -1434,6 +1514,7 @@ final class EngineGame {
     }
 
     func matches(_ filter: PermFilter, _ permanent: Permanent) -> Bool {
+        if permanent.emblem { return false }
         guard !filter.types.isDisjoint(with: permanent.types) else { return false }
         if filter.flyingOnly && !permanent.has(.flying) { return false }
         if filter.noFlying && permanent.has(.flying) { return false }
@@ -1677,9 +1758,12 @@ final class EngineGame {
         case .proliferate:
             for index in battlefield.indices where battlefield[index].controller == controller {
                 if battlefield[index].counters > 0 { addCounters(index, 1) }
+                for name in battlefield[index].named.keys where battlefield[index].named[name]! > 0 { battlefield[index].named[name]! += 1 }
                 if battlefield[index].types.contains(.planeswalker) { battlefield[index].loyalty += 1 }
+                refreshBand(index)
             }
             for seat in opponents(of: controller) where players[seat].poison > 0 { players[seat].poison += 1 }
+            refreshStatics()
         case .livingDeath:
             let seats = players.indices.filter { players[$0].alive }
             var returning: [Int: [Int]] = [:]
@@ -1753,8 +1837,67 @@ final class EngineGame {
             resolveVote(controller, vote)
         case .energy(let amount):
             players[controller].energy += max(0, value(amount))
+        case .namedCounters(let name, let amount, let onTarget):
+            let count = max(0, value(amount))
+            let target = onTarget
+                ? battlefield.filter { $0.controller == controller && $0.isCreature }.max { threat($0) < threat($1) }?.id
+                : source
+            if count > 0, let target, let index = index(of: target) {
+                battlefield[index].named[name, default: 0] += count
+                refreshStatics()
+            }
         case .voteExile:
             voteExile(controller)
+        case .monstrosity(let amount):
+            // CR 701.37a: jen když zdroj ještě není monstrózní; X ve spouštěči je N (CR 701.37c).
+            guard let source, let index = index(of: source), !battlefield[index].monstrous else { break }
+            let count = max(0, value(amount))
+            let model = cards[battlefield[index].card]
+            if battlefield[index].isCreature { addCounters(index, count) }
+            battlefield[index].monstrous = true
+            battlefield[index].baseKeywords.formUnion(model.monstrousKeywords)
+            note(controller, "\(model.name) je monstrózní (+\(count))")
+            push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
+            refreshStatics()
+        case .emblem(let text, let opponents):
+            guard let model = EngineCard.emblem(text) else { break }
+            for seat in opponents ? self.opponents(of: controller) : [controller] where players[seat].alive {
+                cards.append(model)
+                let id = enter(cards.count - 1, controller: seat)
+                if let index = index(of: id) {
+                    battlefield[index].emblem = true
+                    battlefield[index].sick = false
+                }
+                note(seat, "dostává emblém")
+            }
+            refreshStatics()
+        case .dice(let sides, let rows):
+            // CR 706.2: výsledek hodu vybere řádek tabulky.
+            let result = Int.random(in: 1...max(1, sides), using: &random)
+            note(controller, "hází k\(sides): \(result)")
+            if let row = rows.first(where: { $0.low <= result && result <= $0.high }) {
+                apply(row.effects, controller: controller, source: source, x: x)
+            }
+        case .prepare:
+            // CR 723.3a: jen permanent s prepare kouzlem a jen když ještě připravený není.
+            guard let source, let index = index(of: source), !battlefield[index].prepared,
+                  cards[battlefield[index].printed ?? battlefield[index].card].layout == "prepare",
+                  cards[battlefield[index].printed ?? battlefield[index].card].back != nil else { break }
+            battlefield[index].prepared = true
+            note(controller, "\(cards[battlefield[index].card].name) je připravený")
+        case .transform:
+            guard let source, let index = index(of: source) else { break }
+            transform(index)
+        case .levelUp:
+            guard let source, let index = index(of: source) else { break }
+            battlefield[index].named["level", default: 0] += 1
+            refreshBand(index)
+            refreshStatics()
+        case .adapt(let amount):
+            // CR 701.46a: jen když na zdroji nejsou žetony +1/+1.
+            guard let source, let index = index(of: source), battlefield[index].counters == 0 else { break }
+            addCounters(index, max(0, value(amount)))
+            refreshStatics()
         case .manifest(let amount, let dread, let cloak):
             for _ in 0..<min(value(amount), 10) { manifest(controller, dread: dread, cloak: cloak) }
         case .impulse(let amount, let window, let spellsOnly, let free):
@@ -1835,6 +1978,105 @@ final class EngineGame {
         touch(seat, real)
         note(seat, "otáčí lícem nahoru: \(model.name)")
         push(model.effects(.turnedFaceUp), controller: seat, source: id)
+        refreshStatics()
+        resolveStack()
+        return true
+    }
+
+    /// Permanent dostane jiný model téže karty (úroveň Class, pás level up): typy, síla, odolnost, schopnosti, mana.
+    /// Skutečná karta zůstává v `printed`, takže při odchodu z bojiště jde do zóny ona.
+    func become(_ index: Int, model: EngineCard) {
+        let real = battlefield[index].printed ?? battlefield[index].card
+        cards.append(model)
+        battlefield[index].card = cards.count - 1
+        battlefield[index].printed = real
+        battlefield[index].types = model.types
+        battlefield[index].basePower = model.power
+        battlefield[index].baseToughness = model.toughness
+        battlefield[index].baseKeywords = model.keywords
+        battlefield[index].mana = model.mana
+    }
+
+    /// Ne-lidská bytost, kterou hráč vlastní (CR 702.140a: cíl mutate).
+    func canMutate(onto permanent: Permanent, seat: Int) -> Bool {
+        permanent.owner == seat && permanent.controller == seat && permanent.isCreature && !permanent.faceDown
+            && !cards[permanent.card].isType("human") && !permanent.has(.shroud)
+    }
+
+    /// Sloučení (CR 702.140c, 725): nahoru jde silnější bytost, sloučený permanent má schopnosti všech karet
+    /// a zůstává tentýž objekt (bez nemoci z vyvolání, pokud ji neměl). `false` = cíl už neplatí, bytost přijde normálně.
+    func mutate(_ card: Int, onto target: Int, controller: Int) -> Bool {
+        guard let index = index(of: target), canMutate(onto: battlefield[index], seat: controller) else { return false }
+        let current = cards[battlefield[index].card]
+        let incoming = cards[card]
+        let onTop = incoming.power + incoming.toughness >= current.power + current.toughness
+        let previousTop = battlefield[index].printed ?? battlefield[index].card
+        become(index, model: onTop ? incoming.merged(with: current) : current.merged(with: incoming))
+        if onTop {
+            // Token dospod: sloučený permanent už token není (CR 111.13 se týká jen horní části).
+            if !battlefield[index].isToken { battlefield[index].mergedCards.append(previousTop) }
+            battlefield[index].isToken = false
+            battlefield[index].printed = card
+        } else {
+            battlefield[index].mergedCards.append(card)
+        }
+        note(controller, "\(incoming.name) mutuje na \(current.name) (\(onTop ? "nahoru" : "dospod"))")
+        push(cards[battlefield[index].card].effects(.mutates), controller: controller, source: target)
+        refreshStatics()
+        return true
+    }
+
+    /// Index modelu druhé strany karty v `cards` (přidá se jednou).
+    func side(_ card: Int) -> Int? {
+        if let known = sides[card] { return known }
+        guard let back = cards[card].back else { return nil }
+        cards.append(back)
+        sides[card] = cards.count - 1
+        return cards.count - 1
+    }
+
+    /// Transform (CR 701.27, 712.8): přední strana ↔ druhá. Nové věrnosti dostane planeswalker z druhé strany
+    /// (zjednodušení „exile, then return transformed“, CR 712.14a).
+    func transform(_ index: Int) {
+        let real = battlefield[index].printed ?? battlefield[index].card
+        let front = cards[real]
+        guard let back = front.back, front.layout != "modal_dfc" else { return }
+        if battlefield[index].transformed {
+            become(index, model: front)
+        } else {
+            become(index, model: back)
+            if back.types.contains(.planeswalker) && !front.types.contains(.planeswalker) { battlefield[index].loyalty = back.loyalty }
+        }
+        battlefield[index].transformed.toggle()
+        note(battlefield[index].controller, "otáčí \(front.name) na \(cards[battlefield[index].card].name)")
+        refreshStatics()
+    }
+
+    /// Level up (CR 711.2): podle počtu žetonů úrovně platí nejvyšší dosažený pás.
+    func refreshBand(_ index: Int) {
+        let base = cards[battlefield[index].printed ?? battlefield[index].card]
+        guard !base.levelBands.isEmpty else { return }
+        let level = battlefield[index].named["level"] ?? 0
+        let band = base.levelBands.last { $0.minimum <= level }
+        guard (band?.minimum ?? 0) != battlefield[index].band else { return }
+        become(index, model: band?.model ?? base)
+        battlefield[index].band = band?.minimum ?? 0
+        note(battlefield[index].controller, "\(base.name) má úroveň \(level)")
+    }
+
+    /// Class (CR 716.2a): zaplať náklad další úrovně, karta dostane její schopnosti a spustí „becomes level N“.
+    @discardableResult
+    func gainClassLevel(_ id: Int) -> Bool {
+        guard let start = index(of: id) else { return false }
+        let seat = battlefield[start].controller
+        let base = cards[battlefield[start].printed ?? battlefield[start].card]
+        let next = battlefield[start].classLevel + 1
+        guard let level = base.classLevels.first(where: { $0.level == next }), pay(seat, level.cost),
+              let index = index(of: id) else { return false }
+        become(index, model: level.model)
+        battlefield[index].classLevel = next
+        note(seat, "\(base.name): úroveň \(next)")
+        push(level.model.levelTriggers[next] ?? [], controller: seat, source: id)
         refreshStatics()
         resolveStack()
         return true
@@ -2062,12 +2304,71 @@ final class EngineGame {
     }
 
     func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
-        guard amount > 0, let index = index(of: id) else { return }
+        guard amount > 0, !useShield(id), let index = index(of: id) else { return }
         battlefield[index].damage += amount
         if deathtouch { battlefield[index].deathtouched = true }
         if let effects = cards[battlefield[index].card].triggers[.dealtDamage] {
             push(effects, controller: battlefield[index].controller, source: id, x: amount)
         }
+    }
+
+    /// Aktivuje schopnost karty ve hřbitově (karta je `graveyard[index]`). `false` = nejde zaplatit.
+    @discardableResult
+    func activateFromGraveyard(_ seat: Int, index: Int, ability: GraveyardAbility) -> Bool {
+        guard players[seat].graveyard.indices.contains(index), pay(seat, ability.cost) else { return false }
+        let card = players[seat].graveyard.remove(at: index)
+        let model = cards[card]
+        note(seat, "aktivuje ze hřbitova \(model.name)")
+        switch ability.kind {
+        case .exileFor(let effects):
+            apply(effects, controller: seat, source: nil, x: 0)
+        case .unearth:
+            let id = enter(card, controller: seat)
+            if let position = self.index(of: id) {
+                battlefield[position].exileAtEnd = true
+                battlefield[position].sick = false
+            }
+        case .embalm(let eternalize):
+            var copy = model
+            if eternalize {
+                copy.power = 4
+                copy.toughness = 4
+            }
+            cards.append(copy)
+            enter(cards.count - 1, controller: seat, token: true)
+        case .encore:
+            cards.append(model)
+            for _ in opponents(of: seat) {
+                let id = enter(cards.count - 1, controller: seat, token: true)
+                if let position = self.index(of: id) {
+                    battlefield[position].exileAtEnd = true
+                    battlefield[position].sick = false
+                }
+            }
+        case .scavenge:
+            if let best = battlefield.filter({ $0.controller == seat && $0.isCreature }).max(by: { threat($0) < threat($1) }),
+               let position = self.index(of: best.id) {
+                addCounters(position, model.power)
+            }
+        case .returnSelf(let toBattlefield):
+            if toBattlefield {
+                enter(card, controller: seat)
+            } else {
+                players[seat].hand.append(card)
+            }
+            resolveStack()
+            return true
+        }
+        resolveStack()
+        return true
+    }
+
+    /// Shield counter (CR 122.1c): místo zranění nebo zničení se sundá jeden shield žeton. `true` = permanent je chráněný.
+    func useShield(_ id: Int) -> Bool {
+        guard let index = index(of: id), let shields = battlefield[index].named["shield"], shields > 0 else { return false }
+        battlefield[index].named["shield"] = shields - 1
+        note(battlefield[index].controller, "\(cards[battlefield[index].card].name) přichází o shield žeton místo zranění nebo zničení")
+        return true
     }
 
     private func landInLibrary(_ seat: Int) -> Int? {
