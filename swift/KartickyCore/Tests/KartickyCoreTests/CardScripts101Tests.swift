@@ -29,6 +29,13 @@ private let none: Abilities = []
 // MARK: - Definice karet
 
 /// Karta → co z její definice musí engine mít.
+/// Restoration Angel: vlastní ne-Angel bytost hned zpět pod tvou kontrolou.
+private let restorationFlicker: Flicker = {
+    var filter = PermFilter.creature
+    filter.excludedSubtypes = ["angel"]
+    return Flicker(filter: filter, own: true, yourControl: true)
+}()
+
 private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     // Skripty (101-250.json)
     ("Coral Atoll", { $0.support == .full && $0.triggers[.etb] == [.bounceLandOrSacrifice("island")] }),
@@ -94,14 +101,8 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Tocasia's Welcome", { $0.watches.contains { $0.filter.maxValue == 3 && $0.batch && $0.oncePerTurn && $0.effects == [.draw(fixed(1))] } }),
     ("Keeper of the Accord", { $0.support == .full && $0.triggers[.opponentEndStep]?.count == 2 }),
     // Obecný flicker (PR 133): vlastní ne-Angel bytost hned zpět pod tvou kontrolou; jiná bytost zpět na konci tahu.
-    ("Restoration Angel", {
-        guard case .flicker(let flicker)? = $0.triggers[.etb]?.first else { return false }
-        return flicker.own && flicker.yourControl && !flicker.delayed && flicker.filter?.excludedSubtypes == ["angel"]
-    }),
-    ("Galepowder Mage", {
-        guard case .flicker(let flicker)? = $0.triggers[.attack]?.first else { return false }
-        return flicker.delayed && !flicker.own && flicker.filter?.types == .creature
-    }),
+    ("Restoration Angel", { $0.triggers[.etb] == [.flicker(restorationFlicker)] }),
+    ("Galepowder Mage", { $0.triggers[.attack] == [.flicker(Flicker(filter: .creature, delayed: true))] }),
     ("Kindred Discovery", { $0.choosesCreatureType && $0.watches.filter { $0.filter.subtypes == [chosenTypeMarker] }.count == 2 }),
     ("Sigarda's Vanguard", { $0.triggers[.etb] == [.doubleStrikeDistinctPowers] && $0.triggers[.attack] == [.doubleStrikeDistinctPowers] }),
     ("Frontier Warmonger", { $0.triggers[.attackersVsOpponents] == [.menaceToAttackersOfOpponents] }),
