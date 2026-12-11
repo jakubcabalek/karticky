@@ -1,0 +1,435 @@
+[
+  {
+    "id": "6612cff5-a998-4d35-8763-f93daa628639",
+    "key": "engine:Sigarda's Splendor",
+    "kind": "engine",
+    "card": "Sigarda's Splendor",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) sesílá Sigarda's Splendor (engine hraje jen část textu)",
+    "detail": [
+      "whenever you cast a white spell, you gain 1 life."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you cast a white spell, you gain 1 life.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:11:17.414Z",
+    "engine": "cd3f5bc656",
+    "occurrences": [
+      {
+        "gameId": "5d17a001",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T00:11:17.414Z"
+      },
+      {
+        "gameId": "9d46cb7a",
+        "decision": 4,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T00:11:17.929Z"
+      },
+      {
+        "gameId": "97252533",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T00:12:36.145Z"
+      },
+      {
+        "gameId": "2d825225",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T00:15:05.556Z"
+      },
+      {
+        "gameId": "52f991c6",
+        "decision": 3,
+        "round": 5,
+        "seat": 0,
+        "at": "2026-12-11T00:15:06.041Z"
+      },
+      {
+        "gameId": "241a85dc",
+        "decision": 6,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T00:22:22.932Z"
+      },
+      {
+        "gameId": "7c3653f9",
+        "decision": 10,
+        "round": 11,
+        "seat": 0,
+        "at": "2026-12-11T00:29:41.203Z"
+      }
+    ],
+    "answer": {
+      "text": "no když zacastuju bílej spell tak mám dostat život",
+      "type": "rule",
+      "at": "2026-12-11T00:20:26.346Z",
+      "verify": "pending",
+      "oracleText": "As this enchantment enters, note your life total.\nAt the beginning of your upkeep, draw a card if your life total is greater than or equal to the last noted life total for this enchantment. Then note your life total.\nWhenever you cast a white spell, you gain 1 life.",
+      "unread": [
+        "whenever you cast a white spell, you gain 1 life."
+      ]
+    }
+  },
+  {
+    "id": "6000c841-f595-4665-b248-3acd50e2c937",
+    "key": "engine:Notion Thief",
+    "kind": "engine",
+    "card": "Notion Thief",
+    "situation": "The Hosts of Mordor sesílá Notion Thief (engine hraje jen část textu)",
+    "detail": [
+      "if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card."
+    ],
+    "question": "Co má v téhle situaci udělat text „if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:13:28.446Z",
+    "engine": "4b95d16950",
+    "occurrences": [
+      {
+        "gameId": "9d42b0b3",
+        "decision": 5,
+        "round": 8,
+        "seat": 1,
+        "at": "2026-12-11T00:13:28.446Z"
+      },
+      {
+        "gameId": "241a85dc",
+        "decision": 9,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T00:22:54.024Z"
+      },
+      {
+        "gameId": "7c3653f9",
+        "decision": 14,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T00:29:41.430Z"
+      },
+      {
+        "gameId": "340497b6",
+        "decision": 12,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T00:41:55.877Z"
+      }
+    ],
+    "answer": {
+      "text": "však to je jasný, stačí si to přečíst\n",
+      "type": "rule",
+      "at": "2026-12-11T00:20:48.561Z",
+      "verify": "pending",
+      "oracleText": "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card.",
+      "unread": [
+        "if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card."
+      ]
+    }
+  },
+  {
+    "id": "2d0e3f0b-d0a8-4180-b64e-a4c0c6f23eef",
+    "key": "engine:Saruman, the White Hand",
+    "kind": "engine",
+    "card": "Saruman, the White Hand",
+    "situation": "The Hosts of Mordor sesílá Saruman, the White Hand (engine hraje jen část textu)",
+    "detail": [
+      "goblins and orcs you control have ward {2}."
+    ],
+    "question": "Co má v téhle situaci udělat text „goblins and orcs you control have ward {2}.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:15:06.003Z",
+    "engine": "f090f3b23f",
+    "occurrences": [
+      {
+        "gameId": "2d825225",
+        "decision": 7,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:15:06.003Z"
+      },
+      {
+        "gameId": "52f991c6",
+        "decision": 7,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:15:06.041Z"
+      },
+      {
+        "gameId": "9d42b0b3",
+        "decision": 8,
+        "round": 12,
+        "seat": 1,
+        "at": "2026-12-11T00:15:22.680Z"
+      },
+      {
+        "gameId": "241a85dc",
+        "decision": 6,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:22:22.691Z"
+      },
+      {
+        "gameId": "7c3653f9",
+        "decision": 10,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:29:41.128Z"
+      },
+      {
+        "gameId": "340497b6",
+        "decision": 10,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:41:55.024Z"
+      },
+      {
+        "gameId": "a185ae7f",
+        "decision": 8,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:43:38.618Z"
+      },
+      {
+        "gameId": "a3d44146",
+        "decision": 8,
+        "round": 10,
+        "seat": 1,
+        "at": "2026-12-11T00:44:59.447Z"
+      }
+    ],
+    "answer": {
+      "text": "musíš zaplatit dvě many abys je mohl cílovat (oponent)",
+      "type": "rule",
+      "at": "2026-12-11T00:21:09.122Z",
+      "verify": "pending",
+      "oracleText": "Whenever you cast a noncreature spell, amass Orcs X, where X is that spell's mana value. (Put X +1/+1 counters on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)\nGoblins and Orcs you control have ward {2}.",
+      "unread": [
+        "goblins and orcs you control have ward {2}."
+      ]
+    }
+  },
+  {
+    "id": "fbf0c6f8-2360-4d3d-827b-56a20cc50853",
+    "key": "engine:Breathkeeper Seraph",
+    "kind": "engine",
+    "card": "Breathkeeper Seraph",
+    "situation": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194) dává na bojiště Breathkeeper Seraph (engine hraje jen část textu)",
+    "detail": [
+      "as long as ~ is paired with another creature, each of those creatures has \"when ~ dies, you may return it to the battlefield under its owner's control at the beginning of your next upkeep.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „as long as ~ is paired with another creature, each of those creatures has \"when ~ dies, you may return it to the battlefield under its owner's control at the beginning of your next upkeep.\"“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:15:30.988Z",
+    "engine": "f090f3b23f",
+    "occurrences": [
+      {
+        "gameId": "9d42b0b3",
+        "decision": 10,
+        "round": 13,
+        "seat": 0,
+        "at": "2026-12-11T00:15:30.988Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "a4d4a84f-a0b1-4cb2-bfa6-ab0b71791d11",
+    "key": "engine:Kaust, Eyes of the Glade",
+    "kind": "engine",
+    "card": "Kaust, Eyes of the Glade",
+    "situation": "Deadly Disguise sesílá Kaust, Eyes of the Glade (engine hraje jen část textu)",
+    "detail": [
+      "whenever a creature you control that was turned face up this turn deals combat damage to a player, draw a card.",
+      "{t}: turn target face-down attacking creature you control face up."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a creature you control that was turned face up this turn deals combat damage to a player, draw a card.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:25:27.890Z",
+    "engine": "f090f3b23f",
+    "occurrences": [
+      {
+        "gameId": "567c00f0",
+        "decision": 2,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T00:25:27.890Z"
+      },
+      {
+        "gameId": "567c00f0",
+        "decision": 3,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T00:30:56.497Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "4e6ff929-7831-4d49-a0f5-f15caade8e87",
+    "key": "engine:Whisperwood Elemental",
+    "kind": "engine",
+    "card": "Whisperwood Elemental",
+    "situation": "Deadly Disguise sesílá Whisperwood Elemental (engine hraje jen část textu)",
+    "detail": [
+      "at the beginning of your end step, manifest the top card of your library.",
+      "sacrifice ~: until end of turn, face-up nontoken creatures you control gain \"when ~ dies, manifest the top card of your library.\""
+    ],
+    "question": "Co má v téhle situaci udělat text „at the beginning of your end step, manifest the top card of your library.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:25:27.890Z",
+    "engine": "f090f3b23f",
+    "occurrences": [
+      {
+        "gameId": "567c00f0",
+        "decision": 2,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T00:25:27.890Z"
+      },
+      {
+        "gameId": "567c00f0",
+        "decision": 3,
+        "round": 7,
+        "seat": 1,
+        "at": "2026-12-11T00:30:56.497Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "fba299bf-aa81-4536-b1b4-f045c0f99ecd",
+    "key": "engine:Erratic Cyclops",
+    "kind": "engine",
+    "card": "Erratic Cyclops",
+    "situation": "Prismari Performance sesílá Erratic Cyclops (engine hraje jen část textu)",
+    "detail": [
+      "whenever you cast an instant or sorcery spell, ~ gets +x/+0 until end of turn, where x is that spell's mana value."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever you cast an instant or sorcery spell, ~ gets +x/+0 until end of turn, where x is that spell's mana value.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:31:08.623Z",
+    "engine": "d5432eaa7f",
+    "occurrences": [
+      {
+        "gameId": "567c00f0",
+        "decision": 4,
+        "round": 10,
+        "seat": 0,
+        "at": "2026-12-11T00:31:08.623Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "67a731e5-1161-4b99-bd21-15f26bfeead6",
+    "key": "engine:Saryth, the Viper's Fang",
+    "kind": "engine",
+    "card": "Saryth, the Viper's Fang",
+    "situation": "Deadly Disguise sesílá Saryth, the Viper's Fang (engine hraje jen část textu)",
+    "detail": [
+      "other tapped creatures you control have deathtouch.",
+      "other untapped creatures you control have hexproof.",
+      "{1}, {t}: untap another target creature or land you control."
+    ],
+    "question": "Co má v téhle situaci udělat text „other tapped creatures you control have deathtouch.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:31:08.623Z",
+    "engine": "d5432eaa7f",
+    "occurrences": [
+      {
+        "gameId": "567c00f0",
+        "decision": 5,
+        "round": 11,
+        "seat": 1,
+        "at": "2026-12-11T00:31:08.623Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "092a421c-581a-4876-899a-9fc924588a5b",
+    "key": "engine:Sauron, Lord of the Rings",
+    "kind": "engine",
+    "card": "Sauron, Lord of the Rings",
+    "situation": "The Hosts of Mordor sesílá Sauron, Lord of the Rings (engine hraje jen část textu)",
+    "detail": [
+      "whenever a commander an opponent controls dies, the ring tempts you."
+    ],
+    "question": "Co má v téhle situaci udělat text „whenever a commander an opponent controls dies, the ring tempts you.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:42:16.788Z",
+    "engine": "a5cfce0fca",
+    "occurrences": [
+      {
+        "gameId": "340497b6",
+        "decision": 18,
+        "round": 16,
+        "seat": 1,
+        "at": "2026-12-11T00:42:16.788Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "012e247c-64d1-4969-bf07-f78dbf4c873d",
+    "key": "pilot:1. hlavní fáze: High Priest of Penance nebo Mikaeus, the Lunarch",
+    "kind": "pilot",
+    "card": "High Priest of Penance",
+    "situation": "1. hlavní fáze: High Priest of Penance nebo Mikaeus, the Lunarch",
+    "detail": [
+      "Dohrání: High Priest of Penance -0.1 vs. Mikaeus, the Lunarch -0.1"
+    ],
+    "question": "Co je tady lepší zahrát: High Priest of Penance nebo Mikaeus, the Lunarch, a proč?",
+    "createdAt": "2026-12-11T00:50:31.656Z",
+    "engine": "a5cfce0fca",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T00:50:31.656Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "51efee89-8c77-44a9-b160-8c1ba7c9db19",
+    "key": "engine:Mikaeus, the Lunarch",
+    "kind": "engine",
+    "card": "Mikaeus, the Lunarch",
+    "situation": "Party Time sesílá Mikaeus, the Lunarch (engine hraje jen část textu)",
+    "detail": [
+      "{t}, remove a +1/+1 counter from ~: put a +1/+1 counter on each other creature you control."
+    ],
+    "question": "Co má v téhle situaci udělat text „{t}, remove a +1/+1 counter from ~: put a +1/+1 counter on each other creature you control.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:50:50.089Z",
+    "engine": "a5cfce0fca",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 3,
+        "round": 4,
+        "seat": 0,
+        "at": "2026-12-11T00:50:50.089Z"
+      }
+    ],
+    "answer": null
+  },
+  {
+    "id": "6471c03d-2835-4072-ae64-30d26a4d5843",
+    "key": "engine:Harrow",
+    "kind": "engine",
+    "card": "Harrow",
+    "situation": "Death Toll sesílá Harrow (engine hraje jen část textu)",
+    "detail": [
+      "as an additional cost to cast ~, sacrifice a land."
+    ],
+    "question": "Co má v téhle situaci udělat text „as an additional cost to cast ~, sacrifice a land.“? Popiš očekávaný výsledek.",
+    "createdAt": "2026-12-11T00:50:50.089Z",
+    "engine": "a5cfce0fca",
+    "occurrences": [
+      {
+        "gameId": "ef6abe14",
+        "decision": 4,
+        "round": 5,
+        "seat": 1,
+        "at": "2026-12-11T00:50:50.089Z"
+      }
+    ],
+    "answer": null
+  }
+]

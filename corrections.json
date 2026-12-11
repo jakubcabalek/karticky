@@ -1,0 +1,2465 @@
+[
+  {
+    "id": "9c3dcffb",
+    "createdAt": "2026-12-11T00:11:17.379Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:11:17.379Z",
+        "pilot": "d69e04d91b"
+      }
+    ],
+    "gameId": "5d17a001",
+    "decision": 3,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "text:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "4273a07",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "cd3f5bc656",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "d69e04d91b"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 3
+    },
+    "original": {
+      "label": "Seslat Secret Rendezvous",
+      "score": 64,
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "card": "Secret Rendezvous",
+      "id": "cast:Secret Rendezvous",
+      "reason": "Doberu si karty. Odhad 64.0, další nejlepší Sigarda's Splendor 63.0. Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat"
+      }
+    ],
+    "correction": {
+      "id": "cast:Sigarda's Splendor",
+      "label": "Seslat Sigarda's Splendor"
+    },
+    "comment": "Ten removal si nech na commandera, tuhle bytost můžeme blokovat.",
+    "expected": null,
+    "state": {
+      "round": 5,
+      "turn": 3,
+      "players": [
+        {
+          "graveyard": [],
+          "manaAvailable": 4,
+          "battlefield": [
+            {
+              "tapped": false,
+              "name": "Giada, Font of Hope",
+              "detail": "2/2, velitel",
+              "support": "full"
+            }
+          ],
+          "alive": true,
+          "libraryCount": 90,
+          "seat": 0,
+          "commandZone": [],
+          "lands": [
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Radiant Fountain",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            }
+          ],
+          "handCount": 6,
+          "hand": [
+            {
+              "support": "full",
+              "name": "Entreat the Angels",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Heraldic Banner",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Day of Judgment",
+              "tapped": false
+            },
+            {
+              "support": "partial",
+              "name": "Sigarda's Splendor",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Secret Rendezvous",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Holy Cow",
+              "tapped": false
+            }
+          ],
+          "life": 42,
+          "manaColors": "WC",
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+          "poison": 0
+        },
+        {
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "manaAvailable": 1,
+          "battlefield": [],
+          "alive": true,
+          "libraryCount": 89,
+          "seat": 1,
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "lands": [
+            {
+              "tapped": false,
+              "name": "Island",
+              "support": "full"
+            },
+            {
+              "tapped": true,
+              "name": "Mountain",
+              "detail": "klepnutá",
+              "support": "full"
+            }
+          ],
+          "handCount": 7,
+          "life": 40,
+          "manaColors": "U",
+          "name": "The Hosts of Mordor",
+          "poison": 0
+        }
+      ],
+      "phase": "1. hlavní fáze",
+      "activeSeat": 0,
+      "stack": [],
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ]
+    },
+    "lastCheck": {
+      "at": "2026-12-11T00:11:17.784Z",
+      "pilot": "d69e04d91b",
+      "commit": "4273a07",
+      "suggestion": "cast:Secret Rendezvous",
+      "outcome": "unchanged"
+    }
+  },
+  {
+    "id": "39afeb03",
+    "createdAt": "2026-12-11T00:12:36.110Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:12:36.110Z",
+        "pilot": "d81395a779"
+      }
+    ],
+    "gameId": "97252533",
+    "decision": 3,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "text:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "4273a07",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "4b95d16950",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "d81395a779"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 3
+    },
+    "original": {
+      "label": "Seslat Secret Rendezvous",
+      "id": "cast:Secret Rendezvous",
+      "card": "Secret Rendezvous",
+      "score": 64,
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "reason": "Doberu si karty. Odhad 64.0, další nejlepší Sigarda's Splendor 63.0. Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat"
+      }
+    ],
+    "correction": {
+      "id": "cast:Sigarda's Splendor",
+      "label": "Seslat Sigarda's Splendor"
+    },
+    "comment": "Ten removal si nech na commandera, tuhle bytost můžeme blokovat.",
+    "expected": null,
+    "state": {
+      "round": 5,
+      "stack": [],
+      "phase": "1. hlavní fáze",
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ],
+      "activeSeat": 0,
+      "players": [
+        {
+          "battlefield": [
+            {
+              "tapped": false,
+              "name": "Giada, Font of Hope",
+              "support": "full",
+              "detail": "2/2, velitel"
+            }
+          ],
+          "life": 42,
+          "handCount": 6,
+          "poison": 0,
+          "seat": 0,
+          "manaAvailable": 4,
+          "libraryCount": 90,
+          "lands": [
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Radiant Fountain",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            }
+          ],
+          "commandZone": [],
+          "graveyard": [],
+          "alive": true,
+          "hand": [
+            {
+              "name": "Entreat the Angels",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Heraldic Banner",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Day of Judgment",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Sigarda's Splendor",
+              "support": "partial",
+              "tapped": false
+            },
+            {
+              "name": "Secret Rendezvous",
+              "support": "full",
+              "tapped": false
+            },
+            {
+              "name": "Holy Cow",
+              "support": "full",
+              "tapped": false
+            }
+          ],
+          "manaColors": "WC",
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)"
+        },
+        {
+          "battlefield": [],
+          "life": 40,
+          "handCount": 7,
+          "poison": 0,
+          "seat": 1,
+          "manaAvailable": 1,
+          "libraryCount": 89,
+          "lands": [
+            {
+              "tapped": false,
+              "name": "Island",
+              "support": "full"
+            },
+            {
+              "tapped": true,
+              "name": "Mountain",
+              "support": "full",
+              "detail": "klepnutá"
+            }
+          ],
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "alive": true,
+          "manaColors": "U",
+          "name": "The Hosts of Mordor"
+        }
+      ],
+      "turn": 3
+    },
+    "lastCheck": {
+      "at": "2026-12-11T00:12:36.487Z",
+      "pilot": "d81395a779",
+      "commit": "4273a07",
+      "suggestion": "cast:Secret Rendezvous",
+      "outcome": "unchanged"
+    }
+  },
+  {
+    "id": "34d8d88f",
+    "createdAt": "2026-12-11T00:13:20.299Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:13:20.299Z",
+        "pilot": "d81395a779"
+      }
+    ],
+    "gameId": "9d42b0b3",
+    "decision": 3,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "text:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "4273a07",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "4b95d16950",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "d81395a779"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 3
+    },
+    "original": {
+      "card": "Secret Rendezvous",
+      "id": "cast:Secret Rendezvous",
+      "label": "Seslat Secret Rendezvous",
+      "score": 64,
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "reason": "Doberu si karty. Odhad 64.0, další nejlepší Sigarda's Splendor 63.0. Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat"
+      }
+    ],
+    "correction": {
+      "id": "cast:Heraldic Banner",
+      "label": "Seslat Heraldic Banner"
+    },
+    "comment": "Banner teď, ať andělé příští tah rostou; lízání počká.",
+    "expected": null,
+    "state": {
+      "phase": "1. hlavní fáze",
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ],
+      "players": [
+        {
+          "libraryCount": 90,
+          "graveyard": [],
+          "manaAvailable": 4,
+          "lands": [
+            {
+              "support": "full",
+              "name": "Plains",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Radiant Fountain",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Plains",
+              "tapped": false
+            }
+          ],
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+          "battlefield": [
+            {
+              "support": "full",
+              "name": "Giada, Font of Hope",
+              "detail": "2/2, velitel",
+              "tapped": false
+            }
+          ],
+          "handCount": 6,
+          "poison": 0,
+          "alive": true,
+          "life": 42,
+          "seat": 0,
+          "hand": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Entreat the Angels"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Heraldic Banner"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Day of Judgment"
+            },
+            {
+              "tapped": false,
+              "support": "partial",
+              "name": "Sigarda's Splendor"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Secret Rendezvous"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Holy Cow"
+            }
+          ],
+          "commandZone": [],
+          "manaColors": "WC"
+        },
+        {
+          "libraryCount": 89,
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "manaAvailable": 1,
+          "lands": [
+            {
+              "support": "full",
+              "name": "Island",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Mountain",
+              "detail": "klepnutá",
+              "tapped": true
+            }
+          ],
+          "name": "The Hosts of Mordor",
+          "battlefield": [],
+          "handCount": 7,
+          "poison": 0,
+          "alive": true,
+          "life": 40,
+          "seat": 1,
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "manaColors": "U"
+        }
+      ],
+      "turn": 3,
+      "activeSeat": 0,
+      "round": 5,
+      "stack": []
+    }
+  },
+  {
+    "id": "f10c362a",
+    "createdAt": "2026-12-11T00:15:05.521Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:15:05.521Z",
+        "pilot": "70c3e6d13d"
+      }
+    ],
+    "gameId": "2d825225",
+    "decision": 3,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "text:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "4273a07",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "f090f3b23f",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "70c3e6d13d"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 3
+    },
+    "original": {
+      "label": "Seslat Secret Rendezvous",
+      "id": "cast:Secret Rendezvous",
+      "score": 64,
+      "card": "Secret Rendezvous",
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "reason": "Doberu si karty. Odhad 64.0, další nejlepší Sigarda's Splendor 63.0. Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat"
+      }
+    ],
+    "correction": {
+      "id": "cast:Sigarda's Splendor",
+      "label": "Seslat Sigarda's Splendor"
+    },
+    "comment": "Ten removal si nech na commandera, tuhle bytost můžeme blokovat.",
+    "expected": null,
+    "state": {
+      "round": 5,
+      "players": [
+        {
+          "poison": 0,
+          "battlefield": [
+            {
+              "tapped": false,
+              "detail": "2/2, velitel",
+              "support": "full",
+              "name": "Giada, Font of Hope"
+            }
+          ],
+          "manaAvailable": 4,
+          "libraryCount": 90,
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+          "commandZone": [],
+          "manaColors": "WC",
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Radiant Fountain"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            }
+          ],
+          "graveyard": [],
+          "seat": 0,
+          "handCount": 6,
+          "hand": [
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Entreat the Angels"
+            },
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Heraldic Banner"
+            },
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Day of Judgment"
+            },
+            {
+              "support": "partial",
+              "tapped": false,
+              "name": "Sigarda's Splendor"
+            },
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Secret Rendezvous"
+            },
+            {
+              "support": "full",
+              "tapped": false,
+              "name": "Holy Cow"
+            }
+          ],
+          "alive": true,
+          "life": 42
+        },
+        {
+          "poison": 0,
+          "battlefield": [],
+          "manaAvailable": 1,
+          "libraryCount": 89,
+          "name": "The Hosts of Mordor",
+          "manaColors": "U",
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Island"
+            },
+            {
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full",
+              "name": "Mountain"
+            }
+          ],
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "seat": 1,
+          "handCount": 7,
+          "alive": true,
+          "life": 40
+        }
+      ],
+      "activeSeat": 0,
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ],
+      "stack": [],
+      "phase": "1. hlavní fáze",
+      "turn": 3
+    },
+    "lastCheck": {
+      "at": "2026-12-11T00:15:05.894Z",
+      "pilot": "70c3e6d13d",
+      "commit": "4273a07",
+      "suggestion": "cast:Secret Rendezvous",
+      "outcome": "unchanged"
+    }
+  },
+  {
+    "id": "a1b48212",
+    "createdAt": "2026-12-11T00:27:04.804Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:27:04.804Z",
+        "pilot": "70c3e6d13d"
+      }
+    ],
+    "gameId": "b23022f6",
+    "decision": 3,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "text:giada-angels",
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "9197540",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "f090f3b23f",
+      "engineDirty": false,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "70c3e6d13d"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 3
+    },
+    "original": {
+      "label": "Seslat Secret Rendezvous",
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "id": "cast:Secret Rendezvous",
+      "score": 64,
+      "card": "Secret Rendezvous",
+      "reason": "Doberu si karty. Odhad 64.0, další nejlepší Sigarda's Splendor 63.0. Mezi nejlepšími rozhodlo zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat"
+      }
+    ],
+    "correction": {
+      "id": "cast:Sigarda's Splendor",
+      "label": "Seslat Sigarda's Splendor"
+    },
+    "comment": "Ten removal si nech na commandera, tuhle bytost můžeme blokovat.",
+    "expected": null,
+    "state": {
+      "phase": "1. hlavní fáze",
+      "players": [
+        {
+          "seat": 0,
+          "manaAvailable": 4,
+          "libraryCount": 90,
+          "manaColors": "WC",
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Radiant Fountain"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            }
+          ],
+          "poison": 0,
+          "graveyard": [],
+          "life": 42,
+          "commandZone": [],
+          "hand": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Entreat the Angels"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Heraldic Banner"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Day of Judgment"
+            },
+            {
+              "tapped": false,
+              "support": "partial",
+              "name": "Sigarda's Splendor"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Secret Rendezvous"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Holy Cow"
+            }
+          ],
+          "handCount": 6,
+          "alive": true,
+          "battlefield": [
+            {
+              "tapped": false,
+              "detail": "2/2, velitel",
+              "support": "full",
+              "name": "Giada, Font of Hope"
+            }
+          ]
+        },
+        {
+          "seat": 1,
+          "manaAvailable": 1,
+          "libraryCount": 89,
+          "manaColors": "U",
+          "name": "The Hosts of Mordor",
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Island"
+            },
+            {
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full",
+              "name": "Mountain"
+            }
+          ],
+          "poison": 0,
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "life": 40,
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "handCount": 7,
+          "alive": true,
+          "battlefield": []
+        }
+      ],
+      "turn": 3,
+      "activeSeat": 0,
+      "round": 5,
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ],
+      "stack": []
+    },
+    "lastCheck": {
+      "at": "2026-12-11T00:27:05.185Z",
+      "pilot": "70c3e6d13d",
+      "commit": "9197540",
+      "suggestion": "cast:Secret Rendezvous",
+      "outcome": "unchanged"
+    }
+  },
+  {
+    "id": "78693d29",
+    "createdAt": "2026-12-11T00:28:37.916Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:28:37.916Z",
+        "pilot": "f7117bb826"
+      }
+    ],
+    "gameId": "ffc5186f",
+    "decision": 5,
+    "turn": 3,
+    "round": 5,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+    "decks": [
+      {
+        "id": "reg:giada-angels",
+        "registryId": "giada-angels",
+        "version": 1,
+        "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+        "kind": "text",
+        "text": "# Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)\n1x Always Watching (fdc) 10 [Anthem]\n1x Angel of Finality (fdc) 11 [Removal]\n1x Angel of Invention (tdc) 109 [Tokens]\n1x Angel of Serenity (c21) 83 [Removal]\n1x Angel of the Ruins (eoc) 63 [Removal]\n1x Angel of Vitality (fdc) 13 [Lifegain]\n1x Angelic Field Marshal (fdc) 15 [Anthem]\n1x Arcane Signet (trc) 485 [Ramp]\n1x Archaeomancer's Map (soc) 136 [Ramp]\n1x Archangel of Tithes (fdc) 17 [Protection]\n1x Bishop of Wings (fdc) 19 [Lifegain]\n1x Brave the Elements (c14) 66 [Protection]\n1x Breathkeeper Seraph (voc) 31 [Protection]\n1x Court of Grace (fdc) 21 [Draw]\n1x Cut a Deal (msc) 127 [Draw]\n1x Dawn of Hope (ltc) 164 [Draw]\n1x Day of Judgment (fdn) 140 [Removal]\n1x Dazzling Angel (fdc) 24 [Lifegain]\n1x Defy Death (fdc) 25 [Recursion]\n1x Emeria Angel (tdc) 114 [Landfall]\n1x Emeria Shepherd (fdc) 27 [Recursion]\n1x Entreat the Angels (dsc) 99 [Tokens]\n1x Exemplar of Light (fdn) 11 [Draw]\n1x Firemane Commando (soc) 145 [Draw]\n1x Folk Hero (msc) 132 [Draw]\n1x Generous Gift (msc) 133 [Removal]\n1x Giada, Font of Hope (fdc) 4 *F* [Commander{top}]\n1x Herald of War (j25) 207 [Ramp]\n1x Herald's Horn (trc) 493 [Ramp]\n1x Heraldic Banner (fdn) 254 [Ramp]\n1x Holy Cow (otj) 16 [Lifegain]\n1x Idyllic Grange (eld) 246 [Land]\n1x Invoke the Divine (fdc) 36 [Removal]\n1x Karmic Guide (soc) 151 [Recursion]\n1x Karoo (plst) C14-303 [Land]\n1x Kindred Judgment (fra) 13 [Removal]\n1x Lay Down Arms (bro) 11 [Removal]\n1x Lightstall Inquisitor (eoe) 24 [Stax]\n1x Linvala, the Preserver (fdc) 37 [Tokens]\n1x Lyra Dawnbringer (fdc) 38 [Lifegain]\n1x Lyra, Archangel of Dawn (fra) 201 [Counters]\n1x Make a Stand (j25) 222 [Protection]\n1x Metropolis Reformer (fdc) 40 [Protection]\n1x Mind Stone (trc) 497 [Ramp]\n1x Moonsilver Spear (afc) 212 [Tokens]\n1x Myriad Landscape (eoc) 169 [Land]\n1x Ob Nixilis, the Ascended (frc) 5 [Removal]\n1x Oketra's Monument (dmc) 188 [Ramp]\n1x Path of Ancestry (trc) 545 [Land]\n1x Path to Exile (trc) 425 [Removal]\n1x Patchwork Banner (msc) 207 [Ramp]\n24x Plains (mdd) 292 [Land]\n1x Radiant Fountain (fdc) 308 [Land]\n1x Reprieve (ltr) 26 [Removal]\n1x Reya Dawnbringer (fdc) 42 [Recursion]\n1x Righteous Valkyrie (j25) 246 [Lifegain]\n1x Secret Rendezvous (soc) 166 [Draw]\n1x Sephara, Sky's Blade (fdc) 47 [Protection]\n1x Seraph Sanctuary (fdc) 313 [Land]\n1x Serra Paragon (soc) 169 [Recursion]\n1x Serra's Emissary (frc) 32 [Protection]\n1x Sigarda's Splendor (mid) 33 [Draw]\n1x Sol Ring (trc) 499 [Ramp]\n1x Solemn Simulacrum (msc) 215 [Ramp]\n1x Speaker of the Heavens (j25) 102 [Tokens]\n1x Starfield Shepherd (eoe) 37 [Ramp]\n1x Starnheim Aspirant (fdc) 51 [Ramp]\n1x Swiftfoot Boots (trc) 501 [Protection]\n1x Sword of the Animist (msc) 289 [Ramp]\n1x Swords to Plowshares (trc) 429 [Removal]\n1x Temple of the False God (trc) 570 [Land]\n1x Thraben Watcher (fdc) 54 [Anthem]\n1x Valorous Stance (trc) 431 [Removal]\n1x Well of Lost Dreams (ltc) 291 [Draw]\n1x Windbrisk Heights (tdc) 411 [Land]\n1x Wojek Investigator (fdc) 57 [Draw]\n1x Youthful Valkyrie (fdn) 149 [Counters]\n",
+        "textHash": "ba938e26d6",
+        "url": "https://archidekt.com/decks/29037194"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "10d4091",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "d5432eaa7f",
+      "engineDirty": false,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "f7117bb826"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "mulligan",
+        "keep",
+        "land:Plains",
+        "land:Radiant Fountain",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 5
+    },
+    "original": {
+      "id": "cast:Secret Rendezvous",
+      "score": 64,
+      "card": "Secret Rendezvous",
+      "label": "Seslat Secret Rendezvous",
+      "factors": [
+        "odhad pilota 64.0",
+        "lízání"
+      ],
+      "reason": "Seslat Secret Rendezvous, protože mám v ruce 5 dalších karet a potřebuju další možnosti. Zkušební dohrání do mého dalšího tahu: Secret Rendezvous 8.5 vs. Sigarda's Splendor 7.8."
+    },
+    "options": [
+      {
+        "id": "cast:Secret Rendezvous",
+        "label": "Seslat Secret Rendezvous",
+        "score": 64
+      },
+      {
+        "id": "cast:Sigarda's Splendor",
+        "label": "Seslat Sigarda's Splendor",
+        "score": 63
+      },
+      {
+        "id": "cast:Entreat the Angels",
+        "label": "Seslat Entreat the Angels (X = 1)",
+        "score": 52
+      },
+      {
+        "id": "cast:Heraldic Banner",
+        "label": "Seslat Heraldic Banner",
+        "score": 47
+      },
+      {
+        "id": "cast:Holy Cow",
+        "label": "Seslat Holy Cow",
+        "score": 46
+      },
+      {
+        "id": "cast:Day of Judgment",
+        "label": "Seslat Day of Judgment"
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat (předat prioritu)"
+      }
+    ],
+    "correction": {
+      "id": "cast:Sigarda's Splendor",
+      "label": "Seslat Sigarda's Splendor"
+    },
+    "comment": "Ten removal si nech na commandera, tuhle bytost můžeme blokovat.",
+    "expected": null,
+    "state": {
+      "events": [
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): lízne Holy Cow",
+        "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194): země Plains"
+      ],
+      "players": [
+        {
+          "lands": [
+            {
+              "support": "full",
+              "name": "Plains",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Radiant Fountain",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Plains",
+              "tapped": false
+            }
+          ],
+          "commandZone": [],
+          "manaAvailable": 4,
+          "poison": 0,
+          "name": "Giada – andělé (Jakubův balíček, archidekt.com/decks/29037194)",
+          "manaColors": "WC",
+          "alive": true,
+          "hand": [
+            {
+              "name": "Entreat the Angels",
+              "tapped": false,
+              "support": "full"
+            },
+            {
+              "support": "full",
+              "name": "Heraldic Banner",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Day of Judgment",
+              "tapped": false
+            },
+            {
+              "support": "partial",
+              "name": "Sigarda's Splendor",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Secret Rendezvous",
+              "tapped": false
+            },
+            {
+              "support": "full",
+              "name": "Holy Cow",
+              "tapped": false
+            }
+          ],
+          "libraryCount": 90,
+          "life": 42,
+          "battlefield": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Giada, Font of Hope",
+              "detail": "2/2, velitel"
+            }
+          ],
+          "seat": 0,
+          "graveyard": [],
+          "handCount": 6
+        },
+        {
+          "lands": [
+            {
+              "support": "full",
+              "name": "Island",
+              "tapped": false
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "name": "Mountain",
+              "detail": "klepnutá"
+            }
+          ],
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "manaAvailable": 1,
+          "poison": 0,
+          "name": "The Hosts of Mordor",
+          "manaColors": "U",
+          "alive": true,
+          "libraryCount": 89,
+          "life": 40,
+          "battlefield": [],
+          "seat": 1,
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "handCount": 7
+        }
+      ],
+      "turn": 3,
+      "phase": "1. hlavní fáze",
+      "activeSeat": 0,
+      "round": 5,
+      "stack": []
+    },
+    "lastCheck": {
+      "at": "2026-12-11T00:28:38.305Z",
+      "pilot": "f7117bb826",
+      "commit": "10d4091",
+      "suggestion": "cast:Secret Rendezvous",
+      "outcome": "unchanged"
+    }
+  },
+  {
+    "id": "23026797",
+    "createdAt": "2026-12-11T00:41:20.832Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:41:20.832Z",
+        "pilot": "ccae38fc1b"
+      }
+    ],
+    "gameId": "340497b6",
+    "decision": 2,
+    "turn": 2,
+    "round": 3,
+    "phase": "1. hlavní fáze",
+    "decisionKind": "cast",
+    "seat": 0,
+    "player": "angels",
+    "decks": [
+      {
+        "id": "reg:angels",
+        "registryId": "angels",
+        "version": 2,
+        "name": "angels",
+        "kind": "text",
+        "text": "# angels\n\nCommander\n1 Giada, Font of Hope\n\nDeck\n1 Swiftfoot Boots\n1 Herald's Horn\n1 Well of Lost Dreams\n1 Entreat the Angels\n1 Breathkeeper Seraph\n1 Sigarda's Splendor\n1 Path to Exile\n1 Mind Stone\n1 Path of Ancestry\n1 Myriad Landscape\n1 Angel of the Ruins\n1 Generous Gift\n1 Reprieve\n1 Dawn of Hope\n1 Arcane Signet\n1 Cut a Deal\n1 Dazzling Angel\n1 Angel of Finality\n1 Angel of Vitality\n1 Heraldic Banner\n1 Make a Stand\n1 Lyra Dawnbringer\n1 Radiant Fountain\n1 Seraph Sanctuary\n1 Defy Death\n1 Secret Rendezvous\n1 Swords to Plowshares\n1 Thraben Watcher\n1 Youthful Valkyrie\n1 Patchwork Banner\n1 Always Watching\n1 Angelic Field Marshal\n1 Bishop of Wings\n1 Exemplar of Light\n1 Herald of War\n1 Metropolis Reformer\n1 Reya Dawnbringer\n1 Speaker of the Heavens\n1 Archangel of Tithes\n1 Sol Ring\n1 Angel of Invention\n1 Archaeomancer's Map\n1 Starfield Shepherd\n1 Serra Paragon\n1 Folk Hero\n1 Firemane Commando\n1 Kindred Judgment\n1 Lyra, Archangel of Dawn\n1 Serra's Emissary\n1 Invoke the Divine\n1 Day of Judgment\n1 Sephara, Sky's Blade\n1 Brave the Elements\n1 Karmic Guide\n1 Emeria Shepherd\n1 Oketra's Monument\n1 Linvala, the Preserver\n1 Righteous Valkyrie\n1 Emeria Angel\n1 Lightstall Inquisitor\n1 Court of Grace\n1 Lay Down Arms\n1 Sword of the Animist\n1 Ob Nixilis, the Ascended\n1 Angel of Serenity\n1 Temple of the False God\n1 Karoo\n1 Idyllic Grange\n1 Starnheim Aspirant\n1 Windbrisk Heights\n24 Plains\n1 Moonsilver Spear\n1 Solemn Simulacrum\n1 Holy Cow\n1 Wojek Investigator\n1 Valorous Stance\n",
+        "textHash": "04561a6acc",
+        "url": "https://archidekt.com/decks/29037194"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "681f6f0",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a5cfce0fca",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ccae38fc1b"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "mulligan",
+        "keep"
+      ],
+      "stopsAtDecision": 2
+    },
+    "original": {
+      "card": "Giada, Font of Hope",
+      "id": "cast:Giada, Font of Hope:velitel",
+      "score": 123,
+      "factors": [
+        "odhad pilota 123.0",
+        "velitel +25 (daň {0})",
+        "ramp",
+        "bytost 2/2"
+      ],
+      "label": "Seslat Giada, Font of Hope ze zóny velitele",
+      "reason": "Seslat velitele Giada, Font of Hope, protože mám 2 many a velitel je jádro balíčku (pilot za něj přidává +25). Druhá nejlepší by byla Youthful Valkyrie (47.0 proti 123.0)."
+    },
+    "options": [
+      {
+        "id": "cast:Giada, Font of Hope:velitel",
+        "label": "Seslat Giada, Font of Hope ze zóny velitele",
+        "score": 123
+      },
+      {
+        "id": "cast:Youthful Valkyrie",
+        "label": "Seslat Youthful Valkyrie",
+        "score": 47
+      },
+      {
+        "id": "pass",
+        "label": "Nic dalšího nesesílat (předat prioritu)"
+      }
+    ],
+    "correction": {
+      "id": "cast:Youthful Valkyrie",
+      "label": "Seslat Youthful Valkyrie"
+    },
+    "comment": "Test opravy: tohle bych zahrál radši, ať mám tempo.",
+    "expected": null,
+    "state": {
+      "stack": [],
+      "events": [
+        "angels: lízne Plains",
+        "angels: země Plains"
+      ],
+      "activeSeat": 0,
+      "turn": 2,
+      "players": [
+        {
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            }
+          ],
+          "name": "angels",
+          "graveyard": [],
+          "life": 40,
+          "manaAvailable": 2,
+          "libraryCount": 91,
+          "hand": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Lyra Dawnbringer"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Linvala, the Preserver"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Youthful Valkyrie"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Dazzling Angel"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Day of Judgment"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            }
+          ],
+          "manaColors": "W",
+          "commandZone": [
+            "Giada, Font of Hope"
+          ],
+          "seat": 0,
+          "alive": true,
+          "battlefield": [],
+          "handCount": 6,
+          "poison": 0
+        },
+        {
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Island"
+            }
+          ],
+          "name": "The Hosts of Mordor",
+          "graveyard": [],
+          "life": 40,
+          "manaAvailable": 1,
+          "libraryCount": 91,
+          "manaColors": "U",
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "seat": 1,
+          "alive": true,
+          "battlefield": [],
+          "handCount": 7,
+          "poison": 0
+        }
+      ],
+      "round": 3,
+      "phase": "1. hlavní fáze"
+    }
+  },
+  {
+    "id": "608c9efd",
+    "createdAt": "2026-12-11T00:41:37.406Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:41:37.406Z",
+        "pilot": "ccae38fc1b"
+      }
+    ],
+    "gameId": "340497b6",
+    "decision": 4,
+    "turn": 3,
+    "round": 5,
+    "phase": "boj: útok",
+    "decisionKind": "attack",
+    "seat": 0,
+    "player": "angels",
+    "decks": [
+      {
+        "id": "reg:angels",
+        "registryId": "angels",
+        "version": 2,
+        "name": "angels",
+        "kind": "text",
+        "text": "# angels\n\nCommander\n1 Giada, Font of Hope\n\nDeck\n1 Swiftfoot Boots\n1 Herald's Horn\n1 Well of Lost Dreams\n1 Entreat the Angels\n1 Breathkeeper Seraph\n1 Sigarda's Splendor\n1 Path to Exile\n1 Mind Stone\n1 Path of Ancestry\n1 Myriad Landscape\n1 Angel of the Ruins\n1 Generous Gift\n1 Reprieve\n1 Dawn of Hope\n1 Arcane Signet\n1 Cut a Deal\n1 Dazzling Angel\n1 Angel of Finality\n1 Angel of Vitality\n1 Heraldic Banner\n1 Make a Stand\n1 Lyra Dawnbringer\n1 Radiant Fountain\n1 Seraph Sanctuary\n1 Defy Death\n1 Secret Rendezvous\n1 Swords to Plowshares\n1 Thraben Watcher\n1 Youthful Valkyrie\n1 Patchwork Banner\n1 Always Watching\n1 Angelic Field Marshal\n1 Bishop of Wings\n1 Exemplar of Light\n1 Herald of War\n1 Metropolis Reformer\n1 Reya Dawnbringer\n1 Speaker of the Heavens\n1 Archangel of Tithes\n1 Sol Ring\n1 Angel of Invention\n1 Archaeomancer's Map\n1 Starfield Shepherd\n1 Serra Paragon\n1 Folk Hero\n1 Firemane Commando\n1 Kindred Judgment\n1 Lyra, Archangel of Dawn\n1 Serra's Emissary\n1 Invoke the Divine\n1 Day of Judgment\n1 Sephara, Sky's Blade\n1 Brave the Elements\n1 Karmic Guide\n1 Emeria Shepherd\n1 Oketra's Monument\n1 Linvala, the Preserver\n1 Righteous Valkyrie\n1 Emeria Angel\n1 Lightstall Inquisitor\n1 Court of Grace\n1 Lay Down Arms\n1 Sword of the Animist\n1 Ob Nixilis, the Ascended\n1 Angel of Serenity\n1 Temple of the False God\n1 Karoo\n1 Idyllic Grange\n1 Starnheim Aspirant\n1 Windbrisk Heights\n24 Plains\n1 Moonsilver Spear\n1 Solemn Simulacrum\n1 Holy Cow\n1 Wojek Investigator\n1 Valorous Stance\n",
+        "textHash": "04561a6acc",
+        "url": "https://archidekt.com/decks/29037194"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "681f6f0",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a5cfce0fca",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ccae38fc1b"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "mulligan",
+        "keep",
+        "cast:Youthful Valkyrie",
+        "cast:Giada, Font of Hope:velitel"
+      ],
+      "stopsAtDecision": 4
+    },
+    "original": {
+      "id": "attack:5>1",
+      "target": "The Hosts of Mordor",
+      "factors": [
+        "1 útočníků, síla 2"
+      ],
+      "label": "Útok: Youthful Valkyrie 2/4 → The Hosts of Mordor",
+      "reason": "Útočím na The Hosts of Mordor bytostmi, které soupeř nemůže výhodně zablokovat (síla 2, soupeř má 40 životů)."
+    },
+    "options": [
+      {
+        "id": "attack:5>1",
+        "label": "Útok: Youthful Valkyrie 2/4 → The Hosts of Mordor",
+        "target": "The Hosts of Mordor"
+      },
+      {
+        "id": "attack:",
+        "label": "Neútočit"
+      }
+    ],
+    "correction": {
+      "id": "attack:",
+      "label": "Neútočit"
+    },
+    "comment": "Test vlastní sestavy: s Valkyrií neútoč, Sauron by ji sejmul.",
+    "expected": null,
+    "state": {
+      "stack": [],
+      "events": [
+        "angels: lízne Patchwork Banner",
+        "angels: země Plains",
+        "angels: sesílá Giada, Font of Hope",
+        "angels: na bojiště přichází Giada, Font of Hope"
+      ],
+      "activeSeat": 0,
+      "turn": 3,
+      "players": [
+        {
+          "lands": [
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Plains"
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Plains"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Plains"
+            }
+          ],
+          "name": "angels",
+          "graveyard": [],
+          "life": 40,
+          "manaAvailable": 1,
+          "libraryCount": 90,
+          "hand": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Lyra Dawnbringer"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Linvala, the Preserver"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Dazzling Angel"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Day of Judgment"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Patchwork Banner"
+            }
+          ],
+          "manaColors": "W",
+          "commandZone": [],
+          "seat": 0,
+          "alive": true,
+          "battlefield": [
+            {
+              "tapped": false,
+              "support": "full",
+              "detail": "2/4",
+              "name": "Youthful Valkyrie"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "detail": "2/2, nemoc z vyvolání, velitel",
+              "name": "Giada, Font of Hope"
+            }
+          ],
+          "handCount": 5,
+          "poison": 0
+        },
+        {
+          "lands": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Island"
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Mountain"
+            }
+          ],
+          "name": "The Hosts of Mordor",
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "life": 40,
+          "manaAvailable": 1,
+          "libraryCount": 89,
+          "manaColors": "U",
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "seat": 1,
+          "alive": true,
+          "battlefield": [],
+          "handCount": 7,
+          "poison": 0
+        }
+      ],
+      "round": 5,
+      "phase": "boj: útok"
+    }
+  },
+  {
+    "id": "2f538491",
+    "createdAt": "2026-12-11T00:41:53.541Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:41:53.541Z",
+        "pilot": "ccae38fc1b"
+      }
+    ],
+    "gameId": "340497b6",
+    "decision": 6,
+    "turn": 4,
+    "round": 7,
+    "phase": "boj: útok",
+    "decisionKind": "attack",
+    "seat": 0,
+    "player": "angels",
+    "decks": [
+      {
+        "id": "reg:angels",
+        "registryId": "angels",
+        "version": 2,
+        "name": "angels",
+        "kind": "text",
+        "text": "# angels\n\nCommander\n1 Giada, Font of Hope\n\nDeck\n1 Swiftfoot Boots\n1 Herald's Horn\n1 Well of Lost Dreams\n1 Entreat the Angels\n1 Breathkeeper Seraph\n1 Sigarda's Splendor\n1 Path to Exile\n1 Mind Stone\n1 Path of Ancestry\n1 Myriad Landscape\n1 Angel of the Ruins\n1 Generous Gift\n1 Reprieve\n1 Dawn of Hope\n1 Arcane Signet\n1 Cut a Deal\n1 Dazzling Angel\n1 Angel of Finality\n1 Angel of Vitality\n1 Heraldic Banner\n1 Make a Stand\n1 Lyra Dawnbringer\n1 Radiant Fountain\n1 Seraph Sanctuary\n1 Defy Death\n1 Secret Rendezvous\n1 Swords to Plowshares\n1 Thraben Watcher\n1 Youthful Valkyrie\n1 Patchwork Banner\n1 Always Watching\n1 Angelic Field Marshal\n1 Bishop of Wings\n1 Exemplar of Light\n1 Herald of War\n1 Metropolis Reformer\n1 Reya Dawnbringer\n1 Speaker of the Heavens\n1 Archangel of Tithes\n1 Sol Ring\n1 Angel of Invention\n1 Archaeomancer's Map\n1 Starfield Shepherd\n1 Serra Paragon\n1 Folk Hero\n1 Firemane Commando\n1 Kindred Judgment\n1 Lyra, Archangel of Dawn\n1 Serra's Emissary\n1 Invoke the Divine\n1 Day of Judgment\n1 Sephara, Sky's Blade\n1 Brave the Elements\n1 Karmic Guide\n1 Emeria Shepherd\n1 Oketra's Monument\n1 Linvala, the Preserver\n1 Righteous Valkyrie\n1 Emeria Angel\n1 Lightstall Inquisitor\n1 Court of Grace\n1 Lay Down Arms\n1 Sword of the Animist\n1 Ob Nixilis, the Ascended\n1 Angel of Serenity\n1 Temple of the False God\n1 Karoo\n1 Idyllic Grange\n1 Starnheim Aspirant\n1 Windbrisk Heights\n24 Plains\n1 Moonsilver Spear\n1 Solemn Simulacrum\n1 Holy Cow\n1 Wojek Investigator\n1 Valorous Stance\n",
+        "textHash": "04561a6acc",
+        "url": "https://archidekt.com/decks/29037194"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "681f6f0",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a5cfce0fca",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ccae38fc1b"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 0,
+      "choices": [
+        "mulligan",
+        "keep",
+        "cast:Youthful Valkyrie",
+        "cast:Giada, Font of Hope:velitel",
+        "attack:",
+        "cast:Patchwork Banner"
+      ],
+      "stopsAtDecision": 6
+    },
+    "original": {
+      "id": "attack:11>1,5>1",
+      "target": "The Hosts of Mordor",
+      "factors": [
+        "2 útočníků, síla 6"
+      ],
+      "label": "Útok: Youthful Valkyrie 3/5 → The Hosts of Mordor, Giada, Font of Hope 3/3 → The Hosts of Mordor",
+      "reason": "Útočím na The Hosts of Mordor bytostmi, které soupeř nemůže výhodně zablokovat (síla 6, soupeř má 40 životů)."
+    },
+    "options": [
+      {
+        "id": "attack:11>1,5>1",
+        "label": "Útok: Youthful Valkyrie 3/5 → The Hosts of Mordor, Giada, Font of Hope 3/3 → The Hosts of Mordor",
+        "target": "The Hosts of Mordor"
+      },
+      {
+        "id": "attack:",
+        "label": "Neútočit"
+      },
+      {
+        "id": "attack:5>1",
+        "label": "Útok: Youthful Valkyrie 3/5 → The Hosts of Mordor",
+        "target": "The Hosts of Mordor"
+      },
+      {
+        "id": "attack:11>1",
+        "label": "Útok: Giada, Font of Hope 3/3 → The Hosts of Mordor",
+        "target": "The Hosts of Mordor"
+      }
+    ],
+    "correction": {
+      "id": "attack:11>1",
+      "label": "Útok: Giada, Font of Hope 3/3 → The Hosts of Mordor",
+      "target": "The Hosts of Mordor"
+    },
+    "comment": "Test vlastní sestavy: útočí jen jedna bytost, ostatní drž doma na blok.",
+    "expected": null,
+    "state": {
+      "stack": [],
+      "events": [
+        "angels: lízne Generous Gift",
+        "angels: sesílá Patchwork Banner",
+        "angels: na bojiště přichází Patchwork Banner"
+      ],
+      "activeSeat": 0,
+      "turn": 4,
+      "players": [
+        {
+          "lands": [
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Plains"
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Plains"
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Plains"
+            }
+          ],
+          "name": "angels",
+          "graveyard": [],
+          "life": 40,
+          "manaAvailable": 2,
+          "libraryCount": 89,
+          "hand": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Lyra Dawnbringer"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Linvala, the Preserver"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Dazzling Angel"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Day of Judgment"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Generous Gift"
+            }
+          ],
+          "manaColors": "WUBRG",
+          "commandZone": [],
+          "seat": 0,
+          "alive": true,
+          "battlefield": [
+            {
+              "tapped": false,
+              "support": "full",
+              "detail": "3/5",
+              "name": "Youthful Valkyrie"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "detail": "3/3, velitel",
+              "name": "Giada, Font of Hope"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Patchwork Banner"
+            }
+          ],
+          "handCount": 5,
+          "poison": 0
+        },
+        {
+          "lands": [
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Island"
+            },
+            {
+              "tapped": true,
+              "support": "full",
+              "detail": "klepnutá",
+              "name": "Mountain"
+            },
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Swamp"
+            }
+          ],
+          "name": "The Hosts of Mordor",
+          "graveyard": [
+            "Evolving Wilds"
+          ],
+          "life": 40,
+          "manaAvailable": 2,
+          "libraryCount": 88,
+          "manaColors": "BC",
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "seat": 1,
+          "alive": true,
+          "battlefield": [
+            {
+              "tapped": false,
+              "support": "full",
+              "name": "Mind Stone"
+            }
+          ],
+          "handCount": 6,
+          "poison": 0
+        }
+      ],
+      "round": 7,
+      "phase": "boj: útok"
+    }
+  },
+  {
+    "id": "92f02ee2",
+    "createdAt": "2026-12-11T00:45:00.484Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:45:00.484Z",
+        "pilot": "ccae38fc1b"
+      }
+    ],
+    "gameId": "a3d44146",
+    "decision": 9,
+    "turn": 6,
+    "round": 11,
+    "phase": "boj: blokování",
+    "decisionKind": "block",
+    "seat": 1,
+    "player": "The Hosts of Mordor",
+    "decks": [
+      {
+        "id": "reg:angels",
+        "registryId": "angels",
+        "version": 2,
+        "name": "angels",
+        "kind": "text",
+        "text": "# angels\n\nCommander\n1 Giada, Font of Hope\n\nDeck\n1 Swiftfoot Boots\n1 Herald's Horn\n1 Well of Lost Dreams\n1 Entreat the Angels\n1 Breathkeeper Seraph\n1 Sigarda's Splendor\n1 Path to Exile\n1 Mind Stone\n1 Path of Ancestry\n1 Myriad Landscape\n1 Angel of the Ruins\n1 Generous Gift\n1 Reprieve\n1 Dawn of Hope\n1 Arcane Signet\n1 Cut a Deal\n1 Dazzling Angel\n1 Angel of Finality\n1 Angel of Vitality\n1 Heraldic Banner\n1 Make a Stand\n1 Lyra Dawnbringer\n1 Radiant Fountain\n1 Seraph Sanctuary\n1 Defy Death\n1 Secret Rendezvous\n1 Swords to Plowshares\n1 Thraben Watcher\n1 Youthful Valkyrie\n1 Patchwork Banner\n1 Always Watching\n1 Angelic Field Marshal\n1 Bishop of Wings\n1 Exemplar of Light\n1 Herald of War\n1 Metropolis Reformer\n1 Reya Dawnbringer\n1 Speaker of the Heavens\n1 Archangel of Tithes\n1 Sol Ring\n1 Angel of Invention\n1 Archaeomancer's Map\n1 Starfield Shepherd\n1 Serra Paragon\n1 Folk Hero\n1 Firemane Commando\n1 Kindred Judgment\n1 Lyra, Archangel of Dawn\n1 Serra's Emissary\n1 Invoke the Divine\n1 Day of Judgment\n1 Sephara, Sky's Blade\n1 Brave the Elements\n1 Karmic Guide\n1 Emeria Shepherd\n1 Oketra's Monument\n1 Linvala, the Preserver\n1 Righteous Valkyrie\n1 Emeria Angel\n1 Lightstall Inquisitor\n1 Court of Grace\n1 Lay Down Arms\n1 Sword of the Animist\n1 Ob Nixilis, the Ascended\n1 Angel of Serenity\n1 Temple of the False God\n1 Karoo\n1 Idyllic Grange\n1 Starnheim Aspirant\n1 Windbrisk Heights\n24 Plains\n1 Moonsilver Spear\n1 Solemn Simulacrum\n1 Holy Cow\n1 Wojek Investigator\n1 Valorous Stance\n",
+        "textHash": "04561a6acc",
+        "url": "https://archidekt.com/decks/29037194"
+      },
+      {
+        "id": "precon:TheHostsOfMordor_LTC",
+        "name": "The Hosts of Mordor",
+        "kind": "precon",
+        "preconId": "TheHostsOfMordor_LTC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 7,
+    "engine": {
+      "commit": "681f6f0",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a5cfce0fca",
+      "engineDirty": true,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ccae38fc1b"
+    },
+    "replay": {
+      "seed": 7,
+      "seat": 1,
+      "choices": [
+        "keep",
+        "land:Island",
+        "land:Evolving Wilds",
+        "land:Swamp",
+        "cast:Mind Stone",
+        "land:Command Tower",
+        "cast:Merciless Executioner",
+        "land:Mountain",
+        "cast:Saruman, the White Hand"
+      ],
+      "stopsAtDecision": 9
+    },
+    "original": {
+      "factors": [
+        "útočí celkem síla 14"
+      ],
+      "id": "block:30>25",
+      "label": "Bloky: Saruman, the White Hand blokuje elephant",
+      "reason": "Blokuju tam, kde útočníka zabiju nebo ustojím: Saruman, the White Hand blokuje elephant."
+    },
+    "options": [
+      {
+        "id": "block:30>25",
+        "label": "Bloky: Saruman, the White Hand blokuje elephant"
+      },
+      {
+        "id": "block:",
+        "label": "Neblokovat"
+      }
+    ],
+    "correction": {
+      "id": "block:30>27",
+      "label": "Bloky: Saruman, the White Hand blokuje Bishop of Wings (vlastní sestava)",
+      "target": null,
+      "custom": true
+    },
+    "comment": "Test vlastní sestavy bloků: Saruman 2/5 má blokovat Bishop of Wings 2/5, elephant 4/4 by ho jen zranil a nic nezískáš.",
+    "expected": null,
+    "state": {
+      "round": 11,
+      "phase": "boj: blokování",
+      "players": [
+        {
+          "libraryCount": 87,
+          "commandZone": [],
+          "seat": 0,
+          "name": "angels",
+          "alive": true,
+          "poison": 0,
+          "manaColors": "WUBRG",
+          "graveyard": [
+            "Youthful Valkyrie",
+            "Generous Gift"
+          ],
+          "battlefield": [
+            {
+              "tapped": true,
+              "name": "Giada, Font of Hope",
+              "support": "full",
+              "detail": "4/4, klepnutá, velitel"
+            },
+            {
+              "tapped": false,
+              "name": "Patchwork Banner",
+              "support": "full"
+            },
+            {
+              "tapped": true,
+              "name": "Lyra Dawnbringer",
+              "support": "full",
+              "detail": "8/8, klepnutá"
+            },
+            {
+              "tapped": true,
+              "name": "elephant",
+              "support": "full",
+              "detail": "4/4, klepnutá, žeton"
+            },
+            {
+              "tapped": true,
+              "name": "Bishop of Wings",
+              "support": "full",
+              "detail": "2/5, klepnutá"
+            },
+            {
+              "tapped": false,
+              "name": "Dazzling Angel",
+              "support": "full",
+              "detail": "6/7, nemoc z vyvolání"
+            }
+          ],
+          "lands": [
+            {
+              "name": "Plains",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Plains",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Plains",
+              "tapped": false,
+              "support": "full"
+            }
+          ],
+          "manaAvailable": 2,
+          "life": 57,
+          "handCount": 3
+        },
+        {
+          "libraryCount": 86,
+          "commandZone": [
+            "Sauron, Lord of the Rings"
+          ],
+          "seat": 1,
+          "name": "The Hosts of Mordor",
+          "alive": true,
+          "poison": 0,
+          "manaColors": "UBR",
+          "graveyard": [
+            "Evolving Wilds",
+            "Merciless Executioner"
+          ],
+          "battlefield": [
+            {
+              "name": "Mind Stone",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Saruman, the White Hand",
+              "tapped": false,
+              "detail": "2/5, nemoc z vyvolání",
+              "support": "partial"
+            }
+          ],
+          "lands": [
+            {
+              "name": "Island",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Mountain",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Swamp",
+              "tapped": true,
+              "detail": "klepnutá",
+              "support": "full"
+            },
+            {
+              "name": "Command Tower",
+              "tapped": false,
+              "support": "full"
+            },
+            {
+              "name": "Mountain",
+              "tapped": false,
+              "support": "full"
+            }
+          ],
+          "manaAvailable": 2,
+          "hand": [
+            {
+              "tapped": false,
+              "name": "Notion Thief",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "Extract from Darkness",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Island",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Dragonskull Summit",
+              "support": "full"
+            }
+          ],
+          "life": 27,
+          "handCount": 4
+        }
+      ],
+      "turn": 6,
+      "stack": [],
+      "activeSeat": 0,
+      "events": [
+        "angels: lízne kartu",
+        "angels: sesílá Dazzling Angel",
+        "angels: na bojiště přichází Dazzling Angel",
+        "angels: útočí: Lyra Dawnbringer na The Hosts of Mordor, elephant na The Hosts of Mordor, Bishop of Wings na The Hosts of Mordor"
+      ]
+    }
+  },
+  {
+    "id": "f93db673",
+    "createdAt": "2026-12-11T00:50:22.241Z",
+    "kind": "action",
+    "status": "saved",
+    "statusHistory": [
+      {
+        "status": "saved",
+        "at": "2026-12-11T00:50:22.241Z",
+        "pilot": "ccae38fc1b"
+      }
+    ],
+    "gameId": "ef6abe14",
+    "decision": 1,
+    "turn": 1,
+    "round": 2,
+    "phase": "hlavní fáze (země)",
+    "decisionKind": "land",
+    "seat": 0,
+    "player": "Party Time",
+    "decks": [
+      {
+        "id": "precon:PartyTime_CLB",
+        "name": "Party Time",
+        "kind": "precon",
+        "preconId": "PartyTime_CLB",
+        "dataset": "7ff99dcf49"
+      },
+      {
+        "id": "precon:DeathToll_DSC",
+        "name": "Death Toll",
+        "kind": "precon",
+        "preconId": "DeathToll_DSC",
+        "dataset": "7ff99dcf49"
+      }
+    ],
+    "seed": 692701241,
+    "engine": {
+      "commit": "6d0144d",
+      "branch": "claude/project-thread-gl5ggy",
+      "engine": "a5cfce0fca",
+      "engineDirty": false,
+      "decksData": "7ff99dcf49"
+    },
+    "pilot": {
+      "version": "ccae38fc1b"
+    },
+    "replay": {
+      "seed": 692701241,
+      "seat": 0,
+      "choices": [
+        "keep"
+      ],
+      "stopsAtDecision": 1
+    },
+    "original": {
+      "id": "land:Plains",
+      "label": "Zahrát zemi Plains",
+      "card": "Plains",
+      "factors": [
+        "mana W"
+      ],
+      "reason": "Zahrát Plains, protože s 1 manou můžu ještě tento tah seslat Mikaeus, the Lunarch."
+    },
+    "options": [
+      {
+        "id": "land:Plains",
+        "label": "Zahrát zemi Plains"
+      },
+      {
+        "id": "land:Castle Locthwain",
+        "label": "Zahrát zemi Castle Locthwain"
+      },
+      {
+        "id": "noland",
+        "label": "Nehrát zemi"
+      }
+    ],
+    "correction": {
+      "id": "land:Castle Locthwain",
+      "label": "Zahrát zemi Castle Locthwain"
+    },
+    "comment": "",
+    "expected": null,
+    "state": {
+      "stack": [],
+      "turn": 1,
+      "round": 2,
+      "players": [
+        {
+          "name": "Party Time",
+          "battlefield": [],
+          "lands": [],
+          "life": 40,
+          "commandZone": [
+            "Nalia de'Arnise"
+          ],
+          "seat": 0,
+          "manaAvailable": 0,
+          "handCount": 8,
+          "libraryCount": 91,
+          "alive": true,
+          "poison": 0,
+          "graveyard": [],
+          "hand": [
+            {
+              "tapped": false,
+              "name": "Mikaeus, the Lunarch",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "High Priest of Penance",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "Aven Mindcensor",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "Puppeteer Clique",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "Pontiff of Blight",
+              "support": "partial"
+            },
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Castle Locthwain",
+              "support": "full"
+            },
+            {
+              "tapped": false,
+              "name": "Plains",
+              "support": "full"
+            }
+          ],
+          "manaColors": ""
+        },
+        {
+          "name": "Death Toll",
+          "battlefield": [],
+          "lands": [
+            {
+              "detail": "klepnutá",
+              "support": "full",
+              "name": "Jungle Hollow",
+              "tapped": true
+            }
+          ],
+          "life": 41,
+          "commandZone": [
+            "Winter, Cynical Opportunist"
+          ],
+          "seat": 1,
+          "manaAvailable": 0,
+          "handCount": 6,
+          "libraryCount": 92,
+          "alive": true,
+          "poison": 0,
+          "graveyard": [],
+          "manaColors": ""
+        }
+      ],
+      "activeSeat": 0,
+      "events": [
+        "Party Time: lízne Plains"
+      ],
+      "phase": "hlavní fáze (země)"
+    }
+  }
+]
