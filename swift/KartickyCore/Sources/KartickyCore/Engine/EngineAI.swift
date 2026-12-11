@@ -65,7 +65,7 @@ extension EngineGame {
 
     /// Jde na permanent zamířit soupeřovým efektem? Ward s manou jen když na něj soupeř má (a při vyhodnocení
     /// ji zaplatí), ward s jiným nákladem (obětování, životy) AI neplatí a míří jinam.
-    private func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
+    func targetable(_ permanent: Permanent, by seat: Int) -> Bool {
         if permanent.has(.hexproof) || permanent.has(.shroud) { return false }
         switch wardOf(permanent) {
         case nil: return true
@@ -85,7 +85,7 @@ extension EngineGame {
     }
 
     /// Při vyhodnocení efektu: zaplatí ward vybraného cíle.
-    private func payWard(_ seat: Int, _ id: Int?) {
+    func payWard(_ seat: Int, _ id: Int?) {
         guard resolvingEffects > 0, let id, let permanent = battlefield.first(where: { $0.id == id }),
               case .mana(let cost) = wardOf(permanent) else { return }
         pay(seat, EngineCost(generic: cost))
@@ -738,6 +738,17 @@ extension EngineGame {
                 value = 15 + 5 * Double(count)
             case .revealUntilLand:
                 value = 60
+            case .blinkOwn, .exileUntilEndStep, .fetchBasic:
+                value = 25
+            case .ifActiveHasMore:
+                value = 20
+            case .doubleStrikeDistinctPowers:
+                value = 15
+            case .menaceToAttackersOfOpponents:
+                value = 10
+            case .edictLostLifeGreatestPower:
+                let hit = opponents(of: seat).filter { other in players[other].lostLifeThisTurn && battlefield.contains { $0.controller == other && $0.isCreature } }
+                value = hit.isEmpty ? nil : 25 + 20 * Double(hit.count)
             case .untapCountered:
                 value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
             case .raiseTribe(let subtype):
@@ -1120,6 +1131,11 @@ extension EngineGame {
             note(entry.defender, "obětuje \(victims.count) permanentů (annihilator)")
         }
         trigger(.youAttack, of: seat)
+        for permanent in battlefield where players[permanent.controller].alive {
+            guard let effects = cards[permanent.card].triggers[.attackersVsOpponents],
+                  assignment.contains(where: { $0.defender != permanent.controller }) else { continue }
+            push(effects, controller: permanent.controller, source: permanent.id)
+        }
         for entry in assignment where players[entry.defender].alive {
             trigger(.attackedYou, of: entry.defender)
         }

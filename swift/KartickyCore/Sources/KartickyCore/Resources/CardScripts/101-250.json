@@ -36,6 +36,11 @@
       "when ~ enters, draw a card."
     ]
   },
+  "Verdurous Gearhulk": {
+    "when ~ enters, distribute four +1/+1 counters among any number of target creatures you control.": [
+      "when ~ enters, put four +1/+1 counters on target creature you control."
+    ]
+  },
   "Sidar Jabari of Zhalfir": {
     "whenever sidar jabari deals combat damage to a player, return target knight creature card from your graveyard to the battlefield.": [
       "whenever ~ deals combat damage to a player, return target knight creature card from your graveyard to the battlefield."

@@ -241,6 +241,20 @@ enum Effect: Hashable, Sendable {
     case setBase(Int)
     /// Odkrývej vršek knihovny do první země, ta jde klepnutá na bojiště, zbytek pod knihovnu (Janice Rand).
     case revealUntilLand
+    /// „You may exile target non-angel creature you control, then return that card to the battlefield under your control“ (Restoration Angel).
+    case blinkOwn(except: String?)
+    /// „Exile another target creature. Return that card … under its owner's control at the beginning of the next end step“ (Galepowder Mage).
+    case exileUntilEndStep
+    /// Podmínka spouštěče na konci soupeřova tahu: „if that player controls more creatures / lands than you“ (Keeper of the Accord).
+    case ifActiveHasMore(Count, [Effect])
+    /// „Search your library for a basic Plains card, put it onto the battlefield (tapped)“: jen základní země s tím podtypem.
+    case fetchBasic(String, tapped: Bool)
+    /// „Each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control.“
+    case edictLostLifeGreatestPower
+    /// Útočníci, kteří právě útočí na soupeře ovladatele, dostanou do konce tahu menace (Frontier Warmonger).
+    case menaceToAttackersOfOpponents
+    /// „Choose any number of creatures with different powers. Those creatures gain double strike until end of turn“ (Sigarda's Vanguard).
+    case doubleStrikeDistinctPowers
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -364,6 +378,8 @@ struct PermanentFilter: Hashable, Sendable {
     /// Jen legendární permanenty; jen s manovou hodnotou aspoň tolik.
     var legendary = false
     var minValue: Int?
+    /// „With mana value 3 or less“ (Tocasia's Welcome); žeton bez kopírované karty má hodnotu 0.
+    var maxValue: Int?
     /// Historický permanent (artefakt, legenda nebo sága); velitel.
     var historic = false
     var commander = false
@@ -491,6 +507,10 @@ enum TriggerEvent: Hashable, Sendable {
     case opponentCommanderDies
     /// „When ~ becomes monstrous“.
     case becomesMonstrous
+    /// „At the beginning of each opponent's end step“.
+    case opponentEndStep
+    /// „Whenever one or more creatures attack one of your opponents or a planeswalker they control“ (útočí kdokoli).
+    case attackersVsOpponents
     /// „Whenever you draw your second card each turn“.
     case secondDraw
     /// „Whenever a +1/+1 counter is put on ~“: jednou za každý žeton.
@@ -608,6 +628,8 @@ struct EngineCard: Sendable {
     }
     /// Spouštěče „whenever you cast a [barva / podtyp / typy] spell“ s vlastním filtrem (jich může být víc).
     var castWatches: [CastWatch] = []
+    /// „As ~ enters, choose a creature type“ (Kindred Discovery).
+    var choosesCreatureType = false
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
     /// Ze hřbitova: Human bytosti vstupují s +1/+1 žetonem navíc (Dearly Departed).

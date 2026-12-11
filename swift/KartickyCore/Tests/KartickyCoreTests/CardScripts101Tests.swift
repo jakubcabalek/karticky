@@ -89,6 +89,16 @@ private let expectations: [(String, @Sendable (EngineCard) -> Bool)] = [
     ("Struggle for Project Purity", { $0.support == .full && $0.triggers[.upkeep] == [.opponentsDrawYouMatch] }),
     ("Careful Cultivation", { $0.attach?.mana == [ManaBit.green, ManaBit.green] && $0.attach?.toughness == 3 && $0.mana.isEmpty }),
     ("Isperia, Supreme Judge", { $0.triggers[.attackedYou] == [.draw(fixed(1))] }),
+    // Dávka 3
+    ("Verdurous Gearhulk", { $0.triggers[.etb] == [.counters(fixed(4), .target)] }),
+    ("Tocasia's Welcome", { $0.watches.contains { $0.filter.maxValue == 3 && $0.batch && $0.oncePerTurn && $0.effects == [.draw(fixed(1))] } }),
+    ("Keeper of the Accord", { $0.support == .full && $0.triggers[.opponentEndStep]?.count == 2 }),
+    ("Restoration Angel", { $0.triggers[.etb] == [.blinkOwn(except: "angel")] }),
+    ("Galepowder Mage", { $0.triggers[.attack] == [.exileUntilEndStep] }),
+    ("Kindred Discovery", { $0.choosesCreatureType && $0.watches.filter { $0.filter.subtypes == [chosenTypeMarker] }.count == 2 }),
+    ("Sigarda's Vanguard", { $0.triggers[.etb] == [.doubleStrikeDistinctPowers] && $0.triggers[.attack] == [.doubleStrikeDistinctPowers] }),
+    ("Frontier Warmonger", { $0.triggers[.attackersVsOpponents] == [.menaceToAttackersOfOpponents] }),
+    ("Papalymo Totolymo", { $0.support == .full && $0.activated.contains { $0.effects == [.edictLostLifeGreatestPower] && $0.sacrifice } }),
     ("Janice Rand, Essential Aide", { $0.watches.filter { $0.filter.commander && $0.eventSource && $0.effects == [.counters(fixed(1), .own), .revealUntilLand] }.count == 2 }),
 ]
 
@@ -281,4 +291,107 @@ private func permanent(_ game: EngineGame, _ id: Int) -> Permanent? { game.battl
     game.apply([.mill(.fixed(1))], controller: 0, source: nil, x: 0)
     game.apply([.raiseMilled([.artifact, .creature])], controller: 0, source: nil, x: 0)
     #expect(game.battlefield.contains { $0.controller == 0 && $0.owner == 1 && game.cards[$0.card].name == "Ogre" })
+}
+
+// MARK: - Dávka 3
+
+@Test func tocasiasWelcomeDrawsOncePerTurnForCheapCreatures() {
+    let game = emptyTable()
+    put(game, printings["Tocasia's Welcome"]!)
+    let hand = game.players[0].hand.count
+    put(game, printing("Big", "Creature — Giant", "{5}", text: "", power: "5", toughness: "5"))
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand)
+    put(game, printing("Small", "Creature — Bear", "{1}{G}", text: "", power: "2", toughness: "2"))
+    game.resolveStack()
+    put(game, printing("Small", "Creature — Bear", "{1}{G}", text: "", power: "2", toughness: "2"))
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand + 1)
+}
+
+@Test func keeperOfTheAccordCatchesUpOnOpponentsEndStep() {
+    let game = emptyTable()
+    let plains = printing("Plains", "Basic Land — Plains", "", text: "({T}: Add {W}.)")
+    game.cards.append(EngineCard(plains))
+    game.players[0].library.insert(game.cards.count - 1, at: 0)
+    put(game, printings["Keeper of the Accord"]!)
+    for _ in 0..<3 { put(game, creature("Bear", 2), seat: 1) }
+    for _ in 0..<2 { put(game, printing("Forest", "Basic Land — Forest", "", text: "({T}: Add {G}.)"), seat: 1) }
+    game.active = 1
+    game.opponentEndStep(1)
+    game.resolveStack()
+    #expect(game.battlefield.contains { $0.controller == 0 && $0.isToken && game.cards[$0.card].isType("soldier") })
+    #expect(game.battlefield.contains { $0.controller == 0 && $0.tapped && game.cards[$0.card].name == "Plains" })
+    // Na konci vlastního tahu ani u soupeře, který nemá víc, se nespustí.
+    let count = game.battlefield.count
+    game.active = 2
+    game.opponentEndStep(2)
+    game.resolveStack()
+    #expect(game.battlefield.count == count)
+}
+
+@Test func restorationAngelBlinksOwnCreatureWithEnterTrigger() {
+    let game = emptyTable()
+    let scout = put(game, creature("Scout", 1, text: "When this creature enters, draw a card."))
+    game.resolveStack()
+    let hand = game.players[0].hand.count
+    game.apply([.blinkOwn(except: "angel")], controller: 0, source: nil, x: 0)
+    game.resolveStack()
+    #expect(permanent(game, scout) == nil)
+    #expect(game.battlefield.contains { game.cards[$0.card].name == "Scout" })
+    #expect(game.players[0].hand.count == hand + 1)
+}
+
+@Test func galepowderMageExilesUntilNextEndStep() {
+    let game = emptyTable()
+    let wall = put(game, creature("Wall", 4), seat: 1)
+    game.apply([.exileUntilEndStep], controller: 0, source: nil, x: 0)
+    #expect(permanent(game, wall) == nil)
+    game.returnDelayed()
+    #expect(game.battlefield.contains { $0.controller == 1 && game.cards[$0.card].name == "Wall" })
+}
+
+@Test func papalymoHitsOnlyOpponentsWhoLostLife() {
+    let game = emptyTable()
+    let big = put(game, creature("Big", 3), seat: 1)
+    let small = put(game, creature("Small", 1), seat: 1)
+    let safe = put(game, creature("Safe", 5), seat: 2)
+    game.loseLife(1, 1, cause: .lifeLoss)
+    game.apply([.edictLostLifeGreatestPower], controller: 0, source: nil, x: 0)
+    #expect(permanent(game, big) == nil)
+    #expect(permanent(game, small) != nil)
+    #expect(permanent(game, safe) != nil)
+}
+
+@Test func frontierWarmongerGivesMenaceOnlyToAttackersOfItsOpponents() {
+    let game = emptyTable()
+    let mine = put(game, creature("Mine", 2))
+    let theirs = put(game, creature("Theirs", 2), seat: 1)
+    let other = put(game, creature("Other", 2), seat: 2)
+    game.battlefield[game.index(of: mine)!].attacking = 1
+    game.battlefield[game.index(of: theirs)!].attacking = 0
+    game.battlefield[game.index(of: other)!].attacking = 3
+    game.apply([.menaceToAttackersOfOpponents], controller: 0, source: nil, x: 0)
+    #expect(permanent(game, mine)?.has(.menace) == true)
+    #expect(permanent(game, theirs)?.has(.menace) == false)
+    #expect(permanent(game, other)?.has(.menace) == true)
+}
+
+@Test func sigardasVanguardPicksOneCreaturePerPower() {
+    let game = emptyTable()
+    let ids = [put(game, creature("A", 2)), put(game, creature("B", 2)), put(game, creature("C", 3))]
+    game.apply([.doubleStrikeDistinctPowers], controller: 0, source: nil, x: 0)
+    #expect(ids.filter { permanent(game, $0)?.has(.doubleStrike) == true }.count == 2)
+    #expect(permanent(game, ids[2])?.has(.doubleStrike) == true)
+}
+
+@Test func kindredDiscoveryDrawsForTheChosenType() {
+    let game = emptyTable()
+    let discovery = put(game, printings["Kindred Discovery"]!)
+    #expect(permanent(game, discovery)?.chosenType == "bear")
+    let hand = game.players[0].hand.count
+    put(game, creature("Bear", 2))
+    put(game, creature("Goblin", 2, type: "Creature — Goblin"))
+    game.resolveStack()
+    #expect(game.players[0].hand.count == hand + 1)
 }

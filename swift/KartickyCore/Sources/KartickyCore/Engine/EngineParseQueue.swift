@@ -3,7 +3,17 @@ import Foundation
 // Věty z fronty „K dořešení“ (karty 101–250), které obecná gramatika nečetla a které jdou zahrát přesně.
 // Odděleně od `EngineParse.swift`, aby se dávky karet z různých vláken netloukly v jednom souboru.
 
+/// Podtyp ve filtru spouštěče, za který se dosadí typ zvolený permanentem („of the chosen type“).
+let chosenTypeMarker = "(chosen type)"
+
 private enum QueuePatterns {
+    static let chosenTypeWatch = Rx(#"^whenever a creature you control of the chosen type (enters or attacks|enters|attacks), (.+)$"#)
+    static let fetchBasic = Rx(#"search your library for a basic ([a-z]+) card, put it onto the battlefield( tapped)?"#)
+    static let blinkOwn = Rx(#"exile target non-([a-z]+) creature you control, then return that card to the battlefield under your control"#)
+    static let exileUntilEndStep = Rx(#"exile another target creature\. return that card to the battlefield under its owner's control at the beginning of the next end step"#)
+    static let opponentEndStepMore = Rx(#"^at the beginning of each opponent's end step, if that player controls more (creatures|lands) than you, (.+)$"#)
+    static let edictLostLife = Rx(#"each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control"#)
+    static let distinctPowers = Rx(#"choose any number of creatures with different powers\. those creatures gain double strike until end of turn"#)
     static let thirdOfLife = Rx(#"each player loses a third of their life, rounded up"#)
     static let tribePump = Rx(#"(?:^|: |, |\. )([a-z]+s) you control get \+(\d+)/\+(\d+) until end of turn"#)
     static let whereX = Rx(#"where x is the number of ([^.,]+)"#)
@@ -33,6 +43,26 @@ private enum QueuePatterns {
 
 /// Efekty navíc k `readEffects` (už obsahuje, co přečetla obecná gramatika).
 func queueEffects(_ text: String, _ effects: inout [Effect]) {
+    if let match = QueuePatterns.fetchBasic.first(text), match[1] != "land" {
+        effects.removeAll { if case .rampLand = $0 { true } else if case .landToHand = $0 { true } else { false } }
+        effects.append(.fetchBasic(match[1], tapped: !match[2].isEmpty))
+    }
+    if let match = QueuePatterns.blinkOwn.first(text) {
+        effects.removeAll { if case .destroy = $0 { true } else { false } }
+        effects.append(.blinkOwn(except: match[1]))
+    }
+    if QueuePatterns.exileUntilEndStep.matches(text) {
+        effects.removeAll { if case .destroy = $0 { true } else { false } }
+        effects.append(.exileUntilEndStep)
+    }
+    if QueuePatterns.edictLostLife.matches(text) {
+        effects.removeAll { if case .edict = $0 { true } else { false } }
+        effects.append(.edictLostLifeGreatestPower)
+    }
+    if QueuePatterns.distinctPowers.matches(text) {
+        effects.removeAll()
+        effects.append(.doubleStrikeDistinctPowers)
+    }
     if QueuePatterns.thirdOfLife.matches(text) { effects.append(.loseThirdOfLife) }
     if text.contains("you control get"), let match = QueuePatterns.tribePump.first(text),
        !["creatures", "permanents", "tokens"].contains(match[1]) {
@@ -149,6 +179,27 @@ extension EngineCard {
 
     /// Trvalé věty z fronty (sleva podle síly, žetony daného typu, klon se žetonem, spouštěče seslání podle podtypu).
     mutating func readQueueStatic(_ text: String) -> Bool {
+        if text == "whenever one or more creatures attack one of your opponents or a planeswalker they control, those creatures gain menace until end of turn." {
+            triggers[.attackersVsOpponents, default: []].append(.menaceToAttackersOfOpponents)
+            return true
+        }
+        if let match = QueuePatterns.chosenTypeWatch.first(text) {
+            let effects = parseEffects(match[2])
+            guard !effects.isEmpty else { return false }
+            var filter = PermanentFilter()
+            filter.types = .creature
+            filter.subtypes = [chosenTypeMarker]
+            for event in match[1].components(separatedBy: " or ") {
+                watches.append(Watch(event: event == "enters" ? .enters : .attacks, whose: .you, filter: filter, effects: effects))
+            }
+            return true
+        }
+        if let match = QueuePatterns.opponentEndStepMore.first(text) {
+            let inner = parseEffects(match[2])
+            guard !inner.isEmpty else { return false }
+            triggers[.opponentEndStep, default: []].append(.ifActiveHasMore(match[1] == "lands" ? .lands : .creatures, inner))
+            return true
+        }
         if let match = QueuePatterns.goreclaw.first(text) {
             costReductions.append(CostReduction(amount: Int(match[2]) ?? 1, types: .creature, minPower: Int(match[1])))
             return true

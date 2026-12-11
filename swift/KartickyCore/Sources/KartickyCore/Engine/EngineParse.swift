@@ -871,6 +871,7 @@ extension EngineCard {
             text = String(text[dash.upperBound...])
         }
         text = text.replacingOccurrences(of: "you may ", with: "")
+        if text == "as ~ enters, choose a creature type." { choosesCreatureType = true }
         if text.hasPrefix("~ enters tapped") || text.hasPrefix("as ~ enters") || text.hasPrefix("~ can't be blocked")
             || text.hasPrefix("~ can't block") {
             return true
@@ -1475,6 +1476,11 @@ func watchHead(_ head: String) -> Watch? {
         minValue = Int(head[range].filter(\.isNumber))
         head.removeSubrange(range)
     }
+    var maxValue: Int?
+    if let range = head.range(of: #" with mana value (\d+) or less"#, options: .regularExpression) {
+        maxValue = Int(head[range].filter(\.isNumber))
+        head.removeSubrange(range)
+    }
     guard let match = Patterns.watchHead.first(head) else { return nil }
     let event: Watch.Event
     switch match[8] {
@@ -1486,6 +1492,7 @@ func watchHead(_ head: String) -> Watch? {
     }
     guard var filter = permanentFilter(match[4]) else { return nil }
     filter.minValue = minValue
+    filter.maxValue = maxValue
     filter.other = match[2] == "another" || !match[3].isEmpty || !match[1].isEmpty
     if let minimum = Int(match[7]) { filter.minValue = minimum }
     if match[6].contains("counter") { filter.countersOnly = true }

@@ -134,6 +134,8 @@ struct Permanent {
     var sacForMana = false
     var isToken = false
     var commanderSlot: Int?
+    /// Typ bytosti zvolený při příchodu („as ~ enters, choose a creature type“).
+    var chosenType: String?
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
     var printed: Int?
     var tapped = false
@@ -212,6 +214,8 @@ struct EnginePlayer {
     /// Líznuto v tomhle tahu (pro „your second card each turn“) a karty, které tento tah šly z knihovny do hřbitova.
     var drawnThisTurn = 0
     var milledThisTurn: [Int] = []
+    /// Ztratil hráč v tomhle tahu život (Papalymo Totolymo)?
+    var lostLifeThisTurn = false
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
     var plannedTurn = -1
     /// Kolikrát hráče svedl Prsten (0–4) a která jeho bytost je nositel prstenu.
@@ -478,6 +482,7 @@ final class EngineGame {
         for index in players.indices {
             players[index].drawnThisTurn = 0
             players[index].milledThisTurn.removeAll()
+            players[index].lostLifeThisTurn = false
         }
         players[seat].landsPlayed = 0
         if let count = log?.count {
@@ -535,6 +540,7 @@ final class EngineGame {
         if going() {
             returnDelayed()
             trigger(.endStep, of: seat)
+            opponentEndStep(seat)
             if monarch == seat { draw(seat, 1) }
             resolveStack()
         }
@@ -711,6 +717,7 @@ final class EngineGame {
         }
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
+        if model.choosesCreatureType { permanent.chosenType = favoriteCreatureType(controller) }
         if printed != card, cards[printed].cloneCounters > 0 { permanent.counters += cards[printed].cloneCounters }
         if let counters = model.enterCounters {
             permanent.counters += boostedCounters(amountValue(counters, x: x, controller: controller), controller: controller, creature: permanent.isCreature)
@@ -805,6 +812,7 @@ final class EngineGame {
             return false
         }
         if filter.commander && permanent.commanderSlot == nil { return false }
+        if let maximum = filter.maxValue, cards[permanent.card].manaValue > maximum { return false }
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
@@ -819,7 +827,12 @@ final class EngineGame {
                     guard other.id == permanent.id else { continue }
                 } else {
                     if watch.filter.other && other.id == permanent.id { continue }
-                    guard matches(watch.filter, permanent) else { continue }
+                    var filter = watch.filter
+                    if filter.subtypes == [chosenTypeMarker] {
+                        guard let chosen = other.chosenType else { continue }
+                        filter.subtypes = [chosen]
+                    }
+                    guard matches(filter, permanent) else { continue }
                     switch watch.whose {
                     case .you: if permanent.controller != other.controller { continue }
                     case .opponent: if permanent.controller == other.controller { continue }
@@ -1237,6 +1250,7 @@ final class EngineGame {
     func loseLife(_ seat: Int, _ amount: Int, cause: LossReason) {
         guard amount > 0, players[seat].alive else { return }
         players[seat].life -= amount
+        players[seat].lostLifeThisTurn = true
         if lifeStatics { refreshStatics() }
         players[seat].lastHit = cause
         if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
@@ -1622,6 +1636,8 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
+        case .blinkOwn, .exileUntilEndStep, .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers:
+            applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .chargeSelf, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)
         case .tapLock(let count):
