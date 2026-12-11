@@ -241,6 +241,8 @@ struct EnginePlayer {
     var ringBearer: Int?
     /// Karty vyhoštěné impulsem, které jde zahrát (CR 601.3: seslat odjinud než z ruky jen s dovolením efektu).
     var playable: [PlayableExile] = []
+    /// Suspendované karty v exilu a jejich časové žetony (CR 702.62a).
+    var suspended: [(card: Int, time: Int)] = []
     /// Karty kouzel, která hráč seslal v tomto tahu (pro „your first / second spell each turn“).
     var castThisTurn: [Int] = []
     /// Energetické žetony hráče ({E}, CR 107.14).
@@ -575,6 +577,7 @@ final class EngineGame {
         trigger(.upkeep, of: seat)
         triggerAll(.eachUpkeep, opponents: .opponentUpkeep, active: seat)
         resolveStack()
+        tickSuspended(seat)
         if !(twoPlayer && turnCount == 0) {
             let before = players[seat].hand.count
             draw(seat, 1, drawStep: true)
@@ -2038,6 +2041,37 @@ final class EngineGame {
         note(controller, "\(incoming.name) mutuje na \(current.name) (\(onTop ? "nahoru" : "dospod"))")
         push(cards[battlefield[index].card].effects(.mutates), controller: controller, source: target)
         refreshStatics()
+        return true
+    }
+
+    /// Suspend (CR 702.62a): na začátku údržby sundej časový žeton; po posledním kartu sešli zdarma, bytost má haste.
+    func tickSuspended(_ seat: Int) {
+        var index = 0
+        while index < players[seat].suspended.count, players[seat].alive, !finished {
+            players[seat].suspended[index].time -= 1
+            guard players[seat].suspended[index].time <= 0 else { index += 1; continue }
+            let card = players[seat].suspended.remove(at: index).card
+            note(seat, "poslední časový žeton: sesílá \(cards[card].name) zdarma")
+            players[seat].playable.append(PlayableExile(card: card, window: .thisTurn, since: players[seat].turns, spellsOnly: true, free: true))
+            if cast(seat, card: card, handIndex: nil, commanderSlot: nil, exileIndex: players[seat].playable.count - 1) {
+                if let permanent = battlefield.lastIndex(where: { $0.card == card && $0.controller == seat }) {
+                    battlefield[permanent].baseKeywords.insert(.haste)
+                }
+            } else {
+                players[seat].playable.removeLast()
+                players[seat].graveyard.append(card)
+            }
+        }
+    }
+
+    /// Suspend z ruky (CR 702.62a: kdykoli můžeš seslat sorcery).
+    @discardableResult
+    func suspendCard(_ seat: Int, handIndex: Int) -> Bool {
+        let card = players[seat].hand[handIndex]
+        guard let suspend = cards[card].suspend, pay(seat, suspend.cost) else { return false }
+        players[seat].hand.remove(at: handIndex)
+        players[seat].suspended.append((card, suspend.count))
+        note(seat, "suspenduje \(cards[card].name) (\(suspend.count) časových žetonů)")
         return true
     }
 

@@ -1104,3 +1104,29 @@ private let goblin = card("Kicked Goblin", "Creature — Goblin", "{1}{R}", text
     game.mainPhase(0, precombat: true)
     #expect(game.players[1].life == life - 2)
 }
+
+// MARK: - Suspend (CR 702.62) a karty bez manové ceny (CR 202.1b)
+
+private let vision = card("Ancestral Vision", "Sorcery", "", text: "Suspend 4—{U} (Rather than cast this card from your hand, pay {U} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)\nTarget player draws three cards.")
+
+@Test func suspendCountsDownAndCastsForFree() {
+    let model = EngineCard(vision)
+    #expect(model.noManaCost)
+    #expect(model.suspend?.count == 4 && model.suspend?.cost == EngineCost("{U}"))
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    put(game, card("Island", "Basic Land — Island", text: "({T}: Add {U}.)"))
+    let spell = add(game, vision)
+    game.players[0].hand = [spell]
+    game.active = 0
+    game.mainPhase(0, precombat: true)
+    // Bez manové ceny se nesešle, ale suspenduje se.
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.players[0].suspended.map(\.time) == [4])
+    for _ in 0..<3 { game.tickSuspended(0) }
+    #expect(game.players[0].hand.isEmpty)
+    game.tickSuspended(0)
+    #expect(game.players[0].hand.count == 3)
+    #expect(game.players[0].graveyard.contains(spell))
+}

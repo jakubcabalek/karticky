@@ -303,6 +303,7 @@ extension EngineGame {
             if !castBest(seat, precombat: precombat) { break }
         }
         guard !finished, players[seat].alive else { return }
+        suspendCards(seat)
         useGraveyard(seat, precombat: precombat)
         levelClasses(seat)
         useAbilities(seat)
@@ -598,7 +599,8 @@ extension EngineGame {
             guard enginePayment(kicker.map { cost + $0 } ?? cost, extra: tax + x, units: units) != nil else { return }
             plays.append(play)
         }
-        for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !seen.contains(card) {
+        // Karta bez manové ceny se z ruky normálně seslat nedá (CR 202.1b).
+        for (index, card) in players[seat].hand.enumerated() where !cards[card].isLand && !cards[card].noManaCost && !seen.contains(card) {
             seen.insert(card)
             consider(card, handIndex: index, commanderSlot: nil)
             if cards[card].kicker != nil { consider(card, handIndex: index, commanderSlot: nil, kicked: true) }
@@ -1173,6 +1175,17 @@ extension EngineGame {
             guard let next = base.classLevels.first(where: { $0.level == permanent.classLevel + 1 }),
                   canPay(seat, next.cost) else { continue }
             gainClassLevel(permanent.id)
+        }
+    }
+
+    /// Suspend (CR 702.62): karty, které jinak seslat nejde nebo jsou daleko nad manou, když je na suspend mana.
+    private func suspendCards(_ seat: Int) {
+        var index = 0
+        while index < players[seat].hand.count, !finished, players[seat].alive {
+            let model = cards[players[seat].hand[index]]
+            let lands = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.count
+            guard let suspend = model.suspend, model.noManaCost || model.manaValue > lands + 2, canPay(seat, suspend.cost),
+                  suspendCard(seat, handIndex: index) else { index += 1; continue }
         }
     }
 

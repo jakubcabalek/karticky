@@ -146,6 +146,7 @@ private enum Patterns {
     static let copySpell = Rx(
         #"copy (target (?:instant or sorcery |instant |sorcery )?spell( you control| an opponent controls)?(?: with mana value \d+ or less)?|that spell(?: or ability)?)( twice)?"#
     )
+    static let suspend = Rx(#"^suspend (\d+)—((?:\{[^}]+\})+)"#)
     static let kicker = Rx(#"^kicker ((?:\{[^}]+\})+)$"#)
     static let mutate = Rx(#"^mutate ((?:\{[^}]+\})+)\.?$"#)
     static let morph = Rx(#"^(morph|megamorph|disguise) ((?:\{[^}]+\})+)\.?$"#)
@@ -908,6 +909,7 @@ extension EngineCard {
         self.init(name: card.name)
         cost = EngineCost(card.manaCost)
         manaValue = cost.total
+        noManaCost = card.manaCost.isEmpty && !front.contains("Land")
         let halves = front.components(separatedBy: " — ")
         let typeWords = halves[0]
         for (word, type) in [
@@ -1366,6 +1368,10 @@ extension EngineCard {
             morph = EngineCost(match[2])
             megamorph = match[1] == "megamorph"
             disguise = match[1] == "disguise"
+            return true
+        }
+        if let match = Patterns.suspend.first(text) {
+            suspend = (Int(match[1]) ?? 1, EngineCost(match[2]))
             return true
         }
         if let match = Patterns.kicker.first(text) {

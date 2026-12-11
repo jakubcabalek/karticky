@@ -218,3 +218,9 @@ a „no …“) a „creatures you control have total power N or greater“. Sch
 `kicker {cost}` je dodatečná cena. „If ~ was kicked, …“ (bez „instead“) přidá u kouzla efekt, u permanentu se provede
 při příchodu; „when ~ enters, if it was kicked, …“ jde jen s kickerem. AI kickuje, když na to má a kicker něco přidá.
 Multikicker a „… instead“ varianty engine nečte (hraje základ).
+
+## Suspend (CR 702.62) a karty bez manové ceny (CR 202.1b)
+
+Karta bez manové ceny (`noManaCost`, např. Ancestral Vision, Living End) se z ruky normálně nesešle. `suspend N—{cost}`:
+AI ji za cenu suspendu vyhostí s N časovými žetony (když jinak seslat nejde nebo je daleko nad manou), na začátku
+každé své údržby sundá jeden a po posledním ji sešle zdarma; bytost má haste.

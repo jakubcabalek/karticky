@@ -746,6 +746,10 @@ struct EngineCard: Sendable {
     var mutate: EngineCost?
     /// Kicker (CR 702.33): dodatečná cena; `kickedEffects` se přidají ke kouzlu, `kickedEnters` při příchodu permanentu.
     var kicker: EngineCost?
+    /// Suspend N—{cost} (CR 702.62): z ruky do exilu s N časovými žetony, po posledním seslání zdarma.
+    var suspend: (count: Int, cost: EngineCost)?
+    /// Karta bez manové ceny (CR 202.1b) jde seslat jen jinak než za manu (suspend, efekt „without paying“).
+    var noManaCost = false
     var kickedEffects: [Effect] = []
     var kickedEnters: [Effect] = []
     /// Druh vícestranné karty (CR 712: transform, modal_dfc; 715 adventure …), u obyčejné prázdný.
