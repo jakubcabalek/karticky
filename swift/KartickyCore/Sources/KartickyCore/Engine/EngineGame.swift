@@ -161,6 +161,10 @@ struct Permanent {
     var tappedKeywords: Abilities = []
     var untappedKeywords: Abilities = []
     var pacified = false
+    /// Oživený do konce tahu (manland): původní podoba (`EngineThemeEffects`).
+    var animation: Animation?
+    /// „Can't block this turn“.
+    var cantBlock = false
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
@@ -610,6 +614,7 @@ final class EngineGame {
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
+        endThemeEffects()
         for owner in players.indices where !players[owner].playable.isEmpty {
             let turns = players[owner].turns
             players[owner].playable.removeAll { $0.expired(owner: owner, active: seat, turns: turns) }
@@ -1667,6 +1672,10 @@ final class EngineGame {
             temptRing(controller)
         case .tapDown(let count, let stun):
             tapDown(controller, count: count, stun: stun)
+        case .animate(let power, let toughness, let keywords):
+            if let source { animate(source, power: power, toughness: toughness, keywords: keywords) }
+        case .cantBlock:
+            applyCantBlock(controller)
         case .goad(let count):
             let targets = battlefield.filter { $0.controller != controller && $0.isCreature && !$0.has(.hexproof) && !$0.has(.shroud) }
                 .sorted { $0.power > $1.power }.prefix(count)

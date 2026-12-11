@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Karty z Modern fronty (`docs/modern-fronta.tsv`), které nejsou v balíčcích soupeřů.
+// `Fixtures/ModernScripts/*.json`: Oracle data karet (n, t, m, o, p, h, l jako v `data/modern-oracle.json`)
+// a `read` = věty, které engine musí přečíst (gramatikou nebo skriptem z `Resources/CardScripts`).
+// Každé vlákno si přidá vlastní soubor.
+
+private let modernFolder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("Fixtures/ModernScripts")
+
+struct ModernFixtureCard {
+    var printing: CardPrinting
+    var read: [String]
+}
+
+func modernFixtureCards() throws -> [String: ModernFixtureCard] {
+    var all: [String: ModernFixtureCard] = [:]
+    let files = try FileManager.default.contentsOfDirectory(at: modernFolder, includingPropertiesForKeys: nil)
+        .filter { $0.pathExtension == "json" }
+    for file in files {
+        let entries = try JSONDecoder().decode([[String: JSONValue]].self, from: Data(contentsOf: file))
+        for entry in entries {
+            guard let name = entry["n"]?.stringValue else { continue }
+            var json: [String: JSONValue] = ["id": .string(name), "name": .string(name)]
+            for (short, long) in [("t", "typeLine"), ("m", "manaCost"), ("o", "oracleText"), ("p", "power"), ("h", "toughness"), ("l", "loyalty")] {
+                if let value = entry[short] { json[long] = value }
+            }
+            let read = entry["read"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            all[name] = ModernFixtureCard(printing: CardPrinting(json: json), read: read)
+        }
+    }
+    return all
+}
+
+/// Každá věta ze seznamu `read` se přečte; skript, který na kartu z fixture míří, musí mířit na větu, kterou karta má.
+@Test func modernFixtureSentencesAreRead() throws {
+    let cards = try modernFixtureCards()
+    #expect(!cards.isEmpty)
+    for (name, fixture) in cards {
+        let card = EngineCard(fixture.printing)
+        for sentence in fixture.read {
+            #expect(!card.unread.contains(sentence), "\(name): „\(sentence)“ se nečte")
+        }
+        if let scripts = CardScripts.lines[name] {
+            let original = EngineCard(fixture.printing, scripts: false)
+            for sentence in scripts.keys {
+                #expect(original.unread.contains(sentence), "\(name): skriptovaná věta „\(sentence)“ v kartě není (nebo se čte i bez skriptu)")
+            }
+        }
+    }
+}
+
+// MARK: - Do konce tahu: oživení, „can't block“, „it gets“, „~ gets +N/-N“
+
+private func modern(_ name: String) throws -> EngineCard {
+    let fixture = try #require(try modernFixtureCards()[name], "\(name) není ve fixture")
+    return EngineCard(fixture.printing)
+}
+
+private func activates(_ card: EngineCard, _ effect: Effect) -> Bool {
+    card.activated.contains { $0.effects.contains(effect) }
+}
+
+@Test func untilEndOfTurnEffectsAreReadExactly() throws {
+    #expect(activates(try modern("Celestial Colonnade"), .animate(power: 4, toughness: 4, keywords: [.flying, .vigilance])))
+    #expect(activates(try modern("Creeping Tar Pit"), .animate(power: 3, toughness: 2, keywords: .unblockable)))
+    #expect(activates(try modern("Izzet Keyrune"), .animate(power: 2, toughness: 1, keywords: [])))
+    #expect(try modern("Goblin Heelcutter").effects(.attack).contains(.cantBlock))
+    #expect(try modern("Benalish Veteran").effects(.attack) == [.pumpSelf(power: .fixed(1), toughness: .fixed(1), keywords: [])])
+    #expect(activates(try modern("Aetherling"), .pumpSelf(power: .fixed(1), toughness: .fixed(-1), keywords: [])))
+    #expect(activates(try modern("Ajani Steadfast"), .pump(power: .fixed(1), toughness: .fixed(1), keywords: [.firstStrike, .vigilance, .lifelink])))
+    // Schopnost, kterou engine nezná (ward), nebo „all creature types“: věta zůstane nepřečtená, ne napůl.
+    #expect(themeEffects("until end of turn, ~ becomes a 7/7 blue giant creature with ward {3}. it's still a land.") == nil)
+    #expect(themeEffects("{1}: ~ becomes a 2/2 creature with all creature types until end of turn. it's still a land.") == nil)
+    #expect(themeEffects("whenever ~ attacks, it gets +1/+1 until end of turn for each other attacking goblin.") == nil)
+}
+
+private func themeTable() throws -> EngineGame {
+    let deck = try #require(OpponentDecks.all.first).deck
+    let game = EngineGame(decks: [EngineDeck(deck), EngineDeck(deck)], seed: 1)
+    game.battlefield.removeAll()
+    game.stack.removeAll()
+    for seat in game.players.indices { game.players[seat].hand.removeAll() }
+    return game
+}
+
+@discardableResult
+private func put(_ game: EngineGame, _ card: EngineCard, seat: Int) -> Int {
+    game.cards.append(card)
+    let id = game.enter(game.cards.count - 1, controller: seat)
+    if let index = game.index(of: id) {
+        game.battlefield[index].sick = false
+        game.battlefield[index].tapped = false
+    }
+    return id
+}
+
+private func basic(_ name: String, _ symbol: String) -> EngineCard {
+    EngineCard(CardPrinting(json: [
+        "id": .string(name), "name": .string(name), "typeLine": .string("Basic Land — \(name)"),
+        "oracleText": .string("({T}: Add {\(symbol)}.)"), "colorIdentity": .array([.string(symbol)]),
+    ]))
+}
+
+@Test func manlandAnimatesFromOtherLandsAndRevertsAtEndOfTurn() throws {
+    let game = try themeTable()
+    let colonnade = put(game, try modern("Celestial Colonnade"), seat: 0)
+    for _ in 0..<3 { put(game, basic("Plains", "W"), seat: 0) }
+    for _ in 0..<2 { put(game, basic("Island", "U"), seat: 0) }
+    game.useAbilities(0)
+    let land = try #require(game.battlefield.first { $0.id == colonnade })
+    #expect(land.isCreature && land.power == 4 && land.has(.flying) && land.has(.vigilance))
+    #expect(!land.tapped, "manland se neklepl na vlastní oživení")
+    game.endThemeEffects()
+    let after = try #require(game.battlefield.first { $0.id == colonnade })
+    #expect(!after.isCreature && after.power == 0)
+}
+
+@Test func cantBlockStopsTheBestBlocker() throws {
+    let game = try themeTable()
+    let attacker = put(game, try modern("Benalish Veteran"), seat: 0)
+    let wall = put(game, try modern("Aetherling"), seat: 1)
+    game.apply([.cantBlock], controller: 0, source: nil, x: 0)
+    let blocker = try #require(game.battlefield.first { $0.id == wall })
+    let swinging = try #require(game.battlefield.first { $0.id == attacker })
+    #expect(!game.canBlock(blocker, swinging))
+    game.endThemeEffects()
+    #expect(game.canBlock(try #require(game.battlefield.first { $0.id == wall }), swinging))
+}

@@ -837,6 +837,14 @@ extension EngineGame {
                 let pool = battlefield.filter { $0.isCreature && !cards[$0.card].legendary && (!own || $0.controller == seat) }
                 guard let best = pool.map(threat).max(), best >= 3 else { break }
                 value = 45 + best * Double(count)
+            case .animate:
+                // Hodnotí se v `chooseAbility` (záleží na zdroji).
+                break
+            case .cantBlock:
+                let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped && !$0.cantBlock }.count
+                let attackers = myCreatures.filter { $0.canAct && !$0.tapped }.count
+                guard blockers > 0, precombat, attackers > 0 else { break }
+                value = 30
             case .tapDown(let count, let stun):
                 // Klepnutí blokařů má smysl před útokem, se zamčením (stun) i jindy.
                 let blockers = battlefield.filter { $0.controller != seat && $0.isCreature && !$0.tapped }.count
@@ -933,6 +941,13 @@ extension EngineGame {
             if ability.tap && (permanent.tapped || (permanent.isCreature && !permanent.canAct)) { continue }
             if (ability.sacrifice || ability.extra.contains(.exileSelf)) && threat(permanent) > 3 { continue }
             guard let penalty = extraPenalty(ability.extra, seat: seat, source: permanent) else { continue }
+            if case .animate(let power, _, _)? = ability.effects.first {
+                // Manland: oživit jen před útokem a zaplatit z jiných zdrojů než ze sebe.
+                guard ability.effects.count == 1, let value = animateValue(permanent, power: power),
+                      withoutSource(permanent.id, { canPay(seat, ability.cost) }) else { continue }
+                if best == nil || value > best!.score { best = (ability, value) }
+                continue
+            }
             let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
             guard canPay(seat, ability.cost, extra: x),
@@ -951,7 +966,12 @@ extension EngineGame {
             battlefield[index].loyalty += loyalty
         } else {
             x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
-            guard pay(seat, ability.cost, extra: x) else { return }
+            let animates = ability.effects.contains { if case .animate = $0 { true } else { false } }
+            if animates {
+                guard withoutSource(permanent.id, { pay(seat, ability.cost) }) else { return }
+            } else {
+                guard pay(seat, ability.cost, extra: x) else { return }
+            }
         }
         if let index = self.index(of: permanent.id) {
             battlefield[index].usedAbility = true
@@ -970,7 +990,7 @@ extension EngineGame {
     // MARK: - Boj
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
-        guard blocker.isCreature, !blocker.tapped, !blocker.pacified else { return false }
+        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock else { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.has(.flying) && !blocker.has(.flying) && !blocker.has(.reach) { return false }
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.

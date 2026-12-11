@@ -259,6 +259,7 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    if let themed = themeEffects(text) { return themed }
     // „You may pay {2}. If you do, …“: platba je volitelná, efekty až po ní.
     if let match = Patterns.payThen.first(text) {
         let inner = parseEffects(match[2])
