@@ -121,3 +121,17 @@ Channel je schopnost karty v ruce; AI ji použije po kouzlech, když efekt teď 
 | `as long as ~ is monstrous, it has hexproof and indestructible.` | `monstrousKeywords` |
 | `{2}{g}{u}: adapt 1.` | `.adapt(1)` |
 | `channel — {1}{r}, discard ~: it deals 2 damage to any target.` | `channel` (náklad bez „discard ~“) |
+
+## Class (CR 716) a level up (CR 711)
+
+Úrovně jsou samostatné modely téže karty (`classLevels`, `levelBands`). Permanent při změně úrovně dostane model
+úrovně, skutečná karta zůstává v `printed` (do hřbitova jde ona). Class: model úrovně N má schopnosti všech úrovní
+do N, „when this Class becomes level N“ se spustí jen při dosažení N. Level up: pásy se nesčítají, platí nejvyšší
+dosažený. AI zvedá Class po kouzlech, když zbývá mana, a level up, když je další pás nejvýš tři úrovně daleko.
+
+| Věta | Efekt |
+| --- | --- |
+| `{2}{u}: level 2` | začátek úrovně 2 s nákladem |
+| `when ~ becomes level 2, draw two cards.` | `levelTriggers[2]` |
+| `level up {1}{g}` | aktivovaná `.levelUp` (žeton „level“) |
+| `level 2-5` / `level 6+` a pod tím `1/1` | pás od úrovně 2 / 6 se sílou a odolností |

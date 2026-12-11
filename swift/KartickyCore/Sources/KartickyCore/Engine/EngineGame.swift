@@ -145,6 +145,9 @@ struct Permanent {
     var named: [String: Int] = [:]
     /// Monstrózní (CR 701.37b): monstrosity už podruhé nic neudělá.
     var monstrous = false
+    /// Úroveň Class (CR 716.3: vstupuje na úrovni 1) a pás level up (0 = karta bez pásu).
+    var classLevel = 1
+    var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
     var tapped = false
@@ -1521,6 +1524,7 @@ final class EngineGame {
                 if battlefield[index].counters > 0 { addCounters(index, 1) }
                 for name in battlefield[index].named.keys where battlefield[index].named[name]! > 0 { battlefield[index].named[name]! += 1 }
                 if battlefield[index].types.contains(.planeswalker) { battlefield[index].loyalty += 1 }
+                refreshBand(index)
             }
             for seat in opponents(of: controller) where players[seat].poison > 0 { players[seat].poison += 1 }
             refreshStatics()
@@ -1596,6 +1600,11 @@ final class EngineGame {
             battlefield[index].baseKeywords.formUnion(model.monstrousKeywords)
             note(controller, "\(model.name) je monstrózní (+\(count))")
             push(model.effects(.becomesMonstrous), controller: controller, source: source, x: count)
+            refreshStatics()
+        case .levelUp:
+            guard let source, let index = index(of: source) else { break }
+            battlefield[index].named["level", default: 0] += 1
+            refreshBand(index)
             refreshStatics()
         case .adapt(let amount):
             // CR 701.46a: jen když na zdroji nejsou žetony +1/+1.
@@ -1682,6 +1691,50 @@ final class EngineGame {
         touch(seat, real)
         note(seat, "otáčí lícem nahoru: \(model.name)")
         push(model.effects(.turnedFaceUp), controller: seat, source: id)
+        refreshStatics()
+        resolveStack()
+        return true
+    }
+
+    /// Permanent dostane jiný model téže karty (úroveň Class, pás level up): typy, síla, odolnost, schopnosti, mana.
+    /// Skutečná karta zůstává v `printed`, takže při odchodu z bojiště jde do zóny ona.
+    func become(_ index: Int, model: EngineCard) {
+        let real = battlefield[index].printed ?? battlefield[index].card
+        cards.append(model)
+        battlefield[index].card = cards.count - 1
+        battlefield[index].printed = real
+        battlefield[index].types = model.types
+        battlefield[index].basePower = model.power
+        battlefield[index].baseToughness = model.toughness
+        battlefield[index].baseKeywords = model.keywords
+        battlefield[index].mana = model.mana
+    }
+
+    /// Level up (CR 711.2): podle počtu žetonů úrovně platí nejvyšší dosažený pás.
+    func refreshBand(_ index: Int) {
+        let base = cards[battlefield[index].printed ?? battlefield[index].card]
+        guard !base.levelBands.isEmpty else { return }
+        let level = battlefield[index].named["level"] ?? 0
+        let band = base.levelBands.last { $0.minimum <= level }
+        guard (band?.minimum ?? 0) != battlefield[index].band else { return }
+        become(index, model: band?.model ?? base)
+        battlefield[index].band = band?.minimum ?? 0
+        note(battlefield[index].controller, "\(base.name) má úroveň \(level)")
+    }
+
+    /// Class (CR 716.2a): zaplať náklad další úrovně, karta dostane její schopnosti a spustí „becomes level N“.
+    @discardableResult
+    func gainClassLevel(_ id: Int) -> Bool {
+        guard let start = index(of: id) else { return false }
+        let seat = battlefield[start].controller
+        let base = cards[battlefield[start].printed ?? battlefield[start].card]
+        let next = battlefield[start].classLevel + 1
+        guard let level = base.classLevels.first(where: { $0.level == next }), pay(seat, level.cost),
+              let index = index(of: id) else { return false }
+        become(index, model: level.model)
+        battlefield[index].classLevel = next
+        note(seat, "\(base.name): úroveň \(next)")
+        push(level.model.levelTriggers[next] ?? [], controller: seat, source: id)
         refreshStatics()
         resolveStack()
         return true

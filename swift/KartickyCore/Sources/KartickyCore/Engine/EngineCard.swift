@@ -213,6 +213,8 @@ enum Effect: Hashable, Sendable {
     case monstrosity(Amount)
     /// Adapt N (CR 701.46): N žetonů +1/+1 na zdroj, jen když na něm žádné nejsou.
     case adapt(Amount)
+    /// Level up (CR 702.87): žeton úrovně na zdroj; od dané úrovně platí jiný pás (síla, odolnost, schopnosti).
+    case levelUp
 
     /// Efekt míří na soupeře nebo jeho věci (pro rozhodování, kdy kouzlo seslat).
     var isRemoval: Bool {
@@ -352,6 +354,19 @@ struct Activated: Hashable, Sendable {
     var effects: [Effect]
     /// Další části nákladu kromě many a tapnutí („sacrifice a creature“, „discard a card“, „pay 2 life“ …).
     var extra: [ExtraCost] = []
+}
+
+/// Úroveň Class (CR 716.2a): „{cost}: Level N“ a co karta na té úrovni umí.
+struct ClassLevel: Sendable {
+    var level: Int
+    var cost: EngineCost
+    var model: EngineCard
+}
+
+/// Pás úrovní karty s level up (CR 711.2): platí od `minimum` žetonů úrovně.
+struct LevelBand: Sendable {
+    var minimum: Int
+    var model: EngineCard
 }
 
 /// Nemanová část nákladu aktivované schopnosti.
@@ -535,6 +550,12 @@ struct EngineCard: Sendable {
     /// Schopnosti, které fungují ze hřbitova (CR 113.6k: „exile ~ from your graveyard: …“, unearth, embalm, eternalize,
     /// encore, scavenge, „return ~ from your graveyard to …“).
     var graveyardAbilities: [GraveyardAbility] = []
+    /// Class (CR 716): úrovně 2, 3 … s nákladem; model úrovně obsahuje schopnosti všech úrovní do ní.
+    var classLevels: [ClassLevel] = []
+    /// Level up (CR 711): pásy úrovní („LEVEL 2-5“), model pásu má vlastní sílu, odolnost a schopnosti.
+    var levelBands: [LevelBand] = []
+    /// „When this Class becomes level N, …“ (CR 716.4).
+    var levelTriggers: [Int: [Effect]] = [:]
     /// Megamorph: při otočení +1/+1 žeton. Disguise: lícem dolů má ward {2}.
     var megamorph = false
     var disguise = false

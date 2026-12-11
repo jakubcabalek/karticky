@@ -148,6 +148,11 @@ private enum Patterns {
     )
     static let voteDilemma = Rx(#"each player votes for ([a-z' ]+?) or ([a-z' ]+?)\. for each \1 vote, (.+?)\. for each \2 vote, (.+?)(?:\.|$)"#)
     static let energyCost = Rx("^pay (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})$")
+    static let classLevel = Rx(#"^((?:\{[^}]+\})+): level (\d+)$"#)
+    static let levelBand = Rx(#"^level (\d+)(?:-\d+|\+)$"#)
+    static let bandStats = Rx(#"^(\d+)/(\d+)$"#)
+    static let levelUp = Rx(#"^level up ((?:\{[^}]+\})+)$"#)
+    static let becomesLevel = Rx(#"^when ~ becomes level (\d+), (.*)$"#)
     static let monstrosity = Rx(#"^(monstrosity|adapt) (x|\d+)(, where x is)?"#)
     static let energyGain = Rx("you get (?:((?:\\{e\\})+)|(\(numberPattern)) \\{e\\})")
     // Pojmenované žetony (CR 122): jméno je jedno slovo („charge“, „quest“, „shield“), ne +1/+1.
@@ -812,7 +817,7 @@ extension EngineCard {
             text = text.replacingOccurrences(of: name, with: "~")
         }
         for alias in ["this creature", "this artifact", "this enchantment", "this land", "this permanent", "this vehicle",
-                      "this equipment", "this aura", "this planeswalker", "this saga", "this spell", "this card"] {
+                      "this equipment", "this aura", "this planeswalker", "this saga", "this class", "this spell", "this card"] {
             text = text.replacingOccurrences(of: alias, with: "~")
         }
         text = text.replacingOccurrences(of: "enters the battlefield", with: "enters")
@@ -837,8 +842,42 @@ extension EngineCard {
         var paragraphs = text.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         // „Choose one —“ a odrážky: režimy jako samostatné odstavce za hlavičkou.
         var index = 0
+        // Class a level up: stav karty před první úrovní a rozpracovaná úroveň / pás.
+        var levelBase: EngineCard?
+        var levels: [ClassLevel] = []
+        var bands: [LevelBand] = []
+        var pendingLevel: (level: Int, cost: EngineCost)?
+        var pendingBand: Int?
+        func closeLevel(_ current: EngineCard) {
+            var model = current
+            model.finish(card, known: known, unknown: unknown)
+            if let pending = pendingLevel { levels.append(ClassLevel(level: pending.level, cost: pending.cost, model: model)) }
+            if let pending = pendingBand { bands.append(LevelBand(minimum: pending, model: model)) }
+        }
         while index < paragraphs.count {
             let paragraph = paragraphs[index]
+            if let match = Patterns.classLevel.first(paragraph) {
+                if levelBase == nil { levelBase = self } else { closeLevel(self) }
+                pendingLevel = (Int(match[2]) ?? 2, EngineCost(match[1]))
+                known += 1
+                index += 1
+                continue
+            }
+            if let match = Patterns.levelBand.first(paragraph) {
+                if levelBase == nil { levelBase = self } else { closeLevel(self) }
+                // Pásy se nesčítají (CR 711.2a): každý začíná od karty bez pásu.
+                self = levelBase!
+                pendingBand = Int(match[1]) ?? 1
+                known += 1
+                index += 1
+                continue
+            }
+            if pendingBand != nil, let match = Patterns.bandStats.first(paragraph) {
+                power = Int(match[1]) ?? power
+                toughness = Int(match[2]) ?? toughness
+                index += 1
+                continue
+            }
             var bullets: [String] = []
             while index + 1 < paragraphs.count, paragraphs[index + 1].hasPrefix("•") {
                 bullets.append(String(paragraphs[index + 1].dropFirst()).trimmingCharacters(in: .whitespaces))
@@ -860,6 +899,17 @@ extension EngineCard {
             }
             index += 1
         }
+        if let base = levelBase {
+            closeLevel(self)
+            self = base
+            classLevels = levels
+            levelBands = bands
+        }
+        finish(card, known: known, unknown: unknown)
+    }
+
+    /// Dopočty po přečtení odstavců (podpora, statické schopnosti, hodnota).
+    private mutating func finish(_ card: CardPrinting, known: Int, unknown: Int) {
         if scaling != nil {
             // Hvězdička v síle (*/*, */4, 1+*) se počítá jako 0 (nebo 1) a celý počet přidá `scaling`.
             if card.power?.contains("*") == true { power = card.power == "1+*" ? 1 : 0 }
@@ -965,6 +1015,16 @@ extension EngineCard {
             guard !effects.isEmpty else { return false }
             triggers[.becomesMonstrous, default: []] += effects
             if enters { triggers[.etb, default: []] += effects }
+            return true
+        }
+        if let match = Patterns.levelUp.first(text) {
+            activated.append(Activated(cost: EngineCost(match[1]), effects: [.levelUp]))
+            return true
+        }
+        if let match = Patterns.becomesLevel.first(text) {
+            let effects = parseEffects(match[2])
+            guard !effects.isEmpty else { return false }
+            levelTriggers[Int(match[1]) ?? 2, default: []] += effects
             return true
         }
         if text.hasPrefix("as long as ~ is monstrous, it has ") {

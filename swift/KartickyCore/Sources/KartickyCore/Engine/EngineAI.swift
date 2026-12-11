@@ -292,6 +292,7 @@ extension EngineGame {
         }
         guard !finished, players[seat].alive else { return }
         useGraveyard(seat, precombat: precombat)
+        levelClasses(seat)
         useAbilities(seat)
         channelCards(seat)
         if !precombat { cycleCards(seat) }
@@ -874,6 +875,9 @@ extension EngineGame {
                 let outcome = voteOutcome(seat, vote)
                 let total = outcome.applied.reduce(0.0) { sum, pick in sum + Double(pick.times) * outcome.values[pick.option] }
                 value = total > 0 ? total : nil
+            case .levelUp:
+                // Cena úrovně se počítá v `growthBonus` podle toho, jak daleko je další pás.
+                value = 0
             case .monstrosity(let count), .adapt(let count):
                 // Bonus za „becomes monstrous“ a podmínky (už monstrózní, už má žetony) dořeší `chooseAbility`.
                 let added = Double(max(0, amount(count)))
@@ -986,11 +990,29 @@ extension EngineGame {
                 bonus += score(model.effects(.becomesMonstrous), seat: seat, x: added, precombat: true) ?? 0
             case .adapt:
                 if permanent.counters > 0 { return nil }
+            case .levelUp:
+                // Vyplatí se, jen když další pás (nová síla a schopnosti) je nejvýš tři úrovně daleko.
+                let base = cards[permanent.printed ?? permanent.card]
+                let level = permanent.named["level"] ?? 0
+                guard let next = base.levelBands.first(where: { $0.minimum > level }) else { return nil }
+                let distance = next.minimum - level
+                if distance > 3 { return nil }
+                bonus += 35 - 5 * Double(distance - 1)
             default:
                 break
             }
         }
         return bonus
+    }
+
+    /// Class (CR 716.2a): další úroveň jako sorcery, když na ni po kouzlech zbývá mana.
+    private func levelClasses(_ seat: Int) {
+        for permanent in battlefield where permanent.controller == seat {
+            let base = cards[permanent.printed ?? permanent.card]
+            guard let next = base.classLevels.first(where: { $0.level == permanent.classLevel + 1 }),
+                  canPay(seat, next.cost) else { continue }
+            gainClassLevel(permanent.id)
+        }
     }
 
     /// Channel (CR 207.2c): odhoď kartu z ruky za její schopnost, když se vyplatí. Země jen při dostatku zemí,

@@ -691,3 +691,65 @@ private let captain = card("Kalemne's Captain", "Creature — Giant Soldier", "{
     #expect(game.players[0].graveyard.contains(tanuki))
     #expect(game.battlefield.filter { $0.controller == 0 && $0.types.contains(.land) }.count == 4)
 }
+
+// MARK: - Class (CR 716) a level up (CR 711)
+
+private let wizardClass = card("Wizard Class", "Enchantment — Class", "{U}", text: "(Gain the next level as a sorcery to add its ability.)\nYou have no maximum hand size.\n{2}{U}: Level 2\nWhen this Class becomes level 2, draw two cards.\n{4}{U}: Level 3\nWhenever you draw a card, put a +1/+1 counter on target creature you control.")
+private let tuskcaller = card("Kazandu Tuskcaller", "Creature — Human Shaman", "{1}{G}", text: "Level up {1}{G} ({1}{G}: Put a level counter on this. Level up only as a sorcery.)\nLEVEL 2-5\n1/1\n{T}: Create a 3/3 green Elephant creature token.\nLEVEL 6+\n1/1\n{T}: Create two 3/3 green Elephant creature tokens.", power: "1", toughness: "1")
+
+@Test func classLevelsAreReadSeparately() {
+    let model = EngineCard(wizardClass)
+    #expect(model.classLevels.map(\.level) == [2, 3])
+    #expect(model.classLevels.first?.cost == EngineCost("{2}{U}"))
+    #expect(model.classLevels.first?.model.levelTriggers[2] == [.draw(.fixed(2))])
+    // Úroveň 1 nemá schopnosti vyšších úrovní, úroveň 3 má všechny.
+    #expect(model.levelTriggers.isEmpty && model.triggers[.drawCard] == nil)
+    #expect(model.classLevels.last?.model.triggers[.drawCard] != nil)
+    #expect(model.support == .full)
+}
+
+@Test func gainingClassLevelTriggersAndAddsAbilities() {
+    let game = table()
+    game.players[0].library = (0..<5).map { _ in add(game, forest) }
+    let id = put(game, wizardClass)
+    game.players[0].floating = Array(repeating: ManaBit.anyColor, count: 3)
+    #expect(game.gainClassLevel(id))
+    #expect(game.players[0].hand.count == 2)
+    #expect(game.battlefield.first { $0.id == id }?.classLevel == 2)
+    // Na úroveň 3 chybí mana.
+    #expect(!game.gainClassLevel(id))
+    // Při odchodu jde do hřbitova skutečná karta.
+    let real = game.battlefield.first { $0.id == id }!.printed!
+    game.remove(id, to: .graveyard)
+    #expect(game.players[0].graveyard.last == real)
+}
+
+@Test func levelUpBandsChangeAbilities() {
+    let model = EngineCard(tuskcaller)
+    #expect(model.levelBands.map(\.minimum) == [2, 6])
+    #expect(model.activated.map(\.effects) == [[.levelUp]])
+    #expect(model.levelBands[0].model.activated.count == 2)
+    #expect(model.support == .full)
+
+    let game = table()
+    let id = put(game, tuskcaller)
+    game.apply([.levelUp], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.band == 0)
+    game.apply([.levelUp], controller: 0, source: id, x: 0)
+    #expect(game.battlefield.first { $0.id == id }?.band == 2)
+    #expect(game.cards[game.battlefield.first { $0.id == id }!.card].activated.count == 2)
+    // AI: pás 2–5 dělá slony, takže je použije.
+    for _ in 0..<2 { put(game, forest) }
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.contains { $0.isToken && $0.power == 3 })
+}
+
+@Test func aiLevelsUpTowardsNextBand() {
+    let game = table()
+    for _ in 0..<2 { put(game, forest) }
+    let id = put(game, tuskcaller)
+    game.active = 0
+    game.useAbilities(0)
+    #expect(game.battlefield.first { $0.id == id }?.named["level"] == 1)
+}
