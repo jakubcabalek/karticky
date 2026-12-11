@@ -106,3 +106,18 @@ AI je po kouzlech zkusí v hlavní fázi (unearth a encore jen před bojem), kdy
 | `embalm {5}{w}` / `eternalize {2}{w}{w}` | žeton kopie (eternalize 4/4) |
 | `encore {3}{r}` | žeton kopie s haste za každého soupeře, na konci tahu pryč |
 | `scavenge {4}{b}` | +1/+1 žetony podle síly karty na tvou bytost |
+
+## Monstrosity (CR 701.37), adapt (CR 701.46) a channel (CR 207.2c)
+
+Monstrosity přidá žetony jen bytosti, která ještě není monstrózní, a spustí „when ~ becomes monstrous“ s X = N.
+Adapt přidá žetony jen bytosti bez +1/+1 žetonů. AI schopnost nepoužije, když by nic neudělala.
+Channel je schopnost karty v ruce; AI ji použije po kouzlech, když efekt teď za něco stojí (země až při dostatku zemí).
+
+| Věta | Efekt |
+| --- | --- |
+| `{5}{w}{w}: monstrosity 3.` | `.monstrosity(3)` (X v nákladu: `.monstrosity(.x)`, „where X is …“: odhad 3) |
+| `when ~ becomes monstrous, …` | spouštěč `.becomesMonstrous` |
+| `when ~ enters or becomes monstrous, …` | `.etb` i `.becomesMonstrous` |
+| `as long as ~ is monstrous, it has hexproof and indestructible.` | `monstrousKeywords` |
+| `{2}{g}{u}: adapt 1.` | `.adapt(1)` |
+| `channel — {1}{r}, discard ~: it deals 2 damage to any target.` | `channel` (náklad bez „discard ~“) |
