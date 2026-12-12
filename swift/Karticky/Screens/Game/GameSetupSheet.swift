@@ -8,6 +8,9 @@ struct GameSetupSheet: View {
     @Environment(GameModel.self) private var model
     @Environment(AppModel.self) private var library
     @Environment(\.dismiss) private var dismiss
+    /// Sdílený stůl (v náhledech a snímcích chybí, sekce se pak neukáže).
+    @Environment(SharedTable.self) private var sharedTable: SharedTable?
+    @State private var sharing = false
 
     @State private var format: GameFormat? = .commander
     @State private var players = 4
@@ -22,6 +25,7 @@ struct GameSetupSheet: View {
             Form {
                 ScreenHeader("Nastavení hry", lore: "Kdo sedí u stolu", compact: true)
                     .kartickyHeaderRow()
+                if let sharedTable { sharedTableSection(sharedTable) }
                 newGameSection
                 playersSection
                 tableSection
@@ -33,6 +37,9 @@ struct GameSetupSheet: View {
             .kartickyNavigationTitle("Nastavení hry")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { saveNames(); dismiss() } }
+            }
+            .sheet(isPresented: $sharing) {
+                if let sharedTable { SharedTableSheet().environment(sharedTable) }
             }
             .onAppear(perform: loadDraft)
             // Jména se uloží i po stažení listu dolů, nejen přes Hotovo.
@@ -272,6 +279,37 @@ struct GameSetupSheet: View {
 
 extension GameSetupSheet {
     // MARK: - Historie
+
+    // MARK: - Sdílet stůl
+
+    private func sharedTableSection(_ table: SharedTable) -> some View {
+        Section {
+            Button {
+                sharing = true
+            } label: {
+                HStack {
+                    Label("Sdílet stůl", systemImage: "dot.radiowaves.left.and.right")
+                    Spacer(minLength: 8)
+                    Text(verbatim: sharedTableStatus(table))
+                        .font(.subheadline)
+                        .foregroundStyle(table.isConnected ? Color.kartickyPositive : Color.kartickyMuted)
+                }
+            }
+        } footer: {
+            Text("Víc telefonů u stolu ukazuje stejné počítadlo: ťuknutí na jednom se ukáže všem.")
+        }
+        .kartickyRow()
+    }
+
+    private func sharedTableStatus(_ table: SharedTable) -> String {
+        switch table.role {
+        case .off: String(localized: "Vypnuto")
+        case .hosting:
+            table.guests.isEmpty ? String(localized: "Čeká na ostatní") : String(localized: "Připojeno telefonů: \(table.guests.count)")
+        case .joining: String(localized: "Připojuji se…")
+        case .joined: String(localized: "Připojeno")
+        }
+    }
 
     private var historySection: some View {
         let game = model.game

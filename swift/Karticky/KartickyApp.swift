@@ -9,6 +9,7 @@ struct KartickyApp: App {
     @State private var game = GameModel.live()
     @State private var stats = StatsModel.live()
     @State private var account = AccountModel.live()
+    @State private var sharedTable = SharedTable()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(PriceSettings.currencyKey) private var priceCurrency = PriceCurrency.eur
     @AppStorage(PriceSettings.inCzkKey) private var pricesInCzk = false
@@ -31,6 +32,7 @@ struct KartickyApp: App {
                 .environment(game)
                 .environment(stats)
                 .environment(account)
+                .environment(sharedTable)
                 .environment(\.priceDisplay, display)
                 // Převzetí dat z Expo aplikace (jednou) proběhne před prvním načtením knihovny a hry.
                 .task {
@@ -61,10 +63,13 @@ struct KartickyApp: App {
                 Task { await prices.refresh(model) }
                 // Změny z ostatních zařízení.
                 Task { await account.pull() }
+                // Sdílený stůl se po návratu znovu spojí.
+                sharedTable.resume()
             // Odcházející aplikace uloží hned, ne až po zpoždění.
             default:
                 Task { await model.saveNow() }
                 Task { await game.saveNow() }
+                if phase == .background { sharedTable.pause() }
                 Task { await stats.saveNow() }
                 PriceBackgroundRefresh.schedule()
             }

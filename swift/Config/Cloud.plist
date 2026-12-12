@@ -10,11 +10,13 @@
         </dict>
     </array>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Kartičky se spojí s telefonem kamaráda vedle tebe, abyste si vyměnili odehrané hry a statistiky.</string>
+    <string>Kartičky se spojí s telefony kamarádů u stolu: sdílené počítadlo životů a výměna odehraných her a statistik.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_karticky-hry._tcp</string>
         <string>_karticky-hry._udp</string>
+        <string>_karticky-stul._tcp</string>
+        <string>_karticky-stul._udp</string>
     </array>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array><string>com.jakubcabalek.karticky.prices</string></array>

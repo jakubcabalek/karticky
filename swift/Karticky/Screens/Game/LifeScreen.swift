@@ -9,6 +9,8 @@ import UIKit
 struct LifeScreen: View {
     @Environment(GameModel.self) private var model
     @Environment(StatsModel.self) private var stats
+    /// Sdílený stůl (v náhledech a snímcích chybí).
+    @Environment(SharedTable.self) private var sharedTable: SharedTable?
     /// Zavře Hru (hra zůstane uložená) a vrátí se na Sbírku.
     var onClose: () -> Void = {}
 
@@ -123,6 +125,7 @@ struct LifeScreen: View {
                     canUndo: !model.game.history.isEmpty,
                     isPicking: model.isPicking,
                     dayNight: model.game.dayNight,
+                    sharing: sharedTable?.isActive == true,
                     undo: { withAnimation(.snappy) { model.undo() } },
                     dice: { sheet = .dice },
                     pickFirst: { Task { await model.pickFirstPlayer() } },
@@ -199,6 +202,8 @@ struct GameControls: View {
     let canUndo: Bool
     let isPicking: Bool
     let dayNight: DayNight?
+    /// Telefon je u sdíleného stolu: u nastavení svítí zelená tečka.
+    var sharing = false
     let undo: () -> Void
     let dice: () -> Void
     let pickFirst: () -> Void
@@ -223,7 +228,12 @@ struct GameControls: View {
                 iconButton(isDay ? "sun.max.fill" : "moon.stars.fill", label: isDay ? "Den" : "Noc", action: toggleDayNight)
                     .foregroundStyle(isDay ? Color(hex: 0xF2C14E) : Color(hex: 0x9DB8E8))
             }
-            iconButton("slider.horizontal.3", label: "Nastavení hry", action: setup)
+            iconButton("slider.horizontal.3", label: sharing ? "Nastavení hry, stůl je sdílený" : "Nastavení hry", action: setup)
+                .overlay(alignment: .topTrailing) {
+                    if sharing {
+                        Circle().fill(Color(hex: 0x5BC07A)).frame(width: 8, height: 8).offset(x: -6, y: 8).allowsHitTesting(false)
+                    }
+                }
             iconButton("xmark", label: "Zavřít hru", action: close)
         }
         .padding(5)
