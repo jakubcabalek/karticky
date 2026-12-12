@@ -85,10 +85,6 @@ extension EngineGame {
             guard let index = mine.max(by: { size - battlefield[$0].basePower < size - battlefield[$1].basePower }) else { return }
             battlefield[index].tempPower += max(0, size - battlefield[index].basePower)
             battlefield[index].tempToughness += max(0, size - battlefield[index].baseToughness)
-        case .ifActiveHasMore(let what, let effects):
-            // Intervening if (CR 603.4): podmínka platí i při vyhodnocení.
-            guard active != controller, count(what, for: active) > count(what, for: controller) else { return }
-            apply(effects, controller: controller, source: source, x: 0)
         case .fetchBasic(let subtype, let tapped):
             if let position = players[controller].library.lastIndex(where: { cards[$0].basic && cards[$0].isType(subtype) }) {
                 enter(players[controller].library.remove(at: position), controller: controller, tapped: tapped)

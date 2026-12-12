@@ -237,6 +237,7 @@ struct EnginePlayer {
     var hand: [Int] = []
     var graveyard: [Int] = []
     var commanders: [Int] = []
+    var commanderColorCount = 0
     var inCommandZone: [Bool] = []
     var commanderCasts: [Int] = []
     /// Zranění od velitelů: index = sedadlo útočníka × 2 + pořadí velitele.
@@ -327,7 +328,7 @@ enum Destination {
 
 /// Výsledek jedné hry.
 public struct EngineGameResult: Sendable {
-    /// Sedadlo vítěze; `nil` = hra se do limitu tahů nerozhodla.
+    /// Sedadlo vítěze; `nil` = remíza nebo dosažení limitu tahů.
     public var winner: Int?
     /// Umístění podle sedadel (1 = vítěz; kdo zůstal u nerozhodnuté hry, dělí nejlepší místo).
     public var places: [Int]
@@ -427,6 +428,7 @@ final class EngineGame {
             var player = EnginePlayer()
             player.life = life
             player.commanders = deck.commanders.map { $0 + offset }
+            player.commanderColorCount = deck.identity.count
             player.inCommandZone = deck.commanders.map { _ in true }
             player.commanderCasts = deck.commanders.map { _ in 0 }
             player.combos = deck.combos.map { $0.map { $0 + offset } }
@@ -583,7 +585,7 @@ final class EngineGame {
         let winnerSeat = finished ? winner : nil
         return EngineGameResult(
             winner: winnerSeat, places: places,
-            turns: winnerSeat.map { players[$0].turns } ?? maxTurns,
+            turns: winnerSeat.map { players[$0].turns } ?? (finished ? players.map(\.turns).max() ?? 0 : maxTurns),
             reasons: players.map(\.lossReason), manaSpent: players.map(\.manaSpent),
             cardsDrawn: players.map(\.cardsDrawn), spellsCast: players.map(\.spellsCast),
             playerTurns: players.map(\.turns), comboWin: comboWin,
@@ -1208,13 +1210,13 @@ final class EngineGame {
 
     // MARK: - Mana
 
-    func availableMana(_ seat: Int) -> [ManaAvailable] {
+    func availableMana(_ seat: Int, excluding sourceID: Int? = nil) -> [ManaAvailable] {
         var units: [ManaAvailable] = []
         for (index, mask) in players[seat].floating.enumerated() {
             units.append(ManaAvailable(mask: mask, source: -1 - index))
         }
         for (index, permanent) in battlefield.enumerated()
-        where permanent.controller == seat && !permanent.tapped && !(permanent.mana.isEmpty && permanent.bonusMana.isEmpty) {
+        where permanent.controller == seat && permanent.id != sourceID && !permanent.tapped {
             if permanent.isCreature && !permanent.canAct { continue }
             for mask in permanent.mana.isEmpty ? permanent.bonusMana : permanent.mana {
                 units.append(ManaAvailable(mask: mask, source: index))
@@ -1260,13 +1262,13 @@ final class EngineGame {
         }.max { threat($0) < threat($1) }
     }
 
-    func canPay(_ seat: Int, _ cost: EngineCost, extra: Int = 0) -> Bool {
-        enginePayment(cost, extra: extra, units: availableMana(seat)) != nil
+    func canPay(_ seat: Int, _ cost: EngineCost, extra: Int = 0, excluding sourceID: Int? = nil) -> Bool {
+        enginePayment(cost, extra: extra, units: availableMana(seat, excluding: sourceID)) != nil
     }
 
     @discardableResult
-    func pay(_ seat: Int, _ cost: EngineCost, extra: Int = 0) -> Bool {
-        let units = availableMana(seat)
+    func pay(_ seat: Int, _ cost: EngineCost, extra: Int = 0, excluding sourceID: Int? = nil) -> Bool {
+        let units = availableMana(seat, excluding: sourceID)
         guard let used = enginePayment(cost, extra: extra, units: units) else { return false }
         var usedUnits = [Bool](repeating: false, count: units.count)
         var tappedSources = Set<Int>()
@@ -1363,7 +1365,7 @@ final class EngineGame {
             : graveyardIndex != nil ? (model.flashback ?? model.cost)
             : spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil && prepared == nil)
         // Convoke: kolik obecné many zaplatí bytosti (ty se klepnou až po zaplacení zbytku).
-        let convoked = graveyardIndex == nil && !faceDown && model.convoke
+        let convoked = !free && graveyardIndex == nil && !faceDown && model.convoke
             ? spellCost(seat, adventureSide ?? card, fromHand: handIndex != nil, convoke: false).generic - cost.generic : 0
         // Kicker se platí navíc i ke kouzlu zdarma (CR 118.9d).
         let kickerCost = kicked ? cards[card].kicker : nil
@@ -1585,17 +1587,26 @@ final class EngineGame {
 
     func eliminate(_ seat: Int, _ reason: LossReason) {
         guard players[seat].alive, !finished else { return }
-        players[seat].place = aliveCount
-        players[seat].alive = false
-        players[seat].lossReason = reason
-        note(seat, "vypadává ze hry (\(reason.label))")
-        battlefield.removeAll { $0.controller == seat || $0.owner == seat }
+        eliminate([(seat, reason)])
+    }
+
+    /// CR 104.4a, 704.3: ztráty v jedné kontrole se projeví současně.
+    private func eliminate(_ losses: [(seat: Int, reason: LossReason)]) {
+        let place = aliveCount - losses.count + 1
+        let seats = Set(losses.map(\.seat))
+        for (seat, reason) in losses {
+            players[seat].place = place
+            players[seat].alive = false
+            players[seat].lossReason = reason
+            note(seat, "vypadává ze hry (\(reason.label))")
+        }
+        battlefield.removeAll { seats.contains($0.controller) || seats.contains($0.owner) }
         for index in battlefield.indices {
             if let host = battlefield[index].attachedTo, self.index(of: host) == nil { battlefield[index].attachedTo = nil }
-            if battlefield[index].attacking == seat { battlefield[index].attacking = nil }
+            if let defender = battlefield[index].attacking, seats.contains(defender) { battlefield[index].attacking = nil }
         }
-        stack.removeAll { $0.controller == seat }
-        if monarch == seat { monarch = nil }
+        stack.removeAll { seats.contains($0.controller) }
+        if let monarch, seats.contains(monarch) { self.monarch = nil }
         refreshStatics()
         let left = players.indices.filter { players[$0].alive }
         if left.count <= 1 {
@@ -1606,22 +1617,23 @@ final class EngineGame {
     }
 
     func checkState() {
+        refreshGraveyardTypeScaling()
         var changed = true
         var rounds = 0
         while changed && !finished && rounds < 50 {
             changed = false
             rounds += 1
-            for seat in players.indices where players[seat].alive {
-                if players[seat].life <= 0 {
-                    eliminate(seat, players[seat].lastHit)
-                    changed = true
-                } else if players[seat].poison >= 10 {
-                    eliminate(seat, .poison)
-                    changed = true
-                } else if players[seat].commanderDamage.contains(where: { $0 >= 21 }) {
-                    eliminate(seat, .commanderDamage)
-                    changed = true
-                }
+            let losses: [(seat: Int, reason: LossReason)] = players.indices.compactMap { seat in
+                let player = players[seat]
+                guard player.alive else { return nil }
+                if player.life <= 0 { return (seat, player.lastHit) }
+                if player.poison >= 10 { return (seat, .poison) }
+                if player.commanderDamage.contains(where: { $0 >= 21 }) { return (seat, .commanderDamage) }
+                return nil
+            }
+            if !losses.isEmpty {
+                eliminate(losses)
+                changed = true
             }
             if finished { return }
             var dead: [Int] = []
@@ -1643,6 +1655,10 @@ final class EngineGame {
             }
             batchFired = []
             for id in destroyed where destroy(id) { changed = true }
+            // CR 704.5h: deathtouch platí jen od předchozí kontroly, i když nezničitelnost zničení zabránila.
+            for index in battlefield.indices where battlefield[index].deathtouched {
+                battlefield[index].deathtouched = false
+            }
             for id in dead {
                 remove(id, to: .graveyard)
                 changed = true
@@ -1651,6 +1667,16 @@ final class EngineGame {
     }
 
     // MARK: - Efekty
+
+    private func refreshGraveyardTypeScaling() {
+        // Karta kouzla už je ve hřbitově, když se po vyhodnocení kontroluje smrtelné zranění.
+        if battlefield.contains(where: {
+            if case .graveyardTypes? = cards[$0.card].scaling?.count { return true }
+            return false
+        }) {
+            refreshStatics()
+        }
+    }
 
     /// Kolik toho hráč má (pro sílu „podle počtu“).
     func count(_ what: Count, for seat: Int) -> Int {
@@ -1662,6 +1688,7 @@ final class EngineGame {
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count
         case .creatures: return mine(\.isCreature)
+        case .party: return partySize(seat)
         case .artifacts: return mine { $0.types.contains(.artifact) }
         case .enchantments: return mine { $0.types.contains(.enchantment) }
         case .subtype(let type): return mine { $0.isCreature && cards[$0.card].subtypes.contains(type) }
@@ -1673,6 +1700,13 @@ final class EngineGame {
                 .reduce(0) { $0 + cards[$1.card].manaValue }
         case .opponentGraveyards:
             return players.indices.filter { $0 != seat }.reduce(0) { $0 + players[$1].graveyard.count }
+        case .graveyardTypes(let opponentsOnly):
+            let seats = opponentsOnly ? opponents(of: seat) : players.indices.filter { players[$0].alive }
+            var types = CardTypes()
+            for other in seats {
+                for card in players[other].graveyard { types.formUnion(cards[card].typesInGraveyard) }
+            }
+            return types.rawValue.nonzeroBitCount
         case .graveyard(let creaturesOnly, let spellsOnly, let all):
             let seats = all ? Array(players.indices) : [seat]
             return seats.flatMap { players[$0].graveyard }.filter { card in
@@ -1724,9 +1758,45 @@ final class EngineGame {
     func apply(_ effects: [Effect], controller: Int, source: Int?, x: Int) {
         resolvingEffects += 1
         defer { resolvingEffects -= 1 }
-        for effect in effects {
-            guard !finished, players[controller].alive else { return }
-            apply(effect, controller: controller, source: source, x: x)
+        // Vnořený efekt vyřeš před zbytkem věty. Rekurzivní volání velkého switchu
+        // při plánování tahu vyčerpávalo zásobník pracovního vlákna.
+        var remaining = effects[...]
+        var currentX = x
+        var pending: [(ArraySlice<Effect>, Int)] = []
+        var first = true
+        while !finished && players[controller].alive {
+            guard let effect = remaining.popFirst() else {
+                guard let next = pending.popLast() else { break }
+                (remaining, currentX) = next
+                continue
+            }
+            if !first { refreshGraveyardTypeScaling() }
+            first = false
+            let inner: [Effect]
+            let innerX: Int
+            switch effect {
+            case .ifActiveHasMore(let what, let effects):
+                // CR 603.4: podmínka musí stále platit při vyhodnocení.
+                guard active != controller, count(what, for: active) > count(what, for: controller) else { continue }
+                inner = effects
+                innerX = 0
+            case .payThen(let cost, let effects):
+                guard wantsToPay(cost, for: effects, seat: controller), pay(controller, cost) else { continue }
+                inner = effects
+                innerX = currentX
+            case .dice(let sides, let rows):
+                let result = Int.random(in: 1...max(1, sides), using: &random)
+                note(controller, "hází k\(sides): \(result)")
+                guard let row = rows.first(where: { $0.low <= result && result <= $0.high }) else { continue }
+                inner = row.effects
+                innerX = currentX
+            default:
+                apply(effect, controller: controller, source: source, x: currentX)
+                continue
+            }
+            if !remaining.isEmpty { pending.append((remaining, currentX)) }
+            remaining = inner[...]
+            currentX = innerX
         }
     }
 
@@ -1913,10 +1983,8 @@ final class EngineGame {
             }
         case .tuckSelf:
             break
-        case .payThen(let cost, let inner):
-            if wantsToPay(cost, for: inner, seat: controller), pay(controller, cost) {
-                apply(inner, controller: controller, source: source, x: x)
-            }
+        case .payThen, .dice, .ifActiveHasMore:
+            assertionFailure("Vnořené efekty zpracovává smyčka apply(_:controller:source:x:).")
         case .sacrificeSelf:
             if let source, index(of: source) != nil { sacrifice(source) }
         case .bounceSelf:
@@ -1929,6 +1997,9 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .partyCombat(let target, let sourceColors):
+            let colors = source.flatMap { index(of: $0) }.map { colorsOf(battlefield[$0]) } ?? sourceColors
+            resolvePartyCombat(controller, target: target, colors: colors)
         case .counters(let amount, let target):
             let count = value(amount)
             switch target {
@@ -2040,7 +2111,7 @@ final class EngineGame {
                 let card = players[controller].graveyard.remove(at: pick.index)
                 players[controller].library.append(card)
             }
-        case .ifActiveHasMore, .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
+        case .fetchBasic, .edictLostLifeGreatestPower, .menaceToAttackersOfOpponents, .doubleStrikeDistinctPowers, .minusCounterNonColor, .bounceLandOrSacrifice:
             applyQueue(effect, controller: controller, source: source)
         case .untapCountered, .raiseTribe, .revealUntilLand, .manaFromCounters, .winGame, .opponentsDrawYouMatch, .raiseMilled, .setBase:
             applyQueue(effect, controller: controller, source: source)
@@ -2143,13 +2214,6 @@ final class EngineGame {
                 note(seat, "dostává emblém")
             }
             refreshStatics()
-        case .dice(let sides, let rows):
-            // CR 706.2: výsledek hodu vybere řádek tabulky.
-            let result = Int.random(in: 1...max(1, sides), using: &random)
-            note(controller, "hází k\(sides): \(result)")
-            if let row = rows.first(where: { $0.low <= result && result <= $0.high }) {
-                apply(row.effects, controller: controller, source: source, x: x)
-            }
         case .explore(let onTarget):
             explore(controller, creature: onTarget ? bestOwnCreature(controller) : source)
         case .connive(let amount, let onTarget):
@@ -2378,20 +2442,17 @@ final class EngineGame {
             }
             exiled.append(card)
         }
-        // Zbytek dospod v náhodném pořadí.
-        exiled.shuffle(using: &random)
-        players[seat].library.insert(contentsOf: exiled, at: 0)
-        guard let found else { return }
-        note(seat, "objevuje (discover \(limit)): \(cards[found].name)")
-        if cards[found].support != .none, cards[found].modes.first?.isEmpty != true || cards[found].isPermanent {
-            players[seat].playable.append(PlayableExile(card: found, window: .thisTurn, since: players[seat].turns, spellsOnly: true, free: true))
-            if !cast(seat, card: found, handIndex: nil, commanderSlot: nil, exileIndex: players[seat].playable.count - 1) {
-                players[seat].playable.removeLast()
+        if let found {
+            note(seat, "objevuje (discover \(limit)): \(cards[found].name)")
+            // CR 608.2g: kouzlo počká na zásobníku, dokud nedoběhne celý původní efekt.
+            let model = cards[found]
+            let playable = model.support != .none && (model.isPermanent || model.modes.first?.isEmpty == false)
+                && extraPenalty(model.castExtra, seat: seat, source: nil) != nil
+            if !playable || !putOnStack(seat, card: found, handIndex: nil, commanderSlot: nil, x: 0, mode: 0, free: true) {
                 players[seat].hand.append(found)
             }
-        } else {
-            players[seat].hand.append(found)
         }
+        players[seat].library.insert(contentsOf: exiled.shuffled(using: &random), at: 0)
     }
 
     /// Index modelu druhé strany karty v `cards` (přidá se jednou).

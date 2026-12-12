@@ -7,12 +7,13 @@ const response = (status, body) => ({ ok: status >= 200 && status < 300, status,
 
 test('a double-faced card takes its image and type from the front face; prices become numbers', () => {
   const card = plain(scryfall.parseCard({
-    id: 'id1', oracle_id: 'o1', name: 'Delver of Secrets // Insectile Aberration', set: 'isd', set_name: 'Innistrad',
+    id: 'id1', oracle_id: 'o1', name: 'Delver of Secrets // Insectile Aberration', layout: 'transform', set: 'isd', set_name: 'Innistrad',
     collector_number: '51', lang: 'en', rarity: 'common',
     card_faces: [{ type_line: 'Creature — Human Wizard', mana_cost: '{U}', image_uris: { small: 's.jpg', normal: 'n.jpg' } }, {}],
     prices: { eur: '0.25', eur_foil: null, usd: '0.31', usd_foil: 'not a number' },
     purchase_uris: { cardmarket: 'https://www.cardmarket.com/x' },
   }));
+  assert.equal(card.layout, 'transform');
   assert.equal(card.imageNormal, 'n.jpg');
   assert.equal(card.typeLine, 'Creature — Human Wizard');
   assert.deepEqual(card.prices, { eur: 0.25, usd: 0.31 });
