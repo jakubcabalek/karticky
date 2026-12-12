@@ -56,6 +56,7 @@ public func parseCard(_ raw: JSONValue) -> CardPrinting {
         "illustrationId": nonEmpty(text(card["illustration_id"]), text(front["illustration_id"])),
         "printedName": nonEmpty(text(card["printed_name"])),
         "oracleText": oracleText,
+        "layout": nonEmpty(text(card["layout"])),
         "power": nonEmpty(text(card["power"]), text(front["power"])),
         "toughness": nonEmpty(text(card["toughness"]), text(front["toughness"])),
         "imageSmall": nonEmpty(text(images["small"])),

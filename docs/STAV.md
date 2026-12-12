@@ -6,6 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
+| Codex | `codex/engine-pilot-integration` | Společná oprava #120, #121, #123 a #124 na main 7ab3836, vnořené efekty a Discover | 23 simulací dokončeno, čeká na revizi |
 | Codex | `codex/pravidla` | Pravidla a encyklopedie Magicu (#51) | Opravy z revize zapracovány |
 | Claude Code | `claude/vzhled-*` | Sjednocení vzhledu podle redesignu: #70 společné prvky, #72 Nastavení, #73 podobrazovky Sbírky, #74 Balíčky, #75 Hra, #76 Draft, #77 Statistiky, #78 Pravidla a EDHREC | PR otevřené, swift-check zelený; čekají na sloučení (#70 první). #76/#77 až po #69/#66. Zbývá: Sbírka, detail karty, Hledat, Sken, detail balíčku (běží na nich jiná vlákna) |
 | Claude Code | `claude/project-thread-8nsbuo` | Hodnocení balíčku podle bracketů: pravidla (Game Changery, ničení zemí, extra tahy, kombinace dvou karet) a simulace 600 her proti Bracketu 1–3 (`KartickyCore/Library/CommanderBracket.swift`, `BracketSimulation.swift`, `DeckBracketPanel.swift`), síla 1–10 (`DeckPower.swift`) | swift-check zelený (Mac, 10. 12.): opravy SwiftLintu, kombinace v simulaci, snímek testDeckBracket; simulace 100 karet ~0,02 s release, ~0,2 s debug |
@@ -26,6 +27,7 @@ Fáze 0–9 plánu jsou v `main` (Swift buildy 100–105 v TestFlightu), kromě 
 1. **Ověřit na telefonu** nové věci z 10. 12.: skenování z fotek (skutečné fotky, víc karet na jedné), zkušební hra, Co koupit, Kolize mezi balíčky. Pak build do TestFlightu (jen když o něj Jakub řekne).
 2. **Testovací sada skenu** (fáze 3): fotky Jakubových italských a německých karet do `KartickyCoreTests`, cíl ≥ 95 % správná karta i jazyk. Čeká na fotky.
 3. **Účty** – čekají na projekt Supabase (viz „Pro Jakuba“).
+4. **Engine, další hlášení z tréninku** – Maskwood Nexus ve spojení s Nalií (s Nexusem smí z vršku seslat i bytost bez podtypu party, po jeho odchodu zase ne). Zahrnout bytosti na stole, kouzla a karty mimo bojiště. Winter, Cynical Opportunist vyžaduje čtyři typy mezi vybranými kartami a návrat permanentu s finality counterem.
 
 ## Pro Jakuba
 
@@ -35,6 +37,13 @@ Fáze 0–9 plánu jsou v `main` (Swift buildy 100–105 v TestFlightu), kromě 
 - Ověřit, že aplikace Kartičky v App Store Connect patří týmu `NL96UW5HVB` (podepisování z Xcode).
 
 ## Hotovo
+
+- 12. 12. 2026 – Engine (`codex/engine-pilot-integration`) spojuje následující čtyři opravy. Vnořené podmínky, platby a hod kostkou se vyhodnocují postupně bez rekurze. Discover nechá kouzlo na zásobníku do dokončení původního efektu (CR 608.2g, 701.57a). Archpriest respektuje ochranu před barvou zdroje při výběru i kontrole cíle. Převod ze Scryfallu v TS a Swiftu zachovává layout.
+
+- 11. 12. 2026 – Audit enginu (`codex/engine-rules-audit`): souběžná prohra je remíza a v pokračující hře mají současně vyřazení hráči stejné místo (CR 104.4a, 704.3). Zranění s deathtouch se pro ničení posuzuje jen při nejbližší kontrole stavových akcí (704.5h). Trample započítá zranění už označené na blokaři i v kombinaci s deathtouch (702.2c, 702.19b). Tři regresní scénáře v `EngineTests.swift`. Audit zásobníku našel také výběr některých cílů až při vyhodnocení a zjednodušené odpovědi protikouzly (CR 601.2c, 608.2b, 117).
+- 11. 12. 2026 – Fronta trenéru (`codex/war-room-cost`): War Room líže za tři many, tapnutí a počet unikátních barev v identitě velitelů. Barevně prázdný velitel znamená nula životů, hra bez velitele aktivaci nedovolí. Zdroj s tapnutím v nákladu nemůže dát manu na stejnou aktivaci. Tři scénáře v `EngineTests.swift`.
+- 11. 12. 2026 – Fronta trenéru (`codex/graveyard-type-scaling`): Nighthawk Scavenger a Tarmogoyf počítají různé typy karet ve hřbitovech. Přepočet proběhne i po vyhodnocení kouzla před kontrolou stavových akcí.
+- 11. 12. 2026 – Fronta trenéru (`codex/archpriest-party`): Archpriest of Iona a Nalia de'Arnise používají party čtyř různých bytostí a schopnosti spouštějí před deklarací útočníků. Podmínka plné party se znovu kontroluje při vyhodnocení.
 
 - 10. 12. 2026 – Učesání UX (PR #105, #106): klávesnice všude stejně (`Screens/KeyboardSupport.swift`: `kartickyDismissesKeyboard()` = stažení dolů + Hotovo nad klávesnicí, `searchFieldDone` = Hotovo vedle pole na obrazovkách bez navigační lišty, kde se položky `.keyboard` neukážou; spodní lišta se při psaní schová; Přidat kartu a Hlídat cenu zaměří pole až po dojetí listu; Return ve jménech hráčů skáče na dalšího). Hledat hledá i ve všech kartách ze Scryfallu (nejdřív anglicky, přeložená jména jako záloha), detail karty mimo Sbírku má Do sbírky / Chci a jeden titulek, dlaždice Nástrojů ve Sbírce, titulky Co poskládám a Hodí se k balíčku, čitelný obrázek sdílení balíčku v tmavém režimu. Ověřeno v simulátoru. Zbývá: řádek „Doplácím já“ ve Výměně je při psaní napůl pod klávesnicí.
 - 10. 12. 2026 – Hra: žetony ve swipu (`claude/swipe-zetony-*`): přejetí prstem přes životy listuje po stránkách commander damage i stránkami jedu (infect), energie, zkušeností, radiace, stormu a daně za velitele / partnera (daň jen když se ukazuje). Funguje ve všech formátech (mimo Commander bez stránek velitelů). Stránka žetonu: nádech barvy podle žetonu, název, velké číslo, nápověda (jed „x/10 = prohra“, daň „+N“), ťuknutí ±1 / podržení ±10. Tečky stránek ukazují srdce, barvy velitelů a ikony žetonů. `PanelPage`, `CounterPage` v `PlayerPanelParts.swift`, snímek `testGameCommanderDamagePage` (i stránka jedu).
