@@ -125,9 +125,11 @@ private func edited(_ game: LifeGame, _ change: (inout LifeGame) -> Void) -> Lif
 
     // Eva i Tomáš ťuknou ve stejnou chvíli, hostitel taky.
     let evaBase = try #require(eva.display)
-    let evaEdit = try #require(eva.change(from: evaBase, to: edited(evaBase) { $0.changeLife("p1", by: -1, at: t1) }))
+    let evaChange = eva.change(from: evaBase, to: edited(evaBase) { $0.changeLife("p1", by: -1, at: t1) })
+    let evaEdit = try #require(evaChange)
     let tomasBase = try #require(tomas.display)
-    let tomasEdit = try #require(tomas.change(from: tomasBase, to: edited(tomasBase) { $0.changeLife("p1", by: -2, at: t1) }))
+    let tomasChange = tomas.change(from: tomasBase, to: edited(tomasBase) { $0.changeLife("p1", by: -2, at: t1) })
+    let tomasEdit = try #require(tomasChange)
     _ = host.change(to: edited(host.game) { $0.changeLife("p1", by: -3, at: t1) })
     #expect(try #require(eva.display?.player("p1")).life == 39, "Eva vidí svoji změnu hned")
 
@@ -149,7 +151,8 @@ private func edited(_ game: LifeGame, _ change: (inout LifeGame) -> Void) -> Lif
     var guest = TableGuest(me: "eva")
     guest.receive(host.state)
     let base = try #require(guest.display)
-    let edit = try #require(guest.change(from: base, to: edited(base) { $0.changeLife("p2", by: -5, at: t1) }))
+    let change = guest.change(from: base, to: edited(base) { $0.changeLife("p2", by: -5, at: t1) })
+    let edit = try #require(change)
     _ = host.receive(edit, from: "eva")
     // Potvrzení se ztratilo s výpadkem spojení; po novém připojení host pošle změnu znovu.
     guest.reconnected()
@@ -165,7 +168,8 @@ private func edited(_ game: LifeGame, _ change: (inout LifeGame) -> Void) -> Lif
     let old = host.state
     _ = host.change(to: edited(host.game) { $0.changeLife("p1", by: -1, at: t1) })
     guest.receive(host.state)
-    #expect(!guest.receive(old))
+    let accepted = guest.receive(old)
+    #expect(!accepted)
     #expect(guest.display == host.game)
 }
 

@@ -305,7 +305,11 @@ extension GameSetupSheet {
         switch table.role {
         case .off: String(localized: "Vypnuto")
         case .hosting:
-            table.guests.isEmpty ? String(localized: "Čeká na ostatní") : String(localized: "Připojeno telefonů: \(table.guests.count)")
+            if table.guests.isEmpty {
+                String(localized: "Čeká na ostatní")
+            } else {
+                String(localized: "Připojeno telefonů: \(table.guests.count)")
+            }
         case .joining: String(localized: "Připojuji se…")
         case .joined: String(localized: "Připojeno")
         }
