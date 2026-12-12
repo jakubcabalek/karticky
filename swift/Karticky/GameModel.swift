@@ -77,11 +77,24 @@ final class GameModel {
         isLoaded = true
     }
 
+    /// Sdílený stůl (`SharedTable`): dostane každou změnu z tohoto telefonu (před, po).
+    @ObservationIgnored var onLocalChange: (@MainActor (LifeGame, LifeGame) -> Void)?
+
     func change(_ update: (inout LifeGame) -> Void) {
         var next = game
         update(&next)
         guard next != game else { return }
+        let previous = game
         game = next
+        isLoaded = true
+        scheduleSave()
+        onLocalChange?(previous, next)
+    }
+
+    /// Hra z jiného telefonu u stolu: ukáže se a uloží, zpátky se neposílá.
+    func receive(_ shared: LifeGame) {
+        guard shared != game else { return }
+        game = shared
         isLoaded = true
         scheduleSave()
     }
