@@ -1662,6 +1662,7 @@ final class EngineGame {
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count
         case .creatures: return mine(\.isCreature)
+        case .party: return partySize(seat)
         case .artifacts: return mine { $0.types.contains(.artifact) }
         case .enchantments: return mine { $0.types.contains(.enchantment) }
         case .subtype(let type): return mine { $0.isCreature && cards[$0.card].subtypes.contains(type) }
@@ -1929,6 +1930,8 @@ final class EngineGame {
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
             }
+        case .partyCombat(let target):
+            resolvePartyCombat(controller, target: target)
         case .counters(let amount, let target):
             let count = value(amount)
             switch target {

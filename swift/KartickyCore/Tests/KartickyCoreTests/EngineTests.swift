@@ -159,6 +159,75 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(!game.pay(0, EngineCost("{1}")))
 }
 
+private let archpriest = card(
+    "Archpriest of Iona", "Creature — Human Cleric", "{W}",
+    text: "Archpriest of Iona's power is equal to the number of creatures in your party.\n"
+        + "At the beginning of combat on your turn, if you have a full party, target creature gets +1/+1 and gains flying until end of turn.",
+    power: "*", toughness: "2"
+)
+private let nalia = card(
+    "Nalia de'Arnise", "Legendary Creature — Human Rogue", "{1}{W}{B}",
+    text: "You may look at the top card of your library any time.\n"
+        + "You may cast Cleric, Rogue, Warrior, and Wizard spells from the top of your library.\n"
+        + "At the beginning of combat on your turn, if you have a full party, "
+        + "put a +1/+1 counter on each creature you control and those creatures gain deathtouch until end of turn.",
+    power: "3", toughness: "3"
+)
+
+@Test func partyChoosesTheLargestAssignmentAndRecalculatesAfterRemoval() throws {
+    let game = table()
+    let flexible = put(game, card("Mystic", "Creature — Human Cleric Wizard", power: "1", toughness: "1"), seat: 0)
+    let id = put(game, archpriest, seat: 0)
+    let priest = try #require(game.index(of: id))
+    #expect(game.cards[game.battlefield[priest].card].support == .full)
+    #expect(game.battlefield[priest].power == 2)
+    put(game, card("Cleric", "Creature — Human Cleric", power: "1", toughness: "1"), seat: 0)
+    #expect(game.battlefield[priest].power == 2)
+    put(game, card("Changeling", "Creature — Shapeshifter", power: "1", toughness: "1", keywords: ["Changeling"]), seat: 0)
+    #expect(game.battlefield[priest].power == 3)
+    game.remove(flexible, to: .graveyard)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2)
+}
+
+@Test func partyCombatTriggersBeforeAttackersAndOnlyForAFullParty() throws {
+    let game = table()
+    let priest = put(game, archpriest, seat: 0, ready: false)
+    let commander = put(game, nalia, seat: 0, ready: false)
+    put(game, card("Mystic", "Creature — Wizard", power: "1", toughness: "1"), seat: 0, ready: false)
+    game.trigger(.upkeep, of: 0)
+    game.resolveStack()
+    game.combat(0)
+    #expect(game.battlefield.allSatisfy { $0.counters == 0 && $0.tempKeywords.isEmpty })
+
+    put(game, card("Fighter", "Creature — Warrior", power: "1", toughness: "1"), seat: 0, ready: false)
+    game.combat(0)
+
+    let index = try #require(game.index(of: commander))
+    #expect(game.cards[game.battlefield[index].card].support == .full)
+    #expect(game.battlefield.allSatisfy { $0.counters == 1 && $0.has(.deathtouch) })
+    let boosted = game.battlefield.filter { $0.has(.flying) }
+    #expect(boosted.count == 1)
+    #expect(boosted.first?.tempPower == 1)
+    #expect(boosted.first?.tempToughness == 1)
+    #expect(game.battlefield.first { $0.id == priest }?.basePower == 0)
+}
+
+@Test func partyCombatChecksAgainWhenTheAbilityResolves() {
+    let game = table()
+    put(game, nalia, seat: 0)
+    put(game, card("Cleric", "Creature — Cleric", power: "1", toughness: "1"), seat: 0)
+    put(game, card("Warrior", "Creature — Warrior", power: "1", toughness: "1"), seat: 0)
+    game.queuePartyCombat(0)
+    #expect(game.stack.isEmpty)
+
+    let wizard = put(game, card("Wizard", "Creature — Wizard", power: "1", toughness: "1"), seat: 0)
+    game.queuePartyCombat(0)
+    #expect(game.stack.count == 1)
+    game.remove(wizard, to: .graveyard)
+    game.resolveStack()
+    #expect(game.battlefield.allSatisfy { $0.counters == 0 && !$0.has(.deathtouch) })
+}
+
 // MARK: - Boj
 
 @Test func engineCombatKeywords() {

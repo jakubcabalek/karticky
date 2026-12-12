@@ -102,6 +102,7 @@ enum Count: Hashable, Sendable {
     case landType(String)
     case hand
     case creatures
+    case party
     case artifacts
     case enchantments
     /// Tvoje bytosti daného typu („elves you control“).
@@ -169,6 +170,11 @@ enum CounterTarget: Hashable, Sendable {
 }
 
 /// Jeden efekt kouzla nebo schopnosti.
+enum PartyCombatBonus: Hashable, Sendable {
+    case targetCreature
+    case team
+}
+
 enum Effect: Hashable, Sendable {
     case draw(Amount)
     case eachPlayerDraws(Amount)
@@ -212,6 +218,8 @@ enum Effect: Hashable, Sendable {
     /// „Sacrifice ~.“ / „Return ~ to its owner's hand.“ (zdroj efektu).
     case sacrificeSelf, bounceSelf
     case pumpTeam(power: Amount, toughness: Amount, keywords: Abilities)
+    /// Cíl Archpriest of Iona je zvolen při spuštění. Bez cíle jde o plošný efekt Nalie.
+    case partyCombat(target: Int?)
     case counters(Amount, CounterTarget)
     /// Karta ze hřbitova do ruky nebo na bojiště.
     /// Karta ze hřbitova do ruky nebo na bojiště; `filter` = další omezení (podtyp, „non-…“, „with mana value N or less“).
@@ -998,6 +1006,7 @@ struct EngineCard: Sendable {
     /// Spouštěč při seslání počítá X z hodnoty sesílaného kouzla („where X is that spell's mana value“).
     var castValueX = false
     var alonePower = 0
+    var partyCombat: PartyCombatBonus?
     var aloneToughness = 0
     /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).
     var toxic = 0
