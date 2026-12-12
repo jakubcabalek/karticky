@@ -159,6 +159,79 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(!game.pay(0, EngineCost("{1}")))
 }
 
+@Test func graveyardTypeScalingCountsDistinctOpponentTypesAndUpdatesAfterMill() throws {
+    let game = table()
+    let nighthawk = card(
+        "Nighthawk Scavenger", "Creature — Vampire Rogue", "{1}{B}{B}",
+        text: "Flying, deathtouch, lifelink\nNighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.",
+        power: "1+*", toughness: "3", keywords: ["Flying", "Deathtouch", "Lifelink"]
+    )
+    let id = put(game, nighthawk, seat: 0)
+    let artifactCreature = game.cards.count
+    game.cards.append(EngineCard(card("Golem", "Legendary Artifact Creature — Golem")))
+    let kindredInstant = game.cards.count
+    game.cards.append(EngineCard(card("Example", "Kindred Instant — Elf")))
+    let land = game.cards.count
+    game.cards.append(EngineCard(forest))
+    let source = try #require(game.index(of: id))
+    #expect(game.cards[game.battlefield[source].card].support == .full)
+    #expect(game.battlefield[source].power == 1)
+
+    game.players[0].graveyard = [land]
+    game.players[1].graveyard = [artifactCreature]
+    game.players[2].graveyard = [artifactCreature]
+    game.players[2].library = [kindredInstant]
+    game.push([.mill(.fixed(1))], controller: 0, source: id)
+    // Ostatní hráči nic nemelou.
+    game.players[1].library = []
+    game.players[3].library = []
+    game.resolveStack()
+
+    #expect(game.battlefield[source].power == 5)
+    #expect(game.battlefield[source].toughness == 3)
+    game.eliminate(2, .lifeLoss)
+    #expect(game.battlefield[source].power == 3)
+}
+
+@Test func graveyardTypeScalingPrecedesStateBasedActionsAfterSpellResolution() throws {
+    let game = table()
+    let goyf = card(
+        "Tarmogoyf", "Creature — Lhurgoyf", "{1}{G}",
+        text: "Tarmogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
+        power: "*", toughness: "1+*"
+    )
+    let id = put(game, goyf, seat: 0)
+    let permanent = try #require(game.index(of: id))
+    #expect(game.battlefield[permanent].toughness == 1)
+    // Simulace kouzla, které udělí 1 zranění a pak samo přidá první typ Instant do hřbitova.
+    let spell = game.cards.count
+    game.cards.append(EngineCard(card("Ping", "Instant", text: "Ping deals 1 damage to target creature.")))
+    game.stack.append(StackItem(uid: 100, controller: 1, card: spell, effects: [.damageAllCreatures(.fixed(1), .creature, oneSided: false)], source: nil))
+    game.resolveStack()
+
+    let survivor = try #require(game.battlefield.first { $0.id == id })
+    #expect(survivor.damage == 1)
+    #expect(survivor.power == 1)
+    #expect(survivor.toughness == 2)
+}
+
+@Test func graveyardTypeScalingUsesBothSplitHalvesAndOnlyTheFrontOfDoubleFacedCards() {
+    let split = parseCard(.object([
+        "name": .string("Consign // Oblivion"), "layout": .string("split"),
+        "type_line": .string("Instant // Sorcery"), "mana_cost": .string("{1}{U} // {4}{B}")
+    ]))
+    var legacySplit = split
+    legacySplit.json.removeValue(forKey: "layout")
+    let doubleFaced = parseCard(.object([
+        "name": .string("Bala Ged Recovery // Bala Ged Sanctuary"), "layout": .string("modal_dfc"),
+        "type_line": .string("Sorcery // Land")
+    ]))
+
+    #expect(EngineCard(split).typesInGraveyard == [.instant, .sorcery])
+    #expect(EngineCard(legacySplit).typesInGraveyard == [.instant, .sorcery])
+    #expect(EngineCard(doubleFaced).typesInGraveyard == .sorcery)
+}
+
 // MARK: - Boj
 
 @Test func engineCombatKeywords() {

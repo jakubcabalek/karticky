@@ -10,7 +10,7 @@ import Foundation
 
 /// Typy karty jako bity.
 struct CardTypes: OptionSet, Hashable, Sendable {
-    let rawValue: UInt8
+    let rawValue: UInt16
     static let land = CardTypes(rawValue: 1)
     static let creature = CardTypes(rawValue: 2)
     static let artifact = CardTypes(rawValue: 4)
@@ -19,6 +19,7 @@ struct CardTypes: OptionSet, Hashable, Sendable {
     static let instant = CardTypes(rawValue: 32)
     static let sorcery = CardTypes(rawValue: 64)
     static let battle = CardTypes(rawValue: 128)
+    static let kindred = CardTypes(rawValue: 256)
 
     static let permanents: CardTypes = [.land, .creature, .artifact, .enchantment, .planeswalker, .battle]
     static let nonland: CardTypes = [.creature, .artifact, .enchantment, .planeswalker, .battle]
@@ -110,6 +111,7 @@ enum Count: Hashable, Sendable {
     case graveyard(creaturesOnly: Bool, spellsOnly: Bool, all: Bool)
     /// Karty ve hřbitovech soupeřů (Consuming Aberration).
     case opponentGraveyards
+    case graveyardTypes(opponentsOnly: Bool)
     case life
     /// Karty zemí ve tvém hřbitově (Uurg).
     case landCardsInGraveyard
@@ -812,6 +814,7 @@ struct EngineCard: Sendable {
     var cost = EngineCost()
     var manaValue = 0
     var types: CardTypes = []
+    var typesInGraveyard: CardTypes = []
     var legendary = false
     var basic = false
     var subtypes: [String] = []

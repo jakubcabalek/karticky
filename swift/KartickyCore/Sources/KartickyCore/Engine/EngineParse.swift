@@ -100,7 +100,7 @@ private enum Patterns {
         "(?:each opponent|target opponent|target player|each player|each other player) discards (\(numberPattern)|their hand)"
     )
     static let scalingEach = Rx(#"^~'s power and toughness are each equal to (twice )?the number of ([^.]+?)\.?$"#)
-    static let scalingPower = Rx(#"^~'s power is equal to the number of ([^.]+?)(?: and its toughness is equal to that number plus 1)?\.?$"#)
+    static let scalingPower = Rx(#"^~'s power is equal to (?:1 plus )?the number of ([^.]+?)(?: and its toughness is equal to that number plus 1)?\.?$"#)
     static let scalingBonus = Rx(#"^~ gets \+(\d)/\+(\d) for each ([^.]+?)\.?$"#)
     static let tapTarget = Rx(
         #"\btap (?:up to (one|two|three|four) |(x) )?target (?:nonland permanent|creature|creatures|permanent|permanents)(?! you control)"#
@@ -911,6 +911,8 @@ func countPhrase(_ phrase: String) -> Count? {
     case "land cards in your graveyard", "land card in your graveyard": return .landCardsInGraveyard
     case "auras you control", "aura you control": return .auras
     case "cards in your opponents' graveyards", "card in your opponents' graveyards": return .opponentGraveyards
+    case "card types among cards in your opponents' graveyards": return .graveyardTypes(opponentsOnly: true)
+    case "card types among cards in all graveyards": return .graveyardTypes(opponentsOnly: false)
     case "creature cards in your graveyard", "creature card in your graveyard":
         return .graveyard(creaturesOnly: true, spellsOnly: false, all: false)
     case "creature cards in all graveyards", "creature card in all graveyards":
@@ -1031,11 +1033,13 @@ extension EngineCard {
         noManaCost = card.manaCost.isEmpty && !front.contains("Land")
         let halves = front.components(separatedBy: " — ")
         let typeWords = halves[0]
-        for (word, type) in [
-            ("Land", CardTypes.land), ("Creature", .creature), ("Artifact", .artifact), ("Enchantment", .enchantment),
-            ("Planeswalker", .planeswalker), ("Instant", .instant), ("Sorcery", .sorcery), ("Battle", .battle),
-        ] where containsWord(typeWords, word) {
-            types.insert(type)
+        typesInGraveyard = Self.printedCardTypes(in: typeWords)
+        types = typesInGraveyard.subtracting(.kindred)
+        // CR 709.4: split má ve hřbitově vlastnosti obou polovin. Ostatní karty používají přední stranu.
+        let layout = card.json["layout"]?.stringValue
+        if let back = card.typeLine.components(separatedBy: " // ").dropFirst().first,
+           layout == "split" || (layout == nil && card.manaCost.contains(" // ")) {
+            typesInGraveyard.formUnion(Self.printedCardTypes(in: back.components(separatedBy: " — ")[0]))
         }
         legendary = containsWord(typeWords, "Legendary")
         basic = containsWord(typeWords, "Basic")
@@ -1208,6 +1212,17 @@ extension EngineCard {
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
+    }
+
+    private static func printedCardTypes(in words: String) -> CardTypes {
+        let types: [(String, CardTypes)] = [
+            ("Land", .land), ("Creature", .creature), ("Artifact", .artifact), ("Enchantment", .enchantment),
+            ("Planeswalker", .planeswalker), ("Instant", .instant), ("Sorcery", .sorcery), ("Battle", .battle),
+            ("Kindred", .kindred), ("Tribal", .kindred),
+        ]
+        return types.reduce(into: CardTypes()) { result, pair in
+            if containsWord(words, pair.0) { result.insert(pair.1) }
+        }
     }
 
     private init(name: String) {
