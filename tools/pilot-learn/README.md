@@ -16,7 +16,7 @@ Síť se učí z her, které engine odehraje sám se sebou:
    za hráče, nejnebezpečnějšího soupeře a průměr soupeřů). Síť vidí jen to, co hráč vidí.
 2. **Výsledek** – po hře dostane každá pozice 1, když ten hráč vyhrál, jinak 0.
 3. **Trénink** – síť 72 → 64 → 32 → 1 (ReLU, na konci sigmoida) se učí předpovídat výsledek z pozice
-   (Adam, cross-entropy). 10 % her jde stranou na ověření.
+   (Adam, cross-entropy). 10 % her jde stranou na ověření; trénink končí, když se ověření 3 epochy nezlepší, a vrací nejlepší epochu.
 4. **Arena** – stejné hry se odehrají dvakrát: jednou má jedno sedadlo síť, podruhé ne. Počítá se, kolik her
    síť otočila z prohry na výhru a naopak. „Jasný rozdíl“ = víc než šum (95 %).
 5. **Další generace** hraje se sítí z předchozí a učí se z vlastních her (posledních dvou generací).
@@ -40,7 +40,7 @@ porazila ruční odhad). Jednotlivé kroky:
 .build/release/pilot-learn arena --net net.json [--baseline jina.json] [--games 400]
 ```
 
-`--decks id1,id2` omezí balíčky na vybrané precony (id z `OpponentDecks.json`).
+`--patience N` (early stopping), `--arena N` (počet párových her areny v `loop`, výchozí 2000). `--decks id1,id2` omezí balíčky na vybrané precony (id z `OpponentDecks.json`).
 
 ## Co dál
 

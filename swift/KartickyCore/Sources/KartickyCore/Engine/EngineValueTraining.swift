@@ -218,7 +218,10 @@ public enum ValueTrainer {
         public var epochs = 20
         public var batch = 256
         public var rate = 0.001
-        public var weightDecay = 0.00001
+        public var weightDecay = 0.0001
+        /// Early stopping: po kolika epochách bez zlepšení na ověřovacích hrách trénink skončí. Vrací se síť
+        /// z epochy s nejnižší ztrátou na ověření (pozice z jedné hry jsou si podobné a síť se rychle přeučí).
+        public var patience = 3
         /// Kolik her (ne vzorků) jde stranou na ověření.
         public var validationShare = 0.1
         public var seed: UInt64 = 1
@@ -263,6 +266,9 @@ public enum ValueTrainer {
         var optimizer = Adam(net)
         var order = Array(train.indices)
         var trainLoss = 0.0
+        var best: ValueNet?
+        var bestLoss = Double.infinity
+        var stale = 0
         for epoch in 0..<settings.epochs {
             order.shuffle(using: &random)
             var total = 0.0
@@ -277,8 +283,19 @@ public enum ValueTrainer {
                 offset += settings.batch
             }
             trainLoss = order.isEmpty ? 0 : total / Double(order.count)
-            progress?(epoch + 1, trainLoss, loss(net, validation).loss)
+            let checked = loss(net, validation).loss
+            progress?(epoch + 1, trainLoss, checked)
+            if validation.isEmpty { continue }
+            if checked < bestLoss {
+                bestLoss = checked
+                best = net
+                stale = 0
+            } else {
+                stale += 1
+                if stale >= settings.patience { break }
+            }
         }
+        if let best { net = best }
 
         let checked = loss(net, validation)
         let average = train.isEmpty ? 0.5 : train.reduce(0) { $0 + $1.outcome } / Double(train.count)

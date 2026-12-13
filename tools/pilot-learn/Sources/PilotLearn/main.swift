@@ -73,6 +73,7 @@ func settings() -> ValueTrainer.Settings {
     var settings = ValueTrainer.Settings()
     settings.epochs = number("epochs", settings.epochs)
     settings.batch = number("batch", settings.batch)
+    settings.patience = number("patience", settings.patience)
     if let rate = option("rate").flatMap(Double.init) { settings.rate = rate }
     if let hidden = option("hidden") { settings.hidden = hidden.split(separator: ",").compactMap { Int($0) } }
     return settings
@@ -133,7 +134,7 @@ case "loop":
     // Generace 0 hraje s ručním odhadem; každá další se sítí z předchozí. Učí se z posledních dvou generací her.
     let directory = path(option("out") ?? "~/karticky-pilot-learn")
     let generations = number("generations", 4)
-    let arenaGames = number("arena", 400)
+    let arenaGames = number("arena", 2000)
     var net: ValueNet?
     var best: (net: ValueNet, gain: Int)?
     var history: [[ValueSample]] = []
