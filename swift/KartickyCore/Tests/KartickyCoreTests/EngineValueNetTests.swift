@@ -51,7 +51,8 @@ private func fixedNet(hidden: Int = 4) -> ValueNet {
     for seat in 0..<4 {
         let features = game.valueFeatures(seat)
         #expect(features.count == ValueNet.featureCount)
-        #expect(features.allSatisfy(\.isFinite))
+        let finite = features.allSatisfy { $0.isFinite }
+        #expect(finite)
         // Na začátku: 40 životů z 40.
         #expect(features[0] == 1)
     }
@@ -111,7 +112,8 @@ private func fixedNet(hidden: Int = 4) -> ValueNet {
     let samples = ValueSelfPlay.play(field: field, games: 3, seed: 5, players: 2, maxTurns: 12)
     #expect(!samples.isEmpty)
     #expect(Set(samples.map(\.game)) == [0, 1, 2])
-    #expect(samples.allSatisfy { $0.features.count == ValueNet.featureCount && (0...1).contains($0.outcome) })
+    let wellFormed = samples.allSatisfy { $0.features.count == ValueNet.featureCount && (0...1).contains($0.outcome) }
+    #expect(wellFormed)
     // Ve hře s vítězem má každá pozice výsledek 0 nebo 1 a obě strany nemůžou vyhrát.
     for game in 0..<3 {
         let outcomes = Set(samples.filter { $0.game == game }.map(\.outcome))
