@@ -121,8 +121,12 @@ extension EngineGame {
     }
 
     /// Kolik stojí za to, když permanent přijde na bojiště znovu (jeho spouštěče příchodu).
+    /// Jen jedna úroveň: když je spouštěčem příchodu zase blikání (dvě Flickerwisp na stole), vnořené blikání
+    /// se už neoceňuje, jinak by se odhad točil donekonečna (přetečení zásobníku).
     private func etbValue(_ permanent: Permanent, seat: Int) -> Double {
-        guard let effects = cards[permanent.printed ?? permanent.card].triggers[.etb], !effects.isEmpty else { return 0 }
+        guard !valuingEntering, let effects = cards[permanent.printed ?? permanent.card].triggers[.etb], !effects.isEmpty else { return 0 }
+        valuingEntering = true
+        defer { valuingEntering = false }
         return score(effects, seat: seat, x: 0, precombat: true) ?? 0
     }
 

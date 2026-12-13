@@ -276,7 +276,7 @@ public enum PilotTrainer {
     ) -> PilotRunResult {
         let session = PilotSession(seat: seat, choices: choices, auto: auto)
         session.pauseOnIssues = pauseOnIssues
-        let game = EngineGame(decks: decks.map { EngineDeck($0) }, seed: seed, maxTurns: maxTurns, log: true, pilot: session)
+        let game = EngineGame(decks: decks.map { EngineDeck($0) }, seed: seed, maxTurns: maxTurns, log: true, pilot: session, learnedValue: true)
         // Zastavení už u mulliganu: partie se nespouští.
         let result = session.stopped ? nil : game.run()
         let finished = !session.stopped

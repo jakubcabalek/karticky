@@ -7,10 +7,10 @@ name: KartickyCore (Linux)
 on:
   pull_request:
     branches: [main]
-    paths: ['swift/KartickyCore/**', '.github/workflows/swift-core.yml']
+    paths: ['swift/KartickyCore/**', 'tools/pilot-learn/**', '.github/workflows/swift-core.yml']
   push:
     branches: [main]
-    paths: ['swift/KartickyCore/**', '.github/workflows/swift-core.yml']
+    paths: ['swift/KartickyCore/**', 'tools/pilot-learn/**', '.github/workflows/swift-core.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,3 +34,5 @@ jobs:
         run: swift test --package-path swift/KartickyCore -c release -Xswiftc -enable-testing
       - name: swift test (debug)
         run: swift test --package-path swift/KartickyCore
+      - name: pilot-learn (učení pilota) jde sestavit
+        run: swift build --package-path tools/pilot-learn
