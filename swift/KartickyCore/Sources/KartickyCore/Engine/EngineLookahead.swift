@@ -68,6 +68,8 @@ extension EngineGame {
     func standing(_ seat: Int) -> Double {
         if finished, let winner { return winner == seat ? 1000 : -1000 }
         guard players[seat].alive else { return -1000 }
+        // Naučená síť: odhad šance na výhru v procentech (výhra a prohra výše zůstávají ±1000).
+        if let net = valueNets[seat] { return 100 * net.evaluate(valueFeatures(seat)) }
         let rivals = players.indices.filter { $0 != seat }
         guard !rivals.isEmpty else { return 0 }
         let others = rivals.reduce(0.0) { $0 + (players[$1].alive ? position($1) : 0) } / Double(rivals.count)

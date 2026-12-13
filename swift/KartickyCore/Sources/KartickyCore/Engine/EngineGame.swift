@@ -391,6 +391,10 @@ final class EngineGame {
     var pilot: PilotSession?
     /// Skóre možností z posledního zkušebního dohrání (`bestOption`), pro zdůvodnění v tréninku.
     var lastPlanningScores: [Double] = []
+    /// Naučené ohodnocení pozice pro zkušební dohrání (`EngineValueNet.swift`) podle sedadla; bez sítě ruční odhad.
+    var valueNets: [Int: ValueNet] = [:]
+    /// Sběr vzorků pro učení sítě: popis pozice každého živého hráče na začátku každého tahu (`nil` = nesbírá se).
+    var valueSamples: [(seat: Int, features: [Double])]?
 
     func plans(_ seat: Int) -> Bool { planning && (planners?.contains(seat) ?? true) }
 
@@ -492,6 +496,7 @@ final class EngineGame {
         startingLife = other.startingLife
         lifeStatics = other.lifeStatics
         withoutSynergy = other.withoutSynergy
+        valueNets = other.valueNets
         planning = false
     }
 
@@ -592,6 +597,7 @@ final class EngineGame {
     }
 
     func takeTurn(_ seat: Int) {
+        recordValueSamples()
         players[seat].turns += 1
         for index in players.indices {
             players[index].drawnThisTurn = 0
