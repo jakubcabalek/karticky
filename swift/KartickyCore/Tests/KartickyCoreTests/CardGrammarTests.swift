@@ -425,7 +425,8 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let game = table()
     let text = "Flying\nWhen Flickerwisp enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step."
     for _ in 0..<2 { put(game, card("Flickerwisp", "Creature — Elemental", "{1}{W}{W}", text: text, power: "3", toughness: "1"), seat: 0) }
-    #expect(game.battlefield.filter { game.cards[$0.card].name == "Flickerwisp" }.count == 2)
+    let wisps = game.battlefield.filter { game.cards[$0.card].name == "Flickerwisp" }.count
+    #expect(wisps == 2)
     let picks = game.flickerTargets(0, Flicker(filter: PermFilter(types: .permanents), delayed: true), source: nil)
     let finite = picks.allSatisfy { $0.value.isFinite }
     #expect(finite)
