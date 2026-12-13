@@ -391,6 +391,8 @@ final class EngineGame {
     var pilot: PilotSession?
     /// Skóre možností z posledního zkušebního dohrání (`bestOption`), pro zdůvodnění v tréninku.
     var lastPlanningScores: [Double] = []
+    /// Právě se oceňuje spouštěč příchodu (`etbValue`): vnořené blikání se už neoceňuje.
+    var valuingEntering = false
     /// Naučené ohodnocení pozice pro zkušební dohrání (`EngineValueNet.swift`) podle sedadla; bez sítě ruční odhad.
     var valueNets: [Int: ValueNet] = [:]
     /// Sběr vzorků pro učení sítě: popis pozice každého živého hráče na začátku každého tahu (`nil` = nesbírá se).

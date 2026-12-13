@@ -420,6 +420,18 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(other.battlefield.filter { $0.controller == 1 && $0.isToken }.count == goblins - 1)
 }
 
+@Test func twoFlickerCreaturesDoNotValueEachOtherForever() {
+    // Dvě Flickerwisp: příchod jedné blikne druhou, jejíž příchod blikne první … odhad musí skončit.
+    let game = table()
+    let text = "Flying\nWhen Flickerwisp enters, exile another target permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step."
+    for _ in 0..<2 { put(game, card("Flickerwisp", "Creature — Elemental", "{1}{W}{W}", text: text, power: "3", toughness: "1"), seat: 0) }
+    #expect(game.battlefield.filter { game.cards[$0.card].name == "Flickerwisp" }.count == 2)
+    let picks = game.flickerTargets(0, Flicker(filter: PermFilter(types: .permanents), delayed: true), source: nil)
+    let finite = picks.allSatisfy { $0.value.isFinite }
+    #expect(finite)
+    #expect(!game.valuingEntering)
+}
+
 @Test func alternativeCostsAreReadAndPaid() {
     let force = EngineCard(card("Force of Will", "Instant", "{3}{U}{U}", text: "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost.\nCounter target spell."))
     #expect(force.unread.isEmpty, "\(force.unread)")
