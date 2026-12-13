@@ -21,7 +21,10 @@ Síť se učí z her, které engine odehraje sám se sebou:
    síť otočila z prohry na výhru a naopak. „Jasný rozdíl“ = víc než šum (95 %).
 5. **Další generace** hraje se sítí z předchozí a učí se z vlastních her (posledních dvou generací).
 
-Bez sítě hraje engine přesně jako dřív. V aplikaci zatím síť není: přidá se, až arena ukáže jasné zlepšení.
+V aplikaci je síť `swift/KartickyCore/Sources/KartickyCore/Resources/ValueNet.json` (13. 12. 2026: generace 6 z 10 po 6000 hrách,
+ověřovací arena 6000 her s jiným semínkem: 26,1 % výher proti 24,7 % bez sítě, průkazně). Plánují s ní všichni hráči
+v simulacích stolu se 3 a víc hráči (Tune, bracket, simulace stolu, trénink pilota); souboje 1 na 1 a testy zůstávají
+u ručního odhadu. Novou síť nahraješ tak, že `best.json` zkopíruješ na místo `ValueNet.json` (po ověřovací areně).
 
 ## Spuštění
 
@@ -44,7 +47,8 @@ porazila ruční odhad). Jednotlivé kroky:
 
 ## Co dál
 
-- Síť do aplikace (`Resources`), když arena ukáže jasné zlepšení.
+- Víc o pozici ve vstupech (karty v ruce podle typu a ceny, hrozby soupeřů zvlášť) a dohrávání víc kandidátů.
+- Síť i pro souboje 1 na 1 (učit na duelech).
 - Opravy z tréninku pilota (`tools/pilot-trainer`) jako další trénovací data: pozice po opravené akci má vyjít
   lépe než po původním návrhu.
 - Síť i pro výběr kandidátů (teď dohrává jen dvě nejlepší kouzla podle ručního odhadu).

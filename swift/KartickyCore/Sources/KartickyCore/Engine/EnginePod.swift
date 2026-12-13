@@ -151,7 +151,7 @@ func playPod(
     DispatchQueue.concurrentPerform(iterations: games) { index in
         let gameSeed = seeds[index]
         let table = podTable(hero: hero, field: field, gameSeed: gameSeed, opponents: opponents)
-        let result = EngineGame(decks: table, seed: gameSeed).run()
+        let result = EngineGame(decks: table, seed: gameSeed, learnedValue: true).run()
         let game = SimulatedGame(
             id: index, seed: gameSeed, opponents: table.dropFirst().map(\.name), won: result.winner == 0,
             draw: result.winner == nil, place: result.places[0], turns: result.turns, loss: result.reasons[0],
@@ -184,7 +184,7 @@ private final class PodResults: @unchecked Sendable {
 /// Přehraje jednu hru série znovu se záznamem: stejné semínko dá stejnou hru.
 func replayPodGame(hero: EngineDeck, field: [EngineDeck], gameSeed: UInt64, opponents: Int = 3) -> GameReplay {
     let table = podTable(hero: hero, field: field, gameSeed: gameSeed, opponents: opponents)
-    let game = EngineGame(decks: table, seed: gameSeed, log: true)
+    let game = EngineGame(decks: table, seed: gameSeed, log: true, learnedValue: true)
     let result = game.run()
     return GameReplay(players: table.map(\.name), turns: game.log ?? [], winner: result.winner, finalLives: game.players.map(\.life))
 }

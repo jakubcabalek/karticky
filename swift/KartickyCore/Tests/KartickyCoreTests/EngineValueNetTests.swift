@@ -143,3 +143,15 @@ private func fixedNet(hidden: Int = 4) -> ValueNet {
     let same = ValueSelfPlay.arena(field: field, games: 4, seed: 9, players: 2, net: net, baseline: net, maxTurns: 12)
     #expect(same.gained == 0 && same.lost == 0)
 }
+
+@Test func bundledNetPlansOnlyAtTablesOfThreeOrMore() throws {
+    let net = try #require(ValueNet.bundled)
+    #expect(net.isUsable)
+    let table = EngineGame(decks: field + [field[0]], seed: 4, learnedValue: true)
+    #expect(table.valueNets.count == 4)
+    // Souboj 1 na 1 a hry bez `learnedValue` (testy) zůstávají u ručního odhadu.
+    #expect(EngineGame(decks: [field[0], field[1]], seed: 4, learnedValue: true).valueNets.isEmpty)
+    #expect(EngineGame(decks: field + [field[0]], seed: 4).valueNets.isEmpty)
+    let p = net.evaluate(table.valueFeatures(0))
+    #expect(p > 0.05 && p < 0.6)
+}

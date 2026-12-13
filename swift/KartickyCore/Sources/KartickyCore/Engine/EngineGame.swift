@@ -410,10 +410,11 @@ final class EngineGame {
     /// Na bojiště už přišla karta s trvalým bonusem podmíněným životy: po změně životů se bonusy přepočítají.
     var lifeStatics = false
 
-    /// `life`: bez zadání 40 v Commanderu a 20 v souboji.
+    /// `life`: bez zadání 40 v Commanderu a 20 v souboji. `learnedValue`: hráči plánují s přibalenou sítí
+    /// (`ValueNet.bundled`), když u stolu sedí aspoň tři; jinak (a v testech) ruční odhad.
     init(
         decks: [EngineDeck], seed: UInt64, life: Int? = nil, maxTurns: Int = 25, log: Bool = false, planning: Bool = true,
-        pilot: PilotSession? = nil
+        pilot: PilotSession? = nil, learnedValue: Bool = false
     ) {
         self.planning = planning
         self.pilot = pilot
@@ -466,6 +467,9 @@ final class EngineGame {
             player.library = order.dropLast(min(kept, order.count)).map { deck.library[$0] + offset }
             player.hand = hand.map { $0 + offset }
             players.append(player)
+        }
+        if learnedValue, decks.count >= 3, let net = ValueNet.bundled {
+            for seat in decks.indices { valueNets[seat] = net }
         }
     }
 

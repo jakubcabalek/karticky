@@ -3,7 +3,8 @@ import Foundation
 // Naučené ohodnocení pozice: malá neuronová síť odhadne, s jakou pravděpodobností hráč z dané pozice
 // vyhraje. Učí se z her, které engine odehraje sám se sebou (`EngineValueTraining.swift`), ne z ručně
 // psaných vah. Pilot ji používá místo ručního `position` při zkušebním dohrání tahů (`standing`),
-// ale jen u sedadel, kterým ji někdo dá (`valueNets`); bez sítě hraje engine stejně jako dřív.
+// ale jen u sedadel, kterým ji někdo dá (`valueNets`); bez sítě hraje engine stejně jako dřív. Simulace v aplikaci
+// (stůl, Tune, bracket, trénink pilota) dávají všem hráčům přibalenou síť (`ValueNet.bundled`, `learnedValue`).
 // Síť vidí jen to, co hráč vidí: svůj stůl a ruku, a u soupeřů veřejné zóny a počty karet.
 
 /// Plně propojená síť: skryté vrstvy s ReLU, na konci jeden výstup přes sigmoidu (pravděpodobnost výhry).
@@ -41,6 +42,18 @@ public struct ValueNet: Codable, Sendable, Hashable {
     }
 
     public static let currentFeatureVersion = 1
+
+    /// Síť přibalená k aplikaci (`Resources/ValueNet.json`, natrénovaná nástrojem `tools/pilot-learn`).
+    /// Plánují s ní všichni hráči v simulacích stolu (3 a víc hráčů); souboje 1 na 1 zůstávají u ručního odhadu,
+    /// protože síť se učila jen na hrách ve čtyřech.
+    public static let bundled: ValueNet? = {
+        guard let url = Bundle.module.url(forResource: "ValueNet", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let net = try? ValueNet.decoded(data),
+              net.isUsable
+        else { return nil }
+        return net
+    }()
     /// Délka popisu pozice (vstup sítě).
     public static var featureCount: Int { EngineGame.valueFeatureCount }
 
