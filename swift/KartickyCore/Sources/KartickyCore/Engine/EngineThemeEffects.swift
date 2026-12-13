@@ -459,15 +459,6 @@ extension EngineGame {
         note(seat, "z vršku knihovny dává na bojiště \(cards[pick].name)")
     }
 
-    /// Platba bez many ze zdroje samého (manland se nesmí klepnout na vlastní oživení).
-    func withoutSource(_ id: Int, _ body: () -> Bool) -> Bool {
-        guard let index = index(of: id), !battlefield[index].tapped else { return body() }
-        battlefield[index].tapped = true
-        let result = body()
-        if let after = self.index(of: id) { battlefield[after].tapped = false }
-        return result
-    }
-
     /// Oživení se vyplatí jen před bojem a jen permanentu, který může útočit (manland, který není „nemocný“).
     func animateValue(_ source: Permanent, power: Int) -> Double? {
         guard !source.isCreature, !source.sick, !source.tapped, power > 0 else { return nil }

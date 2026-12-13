@@ -1224,6 +1224,7 @@ extension EngineGame {
                 let mine = players[seat].hand.count - 1
                 let theirs = opponents(of: seat).map { players[$0].hand.count }.max() ?? 0
                 value = count - mine >= 3 ? 40 + 4 * Double(count - mine) - 2 * Double(max(0, count - theirs)) : nil
+            case .partyCombat: break // Jde jen o spouštěnou schopnost a pilot ji nesesílá.
             case .gainLife: value = 8
             case .monarch: value = monarch == seat ? nil : 45
             case .loseLifeSelf(let count):
@@ -1293,13 +1294,15 @@ extension EngineGame {
             if case .animate(let power, _, _)? = ability.effects.first {
                 // Manland: oživit jen před útokem a zaplatit z jiných zdrojů než ze sebe.
                 guard ability.effects.count == 1, let value = animateValue(permanent, power: power),
-                      withoutSource(permanent.id, { canPay(seat, ability.cost) }) else { continue }
+                      canPay(seat, ability.cost, excluding: permanent.id) else { continue }
                 if best == nil || value > best!.score { best = (ability, value) }
                 continue
             }
-            let x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
+            // Zdroj s {T} v nákladu nemůže zároveň tapnout pro manu na tutéž schopnost.
+            let excludedSource = ability.tap ? permanent.id : nil
+            let x = ability.cost.hasX ? availableMana(seat, excluding: excludedSource).count - ability.cost.total : 0
             if ability.cost.hasX && x < 1 { continue }
-            guard canPay(seat, ability.cost, extra: x),
+            guard canPay(seat, ability.cost, extra: x, excluding: excludedSource),
                   var raw = score(ability.effects, seat: seat, x: x, precombat: true)
             else { continue }
             if let bonus = growthBonus(ability.effects, permanent: permanent, model: model, seat: seat, x: x) {
@@ -1412,13 +1415,10 @@ extension EngineGame {
         if let loyalty = ability.loyalty {
             battlefield[index].loyalty += loyalty
         } else {
-            x = ability.cost.hasX ? availableMana(seat).count - ability.cost.total : 0
             let animates = ability.effects.contains { if case .animate = $0 { true } else { false } }
-            if animates {
-                guard withoutSource(permanent.id, { pay(seat, ability.cost) }) else { return }
-            } else {
-                guard pay(seat, ability.cost, extra: x) else { return }
-            }
+            let excludedSource = ability.tap || animates ? permanent.id : nil
+            x = ability.cost.hasX ? availableMana(seat, excluding: excludedSource).count - ability.cost.total : 0
+            guard pay(seat, ability.cost, extra: x, excluding: excludedSource) else { return }
         }
         if let index = self.index(of: permanent.id) {
             battlefield[index].usedAbility = true
@@ -1504,7 +1504,75 @@ extension EngineGame {
         max(0, permanent.power) * (permanent.has(.doubleStrike) ? 2 : 1)
     }
 
+    /// CR 700.8: jedna bytost může zastat právě jednu roli. Zkoušíme všechna dosažitelná obsazení čtyř rolí.
+    func partySize(_ seat: Int) -> Int {
+        let roles = ["cleric", "rogue", "warrior", "wizard"]
+        var assignments: Set<Int> = [0]
+        for creature in battlefield where creature.controller == seat && creature.isCreature {
+            let model = cards[creature.card]
+            var next = assignments
+            for (role, subtype) in roles.enumerated() where model.isType(subtype) {
+                let bit = 1 << role
+                for used in assignments where used & bit == 0 {
+                    let expanded = used | bit
+                    if expanded == 0b1111 { return 4 }
+                    next.insert(expanded)
+                }
+            }
+            assignments = next
+        }
+        return assignments.map(\.nonzeroBitCount).max() ?? 0
+    }
+
+    /// Podmínka plné party platí při spuštění i při vyhodnocení (CR 603.4).
+    func queuePartyCombat(_ seat: Int) {
+        let sources = battlefield.filter { $0.controller == seat && cards[$0.card].partyCombat != nil }
+        guard !sources.isEmpty, partySize(seat) == 4 else { return }
+        for source in sources {
+            switch cards[source.card].partyCombat {
+            case .targetCreature:
+                let colors = colorsOf(source)
+                let eligible = battlefield.filter { partyCombatTarget($0, by: seat, colors: colors) }
+                let friendly = eligible.filter { $0.controller == seat }
+                let ready = friendly.filter { !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified }
+                let best = (ready.isEmpty ? friendly : ready).max(by: { threat($0) < threat($1) })
+                if let target = best ?? eligible.min(by: { threat($0) < threat($1) }) {
+                    push([.partyCombat(target: target.id, sourceColors: colors)], controller: seat, source: source.id)
+                }
+            case .team:
+                push([.partyCombat(target: nil, sourceColors: colorsOf(source))], controller: seat, source: source.id)
+            case nil: break
+            }
+        }
+    }
+
+    private func partyCombatTarget(_ target: Permanent, by seat: Int, colors: ManaMask) -> Bool {
+        // CR 702.16b: ochrana platí i vůči vlastním zdrojům, hexproof jen vůči soupeřům.
+        guard target.isCreature, !target.has(.shroud), target.protection & colors == 0 else { return false }
+        return target.controller == seat || targetable(target, by: seat)
+    }
+
+    func resolvePartyCombat(_ seat: Int, target: Int?, colors: ManaMask) {
+        guard partySize(seat) == 4 else { return }
+        if let target {
+            guard let index = index(of: target), partyCombatTarget(battlefield[index], by: seat, colors: colors) else { return }
+            if battlefield[index].controller != seat { payWard(seat, target) }
+            guard let updated = self.index(of: target) else { return }
+            battlefield[updated].tempPower += 1
+            battlefield[updated].tempToughness += 1
+            battlefield[updated].tempKeywords.insert(.flying)
+        } else {
+            for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                addCounters(index, 1)
+                battlefield[index].tempKeywords.insert(.deathtouch)
+            }
+        }
+    }
+
     func combat(_ seat: Int) {
+        queuePartyCombat(seat)
+        resolveStack()
+        guard !finished, players[seat].alive else { return }
         let ready = battlefield.filter {
             $0.controller == seat && $0.isCreature && !$0.tapped && $0.canAct && !$0.has(.defender) && !$0.pacified && !$0.attackLocked && $0.power > 0
         }
@@ -1812,15 +1880,21 @@ extension EngineGame {
         }
     }
 
+    /// CR 702.2c, 702.19b: započítá se označené zranění; zbývající smrtelné zranění může deathtouch snížit na 1.
+    private func remainingLethalDamage(on blocker: Permanent, from attacker: Permanent) -> Int {
+        let remaining = max(0, blocker.toughness - blocker.damage)
+        return attacker.has(.deathtouch) ? min(1, remaining) : remaining
+    }
+
     /// Zranění, které hráči projde při současných blocích.
     private func unblockedDamage(to seat: Int) -> Int {
         var total = 0
         for attacker in battlefield where attacker.attacking == seat {
-            if attacker.blockedBy.isEmpty {
+            if !attacker.blocked {
                 total += attackPower(attacker)
             } else if attacker.has(.trample) {
                 let absorbed = attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
-                    .reduce(0) { $0 + (attacker.has(.deathtouch) ? 1 : max(0, $1.toughness - $1.damage)) }
+                    .reduce(0) { $0 + remainingLethalDamage(on: $1, from: attacker) }
                 total += max(0, attackPower(attacker) - absorbed)
             }
         }
@@ -1967,7 +2041,7 @@ extension EngineGame {
                 } else {
                     var left = attacker.power
                     for (position, blocker) in blockers.enumerated() {
-                        let lethal = attacker.has(.deathtouch) ? 1 : max(0, blocker.toughness - blocker.damage)
+                        let lethal = remainingLethalDamage(on: blocker, from: attacker)
                         let last = position == blockers.count - 1 && !attacker.has(.trample)
                         let dealt = last ? left : min(left, lethal)
                         if dealt > 0 { hits.append(Hit(source: attacker.id, creature: blocker.id, amount: dealt)) }
@@ -2071,6 +2145,13 @@ extension EngineGame {
                     battlefield.filter { $0.controller == opponent && $0.isCreature }.reduce(0) { $0 + max(0, $1.power) }
                 }.max() ?? 0
                 penalty += left <= danger ? 40 + 3 * Double(life) : Double(life) * (left <= 2 * danger ? 2 : 1)
+            case .payLifeByCommanderColors:
+                guard !players[seat].commanders.isEmpty else { return nil }
+                let life = players[seat].commanderColorCount
+                if life > 0 {
+                    guard let value = extraPenalty([.payLife(life)], seat: seat, source: source) else { return nil }
+                    penalty += value
+                }
             case .removeCounters(let count):
                 guard let source, source.counters >= count else { return nil }
                 penalty += 8 * Double(count)
@@ -2116,6 +2197,8 @@ extension EngineGame {
                 }
             case .payLife(let life):
                 loseLife(seat, life, cause: .lifeLoss)
+            case .payLifeByCommanderColors:
+                loseLife(seat, players[seat].commanderColorCount, cause: .lifeLoss)
             case .removeCounters(let count):
                 if let source, let index = index(of: source) { battlefield[index].counters -= count }
                 refreshStatics()

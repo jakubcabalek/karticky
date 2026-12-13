@@ -159,6 +159,264 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     #expect(!game.pay(0, EngineCost("{1}")))
 }
 
+private let warRoom = card(
+    "War Room", "Land",
+    text: "{T}: Add {C}.\n{3}, {T}, Pay life equal to the number of colors in your commanders' color identity: Draw a card."
+)
+
+@Test func warRoomPaysForTheUnionOfCommanderColorsAndDraws() throws {
+    let second = card("Second", "Legendary Creature — Human", "{W}", identity: ["W", "G", "U"])
+    var list = bearDeck
+    list.commander.append(entry(second))
+    let game = table([list, bearDeck])
+    let land = put(game, warRoom, seat: 0)
+    for _ in 0..<3 { put(game, forest, seat: 0) }
+    let before = game.players[0].hand.count
+
+    game.useAbilities(0)
+
+    let room = try #require(game.index(of: land))
+    #expect(game.cards[game.battlefield[room].card].support == .full)
+    #expect(game.players[0].life == 37)
+    #expect(game.players[0].manaSpent == 3)
+    #expect(game.players[0].hand.count == before + 1)
+    #expect(game.battlefield[room].tapped)
+}
+
+@Test func warRoomDistinguishesColorlessCommanderFromNoCommander() {
+    let colorless = card("Colorless", "Legendary Creature — Golem", "{5}")
+    for commander in [colorless, nil] as [CardPrinting?] {
+        let list = deck(commander: commander, main: [(forest, 40), (bear, 59)])
+        let game = table([list, list])
+        let land = put(game, warRoom, seat: 0)
+        for _ in 0..<3 { put(game, forest, seat: 0) }
+        let before = game.players[0].hand.count
+        let life = game.players[0].life
+
+        game.useAbilities(0)
+
+        #expect(game.players[0].life == life)
+        #expect(game.players[0].hand.count == before + (commander == nil ? 0 : 1))
+        #expect(game.battlefield.first { $0.id == land }?.tapped == (commander != nil))
+    }
+}
+
+@Test func warRoomCannotTapItselfForManaAndForItsDrawAbility() {
+    let game = table()
+    let land = put(game, warRoom, seat: 0)
+    for _ in 0..<2 { put(game, forest, seat: 0) }
+    let before = game.players[0].hand.count
+
+    game.useAbilities(0)
+
+    #expect(game.players[0].life == 40)
+    #expect(game.players[0].manaSpent == 0)
+    #expect(game.players[0].hand.count == before)
+    #expect(game.battlefield.first { $0.id == land }?.tapped == false)
+
+    // Mana už v zásobě je v pořádku, i když jde o bezbarvou manu.
+    game.players[0].floating = [ManaBit.colorless]
+    game.useAbilities(0)
+    #expect(game.players[0].life == 39)
+    #expect(game.players[0].manaSpent == 3)
+    #expect(game.players[0].hand.count == before + 1)
+}
+
+@Test func graveyardTypeScalingCountsDistinctOpponentTypesAndUpdatesAfterMill() throws {
+    let game = table()
+    let nighthawk = card(
+        "Nighthawk Scavenger", "Creature — Vampire Rogue", "{1}{B}{B}",
+        text: "Flying, deathtouch, lifelink\nNighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.",
+        power: "1+*", toughness: "3", keywords: ["Flying", "Deathtouch", "Lifelink"]
+    )
+    let id = put(game, nighthawk, seat: 0)
+    let artifactCreature = game.cards.count
+    game.cards.append(EngineCard(card("Golem", "Legendary Artifact Creature — Golem")))
+    let kindredInstant = game.cards.count
+    game.cards.append(EngineCard(card("Example", "Kindred Instant — Elf")))
+    let land = game.cards.count
+    game.cards.append(EngineCard(forest))
+    let source = try #require(game.index(of: id))
+    #expect(game.cards[game.battlefield[source].card].support == .full)
+    #expect(game.battlefield[source].power == 1)
+
+    game.players[0].graveyard = [land]
+    game.players[1].graveyard = [artifactCreature]
+    game.players[2].graveyard = [artifactCreature]
+    game.players[2].library = [kindredInstant]
+    game.push([.mill(.fixed(1))], controller: 0, source: id)
+    // Ostatní hráči nic nemelou.
+    game.players[1].library = []
+    game.players[3].library = []
+    game.resolveStack()
+
+    #expect(game.battlefield[source].power == 5)
+    #expect(game.battlefield[source].toughness == 3)
+    game.eliminate(2, .lifeLoss)
+    #expect(game.battlefield[source].power == 3)
+}
+
+@Test func graveyardTypeScalingPrecedesStateBasedActionsAfterSpellResolution() throws {
+    let game = table()
+    let goyf = card(
+        "Tarmogoyf", "Creature — Lhurgoyf", "{1}{G}",
+        text: "Tarmogoyf's power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
+        power: "*", toughness: "1+*"
+    )
+    let id = put(game, goyf, seat: 0)
+    let permanent = try #require(game.index(of: id))
+    #expect(game.battlefield[permanent].toughness == 1)
+    // Simulace kouzla, které udělí 1 zranění a pak samo přidá první typ Instant do hřbitova.
+    let spell = game.cards.count
+    game.cards.append(EngineCard(card("Ping", "Instant", text: "Ping deals 1 damage to target creature.")))
+    game.stack.append(StackItem(uid: 100, controller: 1, card: spell, effects: [.damageAllCreatures(.fixed(1), .creature, oneSided: false)], source: nil))
+    game.resolveStack()
+
+    let survivor = try #require(game.battlefield.first { $0.id == id })
+    #expect(survivor.damage == 1)
+    #expect(survivor.power == 1)
+    #expect(survivor.toughness == 2)
+}
+
+@Test func graveyardTypeScalingUsesBothSplitHalvesAndOnlyTheFrontOfDoubleFacedCards() {
+    let split = parseCard(.object([
+        "name": .string("Consign // Oblivion"), "layout": .string("split"),
+        "type_line": .string("Instant // Sorcery"), "mana_cost": .string("{1}{U} // {4}{B}")
+    ]))
+    var legacySplit = split
+    legacySplit.json.removeValue(forKey: "layout")
+    let doubleFaced = parseCard(.object([
+        "name": .string("Bala Ged Recovery // Bala Ged Sanctuary"), "layout": .string("modal_dfc"),
+        "type_line": .string("Sorcery // Land")
+    ]))
+
+    #expect(EngineCard(split).typesInGraveyard == [.instant, .sorcery])
+    #expect(EngineCard(legacySplit).typesInGraveyard == [.instant, .sorcery])
+    #expect(EngineCard(doubleFaced).typesInGraveyard == .sorcery)
+}
+
+private let archpriest = card(
+    "Archpriest of Iona", "Creature — Human Cleric", "{W}",
+    text: "Archpriest of Iona's power is equal to the number of creatures in your party.\n"
+        + "At the beginning of combat on your turn, if you have a full party, target creature gets +1/+1 and gains flying until end of turn.",
+    power: "*", toughness: "2"
+)
+private let nalia = card(
+    "Nalia de'Arnise", "Legendary Creature — Human Rogue", "{1}{W}{B}",
+    text: "You may look at the top card of your library any time.\n"
+        + "You may cast Cleric, Rogue, Warrior, and Wizard spells from the top of your library.\n"
+        + "At the beginning of combat on your turn, if you have a full party, "
+        + "put a +1/+1 counter on each creature you control and those creatures gain deathtouch until end of turn.",
+    power: "3", toughness: "3"
+)
+
+@Test func nestedConditionsResolveInOrderAndRestoreOuterX() {
+    let game = table()
+    game.active = 1
+    put(game, forest, seat: 1)
+    let top = game.cards.count
+    game.cards.append(EngineCard(forest))
+    game.players[0].library = [top]
+    var nested = Effect.fetchBasic("forest", tapped: true)
+    for _ in 0..<32 { nested = .ifActiveHasMore(.lands, [nested]) }
+    game.apply([
+        nested,
+        .ifActiveHasMore(.lands, [.gainLife(.fixed(100))]),
+        .dice(sides: 1, rows: [DiceRow(low: 1, high: 1, effects: [.gainLife(.x)])]),
+    ], controller: 0, source: nil, x: 3)
+    #expect(game.players[0].library.isEmpty)
+    #expect(game.battlefield.contains { $0.controller == 0 && $0.tapped && $0.card == top })
+    #expect(game.players[0].life == 43)
+    #expect(game.resolvingEffects == 0)
+}
+
+@Test func naliaAllowsOnlyPartyTypesFromTheTopEvenWithoutAFullParty() {
+    let game = table()
+    let id = put(game, nalia, seat: 0)
+    for role in ["Cleric", "Rogue", "Warrior", "Wizard", "Bear", "Shapeshifter"] {
+        let top = game.cards.count
+        game.cards.append(EngineCard(card("Test", "Creature — " + role, "{1}", keywords: role == "Shapeshifter" ? ["Changeling"] : [])))
+        game.players[0].library = [top]
+        #expect(game.canCastFromTop(0) == (role == "Bear" ? nil : top))
+    }
+    game.remove(id, to: .graveyard)
+    #expect(game.canCastFromTop(0) == nil)
+}
+
+@Test func archpriestChecksProtectionAtTriggerAndResolutionWithoutRetargeting() throws {
+    let game = table()
+    put(game, archpriest, seat: 0)
+    put(game, card("Scout", "Creature — Rogue", power: "2", toughness: "2"), seat: 0)
+    put(game, card("Fighter", "Creature — Warrior", power: "3", toughness: "3"), seat: 0)
+    let wizard = put(game, card("Mage", "Creature — Wizard", power: "8", toughness: "8", keywords: ["Hexproof"]), seat: 0)
+    let index = try #require(game.index(of: wizard))
+    for other in game.battlefield.indices where other != index { game.battlefield[other].protection = ManaBit.white }
+    game.queuePartyCombat(0)
+    #expect(game.stack.count == 1)
+    game.battlefield[index].protection = ManaBit.white
+    game.battlefield[0].protection = 0
+    game.resolveStack()
+    #expect(game.battlefield.allSatisfy { !$0.has(.flying) })
+    game.queuePartyCombat(0)
+    game.resolveStack()
+    #expect(game.battlefield[0].has(.flying))
+    #expect(!game.battlefield[index].has(.flying))
+}
+
+@Test func partyChoosesTheLargestAssignmentAndRecalculatesAfterRemoval() throws {
+    let game = table()
+    let flexible = put(game, card("Mystic", "Creature — Human Cleric Wizard", power: "1", toughness: "1"), seat: 0)
+    let id = put(game, archpriest, seat: 0)
+    let priest = try #require(game.index(of: id))
+    #expect(game.cards[game.battlefield[priest].card].support == .full)
+    #expect(game.battlefield[priest].power == 2)
+    put(game, card("Cleric", "Creature — Human Cleric", power: "1", toughness: "1"), seat: 0)
+    #expect(game.battlefield[priest].power == 2)
+    put(game, card("Changeling", "Creature — Shapeshifter", power: "1", toughness: "1", keywords: ["Changeling"]), seat: 0)
+    #expect(game.battlefield[priest].power == 3)
+    game.remove(flexible, to: .graveyard)
+    #expect(game.battlefield.first { $0.id == id }?.power == 2)
+}
+
+@Test func partyCombatTriggersBeforeAttackersAndOnlyForAFullParty() throws {
+    let game = table()
+    let priest = put(game, archpriest, seat: 0, ready: false)
+    let commander = put(game, nalia, seat: 0, ready: false)
+    put(game, card("Mystic", "Creature — Wizard", power: "1", toughness: "1"), seat: 0, ready: false)
+    game.trigger(.upkeep, of: 0)
+    game.resolveStack()
+    game.combat(0)
+    #expect(game.battlefield.allSatisfy { $0.counters == 0 && $0.tempKeywords.isEmpty })
+
+    put(game, card("Fighter", "Creature — Warrior", power: "1", toughness: "1"), seat: 0, ready: false)
+    game.combat(0)
+
+    let index = try #require(game.index(of: commander))
+    #expect(game.cards[game.battlefield[index].card].support == .full)
+    #expect(game.battlefield.allSatisfy { $0.counters == 1 && $0.has(.deathtouch) })
+    let boosted = game.battlefield.filter { $0.has(.flying) }
+    #expect(boosted.count == 1)
+    #expect(boosted.first?.tempPower == 1)
+    #expect(boosted.first?.tempToughness == 1)
+    #expect(game.battlefield.first { $0.id == priest }?.basePower == 0)
+}
+
+@Test func partyCombatChecksAgainWhenTheAbilityResolves() {
+    let game = table()
+    put(game, nalia, seat: 0)
+    put(game, card("Cleric", "Creature — Cleric", power: "1", toughness: "1"), seat: 0)
+    put(game, card("Warrior", "Creature — Warrior", power: "1", toughness: "1"), seat: 0)
+    game.queuePartyCombat(0)
+    #expect(game.stack.isEmpty)
+
+    let wizard = put(game, card("Wizard", "Creature — Wizard", power: "1", toughness: "1"), seat: 0)
+    game.queuePartyCombat(0)
+    #expect(game.stack.count == 1)
+    game.remove(wizard, to: .graveyard)
+    game.resolveStack()
+    #expect(game.battlefield.allSatisfy { $0.counters == 0 && !$0.has(.deathtouch) })
+}
+
 // MARK: - Boj
 
 @Test func engineCombatKeywords() {
@@ -227,6 +485,66 @@ private func model(_ type: String, _ cost: String = "", _ text: String, power: S
     game.testCombatDamage()
     #expect(game.index(of: knight) != nil)
     #expect(game.index(of: snake) == nil)
+}
+
+@Test func rulesTrampleWithDeathtouchNeedsNoDamageOnAlreadyLethalBlocker() {
+    let game = table()
+    let attacker = put(game, card("Trampling Snake", "Creature — Snake", power: "3", toughness: "3",
+                                  keywords: ["Trample", "Deathtouch"]), seat: 0)
+    let blocker = put(game, card("Wall", "Creature — Wall", power: "0", toughness: "2",
+                                 keywords: ["Indestructible"]), seat: 1)
+    if let index = game.index(of: attacker) {
+        game.battlefield[index].attacking = 1
+        game.battlefield[index].blockedBy = [blocker]
+        game.battlefield[index].blocked = true
+    }
+    game.dealDamage(blocker, 2)
+    game.checkState()
+
+    game.testCombatDamage()
+
+    #expect(game.players[1].life == 37)
+    #expect(game.battlefield.first { $0.id == blocker }?.damage == 2)
+}
+
+@Test func rulesDeathtouchOnlyAppliesAtTheNextStateBasedCheck() throws {
+    let game = table()
+    let blocker = put(game, card("Bear", "Creature — Bear", power: "2", toughness: "2"), seat: 1)
+    var index = try #require(game.index(of: blocker))
+    game.battlefield[index].tempKeywords.insert(.indestructible)
+    game.dealDamage(blocker, 1, deathtouch: true)
+    game.checkState()
+
+    index = try #require(game.index(of: blocker))
+    game.battlefield[index].tempKeywords.remove(.indestructible)
+    game.checkState()
+
+    #expect(game.battlefield.first { $0.id == blocker }?.damage == 1)
+    game.dealDamage(blocker, 1)
+    game.checkState()
+    #expect(game.index(of: blocker) == nil)
+}
+
+@Test func rulesSimultaneousLossesDrawOrSharePlacement() {
+    let duel = table([bearDeck, bearDeck])
+    duel.loseLife(0, 40, cause: .lifeLoss)
+    duel.loseLife(1, 40, cause: .lifeLoss)
+    duel.checkState()
+
+    #expect(duel.finished)
+    #expect(duel.winner == nil)
+    #expect(duel.players.map(\.place) == [1, 1])
+    #expect(duel.players.allSatisfy { !$0.alive && $0.lossReason == .lifeLoss })
+
+    let pod = table()
+    pod.loseLife(0, 40, cause: .lifeLoss)
+    pod.players[2].poison = 10
+    pod.checkState()
+
+    #expect(!pod.finished)
+    #expect(pod.players.map(\.place) == [3, 0, 3, 0])
+    #expect(pod.players[0].lossReason == .lifeLoss)
+    #expect(pod.players[2].lossReason == .poison)
 }
 
 // MARK: - Zásobník a velitel

@@ -17,6 +17,8 @@ export type CardPrinting = {
   lang: string;
   rarity: string;
   typeLine: string;
+  /** Distinguishes split cards from double-faced cards and Adventures. */
+  layout?: string;
   manaCost: string;
   /** Official English rules text (Oracle); double-faced cards have both faces, separated by "//". */
   oracleText?: string;

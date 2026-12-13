@@ -1141,9 +1141,34 @@ private let pouncer = card("Pouncing Shoreshark", "Creature — Shark", "{4}{U}"
     let land = add(game, forest)
     game.players[0].library = [big, small, land]
     game.apply([.discover(3)], controller: 0, source: nil, x: 0)
+    #expect(game.stack.last?.card == small)
+    #expect(!game.battlefield.contains { $0.card == small })
+    game.resolveStack()
     #expect(game.battlefield.contains { $0.card == small })
     // Země šla dospod, velká bytost zůstala.
     #expect(game.players[0].library.first == land && game.players[0].library.contains(big))
+}
+
+@Test func discoverFinishesOriginalEffectBeforeResolvingTheSpell() {
+    let game = table()
+    let small = add(game, bear)
+    game.players[0].library = [small]
+    game.push([.discover(3), .damageAllCreatures(.fixed(3), .creature, oneSided: false)], controller: 0, source: nil)
+    game.resolveStack()
+    #expect(game.battlefield.contains { $0.card == small && $0.damage == 0 })
+    #expect(game.stack.isEmpty)
+}
+
+@Test func discoverDoesNotTapCreaturesForFreeConvoke() {
+    let game = table()
+    let id = put(game, bear)
+    let top = add(game, card("Test", "Creature — Wurm", "{3}{G}", text: "Convoke", power: "4", toughness: "4"))
+    #expect(game.cards[top].convoke)
+    game.players[0].library = [top]
+    game.push([.discover(4)], controller: 0, source: nil)
+    game.resolveStack()
+    #expect(game.battlefield.contains { $0.card == top })
+    #expect(game.battlefield.contains { $0.id == id && !$0.tapped })
 }
 
 // MARK: - Kicker (CR 702.33)

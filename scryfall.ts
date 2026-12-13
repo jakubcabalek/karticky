@@ -45,6 +45,7 @@ export const parseCard = (raw: unknown): CardPrinting => {
     collectorNumber: text(card.collector_number),
     lang: text(card.lang) || 'en',
     rarity: text(card.rarity),
+    layout: text(card.layout) || undefined,
     typeLine: text(card.type_line) || text(faces[0]?.type_line),
     manaCost: text(card.mana_cost) || text(faces[0]?.mana_cost),
     oracleText: (text(card.oracle_text) || faces.map(face => text(face.oracle_text)).filter(Boolean).join('\n//\n')) || undefined,
