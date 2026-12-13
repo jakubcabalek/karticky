@@ -52,6 +52,9 @@ struct LifeTapZone: View {
     @State private var repeated = false
     @State private var pressed = false
     @State private var swiped = false
+    /// Prst je na displeji. Na rozdíl od `onEnded` se vrátí na false i při zrušeném gestu
+    /// (druhý prst, otevřený list, systémové gesto), takže podržení nikdy nepřičítá dál samo.
+    @GestureState private var touching = false
 
     var body: some View {
         Rectangle()
@@ -66,6 +69,7 @@ struct LifeTapZone: View {
             }
             .gesture(
                 DragGesture(minimumDistance: 0)
+                    .updating($touching) { _, touching, _ in touching = true }
                     .onChanged { value in
                         start()
                         detectSwipe(value.translation)
@@ -73,6 +77,13 @@ struct LifeTapZone: View {
                     .onEnded { _ in finish() }
             )
             .accessibilityHidden(true)
+            // Zrušené gesto nezavolá `onEnded`: podržení by pak přidávalo po 10 donekonečna
+            // (soupeř měl po chvíli 99 životů, i v nové hře). Normální konec už `hold` vynuloval.
+            .onChange(of: touching) { _, touching in
+                guard !touching else { return }
+                Task { if hold != nil { reset() } }
+            }
+            .onDisappear(perform: reset)
     }
 
     private func detectSwipe(_ translation: CGSize) {
@@ -97,6 +108,15 @@ struct LifeTapZone: View {
                 try? await Task.sleep(for: .milliseconds(650))
             }
         }
+    }
+
+    /// Konec bez započítání ťuknutí: gesto se zrušilo nebo panel zmizel.
+    private func reset() {
+        hold?.cancel()
+        hold = nil
+        pressed = false
+        repeated = false
+        swiped = false
     }
 
     private func finish() {
