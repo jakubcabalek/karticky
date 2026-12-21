@@ -1960,7 +1960,13 @@ extension EngineCard {
             }
             let once = body.hasSuffix(" this ability triggers only once each turn.")
             if once { body = String(body.dropLast(" this ability triggers only once each turn.".count)) }
-            let effects = parseEffects(body)
+            // Hlava „whenever you draw a card“ sama obsahuje „draw a card“: efekty se čtou až za ní, jinak by
+            // spouštěč na líznutí znovu lízal (Dream Trawler: nekonečné lízání a došlá knihovna).
+            var effectText = body
+            if let comma = body.firstIndex(of: ","), body[..<comma].contains(" draw") {
+                effectText = String(body[body.index(after: comma)...]).trimmingCharacters(in: .whitespaces)
+            }
+            let effects = parseEffects(effectText)
             guard !effects.isEmpty else { return isHarmless(text) }
             // X z permanentu nebo „jednou za tah“ umí jen obecný spouštěč: zkus ho dřív než pevné hlavy (Trostani).
             if measure != nil || once, let comma = body.firstIndex(of: ","), var watch = watchHead(String(body[..<comma])) {
