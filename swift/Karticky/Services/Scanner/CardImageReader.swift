@@ -50,9 +50,18 @@ enum CardImageReader {
         var flipped: [String]
     }
 
+    /// Fotka stolu: přečtené karty, všechny obdélníky (pro hledání bytosti pod aurou) a poměr stran fotky.
+    struct TablePhotoRead: Sendable {
+        var cards: [TableCard]
+        var rectangles: [PhotoRectangle]
+        var aspect: Double
+    }
+
     /// Karty na fotce stolu i s obdélníky (pro hledání bytosti pod aurou) a poměrem stran fotky.
-    static func table(inPhoto data: Data) -> (cards: [TableCard], rectangles: [PhotoRectangle], aspect: Double) {
-        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return ([], [], 1) }
+    static func table(inPhoto data: Data) -> TablePhotoRead {
+        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
+            return TablePhotoRead(cards: [], rectangles: [], aspect: 1)
+        }
         let context = CIContext()
         let request = VNDetectRectanglesRequest()
         // Na šířku i na výšku: Vision bere poměr kratší ku delší straně.
@@ -80,7 +89,7 @@ enum CardImageReader {
             let flipped = context.createCGImage(turned, from: turned.extent).map { readLines($0, region: nil) } ?? []
             return TableCard(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
         }
-        return (cards, rectangles, aspect)
+        return TablePhotoRead(cards: cards, rectangles: rectangles, aspect: aspect)
     }
 
     /// Všechny karty na fotce (rozložené vedle sebe): každá srovnaná a přečtená zvlášť, po řádcích

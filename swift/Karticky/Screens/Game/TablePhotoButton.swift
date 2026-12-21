@@ -137,7 +137,10 @@ private struct CameraCapture: UIViewControllerRepresentable {
 
         init(finish: @escaping (Data?) -> Void) { self.finish = finish }
 
-        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
             let image = info[.originalImage] as? UIImage
             finish(image?.jpegData(compressionQuality: 0.9))
         }

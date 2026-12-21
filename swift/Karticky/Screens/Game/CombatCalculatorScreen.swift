@@ -51,11 +51,11 @@ struct CombatCalculatorScreen: View {
                 .kartickyRow()
             }
             Section {
-                TablePhotoButton(board: $board, firstId: { nextId }) { note in
+                TablePhotoButton(board: $board, firstId: { nextId }, done: { note in
                     nextId = (board.pieces.map(\.id).max() ?? 0) + 1
                     attackers = []
                     photoNote = note
-                }
+                })
                 .kartickyRow()
             } footer: {
                 if let photoNote {
