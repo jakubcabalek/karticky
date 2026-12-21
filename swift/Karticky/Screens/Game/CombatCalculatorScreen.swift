@@ -156,7 +156,8 @@ struct CombatCalculatorScreen: View {
         return HStack(spacing: 12) {
             Button { editing = piece.id } label: {
                 HStack(spacing: 12) {
-                    CardImage(CardSummary(entry: CardEntry(key: piece.card.id, card: piece.card, quantity: 1, finish: .nonfoil, addedAt: nil)))
+                    CardImage(CardSummary(entry: CardEntry(key: piece.card.id, card: piece.card, quantity: 1,
+                                                           finish: .nonfoil, addedAt: nil)))
                         .frame(width: 36)
                         .rotationEffect(piece.tapped ? .degrees(90) : .zero)
                         .frame(width: 50)
@@ -241,7 +242,8 @@ private struct CombatOutcomeView: View {
                 let blocked = Dictionary(grouping: outcome.blocks, by: \.attacker)
                 ForEach(outcome.attacks, id: \.piece) { attack in
                     if let blockers = blocked[attack.piece] {
-                        line("\(blockers.map { name($0.blocker) }.joined(separator: " + ")) blokuje \(name(attack.piece))", systemImage: "shield.fill")
+                        let names = blockers.map { name($0.blocker) }.joined(separator: " + ")
+                        line("\(names) blokuje \(name(attack.piece))", systemImage: "shield.fill")
                     } else {
                         line("\(name(attack.piece)) projde", systemImage: "arrow.right")
                     }
@@ -279,7 +281,7 @@ private struct PieceEditor: View {
     private static let keywords: [(String, LocalizedStringKey)] = [
         ("flying", "Flying"), ("reach", "Reach"), ("first strike", "First strike"), ("double strike", "Double strike"),
         ("deathtouch", "Deathtouch"), ("lifelink", "Lifelink"), ("trample", "Trample"), ("vigilance", "Vigilance"),
-        ("menace", "Menace"), ("indestructible", "Indestructible"), ("haste", "Haste"),
+        ("menace", "Menace"), ("indestructible", "Indestructible"), ("haste", "Haste")
     ]
 
     var body: some View {
@@ -294,13 +296,15 @@ private struct PieceEditor: View {
                 }
                 if piece.card.isCreatureCard {
                     Section("Žetony a zranění") {
-                        Stepper("Žetony \(piece.counters > 0 ? "+" : "")\(piece.counters)/\(piece.counters > 0 ? "+" : "")\(piece.counters)",
+                        let sign = piece.counters > 0 ? "+" : ""
+                        Stepper("Žetony \(sign)\(piece.counters)/\(sign)\(piece.counters)",
                                 value: $piece.counters, in: -20...50)
                         Stepper("Zranění \(piece.damage)", value: $piece.damage, in: 0...50)
                     }
                     Section("Do konce tahu") {
                         Stepper("Síla \(piece.powerBonus >= 0 ? "+" : "")\(piece.powerBonus)", value: $piece.powerBonus, in: -20...50)
-                        Stepper("Odolnost \(piece.toughnessBonus >= 0 ? "+" : "")\(piece.toughnessBonus)", value: $piece.toughnessBonus, in: -20...50)
+                        Stepper("Odolnost \(piece.toughnessBonus >= 0 ? "+" : "")\(piece.toughnessBonus)",
+                                value: $piece.toughnessBonus, in: -20...50)
                         ForEach(Self.keywords, id: \.0) { keyword in
                             Toggle(keyword.1, isOn: Binding(
                                 get: { piece.keywords.contains(keyword.0) },
@@ -365,7 +369,7 @@ private extension CombatBoard.Piece {
             players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 12)],
             pieces: [
                 .init(id: 1, card: .interactionSample("Darksteel Colossus"), controller: 0),
-                .init(id: 2, card: .interactionSample("Darksteel Colossus"), controller: 1, tapped: true),
+                .init(id: 2, card: .interactionSample("Darksteel Colossus"), controller: 1, tapped: true)
             ]
         ))
     }
