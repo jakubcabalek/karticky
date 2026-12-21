@@ -33,7 +33,17 @@ Kartičky jsou appka pro hráče Commanderu v Česku. Odlišuje je: **všechno v
 
 ## Navigace
 
-Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat** a vedle ní kulaté tlačítko **Skenovat** jako zlatý drahokam s prstencem. Wishlist je seznam „Chci“ ve Sbírce. Profil je erb s iniciálami vpravo nahoře ve Sbírce.
+Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat** a vedle ní kulaté tlačítko **Skenovat** jako zlatý drahokam s prstencem. Wishlist je seznam „Chci“ ve Sbírce.
+
+Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech menu“):
+
+- **Každá záložka má jednu věc a ta je vidět hned.** Sbírka = karty, Balíčky = balíčky, Hra = všechno u stolu, Hledat = hledání karet. Vedlejší cesty jsou jeden řádek kapslí pod titulkem (posouvá se do strany), ne sekce dlaždic nad obsahem.
+- **Erb vpravo nahoře je na všech čtyřech záložkách** (`ProfileButton`) a otevírá Nastavení.
+- **Nejvýš jedno zlaté tlačítko v hlavičce** (Balíčky: „+“). Další funkce nejsou ikony bez popisku.
+- **Sbírka:** Hodnota pokladu, kapsle *Chci · Šanony · Edice · Výměna · Import a export*, pak hned karty s hledáním, řazením a filtry.
+- **Balíčky:** kapsle *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
+- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kostky a mince, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
+- **Hledat** hledá jen karty.
 
 ## Obrazovky
 

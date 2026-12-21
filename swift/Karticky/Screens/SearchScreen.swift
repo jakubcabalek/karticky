@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Hledat (docs/redesign/Hledat.dc.html): titulek s lore, pole hledání hned pod ním, filtry jako kapsle,
 /// výsledky „Ve sbírce“, „Chci“ a „Všechny karty“ (Scryfall, jména ve všech jazycích).
-/// Než se začne psát, jsou pod polem odkazy na Pravidla a „Jak se potkají dvě karty“.
+/// Pravidla a „Jak se potkají dvě karty“ jsou v záložce Hra; Hledat hledá jen karty.
 struct SearchScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.priceDisplay) private var priceDisplay
@@ -27,7 +27,7 @@ struct SearchScreen: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader("Hledat", lore: "Celý multivesmír karet")
+                    ScreenHeader("Hledat", lore: "Celý multivesmír karet") { ProfileButton() }
                     field
                     filters
                     results
@@ -43,46 +43,6 @@ struct SearchScreen: View {
             }
             .task(id: query) { await searchOnline() }
         }
-    }
-
-    // MARK: - Odkazy
-
-    private var links: some View {
-        VStack(spacing: 8) {
-            linkRow("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed") {
-                RulesScreen()
-            }
-            linkRow("Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right") {
-                CardInteractionScreen()
-            }
-        }
-    }
-
-    private func linkRow(
-        _ title: LocalizedStringKey, detail: LocalizedStringKey, systemImage: String,
-        @ViewBuilder destination: @escaping () -> some View
-    ) -> some View {
-        NavigationLink(destination: destination) {
-            HStack(spacing: 10) {
-                Image(systemName: systemImage)
-                    .foregroundStyle(Color.kartickyAccent)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
-                    Text(detail).font(.caption).foregroundStyle(Color.kartickyLore)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.kartickyMuted)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Pole a filtry
@@ -136,7 +96,6 @@ struct SearchScreen: View {
 
     @ViewBuilder private var results: some View {
         if query.trimmingCharacters(in: .whitespaces).isEmpty && filter == .all {
-            links
             ContentUnavailableView(
                 "Hledej podle jména", systemImage: "sparkle.magnifyingglass",
                 description: Text("Ve tvé sbírce, v seznamu Chci i ve všech kartách na Scryfallu, česky, anglicky i v dalších jazycích.")

@@ -1,0 +1,167 @@
+import KartickyCore
+import KartickyUI
+import SwiftUI
+
+/// Záložka Hra: rozcestník všeho, co se děje u stolu. Nahoře počítadlo životů (pokračovat
+/// v rozehrané hře, nebo začít novou), pod ním pomůcky u stolu (kostky, střet dvou karet,
+/// pravidla) a kronika s tréninkem (statistiky her, draft). Počítadlo se otevře přes celou
+/// obrazovku; dřív ho záložka ukazovala rovnou a Statistiky s Draftem byly schované za ikonami
+/// v Balíčcích, Pravidla v Hledání.
+struct GameHubScreen: View {
+    @Environment(GameModel.self) private var model
+    @Environment(StatsModel.self) private var stats
+    /// Draft uložil balíček: přepne na Balíčky a otevře ho.
+    var openDeck: (String) -> Void = { _ in }
+
+    @State private var counter: CounterStart?
+    @State private var showsDice = false
+    @State private var drafting = false
+
+    /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
+    enum CounterStart: String, Identifiable {
+        case play, setup
+        var id: String { rawValue }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ScreenHeader("Hra", lore: "U stolu s přáteli") { ProfileButton() }
+                    GameHubHero(game: model.game) { counter = $0 }
+                    Ornament("U stolu").padding(.top, 4)
+                    HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
+                        showsDice = true
+                    }
+                    NavigationLink { CardInteractionScreen() } label: {
+                        HubRowLabel(
+                            "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink { RulesScreen() } label: {
+                        HubRowLabel("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed")
+                    }
+                    .buttonStyle(.plain)
+                    Ornament("Kronika a trénink").padding(.top, 4)
+                    NavigationLink { StatsScreen() } label: {
+                        HubRowLabel("Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill")
+                    }
+                    .buttonStyle(.plain)
+                    HubRow("Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill") {
+                        drafting = true
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 24)
+            }
+            .kartickyScreenBackground()
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .fullScreenCover(item: $counter) { start in
+            LifeScreen(opensSetup: start == .setup) { counter = nil }
+        }
+        .fullScreenCover(isPresented: $drafting) {
+            DraftScreen(onSaved: openDeck)
+        }
+        .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
+    }
+
+    /// „9 her · 33 % výher“, bez her nápověda, odkud se berou.
+    private var statsDetail: String {
+        let overall = stats.myStats.overall
+        guard overall.games > 0 else { return String(localized: "Výsledky se zapisují samy na konci hry") }
+        let games = "\(overall.games) " + czechPlural(overall.games, "hra", "hry", "her")
+        return games + " · \(Int((overall.winRate * 100).rounded())) % výher"
+    }
+}
+
+// MARK: - Počítadlo
+
+/// Panel počítadla životů: rozehraná hra se stavem hráčů a „Pokračovat“, jinak „Hrát“.
+struct GameHubHero: View {
+    let game: LifeGame
+    let open: (GameHubScreen.CounterStart) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Rozehraná = někdo už měnil životy a ještě nikdo nevyhrál.
+    private var inProgress: Bool { !game.history.isEmpty && game.winner == nil }
+
+    var body: some View {
+        GildedPanel(double: true, padding: 18) {
+            VStack(alignment: .leading, spacing: 12) {
+                Ornament(inProgress ? "Rozehraná hra" : "Počítadlo životů")
+                if inProgress {
+                    players
+                } else {
+                    Text(verbatim: summary)
+                        .font(.cinzel(20, relativeTo: .title3))
+                        .foregroundStyle(Color.kartickyHeading)
+                    Text("Životy, jed, commander damage, žetony a tahy pro celý stůl.")
+                        .font(.footnote)
+                        .foregroundStyle(Color.kartickyLore)
+                }
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+                layout {
+                    Button { open(.play) } label: {
+                        Label(inProgress ? "Pokračovat" : "Hrát", systemImage: "play.fill")
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                    }
+                    .buttonStyle(.gold)
+                    Button { open(.setup) } label: {
+                        Text(inProgress ? "Nová hra" : "Nastavit")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.kartickyAccent)
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 48)
+                            .background(Capsule().fill(Color.kartickyChip))
+                            .overlay(Capsule().strokeBorder(Color.kartickyGoldLine))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Otevře nastavení hry: formát, hráči a životy")
+                }
+            }
+        }
+    }
+
+    /// „Commander · 4 hráči · 40 životů“
+    private var summary: String {
+        let count = game.players.count
+        let format = game.format == .constructed ? nil : game.format?.label
+        let players = "\(count) " + czechPlural(count, "hráč", "hráči", "hráčů")
+        return ([format, players, "\(game.startingLife) životů"].compactMap { $0 }).joined(separator: " · ")
+    }
+
+    /// Hráči rozehrané hry: tečka v barvě panelu, jméno a životy; vyřazení zašedlí.
+    private var players: some View {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .leading), count: typeSize.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+            ForEach(game.players) { player in
+                let out = game.defeat(player) != nil
+                HStack(spacing: 8) {
+                    Circle().fill(player.color.swatch).frame(width: 10, height: 10).accessibilityHidden(true)
+                    Text(verbatim: player.name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.kartickyHeading)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(verbatim: "\(player.life)")
+                        .font(.cinzel(18, relativeTo: .title3))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.kartickyPrice)
+                }
+                .opacity(out ? 0.45 : 1)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: "\(player.name): \(player.life)"))
+            }
+        }
+    }
+}
+
+#if DEBUG
+#Preview("Rozcestník") {
+    GameHubScreen().environment(GameModel.preview()).environment(StatsModel.preview()).environment(AppModel.preview())
+}
+#endif
