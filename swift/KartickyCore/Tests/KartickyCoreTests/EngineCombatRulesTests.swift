@@ -100,3 +100,32 @@ private func creature(_ name: String, _ cost: String, _ text: String = "", _ pow
     game.endTurn()
     #expect(game.battlefield.first { $0.id == target.id }?.counters == -2)
 }
+
+@Test func attackingPlaneswalkerRemovesLoyaltyAndTrampleSpillsOver() {
+    let game = table()
+    let walker = put(game, card("Sage", "Legendary Planeswalker — Test", "{2}{U}{U}", text: "+1: Draw a card."), seat: 1)
+    let walkerIndex = game.index(of: walker.id)!
+    game.battlefield[walkerIndex].loyalty = 4
+    let ogre = put(game, creature("Ogre", "{2}{R}", "", 3, 3))
+    let life = game.players[1].life
+    game.attack(0, [(ogre.id, 1)], planeswalkers: [ogre.id: walker.id])
+    game.testCombatDamage()
+    #expect(game.battlefield.first { $0.id == walker.id }?.loyalty == 1)
+    #expect(game.players[1].life == life)
+    game.battlefield[game.index(of: ogre.id)!].attacking = nil
+    let wurm = put(game, creature("Wurm", "{4}{G}", "Trample", 5, 5))
+    game.attack(0, [(wurm.id, 1)], planeswalkers: [wurm.id: walker.id])
+    game.testCombatDamage()
+    game.checkState()
+    #expect(game.battlefield.first { $0.id == walker.id } == nil)
+    #expect(game.players[1].life == life - 4)
+    #expect(game.battlefield.first { $0.id == wurm.id }?.attackingPermanent == walker.id)
+}
+
+@Test func noncombatDamageToPlaneswalkerRemovesLoyalty() {
+    let game = table()
+    let walker = put(game, card("Sage", "Legendary Planeswalker — Test", "{2}{U}{U}", text: "+1: Draw a card."), seat: 1)
+    game.battlefield[game.index(of: walker.id)!].loyalty = 5
+    game.dealDamage(walker.id, 2)
+    #expect(game.battlefield.first { $0.id == walker.id }?.loyalty == 3)
+}

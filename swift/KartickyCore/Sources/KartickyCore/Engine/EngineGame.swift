@@ -204,6 +204,8 @@ struct Permanent {
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
+    /// Útočí na planeswalkera tohoto id (CR 506.3, 508.1b); `attacking` je pak jeho ovladatel.
+    var attackingPermanent: Int?
     /// Štíty regenerace do konce kola (CR 701.19a).
     var regenShields = 0
     /// Ward s manou od jiného permanentu (anthem „… have ward {2}“).
@@ -2855,8 +2857,11 @@ final class EngineGame {
         guard amount > 0 else { return 0 }
         guard !useShield(id) else { return 0 }
         // Wither a infect (CR 702.80, 702.90): bytosti dostanou místo zranění -1/-1 žetony.
-        if let source = source?.permanent, source.has(.wither) || source.has(.infect) {
+        if let source = source?.permanent, source.has(.wither) || source.has(.infect), battlefield[index].isCreature {
             battlefield[index].counters -= amount
+        } else if battlefield[index].types.contains(.planeswalker) && !battlefield[index].isCreature {
+            // Zranění planeswalkerovi ubírá věrnost (CR 120.3c).
+            battlefield[index].loyalty -= amount
         } else {
             battlefield[index].damage += amount
         }

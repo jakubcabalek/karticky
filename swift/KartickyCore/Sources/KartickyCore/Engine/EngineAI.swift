@@ -1771,7 +1771,8 @@ extension EngineGame {
     }
 
     /// Vyhlásí útok, nechá zablokovat a rozdá zranění.
-    func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)]) {
+    /// `planeswalkers`: útočník → id planeswalkera obránce, na kterého útočí (jinak útočí na hráče).
+    func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)], planeswalkers: [Int: Int] = [:]) {
         var assignment = chosen
         let others = opponents(of: seat)
         // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
@@ -1810,6 +1811,9 @@ extension EngineGame {
         for entry in assignment {
             guard let index = index(of: entry.id) else { continue }
             battlefield[index].attacking = entry.defender
+            battlefield[index].attackingPermanent = planeswalkers[entry.id].flatMap { id in
+                battlefield.first { $0.id == id && $0.controller == entry.defender && $0.types.contains(.planeswalker) }?.id
+            }
             battlefield[index].blockedBy = []
             battlefield[index].blocked = false
             if !battlefield[index].has(.vigilance) { battlefield[index].tapped = true }
@@ -2095,6 +2099,18 @@ extension EngineGame {
             var creature: Int?
             var player: Int?
             var amount: Int
+            /// Zranění planeswalkerovi, na kterého bytost útočí (CR 120.3c: ubírá věrnost).
+            var planeswalker: Int?
+        }
+        /// Kam jde zranění nezablokovaného (nebo tramplujícího) útočníka: planeswalker, přebytek s trample jeho ovladateli (CR 702.19c).
+        func unblockedHits(_ attacker: Permanent, _ defender: Int, _ amount: Int) -> [Hit] {
+            guard let target = attacker.attackingPermanent else { return [Hit(source: attacker.id, player: defender, amount: amount)] }
+            guard let walker = battlefield.first(where: { $0.id == target }) else { return [] }
+            guard attacker.has(.trample) else { return [Hit(source: attacker.id, amount: amount, planeswalker: target)] }
+            let absorbed = min(amount, max(0, walker.loyalty))
+            var hits = absorbed > 0 ? [Hit(source: attacker.id, amount: absorbed, planeswalker: target)] : []
+            if amount > absorbed { hits.append(Hit(source: attacker.id, player: defender, amount: amount - absorbed)) }
+            return hits
         }
         func strikes(_ permanent: Permanent) -> Bool {
             let fast = permanent.has(.firstStrike) || permanent.has(.doubleStrike)
@@ -2107,7 +2123,7 @@ extension EngineGame {
             let blockers = damageOrder(attacker, attacker.blockedBy.compactMap { id in battlefield.first { $0.id == id } })
             if strikes(attacker) && attacker.power > 0 {
                 if !attacker.blocked {
-                    hits.append(Hit(source: attacker.id, player: defender, amount: attacker.power))
+                    hits += unblockedHits(attacker, defender, attacker.power)
                 } else {
                     var left = attacker.power
                     for (position, blocker) in blockers.enumerated() {
@@ -2118,7 +2134,7 @@ extension EngineGame {
                         left -= dealt
                     }
                     if attacker.has(.trample) && left > 0 {
-                        hits.append(Hit(source: attacker.id, player: defender, amount: left))
+                        hits += unblockedHits(attacker, defender, left)
                     }
                 }
             }
@@ -2135,6 +2151,11 @@ extension EngineGame {
                 if let target = battlefield.first(where: { $0.id == creature }), target.protection & colorsOf(source) != 0 { continue }
                 hit.amount = dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch), from: from)
                 if hit.amount == 0 { continue }
+            } else if let target = hit.planeswalker, let index = index(of: target) {
+                hit.amount = replacedDamage(hit.amount, from: from, to: .permanent(battlefield[index]))
+                if hit.amount == 0 { continue }
+                battlefield[index].loyalty -= hit.amount
+                note(battlefield[index].controller, "\(cards[battlefield[index].card].name) dostává \(hit.amount) zranění od \(cards[source.card].name)")
             } else if let player = hit.player, players[player].alive {
                 hit.amount = replacedDamage(hit.amount, from: from, to: .player(player))
                 if hit.amount == 0 { continue }

@@ -318,3 +318,9 @@ Dřív je gramatika brala jako „méně důležitá“ klíčová slova: karta 
 | islandwalk, swampwalk … | neblokovatelná, když obránce ovládá zemi toho typu (`landwalk`) |
 | protection from [barva] (i „from X and from Y“) | `protectionColors`: nelze blokovat ani zranit zdrojem té barvy, vydrží konec tahu |
 | wither (a infect proti bytostem) | zranění bytosti jako -1/-1 žetony |
+
+## Útok na planeswalkery (CR 506.3, 120.3c, 702.19c)
+
+`attack(seat, [(id, defender)], planeswalkers: [útočník: id planeswalkera])`. `attacking` zůstává sedadlo obránce
+(kvůli blokům), cíl je v `Permanent.attackingPermanent`. Bojové i nebojové zranění planeswalkerovi ubírá věrnost.
+Trample přebytek nad zbývající věrností jde jeho ovladateli. Když planeswalker zmizí, útočník bez trample nezraní nikoho.
