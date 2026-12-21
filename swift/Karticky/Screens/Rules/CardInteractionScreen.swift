@@ -223,9 +223,20 @@ private extension InteractionNote.Kind {
 // MARK: - Výběr karty
 
 /// Výběr karty: celý Scryfall (i jména v jiných jazycích) nebo vlastní sbírka.
-private struct InteractionCardPicker: View {
-    let side: InteractionSide
+/// Výběr karty: bez dotazu karty ze sbírky, jinak hledání na Scryfallu (i v jiných jazycích).
+struct InteractionCardPicker: View {
+    let title: LocalizedStringKey
     let pick: (CardPrinting) -> Void
+
+    init(title: LocalizedStringKey, pick: @escaping (CardPrinting) -> Void) {
+        self.title = title
+        self.pick = pick
+    }
+
+    init(side: InteractionSide, pick: @escaping (CardPrinting) -> Void) {
+        self.init(title: side.title, pick: pick)
+    }
+
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
@@ -251,7 +262,7 @@ private struct InteractionCardPicker: View {
             }
             .listStyle(.plain)
             .kartickyScreenBackground()
-            .kartickyNavigationTitle(side.title)
+            .kartickyNavigationTitle(title)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno karty"))
             .scrollDismissesKeyboard(.interactively)
             .autocorrectionDisabled()

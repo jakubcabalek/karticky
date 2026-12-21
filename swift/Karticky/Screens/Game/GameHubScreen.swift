@@ -3,7 +3,7 @@ import KartickyUI
 import SwiftUI
 
 /// Záložka Hra: rozcestník všeho, co se děje u stolu. Nahoře počítadlo životů (pokračovat
-/// v rozehrané hře, nebo začít novou), pod ním pomůcky u stolu (kostky, střet dvou karet,
+/// v rozehrané hře, nebo začít novou), pod ním pomůcky u stolu (kostky, výpočet boje, střet dvou karet,
 /// pravidla) a kronika s tréninkem (statistiky her, draft). Počítadlo se otevře přes celou
 /// obrazovku; dřív ho záložka ukazovala rovnou a Statistiky s Draftem byly schované za ikonami
 /// v Balíčcích, Pravidla v Hledání.
@@ -33,6 +33,10 @@ struct GameHubScreen: View {
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
+                    NavigationLink { CombatCalculatorScreen() } label: {
+                        HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink { CardInteractionScreen() } label: {
                         HubRowLabel(
                             "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"

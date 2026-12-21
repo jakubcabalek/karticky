@@ -1846,9 +1846,19 @@ extension EngineGame {
         guard !finished, players[seat].alive else { return endCombat() }
 
         castProtectionBeforeBlocks(seat)
-        for defender in opponents(of: seat) {
-            declareBlocks(defender)
+        if let scripted = scriptedBlocks {
+            for pair in scripted {
+                guard let index = index(of: pair.attacker), battlefield[index].attacking != nil,
+                      battlefield.contains(where: { $0.id == pair.blocker }) else { continue }
+                battlefield[index].blockedBy.append(pair.blocker)
+                battlefield[index].blocked = true
+            }
+        } else {
+            for defender in opponents(of: seat) {
+                declareBlocks(defender)
+            }
         }
+        lastBlocks = battlefield.filter { $0.attacking != nil }.flatMap { attacker in attacker.blockedBy.map { (attacker.id, $0) } }
         // „Whenever ~ blocks“ / „whenever ~ becomes blocked“ (jednou za útok, CR 509.3c/d).
         for attacker in battlefield where attacker.attacking != nil && !attacker.blockedBy.isEmpty {
             if let effects = cards[attacker.card].triggers[.becomesBlocked] { push(effects, controller: attacker.controller, source: attacker.id) }
