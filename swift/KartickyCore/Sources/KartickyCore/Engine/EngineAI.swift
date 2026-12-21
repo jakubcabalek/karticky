@@ -1263,7 +1263,8 @@ extension EngineGame {
         while acted && rounds < 12 && !finished && players[seat].alive {
             acted = false
             rounds += 1
-            for permanent in battlefield where permanent.controller == seat {
+            // Bez schopností (vrstva 6) nic neaktivuje.
+            for permanent in battlefield where permanent.controller == seat && !permanent.abilitiesLost {
                 let model = cards[permanent.card]
                 // Vybavení bez nositele na nejlepší bytost.
                 if let equip = model.attach?.equip, permanent.attachedTo == nil, !permanent.usedAbility, canPay(seat, equip),

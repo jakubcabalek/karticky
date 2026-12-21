@@ -129,3 +129,51 @@ private func creature(_ name: String, _ cost: String, _ text: String = "", _ pow
     game.dealDamage(walker.id, 2)
     #expect(game.battlefield.first { $0.id == walker.id }?.loyalty == 3)
 }
+
+// MARK: - Vrstvy (CR 613)
+
+private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanent, seat: Int = 0) {
+    let id = put(game, aura, seat: seat).id
+    game.battlefield[game.index(of: id)!].attachedTo = host.id
+    game.refreshStatics()
+}
+
+@Test func auraSetsBasePowerAndRemovesAbilities() {
+    let lignify = EngineCard(card("Lignify", "Tribal Enchantment — Treefolk Aura", "{1}{G}", text: "Enchant creature\nEnchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities."))
+    #expect(lignify.attach?.basePower == 0 && lignify.attach?.baseToughness == 4 && lignify.attach?.losesAbilities == true)
+    #expect(lignify.support == .full)
+    let game = table()
+    let dragon = put(game, creature("Dragon", "{4}{R}{R}", "Flying", 6, 6), seat: 1)
+    put(game, card("Anthem", "Enchantment", "{2}{W}", text: "Creatures you control get +1/+1."), seat: 1)
+    enchant(game, card("Lignify", "Tribal Enchantment — Treefolk Aura", "{1}{G}", text: "Enchant creature\nEnchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities."), on: dragon)
+    let after = game.battlefield.first { $0.id == dragon.id }!
+    // 7b nastaví 0/4, 7c přidá +1/+1 z anthemu (CR 613.4).
+    #expect(after.power == 1 && after.toughness == 5)
+    #expect(!after.has(.flying))
+}
+
+@Test func lostAbilitiesStopStaticBonuses() {
+    let game = table()
+    let lord = put(game, creature("Lord", "{1}{B}{B}", "Other creatures you control get +1/+1.", 2, 2), seat: 1)
+    let zombie = put(game, creature("Zombie", "{B}", "", 2, 2), seat: 1)
+    #expect(game.battlefield.first { $0.id == zombie.id }?.power == 3)
+    enchant(game, card("Transformation", "Enchantment — Aura", "{1}{G}", text: "Enchant creature\nEnchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3."), on: lord)
+    #expect(game.battlefield.first { $0.id == zombie.id }?.power == 2)
+    #expect(game.battlefield.first { $0.id == lord.id }?.power == 3)
+}
+
+@Test func imprisonedCreatureIsOnlyALand() {
+    let game = table()
+    let titan = put(game, creature("Titan", "{4}{G}{G}", "Trample", 7, 7), seat: 1)
+    enchant(game, card("Prison", "Enchantment — Aura", "{2}{U}", text: "Enchant creature, land, or planeswalker\nEnchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."), on: titan)
+    let after = game.battlefield.first { $0.id == titan.id }!
+    #expect(!after.isCreature)
+    #expect(game.availableMana(1).contains { $0.mask == ManaBit.colorless })
+}
+
+@Test func equipmentSetsBasePower() {
+    let game = table()
+    let elf = put(game, creature("Elf", "{G}", "", 1, 1))
+    enchant(game, card("Belt", "Artifact — Equipment", "{4}", text: "Equipped creature has base power and toughness 10/10.\nEquip {10}"), on: elf)
+    #expect(game.battlefield.first { $0.id == elf.id }?.power == 10)
+}

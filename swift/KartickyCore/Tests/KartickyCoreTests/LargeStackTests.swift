@@ -7,7 +7,7 @@ import Testing
     let (size, nestedSame) = onLargeStack {
         let outer = Thread.current
         let nested = onLargeStack { Thread.current }
-        return (Thread.current.stackSize, nested === outer)
+        return (Thread.current.stackSize, nested === outer && isOnLargeStack)
     }
     #expect(size >= engineStackSize)
     #expect(nestedSame)
