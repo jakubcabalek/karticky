@@ -719,7 +719,8 @@ struct CastWatch: Hashable, Sendable {
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
 struct Watch: Hashable, Sendable {
-    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped, sacrificed }
+    /// `leaves`: opustí bojiště do jakékoli zóny (CR 603.6c, 603.10a).
+    enum Event: Hashable, Sendable { case enters, dies, attacks, becomesTapped, sacrificed, leaves }
     /// X efektu z permanentu, který spouštěč spustil („life equal to that creature's toughness“).
     enum Measure: Hashable, Sendable { case power, toughness }
     enum Whose: Hashable, Sendable { case you, opponent, any }
@@ -818,6 +819,11 @@ enum TriggerEvent: Hashable, Sendable {
     case tokensCreated
     /// „Whenever a creature attacks you or a planeswalker you control“: jednou za útočníka.
     case attackedYou
+    /// Začátek kroků a fází tvého tahu (CR 507.1, 504.1, 505.1): „at the beginning of combat on your turn“,
+    /// „… of your draw step“, „… of your precombat / postcombat main phase“.
+    case beginCombat, drawStep, precombatMain, postcombatMain
+    /// „Whenever you cycle a card“ (CR 702.29).
+    case cycle
 }
 
 /// Flicker: „exile …, then return it to the battlefield“ (hned, nebo „at the beginning of the next end step“).
@@ -1020,6 +1026,10 @@ struct EngineCard: Sendable {
     var aloneKeywords: Abilities = []
     /// Obecné spouštěče, které sledují jiné permanenty (viz `Watch`).
     var watches: [Watch] = []
+    /// „When ~ leaves the battlefield, …“ (CR 603.10a: spouštěč se dívá zpět, karta už na bojišti není).
+    var leavesEffects: [Effect] = []
+    /// „When you cycle ~, …“ (CR 702.29d): spustí se z karty, kterou hráč právě cyklil.
+    var cycleEffects: [Effect] = []
     /// Dodatečný náklad kouzla („as an additional cost to cast ~, sacrifice a creature“).
     var castExtra: [ExtraCost] = []
     var altCost: AltCost?

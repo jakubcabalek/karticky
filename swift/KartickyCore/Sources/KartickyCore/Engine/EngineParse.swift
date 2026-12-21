@@ -242,7 +242,7 @@ private enum Patterns {
     static let bareX = Rx(#"(?<![{/])\bx\b(?![}/])"#)
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
     static let watchHead = Rx(
-        #"^whenever (~ or )?(another|an?|one or more) (other )?([a-z\- ]+?) (?:(you control|an opponent controls|your opponents control|you don't control) )?(?:with (mana value (\d+) or greater|a \+1/\+1 counter on it) )?(enters|enter|dies|die|attacks|attack|becomes tapped|become tapped|is put into a graveyard from the battlefield|are put into a graveyard from the battlefield)(?: under (your|an opponent's) control)?$"#
+        #"^whenever (~ or )?(another|an?|one or more) (other )?([a-z\- ]+?) (?:(you control|an opponent controls|your opponents control|you don't control) )?(?:with (mana value (\d+) or greater|a \+1/\+1 counter on it) )?(enters|enter|dies|die|attacks|attack|becomes tapped|become tapped|leaves the battlefield|leave the battlefield|is put into a graveyard from the battlefield|are put into a graveyard from the battlefield)(?: under (your|an opponent's) control)?$"#
     )
     static let lifeCost = Rx(#"^pay (\d+) life$"#)
     static let counterCost = Rx(#"^remove (an?|one|two|three|\d+) \+1/\+1 counters? from ~$"#)
@@ -2223,6 +2223,9 @@ extension EngineCard {
             add(.opponentCasts)
             if head.hasPrefix("whenever a player") { add(.cast) }
         } else if var watch = watchHead(head) {
+            // Odchod z bojiště nese stav odcházejícího objektu („if it was attacking“, „otherwise“), který engine
+            // efektu nepředává: takovou větu raději nepřečte, než aby provedl obě větve.
+            if watch.event == .leaves, body.contains("if it was") || body.contains("otherwise") { return false }
             watch.effects = effects
             watches.append(watch)
             if head.hasPrefix("whenever ~ or ") {
@@ -2230,6 +2233,7 @@ extension EngineCard {
                 case .enters: add(.etb)
                 case .dies: add(.dies)
                 case .attacks: add(.attack)
+                case .leaves: leavesEffects += effects
                 case .becomesTapped, .sacrificed: break
                 }
             }
@@ -2334,6 +2338,7 @@ func watchHead(_ head: String) -> Watch? {
     case "dies", "die", "is put into a graveyard from the battlefield", "are put into a graveyard from the battlefield": event = .dies
     case "attacks", "attack": event = .attacks
     case "becomes tapped", "become tapped": event = .becomesTapped
+    case "leaves the battlefield", "leave the battlefield": event = .leaves
     default: return nil
     }
     guard var filter = permanentFilter(match[4]) else { return nil }
