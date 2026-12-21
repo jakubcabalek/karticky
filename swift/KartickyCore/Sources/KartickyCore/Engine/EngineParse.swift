@@ -1308,6 +1308,7 @@ extension EngineCard {
             stealsDraws = true
             return true
         }
+        if readReplacement(paragraph) { return true }
         if paragraph == "~ can't be countered." {
             uncounterable = true
             return true
@@ -1538,13 +1539,15 @@ extension EngineCard {
             returnsDying = true
             return true
         }
-        if text.contains("would create one or more tokens") && text.contains("twice that many") {
+        if (text.contains("would create one or more tokens") || text.contains("tokens would be created under your control"))
+            && text.contains("twice that many") && !text.contains("until end of turn") {
             // Anointed Procession, Parallel Lives: dvojnásobek žetonů.
             tokenDoubler = true
             return true
         }
         if text.contains("+1/+1 counters would be put on") || text.contains("+1/+1 counters would be put on a creature")
-            || text.contains("counters would be put on a permanent you control") {
+            || text.contains("counters would be put on a permanent you control")
+            || text.contains("counters would be put on an artifact or creature you control") {
             // Hardened Scales („that many plus one“), Doubling Season / Branching Evolution („twice that many“).
             if text.contains("plus one") { counterBonus += 1 }
             if text.contains("twice that many") { counterDoubler = true }

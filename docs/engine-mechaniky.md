@@ -284,3 +284,23 @@ okamžiku tahu (každá se vyhodnotí před tím, než daný krok pokračuje).
 
 Odchod z bojiště, jehož efekt závisí na stavu odcházejícího objektu („if it was attacking“, „otherwise“), engine
 nečte, protože ten stav efektu nepředává.
+
+## Nahrazovací a předcházecí efekty (CR 614–616)
+
+Engine ptá všech permanentů na bojišti při každé události, kterou nahrazení mění (`EngineReplacement.swift`,
+čte `EngineParseReplacement.swift`). U zranění platí pořadí předejít → zmenšit → zdvojit → přičíst, tedy pořadí,
+které by zvolil zraněný hráč (CR 616.1).
+
+| Věta | Model |
+| --- | --- |
+| `if a [red] source [you control / an opponent controls] would deal damage to …, it deals double that damage … instead` | `DamageReplacement(.double)` |
+| `… it deals that much damage plus N instead` (Torbran) | `.plus(N)` |
+| `…, prevent N of that damage` / `prevent half that damage, rounded up` | `.reduce(N)` / `.halve` |
+| `prevent all [combat / noncombat] damage that would be dealt to ~ / to [filtr] you control` (i „to and dealt by ~“) | `.prevent` |
+| `prevent all damage that would be dealt to you this turn` | efekt `.shieldYou` (do konce tahu) |
+| `each [other] [filtr] you control [of the chosen type] enters with an additional +1/+1 / loyalty counter` | `EnterBonus` |
+| `creatures enter tapped` | `enterTapped` |
+| `if a [filtr] [you control / an opponent controls] would die, exile it instead` (i „instead exile that card and …“) | `DeathReplacement` |
+
+Zranění nese zdroj (`DamageFrom`: ovladatel, permanent, barvy, bojové), takže efekty rozliší „source you control“,
+„creature you control“ i „red source“. Lifelink a velitelské zranění počítají se zraněním po nahrazení.

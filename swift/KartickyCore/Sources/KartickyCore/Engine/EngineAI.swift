@@ -1115,6 +1115,9 @@ extension EngineGame {
             case .fog:
                 // Hraje se jen v boji soupeře (`castFogs`).
                 return nil
+            case .shieldYou:
+                // Spouštěč při příchodu (Selfless Squire): malá hodnota, ochrana na zbytek tahu.
+                value = 3
             case .protectionFromColor:
                 // Hraje se jen v odpovědi na odstranění nebo před blokováním (`EngineProtection`).
                 return nil
@@ -2114,13 +2117,17 @@ extension EngineGame {
             }
         }
         var damagedPlayers: [(source: Permanent, player: Int)] = []
-        for hit in hits {
+        for var hit in hits {
             guard let source = battlefield.first(where: { $0.id == hit.source }) else { continue }
+            let from = DamageFrom(controller: source.controller, permanent: source, colors: colorsOf(source), combat: true)
             if let creature = hit.creature {
                 // Ochrana před barvou zdroje: bojové zranění se předejde, lifelink nic nedá.
                 if let target = battlefield.first(where: { $0.id == creature }), target.protection & colorsOf(source) != 0 { continue }
-                dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch))
+                hit.amount = dealDamage(creature, hit.amount, deathtouch: source.has(.deathtouch), from: from)
+                if hit.amount == 0 { continue }
             } else if let player = hit.player, players[player].alive {
+                hit.amount = replacedDamage(hit.amount, from: from, to: .player(player))
+                if hit.amount == 0 { continue }
                 note(player, "dostává \(hit.amount) zranění od \(cards[source.card].name)\(source.has(.infect) ? " (jed)" : "")")
                 players[player].damagedThisTurn += hit.amount
                 if source.has(.infect) {
