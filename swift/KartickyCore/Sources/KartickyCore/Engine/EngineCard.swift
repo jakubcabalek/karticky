@@ -371,6 +371,12 @@ enum Effect: Hashable, Sendable {
     /// Discover N (CR 701.57): vyhosť shora až po nezemi s manovou hodnotou ≤ N, sešli ji zdarma (nebo do ruky),
     /// zbytek dospod knihovny.
     case discover(Int)
+    /// Hideaway N (CR 702.75a): při příchodu prohlédni N vrchních karet, jednu vyhosť lícem dolů (zůstane spojená
+    /// s tímto permanentem), zbytek dospod knihovny v náhodném pořadí.
+    case hideaway(Int)
+    /// „You may play the exiled card without paying its mana cost“ (CR 702.75, 607.2a): zahraje kartu,
+    /// kterou tenhle permanent vyhostil přes hideaway (kouzlo zdarma, zemi jen s volným zahráním země).
+    case playHidden
     /// Hod kostkou s tabulkou výsledků (CR 706.2): efekt řádku, do kterého padne výsledek.
     case dice(sides: Int, rows: [DiceRow])
     /// Emblém (CR 114): objekt v zóně velitele se schopnostmi z textu v uvozovkách (`opponents`: dostane ho každý soupeř).
@@ -556,6 +562,10 @@ enum ActivationLimit: Hashable, Sendable {
     case controls(PermanentFilter, minimum: Int, maximum: Int?)
     /// „Creatures you control have total power N or greater“.
     case totalPower(Int)
+    /// „An opponent was dealt N or more damage this turn“ (Spinerock Knoll).
+    case opponentDealtDamage(Int)
+    /// „You attacked with N or more creatures this turn“ (Windbrisk Heights).
+    case attackedWith(Int)
 }
 
 /// Řádek tabulky výsledků hodu („10—19 | …“).

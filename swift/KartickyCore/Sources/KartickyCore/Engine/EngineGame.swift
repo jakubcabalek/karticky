@@ -138,6 +138,8 @@ struct Permanent {
     var chosenType: String?
     /// Karty vyhoštěné „until ~ leaves the battlefield“: vrátí se vlastníkovi, až tenhle permanent odejde.
     var holding: [DelayedReturn] = []
+    /// Karta vyhoštěná lícem dolů přes hideaway (CR 702.75a), kterou smí zahrát jeho schopnost.
+    var hidden: Int?
     /// Klon: karta, která opravdu leží na stole (do hřbitova nebo ruky jde ona, ne kopie).
     var printed: Int?
     /// Lícem dolů (CR 708): skutečná karta je `printed`, `card` je bezejmenná 2/2. `upCost` = za kolik jde otočit
@@ -259,6 +261,9 @@ struct EnginePlayer {
     var milledThisTurn: [Int] = []
     /// Ztratil hráč v tomhle tahu život (Papalymo Totolymo)?
     var lostLifeThisTurn = false
+    /// Zranění, které hráč v tomto tahu dostal (Spinerock Knoll), a kolika bytostmi v tomto tahu útočil (Windbrisk Heights).
+    var damagedThisTurn = 0
+    var attackedWithThisTurn = 0
     /// Nebytostní kouzla seslaná v tomhle tahu (Lyse Hext).
     var noncreatureCastThisTurn = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
@@ -599,6 +604,8 @@ final class EngineGame {
             players[index].drawnThisTurn = 0
             players[index].milledThisTurn.removeAll()
             players[index].lostLifeThisTurn = false
+            players[index].damagedThisTurn = 0
+            players[index].attackedWithThisTurn = 0
             players[index].noncreatureCastThisTurn = 0
         }
         players[seat].landsPlayed = 0
@@ -1585,6 +1592,13 @@ final class EngineGame {
         if cause != .combat { note(seat, "ztrácí \(amount) \(amount == 1 ? "život" : amount < 5 ? "životy" : "životů")") }
     }
 
+    /// Zranění hráči mimo boj: ztráta životů a záznam pro „was dealt N or more damage this turn“.
+    func damagePlayer(_ seat: Int, _ amount: Int) {
+        guard amount > 0, players[seat].alive else { return }
+        players[seat].damagedThisTurn += amount
+        loseLife(seat, amount, cause: .lifeLoss)
+    }
+
     func eliminate(_ seat: Int, _ reason: LossReason) {
         guard players[seat].alive, !finished else { return }
         eliminate([(seat, reason)])
@@ -1827,20 +1841,20 @@ final class EngineGame {
             let damage = value(amount)
             switch target {
             case .player:
-                if let seat = preferredOpponent(controller) { loseLife(seat, damage, cause: .lifeLoss) }
+                if let seat = preferredOpponent(controller) { damagePlayer(seat, damage) }
             case .creature(let filter):
                 if let id = bestKill(controller, filter: filter, damage: damage) { dealDamage(id, damage) }
             case .any:
                 if let seat = opponents(of: controller).first(where: { players[$0].life <= damage }) {
-                    loseLife(seat, damage, cause: .lifeLoss)
+                    damagePlayer(seat, damage)
                 } else if let id = bestKill(controller, filter: .creature, damage: damage, minimumThreat: 2.5) {
                     dealDamage(id, damage)
                 } else if let seat = preferredOpponent(controller) {
-                    loseLife(seat, damage, cause: .lifeLoss)
+                    damagePlayer(seat, damage)
                 }
             }
         case .damageOpponents(let amount):
-            for seat in opponents(of: controller) { loseLife(seat, value(amount), cause: .lifeLoss) }
+            for seat in opponents(of: controller) { damagePlayer(seat, value(amount)) }
         case .damageAllCreatures(let amount, let filter, let oneSided):
             let damage = value(amount)
             for permanent in battlefield where permanent.isCreature && matches(filter, permanent) {
@@ -1870,6 +1884,10 @@ final class EngineGame {
                     if flicker.counter, let back = self.index(of: id) { battlefield[back].counters += 1 }
                 }
             }
+        case .hideaway(let count):
+            hideaway(controller, count: count, source: source)
+        case .playHidden:
+            playHidden(controller, source: source)
         case .exileUntilLeaves(let filter):
             // Zdroj už není na bojišti: nic se nevyhostí (CR 610.3c).
             guard let source, index(of: source) != nil,
@@ -2453,6 +2471,46 @@ final class EngineGame {
             }
         }
         players[seat].library.insert(contentsOf: exiled.shuffled(using: &random), at: 0)
+    }
+
+    /// Hideaway N (CR 702.75a): z N vrchních karet vyhostí lícem dolů tu, kterou nejvíc chce zahrát později
+    /// (nejdražší čtené kouzlo, jinak první), zbytek jde dospod knihovny v náhodném pořadí.
+    func hideaway(_ seat: Int, count: Int, source: Int?) {
+        var looked: [Int] = []
+        for _ in 0..<max(0, count) {
+            guard let card = players[seat].library.popLast() else { break }
+            looked.append(card)
+        }
+        guard !looked.isEmpty else { return }
+        let spells = looked.filter { !cards[$0].isLand && cards[$0].support != .none }
+        let pick = spells.max { cards[$0].manaValue < cards[$1].manaValue } ?? looked[0]
+        looked.removeAll { $0 == pick }
+        players[seat].library.insert(contentsOf: looked.shuffled(using: &random), at: 0)
+        // Zdroj už odešel: karta zůstane v exilu bez možnosti ji zahrát (CR 607.2a).
+        if let source, let index = index(of: source) { battlefield[index].hidden = pick }
+        note(seat, "hideaway: vyhošťuje kartu lícem dolů")
+    }
+
+    /// Zahraje kartu ukrytou přes hideaway: kouzlo zdarma, zemi jen s volným zahráním země (CR 305.2).
+    func playHidden(_ seat: Int, source: Int?) {
+        guard let source, let index = index(of: source), let card = battlefield[index].hidden else { return }
+        let model = cards[card]
+        if model.isLand {
+            let allowed = 1 + battlefield.filter { $0.controller == seat }.reduce(0) { $0 + cards[$1.card].extraLands }
+            guard players[seat].landsPlayed < allowed else { return }
+            battlefield[index].hidden = nil
+            players[seat].landsPlayed += 1
+            note(seat, "hraje ukrytou zemi \(model.name)")
+            enter(card, controller: seat)
+            return
+        }
+        battlefield[index].hidden = nil
+        note(seat, "hraje ukrytou kartu \(model.name) zdarma")
+        players[seat].hand.append(card)
+        if !putOnStack(seat, card: card, handIndex: players[seat].hand.count - 1, commanderSlot: nil, x: 0, mode: 0, free: true) {
+            // Nejde seslat (např. bez cíle): CR 702.75 ji nechá v exilu.
+            players[seat].hand.removeLast()
+        }
     }
 
     /// Index modelu druhé strany karty v `cards` (přidá se jednou).

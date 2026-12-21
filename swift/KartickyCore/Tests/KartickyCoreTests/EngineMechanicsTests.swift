@@ -1257,3 +1257,74 @@ private let vision = card("Ancestral Vision", "Sorcery", "", text: "Suspend 4—
     game.refreshStatics()
     #expect(game.battlefield.first { $0.id == id }?.isCreature == true)
 }
+
+// MARK: - Zkrácená jména legend (CR 201.5c) a hideaway (CR 702.75)
+
+@Test func legendShortNameIsReadAsSelf() {
+    #expect(EngineCard.legendShortName("Daxos of Meletis") == "daxos")
+    #expect(EngineCard.legendShortName("Kefnet the Mindful") == "kefnet")
+    #expect(EngineCard.legendShortName("Gimli of the Glittering Caves") == "gimli")
+    #expect(EngineCard.legendShortName("The Balrog of Moria") == nil)
+    #expect(EngineCard.legendShortName("Grizzly Bears") == nil)
+    let gimli = EngineCard(card(
+        "Gimli of the Glittering Caves", "Legendary Creature — Dwarf Warrior", "{1}{R}",
+        text: "Whenever Gimli deals combat damage to a player, create a Treasure token.", power: "2", toughness: "2"
+    ))
+    #expect(gimli.unread.isEmpty)
+    #expect(gimli.triggers[.combatDamage] != nil)
+    // Nelegendární karta se nezkracuje (CR 201.5c platí jen pro jméno karty samotné, tady „Ghost“ je jiné slovo).
+    let ghost = EngineCard(card("Ghost of the Moor", "Creature — Spirit", "{1}{W}", text: "Flying\nWhenever Ghost attacks, draw a card.", power: "1", toughness: "1"))
+    #expect(ghost.triggers[.attack] == nil)
+}
+
+private let mosswort = card(
+    "Mosswort Bridge", "Land", text: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."
+)
+
+@Test func hideawayLandsAreRead() {
+    let bridge = EngineCard(mosswort)
+    #expect(bridge.unread.isEmpty)
+    #expect(bridge.triggers[.etb] == [.hideaway(4)])
+    #expect(bridge.activated.first?.effects == [.playHidden])
+    #expect(bridge.activated.first?.limit == .totalPower(10))
+    #expect(bridge.activated.first?.tap == true)
+    let heights = EngineCard(card("Windbrisk Heights", "Land", text: "Hideaway 4\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."))
+    #expect(heights.unread.isEmpty)
+    #expect(heights.activated.first?.limit == .attackedWith(3))
+    let knoll = EngineCard(card("Spinerock Knoll", "Land", text: "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."))
+    #expect(knoll.unread.isEmpty)
+    #expect(knoll.activated.first?.limit == .opponentDealtDamage(7))
+}
+
+@Test func hideawayExilesBestCardAndPlaysItWhenConditionHolds() {
+    let game = table()
+    let colossus = add(game, card("Colossus", "Creature — Giant", "{6}{G}{G}", power: "9", toughness: "9"))
+    game.players[0].library = (0..<6).map { _ in add(game, forest) } + [add(game, forest), colossus, add(game, forest)]
+    let bridgeId = put(game, mosswort)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == bridgeId }?.hidden == colossus)
+    #expect(!game.players[0].library.contains(colossus))
+    #expect(game.players[0].library.count == 8)
+    put(game, forest)
+    if let index = game.index(of: bridgeId) { game.battlefield[index].tapped = false }
+    // Síla 8 < 10: schopnost nic neudělá, AI ji nepoužije.
+    for _ in 0..<4 { put(game, bear) }
+    game.useAbilities(0)
+    #expect(!onBattlefield(game, "Colossus"))
+    put(game, bear)
+    game.useAbilities(0)
+    game.resolveStack()
+    #expect(onBattlefield(game, "Colossus"))
+    #expect(game.battlefield.first { $0.id == bridgeId }?.hidden == nil)
+}
+
+@Test func hideawayConditionsTrackDamageAndAttackers() {
+    let game = table()
+    #expect(!game.allows(.attackedWith(3), seat: 0))
+    game.players[0].attackedWithThisTurn = 3
+    #expect(game.allows(.attackedWith(3), seat: 0))
+    #expect(!game.allows(.opponentDealtDamage(7), seat: 0))
+    game.damagePlayer(2, 7)
+    #expect(game.allows(.opponentDealtDamage(7), seat: 0))
+    #expect(game.players[2].life == 33)
+}

@@ -230,3 +230,21 @@ každé své údržby sundá jeden a po posledním ji sešle zdarma; bytost má 
 `devotion(seat, to:)` počítá barevné symboly v manových cenách permanentů hráče (hybridní jednou). Bohové z Therosu:
 „as long as your devotion to white is less than five, ~ isn't a creature“ (`devotionCreature`) – při přepočtu statik
 je permanent bytostí, jen když má hráč dost oddanosti.
+
+## Hideaway (CR 702.75) a zkrácená jména legend (CR 201.5c)
+
+Hideaway N je spouštěč při příchodu: z N vrchních karet se lícem dolů vyhostí nejdražší kouzlo, kterému engine rozumí
+(jinak první karta), zbytek jde dospod knihovny. Karta zůstane spojená s permanentem (`Permanent.hidden`). Aktivovaná
+schopnost „you may play the exiled card without paying its mana cost if …“ ji zahraje: kouzlo zdarma, zemi jen s volným
+zahráním země. Podmínka je součást efektu, AI schopnost použije, jen když platí. Hráč si v tahu pamatuje utržené
+zranění (`damagedThisTurn`) a počet útočníků (`attackedWithThisTurn`).
+
+| Věta | Efekt |
+| --- | --- |
+| `hideaway 4` | spouštěč `.etb` → `.hideaway(4)` |
+| `{g}, {t}: you may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.` | `.playHidden`, podmínka `.totalPower(10)` |
+| `… if you attacked with three or more creatures this turn.` | `.attackedWith(3)` |
+| `… if an opponent was dealt 7 or more damage this turn.` | `.opponentDealtDamage(7)` |
+
+Legenda se v textu může jmenovat zkráceně: „Daxos“ za „Daxos of Meletis“, „Kefnet“ za „Kefnet the Mindful“. Engine u
+legendárních karet nahradí „~“ i část jména před „ the “ nebo „ of “ (jen celé slovo, aspoň 4 znaky).
