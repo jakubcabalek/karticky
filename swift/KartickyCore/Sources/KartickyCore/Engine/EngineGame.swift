@@ -371,6 +371,10 @@ final class EngineGame {
     var delayedReturns: [DelayedReturn] = []
     /// Fog: tenhle tah se bojové zranění neudělí.
     var fogged = false
+    /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
+    var scriptedBlocks: [(attacker: Int, blocker: Int)]?
+    /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
+    var lastBlocks: [(attacker: Int, blocker: Int)] = []
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
