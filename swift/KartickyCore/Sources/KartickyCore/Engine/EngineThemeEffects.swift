@@ -20,6 +20,7 @@ private enum ThemePatterns {
         #"^gain control of target ([a-z0-9 ]+?)( until end of turn)?\. untap (?:that creature|it|that permanent|that artifact)\. (?:it gains (haste|trample and haste|haste and menace) until end of turn|it gets \+(\d+)/\+0 and gains haste until end of turn|until end of turn, it gets \+(\d+)/\+0 and gains haste)\.( sacrifice it at the beginning of the next end step\.)?$"#
     )
     static let fog = Rx(#"^prevent all combat damage that would be dealt this turn\.?$"#)
+    static let shieldYou = Rx(#"^prevent all damage that would be dealt to you this turn\.?$"#)
     static let tapHost = Rx(#"^tap enchanted creature\.$"#)
     /// Výbava, která se při příchodu sama připojí (Embercleave, Bladed Battle-Fan …).
     static let attachSelf = Rx(#"^attach it to target (creature|legendary creature|[a-z]+) you control\.(?: that creature gains ([a-z, ]+?) until end of turn\.)?$"#)
@@ -188,6 +189,9 @@ func themeEffects(_ text: String) -> [Effect]? {
     if ThemePatterns.fog.matches(body) {
         return [.fog]
     }
+    if ThemePatterns.shieldYou.matches(body) {
+        return [.shieldYou]
+    }
     if let match = ThemePatterns.leadingUntil.first(body) {
         let keywords = Abilities.parse(match[3])
         if !match[3].isEmpty && keywords.isEmpty { return nil }
@@ -283,6 +287,7 @@ extension EngineGame {
     /// ukradené permanenty se vrátí (nebo obětují, Slave of Bolas).
     func endThemeEffects() {
         fogged = false
+        for seat in players.indices { players[seat].damageShield = false }
         let sacrificed = battlefield.filter { $0.borrowedFrom != nil && $0.sacrificeAtEnd }.map(\.id)
         for id in sacrificed { remove(id, to: .graveyard) }
         for index in battlefield.indices {

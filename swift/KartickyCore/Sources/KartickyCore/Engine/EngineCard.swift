@@ -51,6 +51,14 @@ struct Abilities: OptionSet, Hashable, Sendable {
     static let persist = Abilities(rawValue: 1 << 19)
     static let undying = Abilities(rawValue: 1 << 20)
     static let exalted = Abilities(rawValue: 1 << 21)
+    /// Únikové schopnosti (CR 702.36 fear, 702.13 intimidate, 702.118 skulk, 702.28 shadow, 702.31 horsemanship).
+    static let fear = Abilities(rawValue: 1 << 22)
+    static let intimidate = Abilities(rawValue: 1 << 23)
+    static let skulk = Abilities(rawValue: 1 << 24)
+    static let shadow = Abilities(rawValue: 1 << 25)
+    static let horsemanship = Abilities(rawValue: 1 << 26)
+    /// Wither (CR 702.80): zranění bytostem jako -1/-1 žetony.
+    static let wither = Abilities(rawValue: 1 << 27)
 
     static let names: [(String, Abilities)] = [
         ("flying", .flying), ("reach", .reach), ("first strike", .firstStrike), ("double strike", .doubleStrike),
@@ -58,6 +66,8 @@ struct Abilities: OptionSet, Hashable, Sendable {
         ("haste", .haste), ("menace", .menace), ("defender", .defender), ("indestructible", .indestructible),
         ("hexproof", .hexproof), ("shroud", .shroud), ("flash", .flash), ("infect", .infect),
         ("prowess", .prowess), ("persist", .persist), ("undying", .undying), ("exalted", .exalted),
+        ("fear", .fear), ("intimidate", .intimidate), ("skulk", .skulk), ("shadow", .shadow), ("horsemanship", .horsemanship),
+        ("wither", .wither),
     ]
 
     /// Schopnosti vyjmenované v textu („flying and lifelink“, „trample, haste“).
@@ -310,6 +320,8 @@ enum Effect: Hashable, Sendable {
     case threaten(PermFilter, power: Int, keywords: Abilities, sacrifice: Bool)
     /// „Prevent all combat damage that would be dealt this turn“.
     case fog
+    /// „Prevent all damage that would be dealt to you this turn“.
+    case shieldYou
     /// „Choose a color. White creatures you control gain protection from the chosen color until end of turn“
     /// (Brave the Elements): tvoje bytosti dané barvy (0 = všechny) dostanou ochranu před zvolenou barvou.
     case protectionFromColor(ManaMask)
@@ -680,6 +692,39 @@ struct PermanentFilter: Hashable, Sendable {
     var maxPower: Int?
 }
 
+/// Nahrazovací nebo předcházecí efekt na zranění (CR 614.1a, 615): od koho, komu a co se se zraněním stane.
+/// Víc efektů na totéž zranění: předejde se, pak zdvojí, pak přičte (CR 616.1, zraněný volí pro sebe nejlepší pořadí).
+struct DamageReplacement: Hashable, Sendable {
+    enum Source: Hashable, Sendable { case any, yours, yourCreatures, opponents, this }
+    /// `opponents`: soupeř nebo permanent soupeře; `opponentPlayers`: jen soupeř; `youAndYours`: ty nebo tvůj permanent.
+    enum Target: Hashable, Sendable { case any, opponents, opponentPlayers, you, youAndYours, this, yourPermanents(PermanentFilter) }
+    enum Change: Hashable, Sendable { case double, plus(Int), prevent, reduce(Int), halve }
+    var source: Source = .any
+    /// Jen zdroj těchto barev („a red source“); 0 = jakýkoli.
+    var sourceColors: ManaMask = 0
+    var target: Target = .any
+    /// `true` jen bojové, `false` jen nebojové zranění, `nil` obojí.
+    var combat: Bool?
+    var change: Change
+}
+
+/// „Each other Rogue creature you control enters with an additional +1/+1 counter on it“ (CR 614.1c).
+struct EnterBonus: Hashable, Sendable {
+    var filter: PermanentFilter
+    var count = 1
+    /// Loyalty žeton místo +1/+1 (Oath of Gideon).
+    var loyalty = false
+    /// Jen bytosti zvoleného typu (Metallic Mimic: „of the chosen type“).
+    var chosenType = false
+}
+
+/// „If a nontoken creature an opponent controls would die, exile it instead“ (CR 614.6): místo hřbitova exil a případně další efekt.
+struct DeathReplacement: Hashable, Sendable {
+    var filter: PermanentFilter
+    var whose: Watch.Whose
+    var effects: [Effect] = []
+}
+
 /// Které kouzlo spustí „whenever you cast a … spell“: typy, podtypy a barvy (v rámci skupiny stačí jedno).
 struct SpellFilter: Hashable, Sendable {
     var types: CardTypes = []
@@ -971,8 +1016,20 @@ struct EngineCard: Sendable {
     var clone: CloneSource?
     /// Firebreathing („{R}: ~ gets +1/+0 until end of turn“): náklad za +1 síly, použije se po blokování.
     var firebreathing: EngineCost?
+    /// Statická ochrana před barvami (CR 702.16: „protection from red“).
+    var protectionColors: ManaMask = 0
+    /// Landwalk (CR 702.14): neblokovatelná, když obránce ovládá zemi tohoto podtypu („island“, „swamp“ …).
+    var landwalk: [String] = []
     /// Urabrask, Authority of the Consuls: bytosti soupeřů přicházejí klepnuté.
     var opponentsEnterTapped = false
+    /// Nahrazení a předcházení zranění (CR 614.1a, 615).
+    var damageReplacements: [DamageReplacement] = []
+    /// Bonusové žetony pro jiné permanenty při příchodu (CR 614.1c).
+    var enterBonuses: [EnterBonus] = []
+    /// Místo umření exil (CR 614.6).
+    var deathReplacements: [DeathReplacement] = []
+    /// „Creatures enter tapped“ (False Floor): které permanenty čí hráčů přicházejí klepnuté.
+    var enterTapped: [(filter: PermanentFilter, whose: Watch.Whose)] = []
     /// Fierce Guardianship, Deflecting Swat …: zdarma, když má hráč na stole svého velitele.
     var freeWithCommander = false
     /// Filtr pro `.groupCombatDamage`: podtyp („faerie“), „artifact“ nebo „colorless“; `nil` = všechny bytosti.

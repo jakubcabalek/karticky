@@ -284,3 +284,43 @@ okamžiku tahu (každá se vyhodnotí před tím, než daný krok pokračuje).
 
 Odchod z bojiště, jehož efekt závisí na stavu odcházejícího objektu („if it was attacking“, „otherwise“), engine
 nečte, protože ten stav efektu nepředává.
+
+## Nahrazovací a předcházecí efekty (CR 614–616)
+
+Engine ptá všech permanentů na bojišti při každé události, kterou nahrazení mění (`EngineReplacement.swift`,
+čte `EngineParseReplacement.swift`). U zranění platí pořadí předejít → zmenšit → zdvojit → přičíst, tedy pořadí,
+které by zvolil zraněný hráč (CR 616.1).
+
+| Věta | Model |
+| --- | --- |
+| `if a [red] source [you control / an opponent controls] would deal damage to …, it deals double that damage … instead` | `DamageReplacement(.double)` |
+| `… it deals that much damage plus N instead` (Torbran) | `.plus(N)` |
+| `…, prevent N of that damage` / `prevent half that damage, rounded up` | `.reduce(N)` / `.halve` |
+| `prevent all [combat / noncombat] damage that would be dealt to ~ / to [filtr] you control` (i „to and dealt by ~“) | `.prevent` |
+| `prevent all damage that would be dealt to you this turn` | efekt `.shieldYou` (do konce tahu) |
+| `each [other] [filtr] you control [of the chosen type] enters with an additional +1/+1 / loyalty counter` | `EnterBonus` |
+| `creatures enter tapped` | `enterTapped` |
+| `if a [filtr] [you control / an opponent controls] would die, exile it instead` (i „instead exile that card and …“) | `DeathReplacement` |
+
+Zranění nese zdroj (`DamageFrom`: ovladatel, permanent, barvy, bojové), takže efekty rozliší „source you control“,
+„creature you control“ i „red source“. Lifelink a velitelské zranění počítají se zraněním po nahrazení.
+
+## Únikové schopnosti, wither a statická ochrana (CR 702.13–702.36, 702.80)
+
+Dřív je gramatika brala jako „méně důležitá“ klíčová slova: karta byla plně přečtená, ale boj je ignoroval.
+
+| Schopnost | V boji |
+| --- | --- |
+| fear / intimidate | blokovat smí jen artefaktová nebo černá bytost / artefaktová nebo sdílející barvu |
+| skulk | neblokuje bytost s větší silou |
+| shadow | blokuje a je blokována jen bytostmi se shadow |
+| horsemanship | blokovat smí jen bytost s horsemanship |
+| islandwalk, swampwalk … | neblokovatelná, když obránce ovládá zemi toho typu (`landwalk`) |
+| protection from [barva] (i „from X and from Y“) | `protectionColors`: nelze blokovat ani zranit zdrojem té barvy, vydrží konec tahu |
+| wither (a infect proti bytostem) | zranění bytosti jako -1/-1 žetony |
+
+## Útok na planeswalkery (CR 506.3, 120.3c, 702.19c)
+
+`attack(seat, [(id, defender)], planeswalkers: [útočník: id planeswalkera])`. `attacking` zůstává sedadlo obránce
+(kvůli blokům), cíl je v `Permanent.attackingPermanent`. Bojové i nebojové zranění planeswalkerovi ubírá věrnost.
+Trample přebytek nad zbývající věrností jde jeho ovladateli. Když planeswalker zmizí, útočník bez trample nezraní nikoho.

@@ -204,6 +204,8 @@ struct Permanent {
     var attachedTo: Int?
     var usedAbility = false
     var attacking: Int?
+    /// Útočí na planeswalkera tohoto id (CR 506.3, 508.1b); `attacking` je pak jeho ovladatel.
+    var attackingPermanent: Int?
     /// Štíty regenerace do konce kola (CR 701.19a).
     var regenShields = 0
     /// Ward s manou od jiného permanentu (anthem „… have ward {2}“).
@@ -266,6 +268,8 @@ struct EnginePlayer {
     var attackedWithThisTurn = 0
     /// Vytvořil hráč v tomto tahu žeton (Idol of Oblivion)?
     var createdTokenThisTurn = false
+    /// „Prevent all damage that would be dealt to you this turn“ (do konce tahu).
+    var damageShield = false
     /// Nebytostní kouzla seslaná v tomhle tahu (Lyse Hext).
     var noncreatureCastThisTurn = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
@@ -737,7 +741,7 @@ final class EngineGame {
         for id in finishedSagas { sacrifice(id) }
     }
 
-    private func endTurn() {
+    func endTurn() {
         let seat = active
         for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
         if players[seat].alive {
@@ -750,7 +754,7 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
-            battlefield[index].protection = 0
+            battlefield[index].protection = cards[battlefield[index].card].protectionColors
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
@@ -884,6 +888,7 @@ final class EngineGame {
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
         permanent.sacForMana = model.sacrificeForMana
+        permanent.protection = model.protectionColors
         permanent.tapped = tapped || landEntersTapped(controller, card)
         if printed != card { permanent.printed = printed }
         if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
@@ -892,6 +897,7 @@ final class EngineGame {
         permanent.loyalty = model.chapters.isEmpty ? model.loyalty : 0
         permanent.attachedTo = attachTo
         if model.choosesCreatureType { permanent.chosenType = favoriteCreatureType(controller) }
+        if entersTappedByEffect(permanent, controller: controller) { permanent.tapped = true }
         permanent.counters -= model.enterMinusCounters
         if printed != card, cards[printed].cloneCounters > 0 { permanent.counters += cards[printed].cloneCounters }
         permanent.named = model.enterNamed
@@ -910,6 +916,7 @@ final class EngineGame {
                 permanent.counters += boostedCounters(1, controller: controller, creature: true)
             }
         }
+        applyEnterBonuses(&permanent, controller: controller)
         if !lifeStatics, model.anthems.contains(where: { $0.minLife != nil || $0.lifeAboveStart != nil }) { lifeStatics = true }
         battlefield.append(permanent)
         let id = permanent.id
@@ -996,6 +1003,7 @@ final class EngineGame {
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
+        if filter.excludedSubtypes.contains(where: model.isType) || !filter.excludedTypes.isDisjoint(with: permanent.types) { return false }
         return true
     }
 
@@ -1033,7 +1041,12 @@ final class EngineGame {
     func remove(_ id: Int, to destination: Destination) {
         guard let position = index(of: id) else { return }
         // Unearth (CR 702.84a): kdyby odcházela jinam než do exilu, jde do exilu.
-        let destination = battlefield[position].exileAtEnd && !battlefield[position].isToken ? .exile : destination
+        var destination = battlefield[position].exileAtEnd && !battlefield[position].isToken ? .exile : destination
+        // Nahrazení umření (Kalitas, Lorcan): místo hřbitova exil, případně efekt pro ovladatele nahrazení.
+        if destination == .graveyard, let replaced = deathReplacement(for: battlefield[position]) {
+            destination = .exile
+            if !replaced.effects.isEmpty { push(replaced.effects, controller: replaced.controller, source: nil) }
+        }
         let permanent = battlefield.remove(at: position)
         let model = cards[permanent.card]
         note(permanent.controller, "z bojiště odchází \(model.name)")
@@ -1613,7 +1626,8 @@ final class EngineGame {
     }
 
     /// Zranění hráči mimo boj: ztráta životů a záznam pro „was dealt N or more damage this turn“.
-    func damagePlayer(_ seat: Int, _ amount: Int) {
+    func damagePlayer(_ seat: Int, _ amount: Int, from source: DamageFrom? = nil) {
+        let amount = source.map { replacedDamage(amount, from: $0, to: .player(seat)) } ?? amount
         guard amount > 0, players[seat].alive else { return }
         players[seat].damagedThisTurn += amount
         loseLife(seat, amount, cause: .lifeLoss)
@@ -1859,27 +1873,28 @@ final class EngineGame {
             loseLife(controller, count, cause: .lifeLoss)
         case .damage(let amount, let target):
             let damage = value(amount)
+            let from = damageSource(controller: controller, source: source)
             switch target {
             case .player:
-                if let seat = preferredOpponent(controller) { damagePlayer(seat, damage) }
+                if let seat = preferredOpponent(controller) { damagePlayer(seat, damage, from: from) }
             case .creature(let filter):
-                if let id = bestKill(controller, filter: filter, damage: damage) { dealDamage(id, damage) }
+                if let id = bestKill(controller, filter: filter, damage: damage) { dealDamage(id, damage, from: from) }
             case .any:
                 if let seat = opponents(of: controller).first(where: { players[$0].life <= damage }) {
-                    damagePlayer(seat, damage)
+                    damagePlayer(seat, damage, from: from)
                 } else if let id = bestKill(controller, filter: .creature, damage: damage, minimumThreat: 2.5) {
-                    dealDamage(id, damage)
+                    dealDamage(id, damage, from: from)
                 } else if let seat = preferredOpponent(controller) {
-                    damagePlayer(seat, damage)
+                    damagePlayer(seat, damage, from: from)
                 }
             }
         case .damageOpponents(let amount):
-            for seat in opponents(of: controller) { damagePlayer(seat, value(amount)) }
+            for seat in opponents(of: controller) { damagePlayer(seat, value(amount), from: damageSource(controller: controller, source: source)) }
         case .damageAllCreatures(let amount, let filter, let oneSided):
             let damage = value(amount)
             for permanent in battlefield where permanent.isCreature && matches(filter, permanent) {
                 if oneSided && permanent.controller == controller { continue }
-                dealDamage(permanent.id, damage)
+                dealDamage(permanent.id, damage, from: damageSource(controller: controller, source: source))
             }
         case .destroy(let filter, let exile, let count):
             for _ in 0..<count {
@@ -1950,8 +1965,12 @@ final class EngineGame {
                   let id = bestKill(controller, filter: .creature, damage: mine.power, deathtouch: mine.has(.deathtouch)),
                   let target = battlefield.first(where: { $0.id == id })
             else { break }
-            dealDamage(id, mine.power, deathtouch: mine.has(.deathtouch))
-            if fight { dealDamage(mine.id, target.power, deathtouch: target.has(.deathtouch)) }
+            dealDamage(id, mine.power, deathtouch: mine.has(.deathtouch),
+                       from: DamageFrom(controller: mine.controller, permanent: mine, colors: colorsOf(mine)))
+            if fight {
+                dealDamage(mine.id, target.power, deathtouch: target.has(.deathtouch),
+                           from: DamageFrom(controller: target.controller, permanent: target, colors: colorsOf(target)))
+            }
         case .edict(let count):
             for seat in opponents(of: controller) {
                 for _ in 0..<count {
@@ -2169,6 +2188,8 @@ final class EngineGame {
             threaten(controller, filter: filter, power: power, keywords: keywords, sacrifice: sacrifice)
         case .fog:
             fogged = true
+        case .shieldYou:
+            players[controller].damageShield = true
         case .protectionFromColor(let creatures):
             grantProtection(controller, creatures: creatures)
         case .tapHost:
@@ -2825,16 +2846,29 @@ final class EngineGame {
         return Double(count) > useful + 0.5
     }
 
-    func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false) {
-        guard amount > 0, let index = index(of: id) else { return }
+    /// Zranění permanentu; vrací, kolik ho po nahrazeních opravdu dostal (pro lifelink).
+    @discardableResult
+    func dealDamage(_ id: Int, _ amount: Int, deathtouch: Bool = false, from source: DamageFrom? = nil) -> Int {
+        guard amount > 0, let index = index(of: id) else { return 0 }
         // Ochrana před barvou: zranění od zdroje té barvy se předejde (CR 702.16e).
-        if battlefield[index].protection & resolvingColors != 0 { return }
-        guard !useShield(id) else { return }
-        battlefield[index].damage += amount
+        if battlefield[index].protection & (source?.colors ?? resolvingColors) != 0 { return 0 }
+        let amount = source.map { replacedDamage(amount, from: $0, to: .permanent(battlefield[index])) } ?? amount
+        guard amount > 0 else { return 0 }
+        guard !useShield(id) else { return 0 }
+        // Wither a infect (CR 702.80, 702.90): bytosti dostanou místo zranění -1/-1 žetony.
+        if let source = source?.permanent, source.has(.wither) || source.has(.infect), battlefield[index].isCreature {
+            battlefield[index].counters -= amount
+        } else if battlefield[index].types.contains(.planeswalker) && !battlefield[index].isCreature {
+            // Zranění planeswalkerovi ubírá věrnost (CR 120.3c).
+            battlefield[index].loyalty -= amount
+        } else {
+            battlefield[index].damage += amount
+        }
         if deathtouch { battlefield[index].deathtouched = true }
         if let effects = cards[battlefield[index].card].triggers[.dealtDamage] {
             push(effects, controller: battlefield[index].controller, source: id, x: amount)
         }
+        return amount
     }
 
     /// Aktivuje schopnost karty ve hřbitově (karta je `graveyard[index]`). `false` = nejde zaplatit.

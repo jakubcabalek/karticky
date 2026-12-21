@@ -195,8 +195,8 @@ private func bear(_ name: String = "Bear", power: Int = 2) -> EngineCard {
     #expect(try modern("Mithril Coat").effects(.etb) == [.attachSelf(subtype: nil, legendary: true, keywords: [])])
     #expect(activates(try modern("Myr Propagator"), .copySelf))
     #expect(try modern("Spawnwrithe").effects(.combatDamage) == [.copySelf])
-    // Schopnost, kterou engine nezná (wither): věta zůstane nepřečtená.
-    #expect(themeEffects("when ~ enters, attach it to target creature you control. that creature gains wither until end of turn.") == nil)
+    // Schopnost, kterou engine nezná (flanking): věta zůstane nepřečtená.
+    #expect(themeEffects("when ~ enters, attach it to target creature you control. that creature gains flanking until end of turn.") == nil)
 }
 
 @Test func equipmentAttachesAuraTapsAndCopiesEnter() throws {
