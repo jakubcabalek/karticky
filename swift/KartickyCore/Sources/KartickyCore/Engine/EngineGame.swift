@@ -214,11 +214,24 @@ struct Permanent {
     var triggeredThisTurn: Set<Int> = []
     var blockedBy: [Int] = []
     var blocked = false
+    /// Vrstva 7b: základní síla a odolnost nastavená statickým efektem (aura, vybavení) a do konce tahu (CR 613.4b).
+    var setPower: Int?
+    var setToughness: Int?
+    var tempSetPower: Int?
+    var tempSetToughness: Int?
+    /// Vrstva 6: ztratil všechny vlastní schopnosti (CR 613.1f) staticky nebo do konce tahu.
+    var lostAbilities = false
+    var tempLostAbilities = false
+    /// Imprisoned in the Moon: není bytost, jen země (vrstva 4).
+    var imprisoned = false
 
-    var power: Int { basePower + counters + tempPower + bonusPower }
-    var toughness: Int { baseToughness + counters + tempToughness + bonusToughness }
+    var power: Int { (tempSetPower ?? setPower ?? basePower) + counters + tempPower + bonusPower }
+    var toughness: Int { (tempSetToughness ?? setToughness ?? baseToughness) + counters + tempToughness + bonusToughness }
+    /// Vlastní schopnosti karty neplatí (vrstva 6).
+    var abilitiesLost: Bool { lostAbilities || tempLostAbilities || imprisoned }
     var keywords: Abilities {
-        baseKeywords.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords).union(counterKeywords)
+        let own = abilitiesLost ? [] : baseKeywords.union(counterKeywords)
+        return own.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
     }
     /// Žetony schopností (CR 122.1b): flying counter dává flying atd.
     var counterKeywords: Abilities {
@@ -227,7 +240,7 @@ struct Permanent {
         for (name, keyword) in Abilities.names where (named[name] ?? 0) > 0 { result.insert(keyword) }
         return result
     }
-    var isCreature: Bool { types.contains(.creature) }
+    var isCreature: Bool { types.contains(.creature) && !imprisoned }
     func has(_ keyword: Abilities) -> Bool { keywords.contains(keyword) }
     var canAct: Bool { !sick || has(.haste) }
 }
@@ -758,6 +771,9 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
+            battlefield[index].tempSetPower = nil
+            battlefield[index].tempSetToughness = nil
+            battlefield[index].tempLostAbilities = false
             battlefield[index].protection = cards[battlefield[index].card].protectionColors
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
@@ -1178,8 +1194,24 @@ final class EngineGame {
                 }
             }
         }
+        // Vrstvy 4, 6 a 7b (CR 613): aury a vybavení, které hostiteli nastaví základní sílu, vezmou schopnosti
+        // nebo z něj udělají zemi. Spočítá se dřív než ostatní statické efekty, aby bytost bez schopností nedávala bonusy.
+        for index in battlefield.indices {
+            battlefield[index].setPower = nil
+            battlefield[index].setToughness = nil
+            battlefield[index].lostAbilities = false
+            battlefield[index].imprisoned = false
+        }
+        for source in battlefield.indices {
+            guard let attach = cards[battlefield[source].card].attach, let host = battlefield[source].attachedTo,
+                  let index = index(of: host) else { continue }
+            if let power = attach.basePower { battlefield[index].setPower = power }
+            if let toughness = attach.baseToughness { battlefield[index].setToughness = toughness }
+            if attach.losesAbilities { battlefield[index].lostAbilities = true }
+            if attach.imprison { battlefield[index].imprisoned = true }
+        }
         refreshAttackLocks()
-        for source in battlefield.indices where cards[battlefield[source].card].hasStatics {
+        for source in battlefield.indices where cards[battlefield[source].card].hasStatics && !battlefield[source].abilitiesLost {
             let permanent = battlefield[source]
             let model = cards[permanent.card]
             for anthem in model.anthems {
@@ -1219,6 +1251,7 @@ final class EngineGame {
                         continue
                     }
                     if let mana = anthem.mana, battlefield[index].mana.isEmpty { battlefield[index].bonusMana = [mana] }
+                if battlefield[index].imprisoned { continue }
                     if let ward = anthem.ward { battlefield[index].bonusWard = max(battlefield[index].bonusWard, ward) }
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
@@ -1246,7 +1279,7 @@ final class EngineGame {
                 battlefield[index].bonusPower += attach.power
                 battlefield[index].bonusToughness += attach.toughness
                 battlefield[index].bonusKeywords.formUnion(attach.keywords)
-                if battlefield[index].mana.isEmpty { battlefield[index].bonusMana += attach.mana }
+                if battlefield[index].mana.isEmpty || battlefield[index].imprisoned { battlefield[index].bonusMana += attach.mana }
                 if attach.pacify { battlefield[index].pacified = true }
             }
         }
@@ -1262,7 +1295,8 @@ final class EngineGame {
         for (index, permanent) in battlefield.enumerated()
         where permanent.controller == seat && permanent.id != sourceID && !permanent.tapped {
             if permanent.isCreature && !permanent.canAct { continue }
-            for mask in permanent.mana.isEmpty ? permanent.bonusMana : permanent.mana {
+            // Bez vlastních schopností (Imprisoned in the Moon) jen mana, kterou dává aura.
+            for mask in permanent.mana.isEmpty || permanent.abilitiesLost ? permanent.bonusMana : permanent.mana {
                 units.append(ManaAvailable(mask: mask, source: index))
             }
         }
@@ -1348,6 +1382,8 @@ final class EngineGame {
 
     func push(_ effects: [Effect], controller: Int, source: Int?, x: Int = 0) {
         guard !effects.isEmpty, players[controller].alive else { return }
+        // Permanent bez schopností (vrstva 6) nespouští vlastní spouštěné schopnosti.
+        if let source, let permanent = battlefield.first(where: { $0.id == source }), permanent.abilitiesLost { return }
         stack.append(StackItem(uid: nextId, controller: controller, card: nil, effects: effects, source: source, x: x))
         nextId += 1
     }

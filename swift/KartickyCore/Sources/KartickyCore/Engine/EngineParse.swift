@@ -241,6 +241,13 @@ private enum Patterns {
     static let wheelDraw = Rx("draws? (\(numberPattern)) cards")
     static let bareX = Rx(#"(?<![{/])\bx\b(?![}/])"#)
     static let firebreathing = Rx(#"^((?:\{[^}]+\})+): ~ gets \+(\d)/\+0 until end of turn\.?$"#)
+    /// „Enchanted creature is a Treefolk with base power and toughness 0/4 and loses all abilities“ (Lignify),
+    /// „… loses all abilities and is a green Elk creature with base power and toughness 3/3“ (Kenrith's Transformation),
+    /// „Equipped creature has base power and toughness 10/10“ (Belt of Giant Strength).
+    static let attachBase = Rx(
+        #"^(enchanted|equipped) creature (loses all abilities and )?(?:is an? [a-z ]+? with base power and toughness|has base power and toughness) (\d+)/(\d+)(?:,? and has ([a-z ]+?))?(,? and (?:it )?loses all (?:other )?abilities)?\.?$"#
+    )
+    static let attachImprison = Rx(#"^enchanted (?:permanent|creature) is a colorless land with "\{t\}: add \{c\}" and loses all other card types and abilities\.?$"#)
     static let watchHead = Rx(
         #"^whenever (~ or )?(another|an?|one or more) (other )?([a-z\- ]+?) (?:(you control|an opponent controls|your opponents control|you don't control) )?(?:with (mana value (\d+) or greater|a \+1/\+1 counter on it) )?(enters|enter|dies|die|attacks|attack|becomes tapped|become tapped|leaves the battlefield|leave the battlefield|is put into a graveyard from the battlefield|are put into a graveyard from the battlefield)(?: under (your|an opponent's) control)?$"#
     )
@@ -1688,6 +1695,27 @@ extension EngineCard {
         if text.hasPrefix("enchant ") {
             isAura = true
             if attach == nil { attach = Attach() }
+            return true
+        }
+        // Vrstvy 4, 6 a 7b u aur a vybavení (CR 613): nastavení základní síly, ztráta schopností, „je jen země“.
+        if let match = Patterns.attachBase.first(text) {
+            var bonus = attach ?? Attach()
+            bonus.basePower = Int(match[3])
+            bonus.baseToughness = Int(match[4])
+            let granted = Abilities.parse(match[5])
+            if !match[5].isEmpty && granted.isEmpty { return false }
+            bonus.keywords.formUnion(granted)
+            bonus.losesAbilities = !match[2].isEmpty || !match[6].isEmpty
+            bonus.hostile = match[1] == "enchanted"
+            attach = bonus
+            return true
+        }
+        if Patterns.attachImprison.matches(text) {
+            var bonus = attach ?? Attach()
+            bonus.imprison = true
+            bonus.hostile = true
+            bonus.mana = [ManaBit.colorless]
+            attach = bonus
             return true
         }
         if text.contains("equipped creature") || text.contains("enchanted creature") {

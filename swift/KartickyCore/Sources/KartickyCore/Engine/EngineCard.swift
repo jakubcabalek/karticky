@@ -805,6 +805,13 @@ struct Attach: Hashable, Sendable {
     var pacify = false
     /// Schopnost many pro bytost, ke které je připojená (Careful Cultivation: „{T}: Add {G}{G}“).
     var mana: [ManaMask] = []
+    /// Vrstva 7b (CR 613.4b): „has base power and toughness 0/4“ (Lignify, Belt of Giant Strength).
+    var basePower: Int?
+    var baseToughness: Int?
+    /// Vrstva 6 (CR 613.1f): „loses all [other] abilities“.
+    var losesAbilities = false
+    /// Imprisoned in the Moon: hostitel je jen bezbarvá země s „{T}: Add {C}“ (vrstvy 4 a 6).
+    var imprison = false
 }
 
 /// Protikouzlo: na jaká kouzla a jestli jde zaplatit („unless its controller pays {N}“).
