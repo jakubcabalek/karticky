@@ -265,3 +265,22 @@ před ní (metalcraft, ferocious, spell mastery …). Efekt `.conditional` podm�
 | `you have N or more life` / `at least N life more than your starting life total` / `an opponent has N or less life` | `.lifeAtLeast` / `.lifeAboveStart` / `.opponentLifeAtMost` |
 | `you have no cards in hand`, `you've cast N or more spells this turn`, `you created a token this turn` | `.emptyHand`, `.spellsCast`, `.createdToken` |
 | `you attacked this turn`, `you control your commander`, `you're the monarch`, `… lands with the same name` | `.attackedWith(1)`, `.controlsCommander`, `.monarch`, `.sameNameLands` |
+
+## Spouštěče kroků, cyklování a odchodu z bojiště (CR 603, 502–507, 702.29)
+
+Spouštěče na začátku kroku dřív padaly do udržovací fáze, teď mají vlastní událost a engine je spustí ve správném
+okamžiku tahu (každá se vyhodnotí před tím, než daný krok pokračuje).
+
+| Věta | Událost |
+| --- | --- |
+| `at the beginning of your draw step` | `.drawStep` (před líznutím) |
+| `at the beginning of your precombat main phase` / `first main phase` | `.precombatMain` (mana zůstává do konce hlavní fáze) |
+| `at the beginning of combat on your turn` | `.beginCombat` (před útoky) |
+| `at the beginning of your postcombat main phase` / `second main phase` | `.postcombatMain` |
+| `whenever you cycle a card` / `another card` | `.cycle`; `whenever you cycle or discard …` je `.discard` |
+| `when you cycle ~` | `cycleEffects` |
+| `when ~ leaves the battlefield` | `leavesEffects` |
+| `whenever [filtr] leaves the battlefield` | `Watch` s událostí `.leaves` |
+
+Odchod z bojiště, jehož efekt závisí na stavu odcházejícího objektu („if it was attacking“, „otherwise“), engine
+nečte, protože ten stav efektu nepředává.

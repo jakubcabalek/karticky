@@ -486,6 +486,9 @@ extension EngineGame {
             note(seat, "cyklí \(model.name)")
             discarded(seat)
             apply([model.landcycling ? .landToHand(1) : .draw(.fixed(1))], controller: seat, source: nil, x: 0)
+            // CR 702.29d: „when you cycle ~“ a „whenever you cycle a card“.
+            if !model.cycleEffects.isEmpty { push(model.cycleEffects, controller: seat, source: nil) }
+            trigger(.cycle, of: seat)
             resolveStack()
         }
     }

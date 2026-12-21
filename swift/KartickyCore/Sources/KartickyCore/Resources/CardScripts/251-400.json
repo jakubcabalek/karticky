@@ -114,11 +114,6 @@
       "~'s power and toughness are each equal to the number of creature cards in your graveyard."
     ]
   },
-  "Boomer Scrapper": {
-    "whenever a token you control leaves the battlefield, put a +1/+1 counter on ~.": [
-      "whenever a creature token you control dies, put a +1/+1 counter on ~."
-    ]
-  },
   "Breaching Dragonstorm": {
     "when a dragon you control enters, return ~ to its owner's hand.": []
   },
