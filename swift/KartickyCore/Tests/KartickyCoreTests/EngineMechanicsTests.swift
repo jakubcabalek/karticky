@@ -1407,3 +1407,42 @@ private let mosswort = card(
     #expect(game.players[0].alive)
     #expect(game.stack.count - stack <= 1)
 }
+
+// MARK: - Spouštěče: kroky tahu, opuštění bojiště, cyklování (CR 507.1, 603.6c, 603.10a, 702.29d)
+
+@Test func stepAndCycleTriggersAreRead() {
+    let trainer = model("Creature — Human", "{1}{G}", "At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.", power: "1", toughness: "1")
+    #expect(trainer.unread.isEmpty)
+    #expect(trainer.triggers[.beginCombat] != nil)
+    #expect(model("Enchantment", "{1}{U}", "At the beginning of your draw step, scry 1.").triggers[.drawStep] != nil)
+    #expect(model("Enchantment", "{1}{R}", "At the beginning of your postcombat main phase, add {R}{R}.").triggers[.postcombatMain] != nil)
+    let gempalm = model("Creature — Bird", "{2}{W}", "Flying\nCycling {2}\nWhen you cycle this card, you gain 3 life.", power: "2", toughness: "2")
+    #expect(gempalm.unread.isEmpty)
+    #expect(gempalm.cycleEffects == [.gainLife(.fixed(3))])
+    #expect(model("Enchantment", "{1}{U}", "Whenever you cycle a card, draw a card.").triggers[.cycle] == [.draw(.fixed(1))])
+    #expect(model("Creature — Demon", "{1}{B}{B}", "Whenever you cycle or discard another card, each opponent loses 1 life.", power: "5", toughness: "4").triggers[.discard] != nil)
+}
+
+@Test func beginningOfCombatTriggerFiresBeforeAttacks() {
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    let wall = put(game, card("Wall", "Creature — Wall", "{1}{G}", text: "Defender", power: "0", toughness: "4"))
+    put(game, card("Trainer", "Enchantment", "{1}{G}", text: "At the beginning of combat on your turn, put a +1/+1 counter on target creature you control."))
+    game.active = 0
+    game.finishTurn(0, from: .combat)
+    #expect(game.battlefield.first { $0.id == wall }?.counters == 1)
+}
+
+@Test func leavesTheBattlefieldTriggersForSelfAndOthers() {
+    let watcher = model("Enchantment", "{1}{W}", "Whenever a creature you control leaves the battlefield, you gain 1 life.")
+    #expect(watcher.watches.first?.event == .leaves)
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    put(game, card("Watcher", "Enchantment", "{1}{W}", text: "Whenever a creature you control leaves the battlefield, you gain 1 life."))
+    let scout = put(game, card("Scout", "Creature — Human", "{1}{U}", text: "When this creature leaves the battlefield, draw a card.", power: "1", toughness: "1"))
+    let life = game.players[0].life
+    game.remove(scout, to: .exile)
+    game.resolveStack()
+    #expect(game.players[0].life == life + 1)
+    #expect(game.players[0].hand.count == 1)
+}

@@ -85,6 +85,8 @@ final class ScreenSnapshots: XCTestCase {
     func testDeckShareCard() { verify { ScrollView { DeckShareCard(deck: Library.sample.decks[0], art: []) } } }
     func testWishlist() { verify { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
+    func testGameHub() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.preview()) } } }
+    func testGameHubFresh() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.previewFresh()) } } }
     func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
     func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }

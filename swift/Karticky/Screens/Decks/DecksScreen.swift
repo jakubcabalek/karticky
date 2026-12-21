@@ -42,16 +42,18 @@ extension DeckFormat {
 
 /// Balíčky: zlacené panely s hlavičkou v barvách velitele (docs/redesign/Balicek.dc.html).
 /// Ťuknutí otevře balíček, podržení nabídne smazání, „+“ založí nový (i vložením seznamu).
+/// Nahoře jen jedno hlavní tlačítko („+“) a erb; Statistiky her a Draft jsou v záložce Hra.
 struct DecksScreen: View {
     @Environment(AppModel.self) private var model
     @State private var path: [String]
     @State private var creating = false
-    @State private var drafting = false
     @State private var deleting: Deck?
-    @State private var showingStats = false
+    /// Balíček, který se má otevřít zvenku (draft ze záložky Hra); po otevření se vynuluje.
+    @Binding private var openDeck: String?
 
-    init(path: [String] = []) {
+    init(path: [String] = [], openDeck: Binding<String?> = .constant(nil)) {
         _path = State(initialValue: path)
+        _openDeck = openDeck
     }
 
     var body: some View {
@@ -59,21 +61,6 @@ struct DecksScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
-                        Button { showingStats = true } label: {
-                            Image(systemName: "chart.bar.fill")
-                                .font(.system(size: 16, weight: .bold))
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
-                        .accessibilityLabel("Statistiky her")
-                        Button { drafting = true } label: {
-                            Image(systemName: "square.stack.3d.up.fill")
-                                .font(.system(size: 16, weight: .bold))
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
-                        .accessibilityLabel("Draft")
-                        .accessibilityHint("Draft simulátor se sedmi boty")
                         Button { creating = true } label: {
                             Image(systemName: "plus")
                                 .font(.system(size: 18, weight: .bold))
@@ -81,6 +68,7 @@ struct DecksScreen: View {
                         }
                         .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                         .accessibilityLabel("Nový balíček")
+                        ProfileButton()
                     }
                     DeckOverviewLinks()
                     if model.library.decks.isEmpty {
@@ -126,11 +114,11 @@ struct DecksScreen: View {
             .navigationDestination(for: String.self) { id in
                 DeckDetailScreen(deckId: id) { path.append($0) }
             }
-            .navigationDestination(isPresented: $showingStats) {
-                StatsScreen()
-            }
-            .fullScreenCover(isPresented: $drafting) {
-                DraftScreen { id in path.append(id) }
+            // `task(id:)` běží i při prvním zobrazení záložky (onChange by první hodnotu minul).
+            .task(id: openDeck) {
+                guard let id = openDeck else { return }
+                path = [id]
+                openDeck = nil
             }
             .sheet(isPresented: $creating) {
                 DeckImportSheet(mode: .new) { id in path.append(id) }

@@ -102,7 +102,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
 
 @Test func cards301to400ScriptsPlay() throws {
     #expect(try scripted("Circle of Power").allEffects.contains(.pumpTeam(power: .fixed(1), toughness: .fixed(0), keywords: .lifelink)))
-    #expect(has(try scripted("Citadel Siege"), .upkeep, .counters(.fixed(2), .target)))
+    #expect(has(try scripted("Citadel Siege"), .beginCombat, .counters(.fixed(2), .target)))
     #expect(has(try scripted("Clifftop Lookout"), .etb, .revealUntilLand))
     #expect(activates(try scripted("Clot Sliver"), .regenerateSelf))
     #expect(try scripted("Commander's Plate").attach?.equip != nil)

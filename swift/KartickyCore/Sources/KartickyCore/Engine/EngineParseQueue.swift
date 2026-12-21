@@ -157,6 +157,17 @@ extension EngineCard {
         case "whenever you create one or more creature tokens": add(.tokensCreated)
         case "whenever a creature attacks you or a planeswalker you control": add(.attackedYou)
         case "whenever you draw your second card each turn": add(.secondDraw)
+        case "at the beginning of combat on your turn": add(.beginCombat)
+        case "at the beginning of your draw step": add(.drawStep)
+        case "at the beginning of your precombat main phase", "at the beginning of your first main phase",
+             "at the beginning of each of your precombat main phases": add(.precombatMain)
+        case "at the beginning of your postcombat main phase", "at the beginning of each of your postcombat main phases",
+             "at the beginning of your second main phase": add(.postcombatMain)
+        case "whenever you cycle a card", "whenever you cycle another card": add(.cycle)
+        // Cyklování je odhození (CR 702.29a), „cycle or discard“ je tedy jen odhození.
+        case "whenever you cycle or discard a card", "whenever you cycle or discard another card": add(.discard)
+        case "when you cycle ~", "when you cycle this card": cycleEffects += effects
+        case "when ~ leaves the battlefield": leavesEffects += effects
         default:
             if let match = QueuePatterns.teamDamage.first(head) {
                 teamDamageFilter = match[1]

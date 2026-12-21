@@ -655,6 +655,8 @@ final class EngineGame {
         resolveStack()
         tickSuspended(seat)
         if !(twoPlayer && turnCount == 0) {
+            trigger(.drawStep, of: seat)
+            resolveStack()
             let before = players[seat].hand.count
             draw(seat, 1, drawStep: true)
             if let card = players[seat].hand.last, players[seat].hand.count > before { note(seat, "lízne \(cards[card].name)") }
@@ -679,11 +681,21 @@ final class EngineGame {
     func finishTurn(_ seat: Int, from step: TurnStep) {
         func going() -> Bool { !finished && players[seat].alive }
         if step <= .precombatMain, going() {
+            trigger(.precombatMain, of: seat)
+            resolveStack()
             mainPhase(seat, precombat: true)
             clearFloating()
         }
-        if step <= .combat, going() { combat(seat) }
+        if step <= .combat, going() {
+            trigger(.beginCombat, of: seat)
+            resolveStack()
+            if going() { combat(seat) }
+        }
         clearFloating()
+        if going() {
+            trigger(.postcombatMain, of: seat)
+            resolveStack()
+        }
         if going() { mainPhase(seat, precombat: false) }
         if going() {
             returnDelayed()
@@ -1064,6 +1076,10 @@ final class EngineGame {
             }
         }
         if destination == .graveyard { watch(.dies, permanent) }
+        watch(.leaves, permanent)
+        if !model.leavesEffects.isEmpty, players[permanent.controller].alive {
+            push(model.leavesEffects, controller: permanent.controller, source: nil)
+        }
         if destination == .graveyard && permanent.isCreature && model.effects(.dies).contains(.tuckSelf), !permanent.isToken,
            let position = players[permanent.owner].graveyard.lastIndex(of: permanent.printed ?? permanent.card) {
             // „Put it on the bottom of its owner's library“: karta z hřbitova dospod knihovny.

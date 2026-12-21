@@ -4,7 +4,8 @@ import SwiftUI
 /// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní zlacená:
 /// kapsle se čtyřmi záložkami a vedle ní kulaté tlačítko Skenovat jako zlatý drahokam
 /// s prstencem (docs/swiftui-design.md, „Navigace“; docs/redesign/Main.dc.html).
-/// Wishlist je seznam „Chci“ ve Sbírce.
+/// Wishlist je seznam „Chci“ ve Sbírce. Hra je rozcestník (`GameHubScreen`): počítadlo životů,
+/// kostky, pravidla, statistiky a draft; erb s nastavením je na všech čtyřech záložkách.
 enum AppTab: String, CaseIterable, Hashable {
     case collection, decks, game, search
 
@@ -21,7 +22,7 @@ enum AppTab: String, CaseIterable, Hashable {
         switch self {
         case .collection: "square.grid.2x2"
         case .decks: "rectangle.portrait.on.rectangle.portrait"
-        case .game: "heart"
+        case .game: "dice"
         case .search: "magnifyingglass"
         }
     }
@@ -31,6 +32,8 @@ struct RootView: View {
     @State private var tab: AppTab
     @State private var scanning: Bool
     @State private var keyboardVisible = false
+    /// Balíček, který mají Balíčky otevřít (draft ze záložky Hra ho právě uložil).
+    @State private var deckToOpen: String?
 
     init(tab: AppTab = .collection, scanning: Bool = false) {
         _tab = State(initialValue: tab)
@@ -43,10 +46,15 @@ struct RootView: View {
                 CollectionScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
             Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
-                DecksScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
+                DecksScreen(openDeck: $deckToOpen).toolbar(.hidden, for: .tabBar).appTabBarClearance()
             }
             Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
-                LifeScreen { withAnimation(.snappy) { tab = .collection } }.toolbar(.hidden, for: .tabBar)
+                GameHubScreen { id in
+                    deckToOpen = id
+                    tab = .decks
+                }
+                .toolbar(.hidden, for: .tabBar)
+                .appTabBarClearance()
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
                 SearchScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
@@ -56,9 +64,8 @@ struct RootView: View {
         // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
         // si proto drží každá záložka sama (`appTabBarClearance`).
         .overlay(alignment: .bottom) {
-            // Hra má celou obrazovku pro panely hráčů; zpět vede křížek v kapsli uprostřed.
             // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
-            if tab != .game && !keyboardVisible {
+            if !keyboardVisible {
                 AppTabBar(selection: $tab) { scanning = true }
                     .ignoresSafeArea(.keyboard, edges: .bottom)
                     .transition(.opacity)

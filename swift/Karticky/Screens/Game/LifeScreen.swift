@@ -6,13 +6,14 @@ import UIKit
 /// Hra (docs/redesign/Hra.dc.html): panely 1–6 hráčů v přechodech barev many, rozsazené kolem
 /// stolu (protější řada otočená, u 5–6 hráčů i hráči po stranách), uprostřed zlacená kapsle
 /// (Zpět, kostky, Kdo začne?, nastavení, zavřít). Obrazovka během hry nezhasíná.
+/// Otevírá se přes celou obrazovku ze záložky Hra (`GameHubScreen`).
 struct LifeScreen: View {
     @Environment(GameModel.self) private var model
     @Environment(StatsModel.self) private var stats
     /// Sdílený stůl (v náhledech a snímcích chybí).
     @Environment(SharedTable.self) private var sharedTable: SharedTable?
-    /// Zavře Hru (hra zůstane uložená) a vrátí se na Sbírku.
-    var onClose: () -> Void = {}
+    /// Zavře počítadlo (hra zůstane uložená) a vrátí se na záložku Hra.
+    private let onClose: () -> Void
 
     @State private var trayPlayer: String?
     @State private var sheet: GameSheet?
@@ -23,6 +24,12 @@ struct LifeScreen: View {
     enum GameSheet: String, Identifiable {
         case dice, setup
         var id: String { rawValue }
+    }
+
+    /// `opensSetup`: počítadlo se otevře rovnou s Nastavením hry („Nová hra“ ze záložky Hra).
+    init(opensSetup: Bool = false, onClose: @escaping () -> Void = {}) {
+        self.onClose = onClose
+        _sheet = State(initialValue: opensSetup ? .setup : nil)
     }
 
     var body: some View {
@@ -236,7 +243,7 @@ struct GameControls: View {
                         Circle().fill(Color(hex: 0x5BC07A)).frame(width: 8, height: 8).offset(x: -6, y: 8).allowsHitTesting(false)
                     }
                 }
-            iconButton("xmark", label: "Zavřít hru", action: close)
+            iconButton("xmark", label: "Zavřít počítadlo, hra zůstane uložená", action: close)
         }
         .padding(5)
         .background {

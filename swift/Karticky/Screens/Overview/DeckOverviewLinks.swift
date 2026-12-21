@@ -2,8 +2,9 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Přehledy přes všechny balíčky pod titulkem Balíčků: „Co koupit“ (co chybí na všechny balíčky)
-/// a kolize (karta ve víc balíčcích, než kolik máš kusů). Každý řádek jen, když je co ukázat.
+/// Přehledy přes všechny balíčky pod titulkem Balíčků, jako jeden řádek kapslí (posouvá se do strany),
+/// ať balíčky začínají hned pod ním: „Co koupit“ (co chybí na všechny balíčky), „Kolize“ (karta
+/// ve víc balíčcích, než kolik máš kusů) a „Postavit ze sbírky“. Každá kapsle jen, když je co ukázat.
 struct DeckOverviewLinks: View {
     @Environment(AppModel.self) private var model
     @State private var showsConflicts = false
@@ -13,75 +14,51 @@ struct DeckOverviewLinks: View {
     var body: some View {
         let shopping = model.shoppingList
         let conflicts = model.deckConflicts
-        // Bez obsahu nic (ani prázdný VStack, ten by v Balíčcích přidal mezeru).
+        // Bez obsahu nic (ani prázdný řádek, ten by v Balíčcích přidal mezeru).
         let canBuild = !model.library.collection.isEmpty
         if !shopping.items.isEmpty || !conflicts.isEmpty || canBuild {
-            VStack(spacing: 8) {
-                if !shopping.items.isEmpty {
-                    OverviewRow(
-                        title: "Co koupit", detail: shoppingText(shopping), systemImage: "cart", tint: Color.kartickyPrice
-                    ) { showsShopping = true }
-                }
-                if !conflicts.isEmpty {
-                    OverviewRow(
-                        title: "Kolize mezi balíčky", detail: conflictText(conflicts), systemImage: "arrow.triangle.branch",
-                        tint: Color.kartickyWarning
-                    ) { showsConflicts = true }
-                }
-                if canBuild {
-                    OverviewRow(
-                        title: "Co poskládám ze sbírky", detail: String(localized: "Balíčky z karet, které máš"),
-                        systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent
-                    ) { showsBuild = true }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    if !shopping.items.isEmpty {
+                        chip(
+                            "Co koupit", count: shopping.totalMissing, systemImage: "cart", tint: Color.kartickyPrice
+                        ) { showsShopping = true }
+                        .accessibilityLabel(Text(verbatim: "Co koupit: na všechny balíčky chybí \(cardsWord(shopping.totalMissing))"))
+                    }
+                    if !conflicts.isEmpty {
+                        chip(
+                            "Kolize", count: conflicts.count, systemImage: "arrow.triangle.branch", tint: Color.kartickyWarning
+                        ) { showsConflicts = true }
+                        .accessibilityLabel(
+                            Text(verbatim: "Kolize mezi balíčky: \(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů")
+                        )
+                    }
+                    if canBuild {
+                        chip(
+                            "Postavit ze sbírky", count: nil, systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent
+                        ) { showsBuild = true }
+                        .accessibilityLabel(Text(verbatim: "Co poskládám ze sbírky"))
+                    }
                 }
             }
+            .scrollClipDisabled()
             .navigationDestination(isPresented: $showsConflicts) { DeckConflictsScreen() }
             .navigationDestination(isPresented: $showsShopping) { ShoppingListScreen() }
             .navigationDestination(isPresented: $showsBuild) { BuildFromCollectionScreen() }
         }
     }
 
-    private func shoppingText(_ list: ShoppingList) -> String {
-        "Na všechny balíčky chybí \(cardsWord(list.totalMissing))"
-    }
-
-    private func conflictText(_ conflicts: [DeckConflict]) -> String {
-        let missing = conflicts.reduce(0) { $0 + $1.shortfall }
-        return "\(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů · chybí \(missing)×"
-    }
-}
-
-/// Řádek přehledu: ikona, název, jeden řádek podrobností a šipka.
-private struct OverviewRow: View {
-    let title: LocalizedStringKey
-    let detail: String
-    let systemImage: String
-    let tint: Color
-    let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
+    private func chip(
+        _ title: LocalizedStringKey, count: Int?, systemImage: String, tint: Color, action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                if !typeSize.isAccessibilitySize {
-                    Image(systemName: systemImage)
-                        .foregroundStyle(tint)
-                        .frame(width: 24)
-                        .accessibilityHidden(true)
+            KartickyChip(Text(title), leading: {
+                Image(systemName: systemImage).foregroundStyle(tint).accessibilityHidden(true)
+            }, badge: {
+                if let count {
+                    Text(verbatim: "\(count)").monospacedDigit().foregroundStyle(tint)
                 }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
-                    Text(verbatim: detail)
-                        .font(.caption)
-                        .foregroundStyle(Color.kartickyLore)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.kartickyMuted)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
+            })
         }
         .buttonStyle(.plain)
     }
