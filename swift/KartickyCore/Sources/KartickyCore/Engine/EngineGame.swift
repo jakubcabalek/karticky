@@ -795,7 +795,6 @@ final class EngineGame {
             players[seat].cardsDrawn += 1
             if cards[card].support == .none && !cards[card].isLand { touch(seat, card) }
         }
-        if drawn > 0 { trigger(.drawCard, of: seat) }
         let before = players[seat].drawnThisTurn
         players[seat].drawnThisTurn += max(0, drawn)
         if before < 2 && players[seat].drawnThisTurn >= 2 { trigger(.secondDraw, of: seat) }
