@@ -384,6 +384,8 @@ final class EngineGame {
     var delayedReturns: [DelayedReturn] = []
     /// Fog: tenhle tah se bojové zranění neudělí.
     var fogged = false
+    /// Je na bojišti aura nebo vybavení, které mění vrstvy hostitele (Lignify, Imprisoned in the Moon)?
+    var layeredHosts = false
     /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
@@ -521,6 +523,7 @@ final class EngineGame {
         twoPlayer = other.twoPlayer
         startingLife = other.startingLife
         lifeStatics = other.lifeStatics
+        layeredHosts = other.layeredHosts
         withoutSynergy = other.withoutSynergy
         planning = false
     }
@@ -1199,15 +1202,20 @@ final class EngineGame {
         }
         // Vrstvy 4, 6 a 7b (CR 613): aury a vybavení, které hostiteli nastaví základní sílu, vezmou schopnosti
         // nebo z něj udělají zemi. Spočítá se dřív než ostatní statické efekty, aby bytost bez schopností nedávala bonusy.
-        for index in battlefield.indices {
-            battlefield[index].setPower = nil
-            battlefield[index].setToughness = nil
-            battlefield[index].lostAbilities = false
-            battlefield[index].imprisoned = false
+        if layeredHosts {
+            for index in battlefield.indices {
+                battlefield[index].setPower = nil
+                battlefield[index].setToughness = nil
+                battlefield[index].lostAbilities = false
+                battlefield[index].imprisoned = false
+            }
         }
+        layeredHosts = false
         for source in battlefield.indices {
-            guard let attach = cards[battlefield[source].card].attach, let host = battlefield[source].attachedTo,
+            guard let host = battlefield[source].attachedTo, let attach = cards[battlefield[source].card].attach,
+                  attach.basePower != nil || attach.baseToughness != nil || attach.losesAbilities || attach.imprison,
                   let index = index(of: host) else { continue }
+            layeredHosts = true
             if let power = attach.basePower { battlefield[index].setPower = power }
             if let toughness = attach.baseToughness { battlefield[index].setToughness = toughness }
             if attach.losesAbilities { battlefield[index].lostAbilities = true }
@@ -1386,7 +1394,7 @@ final class EngineGame {
     func push(_ effects: [Effect], controller: Int, source: Int?, x: Int = 0) {
         guard !effects.isEmpty, players[controller].alive else { return }
         // Permanent bez schopností (vrstva 6) nespouští vlastní spouštěné schopnosti.
-        if let source, let permanent = battlefield.first(where: { $0.id == source }), permanent.abilitiesLost { return }
+        if layeredHosts, let source, let permanent = battlefield.first(where: { $0.id == source }), permanent.abilitiesLost { return }
         stack.append(StackItem(uid: nextId, controller: controller, card: nil, effects: effects, source: source, x: x))
         nextId += 1
     }
