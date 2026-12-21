@@ -1,0 +1,102 @@
+import Foundation
+import Testing
+@testable import KartickyCore
+
+// Pravidla boje (CR 506–511, 702) důležitá pro kalkulačku combatu.
+
+private func card(
+    _ name: String, _ type: String, _ cost: String = "", text: String? = nil, power: String? = nil, toughness: String? = nil
+) -> CardPrinting {
+    var json: [String: JSONValue] = [
+        "id": .string(name), "name": .string(name), "typeLine": .string(type), "manaCost": .string(cost),
+        "colorIdentity": .array([]), "keywords": .array([]),
+    ]
+    if let text { json["oracleText"] = .string(text) }
+    if let power { json["power"] = .string(power) }
+    if let toughness { json["toughness"] = .string(toughness) }
+    return CardPrinting(json: json)
+}
+
+private func entry(_ card: CardPrinting, _ quantity: Int = 1) -> CardEntry {
+    CardEntry(key: entryKey(card.id, .nonfoil), card: card, quantity: quantity, finish: .nonfoil, addedAt: nil)
+}
+
+private let forest = card("Forest", "Basic Land — Forest", text: "({T}: Add {G}.)")
+private let bear = card("Grizzly Bears", "Creature — Bear", "{1}{G}", power: "2", toughness: "2")
+private let general = card("Big Boss", "Legendary Creature — Giant", "{3}{G}", power: "7", toughness: "7")
+private let bearDeck = Deck(
+    id: "D", name: "D", format: "commander", commander: [entry(general)], main: [entry(forest, 40), entry(bear, 59)],
+    createdAt: "", updatedAt: ""
+)
+
+private func table() -> EngineGame {
+    let game = EngineGame(decks: Array(repeating: EngineDeck(bearDeck), count: 4), seed: 1, planning: false)
+    game.players[0].hand = []
+    game.battlefield.removeAll()
+    return game
+}
+
+@discardableResult
+private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int = 0) -> Permanent {
+    game.cards.append(EngineCard(printing))
+    let id = game.enter(game.cards.count - 1, controller: seat)
+    let index = game.index(of: id)!
+    game.battlefield[index].sick = false
+    return game.battlefield[index]
+}
+
+private func creature(_ name: String, _ cost: String, _ text: String = "", _ power: Int = 2, _ toughness: Int = 2, type: String = "Creature — Bear") -> CardPrinting {
+    card(name, type, cost, text: text, power: "\(power)", toughness: "\(toughness)")
+}
+
+@Test func evasionKeywordsAreReadAndPlayed() {
+    let game = table()
+    let shade = put(game, creature("Shade", "{1}{B}", "Fear"))
+    let rider = put(game, creature("Rider", "{1}{R}", "Intimidate"))
+    let sneak = put(game, creature("Sneak", "{1}{U}", "Skulk", 2, 1))
+    let ghost = put(game, creature("Ghost", "{1}{B}", "Shadow"))
+    let horse = put(game, creature("Nomad", "{1}{W}", "Horsemanship"))
+    let walker = put(game, creature("Walker", "{1}{B}", "Swampwalk"))
+    for model in [shade, rider, sneak, ghost, horse, walker] { #expect(game.cards[model.card].support == .full) }
+    let green = put(game, creature("Elf", "{1}{G}", "", 3, 3), seat: 1)
+    let black = put(game, creature("Zombie", "{1}{B}", "", 1, 1), seat: 1)
+    let red = put(game, creature("Goblin", "{R}", "", 1, 1), seat: 1)
+    let golem = put(game, card("Golem", "Artifact Creature — Golem", "{3}", power: "3", toughness: "3"), seat: 1)
+    #expect(!game.canBlock(green, shade) && game.canBlock(black, shade) && game.canBlock(golem, shade))
+    #expect(!game.canBlock(green, rider) && game.canBlock(red, rider) && game.canBlock(golem, rider))
+    #expect(!game.canBlock(green, sneak) && game.canBlock(red, sneak))
+    #expect(!game.canBlock(green, ghost))
+    #expect(!game.canBlock(green, horse))
+    #expect(game.canBlock(green, walker))
+    put(game, card("Swamp", "Basic Land — Swamp", text: "({T}: Add {B}.)"), seat: 1)
+    #expect(!game.canBlock(green, walker))
+    let shadowBlocker = put(game, creature("Wisp", "{B}", "Shadow", 1, 1), seat: 1)
+    #expect(game.canBlock(shadowBlocker, ghost) && !game.canBlock(shadowBlocker, shade))
+}
+
+@Test func staticProtectionStopsBlocksAndDamage() {
+    let game = table()
+    let knight = put(game, creature("Knight", "{W}{W}", "First strike\nProtection from black", 2, 2))
+    #expect(game.cards[knight.card].protectionColors == ManaBit.black)
+    #expect(game.cards[knight.card].support == .full)
+    let zombie = put(game, creature("Zombie", "{1}{B}", "", 4, 4), seat: 1)
+    #expect(!game.canBlock(zombie, knight))
+    let from = DamageFrom(controller: 1, permanent: zombie, colors: game.colorsOf(zombie), combat: true)
+    #expect(game.dealDamage(knight.id, 4, from: from) == 0)
+    // Ochrana vydrží i konec tahu (není to dočasný efekt).
+    game.endTurn()
+    #expect(game.battlefield.first { $0.id == knight.id }?.protection == ManaBit.black)
+    let both = EngineCard(creature("Paladin", "{2}{W}", "Protection from white and from blue"))
+    #expect(both.protectionColors == ManaBit.white | ManaBit.blue)
+}
+
+@Test func witherAndInfectLeaveMinusCounters() {
+    let game = table()
+    let wither = put(game, creature("Thorn", "{1}{B}", "Wither", 2, 2))
+    let target = put(game, creature("Elf", "{1}{G}", "", 3, 3), seat: 1)
+    game.dealDamage(target.id, 2, from: DamageFrom(controller: 0, permanent: wither, colors: game.colorsOf(wither), combat: true))
+    let after = game.battlefield.first { $0.id == target.id }!
+    #expect(after.counters == -2 && after.damage == 0)
+    game.endTurn()
+    #expect(game.battlefield.first { $0.id == target.id }?.counters == -2)
+}

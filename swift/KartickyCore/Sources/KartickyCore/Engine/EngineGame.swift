@@ -739,7 +739,7 @@ final class EngineGame {
         for id in finishedSagas { sacrifice(id) }
     }
 
-    private func endTurn() {
+    func endTurn() {
         let seat = active
         for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
         if players[seat].alive {
@@ -752,7 +752,7 @@ final class EngineGame {
             battlefield[index].tempPower = 0
             battlefield[index].tempToughness = 0
             battlefield[index].tempKeywords = []
-            battlefield[index].protection = 0
+            battlefield[index].protection = cards[battlefield[index].card].protectionColors
             battlefield[index].regenShields = 0
             battlefield[index].triggeredThisTurn = []
         }
@@ -887,6 +887,7 @@ final class EngineGame {
         permanent.isToken = token
         permanent.commanderSlot = commanderSlot
         permanent.sacForMana = model.sacrificeForMana
+        permanent.protection = model.protectionColors
         permanent.tapped = tapped || landEntersTapped(controller, card)
         if printed != card { permanent.printed = printed }
         if model.isCreature, battlefield.contains(where: { $0.controller != controller && cards[$0.card].opponentsEnterTapped }) {
@@ -2853,7 +2854,12 @@ final class EngineGame {
         let amount = source.map { replacedDamage(amount, from: $0, to: .permanent(battlefield[index])) } ?? amount
         guard amount > 0 else { return 0 }
         guard !useShield(id) else { return 0 }
-        battlefield[index].damage += amount
+        // Wither a infect (CR 702.80, 702.90): bytosti dostanou místo zranění -1/-1 žetony.
+        if let source = source?.permanent, source.has(.wither) || source.has(.infect) {
+            battlefield[index].counters -= amount
+        } else {
+            battlefield[index].damage += amount
+        }
         if deathtouch { battlefield[index].deathtouched = true }
         if let effects = cards[battlefield[index].card].triggers[.dealtDamage] {
             push(effects, controller: battlefield[index].controller, source: id, x: amount)

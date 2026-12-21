@@ -1008,6 +1008,7 @@ private func isHarmless(_ text: String) -> Bool {
 private let playedKeywords: Set<String> = [
     "flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
     "menace", "defender", "indestructible", "hexproof", "shroud", "flash", "infect", "prowess", "persist", "undying", "exalted",
+    "fear", "intimidate", "skulk", "shadow", "horsemanship", "wither",
 ]
 
 /// Schopnosti, které hru mění málo nebo jen dávají možnost navíc (cycling, flashback …).
@@ -2265,6 +2266,15 @@ extension EngineCard {
 
     /// Řádek jen ze schopností ze slovníku („Flying, vigilance“, „Ward {2}“, „Cycling {2}“).
     private mutating func isKeywordLine(_ text: String) -> Bool {
+        // Ochrana před barvami a landwalk na základní typ engine v boji hraje (CR 702.16, 702.14).
+        for part in text.split(separator: ",").map({ $0.trimmingCharacters(in: CharacterSet(charactersIn: ". ")) }) {
+            if part.hasPrefix("protection from "), let colors = protectionColorList(String(part.dropFirst("protection from ".count))) {
+                protectionColors |= colors
+            } else if let land = ["islandwalk": "island", "swampwalk": "swamp", "forestwalk": "forest", "mountainwalk": "mountain",
+                                  "plainswalk": "plains"][part] {
+                landwalk.append(land)
+            }
+        }
         // Schopnost s nákladem nebo parametrem („cycling {2}“, „flashback—{1}{u}, pay 3 life“, „ward {2}“).
         let head = text.split(whereSeparator: { $0 == " " || $0 == "—" || $0 == "." }).prefix(2).map(String.init)
         if let first = head.first {
@@ -2292,6 +2302,17 @@ extension EngineCard {
         keywords.formUnion(found)
         return true
     }
+}
+
+/// „red“, „white and from blue“, „black and from red“ → barvy; `nil` = něco jiného než barvy (everything, creatures …).
+private func protectionColorList(_ text: String) -> ManaMask? {
+    let names = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
+    var mask: ManaMask = 0
+    for part in text.components(separatedBy: " and from ") {
+        guard let color = names[part] else { return nil }
+        mask |= color
+    }
+    return mask
 }
 
 private extension Rx {

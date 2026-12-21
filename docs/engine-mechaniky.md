@@ -304,3 +304,17 @@ které by zvolil zraněný hráč (CR 616.1).
 
 Zranění nese zdroj (`DamageFrom`: ovladatel, permanent, barvy, bojové), takže efekty rozliší „source you control“,
 „creature you control“ i „red source“. Lifelink a velitelské zranění počítají se zraněním po nahrazení.
+
+## Únikové schopnosti, wither a statická ochrana (CR 702.13–702.36, 702.80)
+
+Dřív je gramatika brala jako „méně důležitá“ klíčová slova: karta byla plně přečtená, ale boj je ignoroval.
+
+| Schopnost | V boji |
+| --- | --- |
+| fear / intimidate | blokovat smí jen artefaktová nebo černá bytost / artefaktová nebo sdílející barvu |
+| skulk | neblokuje bytost s větší silou |
+| shadow | blokuje a je blokována jen bytostmi se shadow |
+| horsemanship | blokovat smí jen bytost s horsemanship |
+| islandwalk, swampwalk … | neblokovatelná, když obránce ovládá zemi toho typu (`landwalk`) |
+| protection from [barva] (i „from X and from Y“) | `protectionColors`: nelze blokovat ani zranit zdrojem té barvy, vydrží konec tahu |
+| wither (a infect proti bytostem) | zranění bytosti jako -1/-1 žetony |

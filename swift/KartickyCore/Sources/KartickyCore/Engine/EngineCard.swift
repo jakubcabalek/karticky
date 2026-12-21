@@ -51,6 +51,14 @@ struct Abilities: OptionSet, Hashable, Sendable {
     static let persist = Abilities(rawValue: 1 << 19)
     static let undying = Abilities(rawValue: 1 << 20)
     static let exalted = Abilities(rawValue: 1 << 21)
+    /// Únikové schopnosti (CR 702.36 fear, 702.13 intimidate, 702.118 skulk, 702.28 shadow, 702.31 horsemanship).
+    static let fear = Abilities(rawValue: 1 << 22)
+    static let intimidate = Abilities(rawValue: 1 << 23)
+    static let skulk = Abilities(rawValue: 1 << 24)
+    static let shadow = Abilities(rawValue: 1 << 25)
+    static let horsemanship = Abilities(rawValue: 1 << 26)
+    /// Wither (CR 702.80): zranění bytostem jako -1/-1 žetony.
+    static let wither = Abilities(rawValue: 1 << 27)
 
     static let names: [(String, Abilities)] = [
         ("flying", .flying), ("reach", .reach), ("first strike", .firstStrike), ("double strike", .doubleStrike),
@@ -58,6 +66,8 @@ struct Abilities: OptionSet, Hashable, Sendable {
         ("haste", .haste), ("menace", .menace), ("defender", .defender), ("indestructible", .indestructible),
         ("hexproof", .hexproof), ("shroud", .shroud), ("flash", .flash), ("infect", .infect),
         ("prowess", .prowess), ("persist", .persist), ("undying", .undying), ("exalted", .exalted),
+        ("fear", .fear), ("intimidate", .intimidate), ("skulk", .skulk), ("shadow", .shadow), ("horsemanship", .horsemanship),
+        ("wither", .wither),
     ]
 
     /// Schopnosti vyjmenované v textu („flying and lifelink“, „trample, haste“).
@@ -1006,6 +1016,10 @@ struct EngineCard: Sendable {
     var clone: CloneSource?
     /// Firebreathing („{R}: ~ gets +1/+0 until end of turn“): náklad za +1 síly, použije se po blokování.
     var firebreathing: EngineCost?
+    /// Statická ochrana před barvami (CR 702.16: „protection from red“).
+    var protectionColors: ManaMask = 0
+    /// Landwalk (CR 702.14): neblokovatelná, když obránce ovládá zemi tohoto podtypu („island“, „swamp“ …).
+    var landwalk: [String] = []
     /// Urabrask, Authority of the Consuls: bytosti soupeřů přicházejí klepnuté.
     var opponentsEnterTapped = false
     /// Nahrazení a předcházení zranění (CR 614.1a, 615).

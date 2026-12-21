@@ -1504,6 +1504,16 @@ extension EngineGame {
         // Nositele prstenu nemůžou blokovat bytosti s větší silou.
         if isRingBearer(attacker), blocker.power > attacker.power { return false }
         if attacker.has(.smallCantBlock), blocker.power < attacker.power { return false }
+        // Únikové schopnosti (CR 702.36, 702.13, 702.118, 702.28, 702.31, 702.14).
+        if attacker.has(.fear) && !blocker.types.contains(.artifact) && colorsOf(blocker) & ManaBit.black == 0 { return false }
+        if attacker.has(.intimidate) && !blocker.types.contains(.artifact) && colorsOf(blocker) & colorsOf(attacker) == 0 { return false }
+        if attacker.has(.skulk) && blocker.power > attacker.power { return false }
+        if attacker.has(.shadow) != blocker.has(.shadow) { return false }
+        if attacker.has(.horsemanship) && !blocker.has(.horsemanship) { return false }
+        let walks = cards[attacker.card].landwalk
+        if !walks.isEmpty, battlefield.contains(where: { land in
+            land.controller == blocker.controller && land.types.contains(.land) && walks.contains(where: cards[land.card].isType)
+        }) { return false }
         return true
     }
 
