@@ -1047,6 +1047,38 @@ private func isHarmless(_ text: String) -> Bool {
     }
 }
 
+/// Vlákno s velkým zásobníkem pro čtení karet (viz `EngineCard.init`).
+enum ParserStack {
+    private static let key = "cz.karticky.parserStack"
+    private static let stackSize = 16 << 20
+
+    static var isActive: Bool { Thread.current.threadDictionary[key] != nil }
+
+    private final class Box<Value>: @unchecked Sendable {
+        var value: Value?
+    }
+
+    static func run<Value>(_ work: @escaping () -> Value) -> Value {
+        let box = Box<Value>()
+        let done = DispatchSemaphore(value: 0)
+        let task = UncheckedWork(work)
+        let thread = Thread {
+            Thread.current.threadDictionary[key] = true
+            box.value = task.work()
+            done.signal()
+        }
+        thread.stackSize = stackSize
+        thread.start()
+        done.wait()
+        return box.value!
+    }
+
+    private struct UncheckedWork<Value>: @unchecked Sendable {
+        let work: () -> Value
+        init(_ work: @escaping () -> Value) { self.work = work }
+    }
+}
+
 /// Schopnosti ze slovníku, které engine umí (zbytek je jen jméno na kartě).
 private let playedKeywords: Set<String> = [
     "flying", "reach", "first strike", "double strike", "deathtouch", "lifelink", "trample", "vigilance", "haste",
@@ -1090,6 +1122,17 @@ private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
 extension EngineCard {
     /// Karta z dat (`CardPrinting`): čte přední stranu.
     init(_ card: CardPrinting, commanderIdentity: Set<String> = [], scripts: Bool = true) {
+        // Čtení textu je hluboké (emblém a zadní strana čtou další kartu rekurzivně) a v Debug buildu má velké rámce.
+        // Na vlákně s malým zásobníkem (512 kB na pozadí na Macu) by přeteklo, proto běží na vlastním vlákně s velkým
+        // zásobníkem; vnořené čtení už na něm zůstává.
+        if ParserStack.isActive {
+            self.init(parsing: card, commanderIdentity: commanderIdentity, scripts: scripts)
+        } else {
+            self = ParserStack.run { EngineCard(parsing: card, commanderIdentity: commanderIdentity, scripts: scripts) }
+        }
+    }
+
+    private init(parsing card: CardPrinting, commanderIdentity: Set<String>, scripts: Bool) {
         let front = card.typeLine.components(separatedBy: " // ")[0]
         let shortName = card.name.components(separatedBy: " // ")[0]
         self.init(name: card.name)
