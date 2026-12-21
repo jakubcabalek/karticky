@@ -212,5 +212,15 @@ extension GameModel {
             clock: { Date(timeIntervalSince1970: 1_796_850_000) }, random: { 0.42 }
         )
     }
+
+    /// Čerstvá hra bez jediné změny (záložka Hra nabízí „Hrát“, ne „Pokračovat“).
+    static func previewFresh(players: Int = 4) -> GameModel {
+        let now = "2026-12-09T20:00:00.000Z"
+        let game = LifeGame(players: players, format: .commander, names: ["Kuba", "Eva", "Tomáš", "Bára", "Ondra", "Míša"], now: now)
+        return GameModel(
+            store: MemoryGameStore(game), game: game,
+            clock: { Date(timeIntervalSince1970: 1_796_850_000) }, random: { 0.42 }
+        )
+    }
     #endif
 }
