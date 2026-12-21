@@ -264,6 +264,8 @@ struct EnginePlayer {
     /// Zranění, které hráč v tomto tahu dostal (Spinerock Knoll), a kolika bytostmi v tomto tahu útočil (Windbrisk Heights).
     var damagedThisTurn = 0
     var attackedWithThisTurn = 0
+    /// Vytvořil hráč v tomto tahu žeton (Idol of Oblivion)?
+    var createdTokenThisTurn = false
     /// Nebytostní kouzla seslaná v tomhle tahu (Lyse Hext).
     var noncreatureCastThisTurn = 0
     /// Ve kterém tahu už hráč zkusmo dohrával volbu kouzla (jednou za tah).
@@ -606,6 +608,7 @@ final class EngineGame {
             players[index].lostLifeThisTurn = false
             players[index].damagedThisTurn = 0
             players[index].attackedWithThisTurn = 0
+            players[index].createdTokenThisTurn = false
             players[index].noncreatureCastThisTurn = 0
         }
         players[seat].landsPlayed = 0
@@ -617,7 +620,7 @@ final class EngineGame {
         // Podmínky „this turn“, „during your turn“ a „can't attack unless“ se mění se začátkem tahu.
         if battlefield.contains(where: { permanent in
             cards[permanent.card].attackUnless != nil
-                || cards[permanent.card].anthems.contains { $0.minNoncreatureCasts != nil || $0.yourTurnOnly }
+                || cards[permanent.card].anthems.contains { $0.minNoncreatureCasts != nil || $0.yourTurnOnly || $0.general != nil }
         }) { refreshStatics() }
         if let count = log?.count {
             if captureBefore == loggedEvents { captured = EngineGame(copying: self) }
@@ -850,6 +853,7 @@ final class EngineGame {
     ) -> Int {
         var card = card
         let printed = card
+        if token { players[controller].createdTokenThisTurn = true }
         if let source = cards[card].clone {
             // Klon: kopie nejsilnějšího vhodného permanentu; bez něj přijde jako 0/0 a hned umře.
             if let copy = cloneTarget(controller, source) {
@@ -1158,6 +1162,7 @@ final class EngineGame {
                 }
                 if let casts = anthem.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { continue }
                 if anthem.yourTurnOnly && active != seat { continue }
+                if let general = anthem.general, !allows(general, seat: seat) { continue }
                 if let state = anthem.sourceState, !sourceIs(state, permanent) { continue }
                 for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
                     if anthem.othersOnly && index == source { continue }
@@ -1884,6 +1889,8 @@ final class EngineGame {
                     if flicker.counter, let back = self.index(of: id) { battlefield[back].counters += 1 }
                 }
             }
+        case .conditional(let condition, let effects):
+            if allows(condition, seat: controller) { apply(effects, controller: controller, source: source, x: x) }
         case .hideaway(let count):
             hideaway(controller, count: count, source: source)
         case .playHidden:

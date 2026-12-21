@@ -1328,3 +1328,62 @@ private let mosswort = card(
     #expect(game.allows(.opponentDealtDamage(7), seat: 0))
     #expect(game.players[2].life == 33)
 }
+
+// MARK: - Obecná podmínka (CR 602.5b, 207.2c, 608.2c)
+
+@Test func activationConditionsCoverTokensLifeAndGraveyards() {
+    let idol = model("Artifact", "{2}", "{T}: Draw a card. Activate only if you created a token this turn.")
+    #expect(idol.unread.isEmpty)
+    #expect(idol.activated.first?.limit == .createdToken)
+    #expect(model("Creature — Vampire", "{1}{B}", "Sacrifice this creature: Draw a card. Activate only if an opponent has eight or more cards in their graveyard.", power: "1", toughness: "1").activated.first?.limit
+        == .graveyardCards(minimum: 8, types: [], opponent: true))
+    #expect(model("Creature — Human", "{W}", "{W}, {T}: Draw a card. Activate only if an opponent controls more lands than you.", power: "1", toughness: "1").activated.first?.limit == .opponentMoreLands)
+    #expect(activationCondition("you have at least 7 life more than your starting life total") == .lifeAboveStart(7))
+    #expect(activationCondition("you attacked this turn") == .attackedWith(1))
+    #expect(activationCondition("there are seven or more cards in your graveyard") == .graveyardCards(minimum: 7, types: [], opponent: false))
+    #expect(activationCondition("there are six or more creature cards in your graveyard") == .graveyardCards(minimum: 6, types: .creature, opponent: false))
+    #expect(activationCondition("you control three or more lands with the same name") == .sameNameLands(3))
+
+    let game = table()
+    #expect(!game.allows(.createdToken, seat: 0))
+    game.cards.append(.token(power: 1, toughness: 1, keywords: [], subtype: "soldier"))
+    game.enter(game.cards.count - 1, controller: 0, token: true)
+    #expect(game.allows(.createdToken, seat: 0))
+    #expect(game.allows(.emptyHand, seat: 0))
+    #expect(!game.allows(.opponentMoreLands, seat: 0))
+    put(game, forest, seat: 1)
+    #expect(game.allows(.opponentMoreLands, seat: 0))
+    #expect(!game.allows(.sameNameLands(2), seat: 0))
+    put(game, forest)
+    put(game, forest)
+    #expect(game.allows(.sameNameLands(2), seat: 0))
+}
+
+@Test func conditionalSpellEffectChecksOnResolution() {
+    let mastery = model("Sorcery", "{1}{U}", "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, draw two cards.")
+    #expect(mastery.unread.isEmpty)
+    #expect(mastery.modes == [[.conditional(.graveyardCards(minimum: 2, types: [.instant, .sorcery], opponent: false), [.draw(.fixed(2))])]])
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    let effects = mastery.modes[0]
+    game.apply(effects, controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.isEmpty)
+    let sorcery = card("Divination", "Sorcery", "{2}{U}", text: "Draw two cards.")
+    game.players[0].graveyard = [add(game, sorcery), add(game, sorcery)]
+    game.apply(effects, controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.count == 2)
+}
+
+@Test func asLongAsUsesGeneralCondition() {
+    let ghast = card("Bloodghast", "Creature — Vampire Spirit", "{B}{B}", text: "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.", power: "2", toughness: "1")
+    let parsed = EngineCard(ghast)
+    #expect(parsed.anthems.first?.general == .opponentLifeAtMost(10))
+    let game = table()
+    let id = put(game, ghast)
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.has(.haste) == false)
+    game.players[1].life = 10
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.has(.haste) == true)
+}

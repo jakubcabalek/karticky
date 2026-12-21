@@ -180,6 +180,16 @@ private enum Patterns {
     static let limitOpponentDamage = Rx(#"^an opponent was dealt (\w+) or more damage this turn$"#)
     static let limitAttackedWith = Rx(#"^you attacked with (\w+) or more creatures this turn$"#)
     static let hideaway = Rx(#"^hideaway (\d+)$"#)
+    static let condOpponentControls = Rx(#"^an opponent controls (\w+) or more ([a-z ,/-]+?)$"#)
+    static let condGraveyard = Rx(#"^there are (\w+) or more ([a-z/ ]*?) ?cards in your graveyard$"#)
+    static let condOpponentGraveyard = Rx(#"^an opponent has (\w+) or more cards in their graveyard$"#)
+    static let condGraveyardTypes = Rx(#"^there are (\w+) or more card types among cards in your graveyard$"#)
+    static let condLife = Rx(#"^you have (\w+) or more life$"#)
+    static let condLifeAbove = Rx(#"^you have at least (\w+) life more than your starting life total$"#)
+    static let condOpponentLife = Rx(#"^an opponent has (\w+) or less life$"#)
+    static let condSpellsCast = Rx(#"^you've cast (\w+) or more spells this turn$"#)
+    static let condSameName = Rx(#"^you control (\w+) or more lands with the same name$"#)
+    static let conditional = Rx(#"^(?:[a-z' ]{2,30} — )?if ([^,]+), (.+)$"#)
     static let playHidden = Rx(#"^(?:you may )?play the exiled card without paying its mana cost(?: if (.+?))?\.?$"#)
     static let explore = Rx(#"(~|it|target creature you control) explores"#)
     static let connive = Rx(#"(~|it|target creature you control) connives(?: (\d+|x))?"#)
@@ -447,6 +457,12 @@ func parseEffects(_ text: String) -> [Effect] {
     if selfOnly == "return ~ to its owner's hand." || text == "return ~ to its owner's hand." { return [.bounceSelf] }
     // Házení mincí a tajné volby engine nehraje (Fiery Gambit, Prisoner's Dilemma).
     if text.contains("flip a coin") || text.contains("secretly chooses") { return [] }
+    // „Metalcraft — if you control three or more artifacts, draw two cards.“: efekty jen, když podmínka platí.
+    if !text.contains("instead"), !text.dropLast().contains(". "), let match = Patterns.conditional.first(text),
+       let condition = activationCondition(match[1]) {
+        let inner = parseEffects(match[2])
+        if !inner.isEmpty { return [.conditional(condition, inner)] }
+    }
     // „If seven or more creatures died this turn, instead …“: silnější varianta téhož efektu, ne efekt navíc.
     let sentences = text.components(separatedBy: ". ")
     let kept = sentences.filter { !($0.hasPrefix("if ") && $0.contains("instead")) }
@@ -2430,7 +2446,40 @@ func activationCondition(_ condition: String) -> ActivationLimit? {
         return count == "no" ? .controls(filter, minimum: 0, maximum: 0)
             : .controls(filter, minimum: ["a", "an"].contains(count) ? 1 : number(count), maximum: nil)
     }
-    return nil
+    if let match = Patterns.condOpponentControls.first(condition), let filter = permanentFilter(match[2]) {
+        return .opponentControls(filter, minimum: ["a", "an"].contains(match[1]) ? 1 : number(match[1]))
+    }
+    if let match = Patterns.condGraveyard.first(condition) {
+        let kind = match[2].trimmingCharacters(in: .whitespaces)
+        let types: CardTypes
+        switch kind {
+        case "": types = []
+        case "instant and/or sorcery": types = [.instant, .sorcery]
+        default:
+            guard let parsed = Optional(cardTypes(kind)), !parsed.isEmpty else { return nil }
+            types = parsed
+        }
+        return .graveyardCards(minimum: number(match[1]), types: types, opponent: false)
+    }
+    if let match = Patterns.condOpponentGraveyard.first(condition) {
+        return .graveyardCards(minimum: number(match[1]), types: [], opponent: true)
+    }
+    if let match = Patterns.condGraveyardTypes.first(condition) { return .graveyardCardTypes(number(match[1])) }
+    if let match = Patterns.condLife.first(condition) { return .lifeAtLeast(number(match[1])) }
+    if let match = Patterns.condLifeAbove.first(condition) { return .lifeAboveStart(number(match[1])) }
+    if let match = Patterns.condOpponentLife.first(condition) { return .opponentLifeAtMost(number(match[1])) }
+    if let match = Patterns.condSpellsCast.first(condition) { return .spellsCast(number(match[1])) }
+    if let match = Patterns.condSameName.first(condition) { return .sameNameLands(number(match[1])) }
+    switch condition {
+    case "you attacked this turn", "you attacked with a creature this turn": return .attackedWith(1)
+    case "an opponent controls more lands than you": return .opponentMoreLands
+    case "you have no cards in hand": return .emptyHand
+    case "you created a token this turn": return .createdToken
+    case "you control your commander": return .controlsCommander
+    case "you're the monarch", "you are the monarch": return .monarch
+    case "you cast ~ during your main phase", "you cast this spell during your main phase": return .mainPhase
+    default: return nil
+    }
 }
 
 /// Náklad aktivované schopnosti po částech oddělených čárkou; `nil` = některé části engine nerozumí.

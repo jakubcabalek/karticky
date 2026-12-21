@@ -1189,6 +1189,9 @@ extension EngineGame {
                 value = 30
             case .connive(let count, _):
                 value = 25 + 5 * Double(amount(count))
+            case .conditional(let condition, let inner):
+                // Podmínka se ověří až při vyhodnocení; AI počítá se stavem teď.
+                value = allows(condition, seat: seat) ? score(inner, seat: seat, x: x, precombat: precombat) : nil
             case .hideaway:
                 // Karta navíc na později (jako lízání jedné horší).
                 value = 25
@@ -1342,6 +1345,39 @@ extension EngineGame {
             return opponents(of: seat).contains { players[$0].damagedThisTurn >= minimum }
         case .attackedWith(let minimum):
             return players[seat].attackedWithThisTurn >= minimum
+        case .opponentControls(let filter, let minimum):
+            return opponents(of: seat).contains { other in battlefield.filter { $0.controller == other && matches(filter, $0) }.count >= minimum }
+        case .opponentMoreLands:
+            let lands = { (player: Int) in self.battlefield.filter { $0.controller == player && $0.types.contains(.land) }.count }
+            return opponents(of: seat).contains { lands($0) > lands(seat) }
+        case .graveyardCards(let minimum, let types, let opponent):
+            let fits = { (card: Int) in types.isEmpty || !self.cards[card].typesInGraveyard.intersection(types).isEmpty }
+            let seats = opponent ? opponents(of: seat) : [seat]
+            return seats.contains { players[$0].graveyard.filter(fits).count >= minimum }
+        case .graveyardCardTypes(let minimum):
+            let types = players[seat].graveyard.reduce(CardTypes()) { $0.union(cards[$1].typesInGraveyard) }
+            return types.rawValue.nonzeroBitCount >= minimum
+        case .lifeAtLeast(let minimum):
+            return players[seat].life >= minimum
+        case .lifeAboveStart(let above):
+            return players[seat].life >= startingLife + above
+        case .opponentLifeAtMost(let maximum):
+            return opponents(of: seat).contains { players[$0].life <= maximum }
+        case .emptyHand:
+            return players[seat].hand.isEmpty
+        case .spellsCast(let minimum):
+            return players[seat].castThisTurn.count >= minimum
+        case .createdToken:
+            return players[seat].createdTokenThisTurn
+        case .controlsCommander:
+            return battlefield.contains { $0.controller == seat && $0.commanderSlot != nil }
+        case .monarch:
+            return monarch == seat
+        case .sameNameLands(let minimum):
+            let names = battlefield.filter { $0.controller == seat && $0.types.contains(.land) }.map { cards[$0.card].name }
+            return Dictionary(grouping: names, by: { $0 }).values.contains { $0.count >= minimum }
+        case .mainPhase:
+            return true
         }
     }
 

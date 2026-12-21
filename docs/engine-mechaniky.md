@@ -248,3 +248,20 @@ zranění (`damagedThisTurn`) a počet útočníků (`attackedWithThisTurn`).
 
 Legenda se v textu může jmenovat zkráceně: „Daxos“ za „Daxos of Meletis“, „Kefnet“ za „Kefnet the Mindful“. Engine u
 legendárních karet nahradí „~“ i část jména před „ the “ nebo „ of “ (jen celé slovo, aspoň 4 znaky).
+
+## Obecná podmínka (CR 602.5b, 207.2c, 608.2c)
+
+Jedna podmínka (`ActivationLimit`, čte ji `activationCondition`) platí pro „activate only if …“, pro „as long as …“
+u statických schopností (`Anthem.general`) a pro „if …, [efekt]“ u kouzel a spouštěčů, i se slovem schopnosti
+před ní (metalcraft, ferocious, spell mastery …). Efekt `.conditional` podmínku ověří až při vyhodnocení.
+
+| Podmínka | Případ |
+| --- | --- |
+| `you control N or more …` / `an opponent controls N or more …` | `.controls` / `.opponentControls` |
+| `an opponent controls more lands than you` | `.opponentMoreLands` |
+| `there are N or more [creature / instant and/or sorcery] cards in your graveyard` | `.graveyardCards` |
+| `an opponent has N or more cards in their graveyard` | `.graveyardCards(opponent: true)` |
+| `there are N or more card types among cards in your graveyard` | `.graveyardCardTypes` |
+| `you have N or more life` / `at least N life more than your starting life total` / `an opponent has N or less life` | `.lifeAtLeast` / `.lifeAboveStart` / `.opponentLifeAtMost` |
+| `you have no cards in hand`, `you've cast N or more spells this turn`, `you created a token this turn` | `.emptyHand`, `.spellsCast`, `.createdToken` |
+| `you attacked this turn`, `you control your commander`, `you're the monarch`, `… lands with the same name` | `.attackedWith(1)`, `.controlsCommander`, `.monarch`, `.sameNameLands` |

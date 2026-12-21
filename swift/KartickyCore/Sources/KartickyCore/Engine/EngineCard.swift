@@ -374,6 +374,9 @@ enum Effect: Hashable, Sendable {
     /// Hideaway N (CR 702.75a): při příchodu prohlédni N vrchních karet, jednu vyhosť lícem dolů (zůstane spojená
     /// s tímto permanentem), zbytek dospod knihovny v náhodném pořadí.
     case hideaway(Int)
+    /// „If …, [efekty]“ a slova schopností (metalcraft, ferocious, spell mastery …): efekty jen, když podmínka platí
+    /// při vyhodnocení (CR 608.2c).
+    case conditional(ActivationLimit, [Effect])
     /// „You may play the exiled card without paying its mana cost“ (CR 702.75, 607.2a): zahraje kartu,
     /// kterou tenhle permanent vyhostil přes hideaway (kouzlo zdarma, zemi jen s volným zahráním země).
     case playHidden
@@ -497,6 +500,8 @@ struct Anthem: Hashable, Sendable {
     var sourceState: SourceState?
     /// „As long as you've cast two or more noncreature spells this turn“.
     var minNoncreatureCasts: Int?
+    /// Ostatní podmínky „as long as …“ (obecná podmínka, viz `ActivationLimit`).
+    var general: ActivationLimit?
 }
 
 /// Stav zdroje, na kterém závisí statický bonus.
@@ -555,17 +560,47 @@ struct Activated: Hashable, Sendable {
     var limit: ActivationLimit?
 }
 
-/// Podmínka aktivace. „As a sorcery“, „only once each turn“ a „during your turn“ engine splní vždy (AI aktivuje jen
+/// Obecná podmínka stavu hry: „activate only if …“ (CR 602.5b), „as long as …“ u statických schopností
+/// a „if …, [efekt]“ u kouzel a spouštěčů (i se slovem schopnosti jako metalcraft nebo ferocious, CR 207.2c).
+/// „As a sorcery“, „only once each turn“ a „during your turn“ engine u aktivace splní vždy (AI aktivuje jen
 /// ve své hlavní fázi a každý permanent jednou za tah), takže se nezapisují.
-enum ActivationLimit: Hashable, Sendable {
+indirect enum ActivationLimit: Hashable, Sendable {
     /// „You control N or more [filtr]“ (`maximum`: „you control no creatures“ = nejvýš 0).
     case controls(PermanentFilter, minimum: Int, maximum: Int?)
     /// „Creatures you control have total power N or greater“.
     case totalPower(Int)
     /// „An opponent was dealt N or more damage this turn“ (Spinerock Knoll).
     case opponentDealtDamage(Int)
-    /// „You attacked with N or more creatures this turn“ (Windbrisk Heights).
+    /// „You attacked with N or more creatures this turn“ (Windbrisk Heights), „you attacked this turn“ (raid).
     case attackedWith(Int)
+    /// „An opponent controls N or more [filtr]“.
+    case opponentControls(PermanentFilter, minimum: Int)
+    /// „An opponent controls more lands than you“.
+    case opponentMoreLands
+    /// „There are N or more [typ] cards in your graveyard“ (prázdné typy = všechny karty; `instantOrSorcery`:
+    /// „instant and/or sorcery“, spell mastery), „an opponent has N or more cards in their graveyard“.
+    case graveyardCards(minimum: Int, types: CardTypes, opponent: Bool)
+    /// „There are N or more card types among cards in your graveyard“ (delirium, CR 207.2c).
+    case graveyardCardTypes(Int)
+    /// „You have N or more life“, „you have at least N life more than your starting life total“.
+    case lifeAtLeast(Int)
+    case lifeAboveStart(Int)
+    /// „An opponent has N or less life“.
+    case opponentLifeAtMost(Int)
+    /// „You have no cards in hand“ (hellbent).
+    case emptyHand
+    /// „You've cast N or more spells this turn“.
+    case spellsCast(Int)
+    /// „You created a token this turn“.
+    case createdToken
+    /// „You control your commander“.
+    case controlsCommander
+    /// „You're the monarch“.
+    case monarch
+    /// „You control N or more lands with the same name“.
+    case sameNameLands(Int)
+    /// „You cast ~ during your main phase“ (addendum): engine sesílá sorcery rychlostí, takže platí v hlavní fázi.
+    case mainPhase
 }
 
 /// Řádek tabulky výsledků hodu („10—19 | …“).
