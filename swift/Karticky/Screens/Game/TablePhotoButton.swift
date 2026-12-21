@@ -1,0 +1,147 @@
+import KartickyCore
+import KartickyUI
+import PhotosUI
+import SwiftUI
+import UIKit
+
+/// „Vyfotit stůl“ ve výpočtu boje: fotka celého stolu (nebo fotka z Fotek) se rozpozná na karty,
+/// každá se svou stranou (moje dole, soupeřovy nahoře) a tapnutím, a vyplní stůl. Opravit jde
+/// ťuknutím na kartu (přesunout k soupeři, tapnout, žetony, odebrat). Země se vynechají.
+struct TablePhotoButton: View {
+    @Binding var board: CombatBoard
+    let firstId: () -> Int
+    let done: (String) -> Void
+
+    @State private var camera = false
+    @State private var item: PhotosPickerItem?
+    @State private var choosing = false
+    @State private var reading = false
+
+    var body: some View {
+        Menu {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                Button("Vyfotit stůl", systemImage: "camera") { camera = true }
+            }
+            Button("Vybrat z Fotek", systemImage: "photo") { choosing = true }
+        } label: {
+            if reading {
+                HStack(spacing: 8) {
+                    ProgressView().tint(Color.kartickyAccent)
+                    Text("Čtu karty na stole…")
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            } else {
+                Label("Stůl z fotky", systemImage: "camera.viewfinder")
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .disabled(reading)
+        .photosPicker(isPresented: $choosing, selection: $item, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: item) { _, picked in
+            guard let picked else { return }
+            item = nil
+            Task {
+                guard let data = try? await picked.loadTransferable(type: Data.self) else { return }
+                await read(data)
+            }
+        }
+        .fullScreenCover(isPresented: $camera) {
+            CameraCapture { data in
+                camera = false
+                if let data { Task { await read(data) } }
+            }
+            .ignoresSafeArea()
+        }
+    }
+
+    private func read(_ data: Data) async {
+        reading = true
+        defer { reading = false }
+        let photo = await Task.detached(priority: .userInitiated) { CardImageReader.table(inPhoto: data) }.value
+        var found: [(card: TablePhotoCardMatch, printing: CardPrinting)] = []
+        var missed = 0
+        for card in photo.cards {
+            guard let printing = await identify(card) else {
+                missed += 1
+                continue
+            }
+            guard matters(inCombat: printing) else { continue }
+            found.append((TablePhotoCardMatch(card: card), printing))
+        }
+        var nextId = firstId()
+        var pieceOfRectangle: [Int: Int] = [:]
+        var pieces: [CombatBoard.Piece] = []
+        for entry in found {
+            pieceOfRectangle[entry.card.index] = nextId
+            pieces.append(.init(id: nextId, card: entry.printing, controller: entry.card.seat, tapped: entry.card.tapped))
+            nextId += 1
+        }
+        // Aury a vybavení: na nejbližší bytost téže strany.
+        let creatures = found.filter { $0.printing.typeLine.contains("Creature") }.map { (index: $0.card.index, seat: $0.card.seat) }
+        for (position, entry) in found.enumerated() {
+            let type = entry.printing.typeLine
+            guard !type.contains("Creature"), type.contains("Aura") || type.contains("Equipment"),
+                  let host = nearestHost(
+                    of: entry.card.index, seat: entry.card.seat, creatures: creatures,
+                    rectangles: photo.rectangles, imageAspect: photo.aspect
+                  ) else { continue }
+            pieces[position].attachedTo = pieceOfRectangle[host]
+            pieces[position].tapped = false
+        }
+        board.pieces = pieces
+        let mine = pieces.filter { $0.controller == 0 }.count
+        done(tablePhotoSummary(mine: mine, theirs: pieces.count - mine, missed: missed))
+    }
+
+    /// Karta podle textu; když se nenajde, zkusí text karty otočené vzhůru nohama.
+    private func identify(_ card: CardImageReader.TableCard) async -> CardPrinting? {
+        for lines in [card.lines, card.flipped] where !lines.isEmpty {
+            let result = await identifyScan(lines: lines, lookup: .scryfall)
+            if result.status != .notFound, let printing = result.printing { return printing }
+        }
+        return nil
+    }
+}
+
+/// Strana, tapnutí a obdélník rozpoznané karty.
+private struct TablePhotoCardMatch {
+    let index: Int
+    let seat: Int
+    let tapped: Bool
+
+    init(card: CardImageReader.TableCard) {
+        index = card.index
+        seat = card.seat
+        tapped = card.tapped
+    }
+}
+
+/// Fotoaparát systému (jedna fotka), výsledek jako JPEG.
+private struct CameraCapture: UIViewControllerRepresentable {
+    let finish: (Data?) -> Void
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
+        picker.cameraCaptureMode = .photo
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIImagePickerController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(finish: finish) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let finish: (Data?) -> Void
+
+        init(finish: @escaping (Data?) -> Void) { self.finish = finish }
+
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            let image = info[.originalImage] as? UIImage
+            finish(image?.jpegData(compressionQuality: 0.9))
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { finish(nil) }
+    }
+}
