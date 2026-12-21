@@ -1257,3 +1257,133 @@ private let vision = card("Ancestral Vision", "Sorcery", "", text: "Suspend 4—
     game.refreshStatics()
     #expect(game.battlefield.first { $0.id == id }?.isCreature == true)
 }
+
+// MARK: - Zkrácená jména legend (CR 201.5c) a hideaway (CR 702.75)
+
+@Test func legendShortNameIsReadAsSelf() {
+    #expect(EngineCard.legendShortName("Daxos of Meletis") == "daxos")
+    #expect(EngineCard.legendShortName("Kefnet the Mindful") == "kefnet")
+    #expect(EngineCard.legendShortName("Gimli of the Glittering Caves") == "gimli")
+    #expect(EngineCard.legendShortName("The Balrog of Moria") == nil)
+    #expect(EngineCard.legendShortName("Grizzly Bears") == nil)
+    let gimli = EngineCard(card(
+        "Gimli of the Glittering Caves", "Legendary Creature — Dwarf Warrior", "{1}{R}",
+        text: "Whenever Gimli deals combat damage to a player, create a Treasure token.", power: "2", toughness: "2"
+    ))
+    #expect(gimli.unread.isEmpty)
+    #expect(gimli.triggers[.combatDamage] != nil)
+    // Nelegendární karta se nezkracuje (CR 201.5c platí jen pro jméno karty samotné, tady „Ghost“ je jiné slovo).
+    let ghost = EngineCard(card("Ghost of the Moor", "Creature — Spirit", "{1}{W}", text: "Flying\nWhenever Ghost attacks, draw a card.", power: "1", toughness: "1"))
+    #expect(ghost.triggers[.attack] == nil)
+}
+
+private let mosswort = card(
+    "Mosswort Bridge", "Land", text: "Hideaway 4 (When this land enters, look at the top four cards of your library, exile one face down, then put the rest on the bottom in a random order.)\nThis land enters tapped.\n{T}: Add {G}.\n{G}, {T}: You may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater."
+)
+
+@Test func hideawayLandsAreRead() {
+    let bridge = EngineCard(mosswort)
+    #expect(bridge.unread.isEmpty)
+    #expect(bridge.triggers[.etb] == [.hideaway(4)])
+    #expect(bridge.activated.first?.effects == [.playHidden])
+    #expect(bridge.activated.first?.limit == .totalPower(10))
+    #expect(bridge.activated.first?.tap == true)
+    let heights = EngineCard(card("Windbrisk Heights", "Land", text: "Hideaway 4\nThis land enters tapped.\n{T}: Add {W}.\n{W}, {T}: You may play the exiled card without paying its mana cost if you attacked with three or more creatures this turn."))
+    #expect(heights.unread.isEmpty)
+    #expect(heights.activated.first?.limit == .attackedWith(3))
+    let knoll = EngineCard(card("Spinerock Knoll", "Land", text: "Hideaway 4\nThis land enters tapped.\n{T}: Add {R}.\n{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn."))
+    #expect(knoll.unread.isEmpty)
+    #expect(knoll.activated.first?.limit == .opponentDealtDamage(7))
+}
+
+@Test func hideawayExilesBestCardAndPlaysItWhenConditionHolds() {
+    let game = table()
+    let colossus = add(game, card("Colossus", "Creature — Giant", "{6}{G}{G}", power: "9", toughness: "9"))
+    game.players[0].library = (0..<6).map { _ in add(game, forest) } + [add(game, forest), colossus, add(game, forest)]
+    let bridgeId = put(game, mosswort)
+    game.resolveStack()
+    #expect(game.battlefield.first { $0.id == bridgeId }?.hidden == colossus)
+    #expect(!game.players[0].library.contains(colossus))
+    #expect(game.players[0].library.count == 8)
+    put(game, forest)
+    if let index = game.index(of: bridgeId) { game.battlefield[index].tapped = false }
+    // Síla 8 < 10: schopnost nic neudělá, AI ji nepoužije.
+    for _ in 0..<4 { put(game, bear) }
+    game.useAbilities(0)
+    #expect(!onBattlefield(game, "Colossus"))
+    put(game, bear)
+    game.useAbilities(0)
+    game.resolveStack()
+    #expect(onBattlefield(game, "Colossus"))
+    #expect(game.battlefield.first { $0.id == bridgeId }?.hidden == nil)
+}
+
+@Test func hideawayConditionsTrackDamageAndAttackers() {
+    let game = table()
+    #expect(!game.allows(.attackedWith(3), seat: 0))
+    game.players[0].attackedWithThisTurn = 3
+    #expect(game.allows(.attackedWith(3), seat: 0))
+    #expect(!game.allows(.opponentDealtDamage(7), seat: 0))
+    game.damagePlayer(2, 7)
+    #expect(game.allows(.opponentDealtDamage(7), seat: 0))
+    #expect(game.players[2].life == 33)
+}
+
+// MARK: - Obecná podmínka (CR 602.5b, 207.2c, 608.2c)
+
+@Test func activationConditionsCoverTokensLifeAndGraveyards() {
+    let idol = model("Artifact", "{2}", "{T}: Draw a card. Activate only if you created a token this turn.")
+    #expect(idol.unread.isEmpty)
+    #expect(idol.activated.first?.limit == .createdToken)
+    #expect(model("Creature — Vampire", "{1}{B}", "Sacrifice this creature: Draw a card. Activate only if an opponent has eight or more cards in their graveyard.", power: "1", toughness: "1").activated.first?.limit
+        == .graveyardCards(minimum: 8, types: [], opponent: true))
+    #expect(model("Creature — Human", "{W}", "{W}, {T}: Draw a card. Activate only if an opponent controls more lands than you.", power: "1", toughness: "1").activated.first?.limit == .opponentMoreLands)
+    #expect(activationCondition("you have at least 7 life more than your starting life total") == .lifeAboveStart(7))
+    #expect(activationCondition("you attacked this turn") == .attackedWith(1))
+    #expect(activationCondition("there are seven or more cards in your graveyard") == .graveyardCards(minimum: 7, types: [], opponent: false))
+    #expect(activationCondition("there are six or more creature cards in your graveyard") == .graveyardCards(minimum: 6, types: .creature, opponent: false))
+    #expect(activationCondition("you control three or more lands with the same name") == .sameNameLands(3))
+
+    let game = table()
+    #expect(!game.allows(.createdToken, seat: 0))
+    game.cards.append(.token(power: 1, toughness: 1, keywords: [], subtype: "soldier"))
+    game.enter(game.cards.count - 1, controller: 0, token: true)
+    #expect(game.allows(.createdToken, seat: 0))
+    #expect(game.allows(.emptyHand, seat: 0))
+    #expect(!game.allows(.opponentMoreLands, seat: 0))
+    put(game, forest, seat: 1)
+    #expect(game.allows(.opponentMoreLands, seat: 0))
+    #expect(!game.allows(.sameNameLands(2), seat: 0))
+    put(game, forest)
+    put(game, forest)
+    #expect(game.allows(.sameNameLands(2), seat: 0))
+}
+
+@Test func conditionalSpellEffectChecksOnResolution() {
+    let mastery = model("Sorcery", "{1}{U}", "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, draw two cards.")
+    #expect(mastery.unread.isEmpty)
+    #expect(mastery.modes == [[.conditional(.graveyardCards(minimum: 2, types: [.instant, .sorcery], opponent: false), [.draw(.fixed(2))])]])
+
+    let game = table()
+    game.players[0].library = (0..<10).map { _ in add(game, forest) }
+    let effects = mastery.modes[0]
+    game.apply(effects, controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.isEmpty)
+    let sorcery = card("Divination", "Sorcery", "{2}{U}", text: "Draw two cards.")
+    game.players[0].graveyard = [add(game, sorcery), add(game, sorcery)]
+    game.apply(effects, controller: 0, source: nil, x: 0)
+    #expect(game.players[0].hand.count == 2)
+}
+
+@Test func asLongAsUsesGeneralCondition() {
+    let ghast = card("Bloodghast", "Creature — Vampire Spirit", "{B}{B}", text: "This creature can't block.\nThis creature has haste as long as an opponent has 10 or less life.", power: "2", toughness: "1")
+    let parsed = EngineCard(ghast)
+    #expect(parsed.anthems.first?.general == .opponentLifeAtMost(10))
+    let game = table()
+    let id = put(game, ghast)
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.has(.haste) == false)
+    game.players[1].life = 10
+    game.refreshStatics()
+    #expect(game.battlefield.first { $0.id == id }?.has(.haste) == true)
+}

@@ -314,6 +314,8 @@ func readCondition(_ clause: String, _ condition: inout Anthem) -> Bool {
         condition.minNoncreatureCasts = number(casts[1])
     } else if clause == "you've cast a noncreature spell this turn" {
         condition.minNoncreatureCasts = 1
+    } else if let general = activationCondition(clause) {
+        condition.general = general
     } else {
         return false
     }

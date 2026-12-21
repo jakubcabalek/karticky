@@ -230,3 +230,38 @@ každé své údržby sundá jeden a po posledním ji sešle zdarma; bytost má 
 `devotion(seat, to:)` počítá barevné symboly v manových cenách permanentů hráče (hybridní jednou). Bohové z Therosu:
 „as long as your devotion to white is less than five, ~ isn't a creature“ (`devotionCreature`) – při přepočtu statik
 je permanent bytostí, jen když má hráč dost oddanosti.
+
+## Hideaway (CR 702.75) a zkrácená jména legend (CR 201.5c)
+
+Hideaway N je spouštěč při příchodu: z N vrchních karet se lícem dolů vyhostí nejdražší kouzlo, kterému engine rozumí
+(jinak první karta), zbytek jde dospod knihovny. Karta zůstane spojená s permanentem (`Permanent.hidden`). Aktivovaná
+schopnost „you may play the exiled card without paying its mana cost if …“ ji zahraje: kouzlo zdarma, zemi jen s volným
+zahráním země. Podmínka je součást efektu, AI schopnost použije, jen když platí. Hráč si v tahu pamatuje utržené
+zranění (`damagedThisTurn`) a počet útočníků (`attackedWithThisTurn`).
+
+| Věta | Efekt |
+| --- | --- |
+| `hideaway 4` | spouštěč `.etb` → `.hideaway(4)` |
+| `{g}, {t}: you may play the exiled card without paying its mana cost if creatures you control have total power 10 or greater.` | `.playHidden`, podmínka `.totalPower(10)` |
+| `… if you attacked with three or more creatures this turn.` | `.attackedWith(3)` |
+| `… if an opponent was dealt 7 or more damage this turn.` | `.opponentDealtDamage(7)` |
+
+Legenda se v textu může jmenovat zkráceně: „Daxos“ za „Daxos of Meletis“, „Kefnet“ za „Kefnet the Mindful“. Engine u
+legendárních karet nahradí „~“ i část jména před „ the “ nebo „ of “ (jen celé slovo, aspoň 4 znaky).
+
+## Obecná podmínka (CR 602.5b, 207.2c, 608.2c)
+
+Jedna podmínka (`ActivationLimit`, čte ji `activationCondition`) platí pro „activate only if …“, pro „as long as …“
+u statických schopností (`Anthem.general`) a pro „if …, [efekt]“ u kouzel a spouštěčů, i se slovem schopnosti
+před ní (metalcraft, ferocious, spell mastery …). Efekt `.conditional` podmínku ověří až při vyhodnocení.
+
+| Podmínka | Případ |
+| --- | --- |
+| `you control N or more …` / `an opponent controls N or more …` | `.controls` / `.opponentControls` |
+| `an opponent controls more lands than you` | `.opponentMoreLands` |
+| `there are N or more [creature / instant and/or sorcery] cards in your graveyard` | `.graveyardCards` |
+| `an opponent has N or more cards in their graveyard` | `.graveyardCards(opponent: true)` |
+| `there are N or more card types among cards in your graveyard` | `.graveyardCardTypes` |
+| `you have N or more life` / `at least N life more than your starting life total` / `an opponent has N or less life` | `.lifeAtLeast` / `.lifeAboveStart` / `.opponentLifeAtMost` |
+| `you have no cards in hand`, `you've cast N or more spells this turn`, `you created a token this turn` | `.emptyHand`, `.spellsCast`, `.createdToken` |
+| `you attacked this turn`, `you control your commander`, `you're the monarch`, `… lands with the same name` | `.attackedWith(1)`, `.controlsCommander`, `.monarch`, `.sameNameLands` |

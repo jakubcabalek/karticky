@@ -85,11 +85,6 @@
       "{2}, {t}, sacrifice a token: put two +1/+1 counters on target creature you control."
     ]
   },
-  "Ashling the Pilgrim": {
-    "{1}{r}: put a +1/+1 counter on ashling. if this is the third time this ability has resolved this turn, remove all +1/+1 counters from ashling, and it deals that much damage to each creature and each player.": [
-      "{1}{r}: put a +1/+1 counter on ~."
-    ]
-  },
   "Atarka, World Render": {
     "whenever a dragon you control attacks, it gains double strike until end of turn.": [
       "dragons you control have double strike."
@@ -107,11 +102,6 @@
     "~ can't attack or block unless you control three or more creatures.": [],
     "whenever you attack, target attacking creature gets +x/+x until end of turn, where x is the number of creatures you control.": [
       "whenever you attack, target creature gets +x/+x until end of turn, where x is the number of creatures you control."
-    ]
-  },
-  "Beregond of the Guard": {
-    "whenever beregond or another human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn.": [
-      "whenever ~ or another human you control enters, creatures you control get +1/+1 and gain vigilance until end of turn."
     ]
   },
   "Blade Sliver": {

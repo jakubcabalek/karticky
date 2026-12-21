@@ -177,6 +177,20 @@ private enum Patterns {
     static let rollDie = Rx(#"roll a d(\d+)\.?$"#)
     static let limitControls = Rx("^you control (\(numberPattern)|a|an|no) (?:or more )?([a-z ,/-]+?)$")
     static let limitPower = Rx(#"^creatures you control have total power (\d+) or greater$"#)
+    static let limitOpponentDamage = Rx(#"^an opponent was dealt (\w+) or more damage this turn$"#)
+    static let limitAttackedWith = Rx(#"^you attacked with (\w+) or more creatures this turn$"#)
+    static let hideaway = Rx(#"^hideaway (\d+)$"#)
+    static let condOpponentControls = Rx(#"^an opponent controls (\w+) or more ([a-z ,/-]+?)$"#)
+    static let condGraveyard = Rx(#"^there are (\w+) or more ([a-z/ ]*?) ?cards in your graveyard$"#)
+    static let condOpponentGraveyard = Rx(#"^an opponent has (\w+) or more cards in their graveyard$"#)
+    static let condGraveyardTypes = Rx(#"^there are (\w+) or more card types among cards in your graveyard$"#)
+    static let condLife = Rx(#"^you have (\w+) or more life$"#)
+    static let condLifeAbove = Rx(#"^you have at least (\w+) life more than your starting life total$"#)
+    static let condOpponentLife = Rx(#"^an opponent has (\w+) or less life$"#)
+    static let condSpellsCast = Rx(#"^you've cast (\w+) or more spells this turn$"#)
+    static let condSameName = Rx(#"^you control (\w+) or more lands with the same name$"#)
+    static let conditional = Rx(#"^(?:[a-z' ]{2,30} — )?if ([^,]+), (.+)$"#)
+    static let playHidden = Rx(#"^(?:you may )?play the exiled card without paying its mana cost(?: if (.+?))?\.?$"#)
     static let explore = Rx(#"(~|it|target creature you control) explores"#)
     static let connive = Rx(#"(~|it|target creature you control) connives(?: (\d+|x))?"#)
     static let discover = Rx(#"discover (\d+)"#)
@@ -443,6 +457,12 @@ func parseEffects(_ text: String) -> [Effect] {
     if selfOnly == "return ~ to its owner's hand." || text == "return ~ to its owner's hand." { return [.bounceSelf] }
     // Házení mincí a tajné volby engine nehraje (Fiery Gambit, Prisoner's Dilemma).
     if text.contains("flip a coin") || text.contains("secretly chooses") { return [] }
+    // „Metalcraft — if you control three or more artifacts, draw two cards.“: efekty jen, když podmínka platí.
+    if !text.contains("instead"), !text.dropLast().contains(". "), let match = Patterns.conditional.first(text),
+       let condition = activationCondition(match[1]) {
+        let inner = parseEffects(match[2])
+        if !inner.isEmpty { return [.conditional(condition, inner)] }
+    }
     // „If seven or more creatures died this turn, instead …“: silnější varianta téhož efektu, ne efekt navíc.
     let sentences = text.components(separatedBy: ". ")
     let kept = sentences.filter { !($0.hasPrefix("if ") && $0.contains("instead")) }
@@ -1070,6 +1090,12 @@ extension EngineCard {
         for name in [shortName.lowercased(), shortName.components(separatedBy: ",")[0].lowercased()] where name.count > 2 {
             text = text.replacingOccurrences(of: name, with: "~")
         }
+        // CR 201.5c: legenda se v textu jmenuje i zkráceně („Daxos“ za „Daxos of Meletis“, „Kefnet“ za „Kefnet the Mindful“).
+        if legendary, let short = Self.legendShortName(shortName), let pattern = try? NSRegularExpression(
+            pattern: "(?<![\\p{L}\\-'])" + NSRegularExpression.escapedPattern(for: short) + "(?![\\p{L}\\-'])"
+        ) {
+            text = pattern.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "~")
+        }
         for alias in ["this creature", "this artifact", "this enchantment", "this land", "this permanent", "this vehicle",
                       "this equipment", "this aura", "this planeswalker", "this saga", "this spell", "this card",
                       "this siege", "this battle", "this spacecraft", "this class", "this case", "this room", "this kindred",
@@ -1214,6 +1240,17 @@ extension EngineCard {
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
     }
 
+    /// Zkrácené jméno legendy (CR 201.5c): část před „ the “ nebo „ of “ („Daxos of Meletis“ → „daxos“). Část před čárkou
+    /// řeší už čtení jména výš; jednoslovná nebo krátká jména (pod 4 znaky) se nezkracují.
+    static func legendShortName(_ name: String) -> String? {
+        let lower = name.lowercased()
+        guard !lower.contains(","), !lower.hasPrefix("the ") else { return nil }
+        let ranges = [" the ", " of "].compactMap { lower.range(of: $0) }
+        guard let cut = ranges.min(by: { $0.lowerBound < $1.lowerBound }) else { return nil }
+        let short = String(lower[..<cut.lowerBound])
+        return short.count > 3 ? short : nil
+    }
+
     private static func printedCardTypes(in words: String) -> CardTypes {
         let types: [(String, CardTypes)] = [
             ("Land", .land), ("Creature", .creature), ("Artifact", .artifact), ("Enchantment", .enchantment),
@@ -1262,6 +1299,11 @@ extension EngineCard {
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
         var text = paragraph
+        // Hideaway N (CR 702.75a): spouštěč při příchodu.
+        if let match = Patterns.hideaway.first(paragraph) {
+            triggers[.etb, default: []].append(.hideaway(Int(match[1]) ?? 4))
+            return true
+        }
         if paragraph == "if an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." {
             stealsDraws = true
             return true
@@ -1821,6 +1863,19 @@ extension EngineCard {
             activated.append(Activated(loyalty: delta, effects: effects))
             return !effects.isEmpty || isHarmless(match[2])
         }
+        if let match = Patterns.activatedCost.first(text), let hidden = Patterns.playHidden.first(match[2]) {
+            // Hideaway (CR 702.75): podmínka je součást efektu, bez ní se nic nezahraje, AI tedy aktivuje, jen když platí.
+            let costText = match[1]
+            var ability = Activated(effects: [.playHidden])
+            if !hidden[1].isEmpty {
+                guard let condition = activationCondition(hidden[1]) else { return false }
+                ability.limit = condition
+            }
+            ability.cost = EngineCost(costText.replacingOccurrences(of: "{t}", with: ""))
+            ability.tap = costText.contains("{t}")
+            activated.append(ability)
+            return true
+        }
         if let match = Patterns.anyCost.first(text), !match[2].hasPrefix("add "), let cost = activationCost(match[1]) {
             guard let (body, limit) = activationLimit(match[2]) else { return false }
             let effects = parseEffects(body)
@@ -2368,20 +2423,63 @@ func activationLimit(_ body: String) -> (String, ActivationLimit?)? {
         case "as a sorcery", "once each turn", "during your turn", "once":
             continue
         default:
-            guard clause.hasPrefix("if "), limit == nil else { return nil }
-            let condition = String(clause.dropFirst(3))
-            if let match = Patterns.limitPower.first(condition) {
-                limit = .totalPower(Int(match[1]) ?? 1)
-            } else if let match = Patterns.limitControls.first(condition), let filter = permanentFilter(match[2]) {
-                let count = match[1]
-                limit = count == "no" ? .controls(filter, minimum: 0, maximum: 0)
-                    : .controls(filter, minimum: ["a", "an"].contains(count) ? 1 : number(count), maximum: nil)
-            } else {
-                return nil
-            }
+            guard clause.hasPrefix("if "), limit == nil, let condition = activationCondition(String(clause.dropFirst(3))) else { return nil }
+            limit = condition
         }
     }
     return (effect, limit)
+}
+
+/// Podmínka za „if“ (CR 602.5b), kterou engine umí ověřit; `nil` = neumí.
+func activationCondition(_ condition: String) -> ActivationLimit? {
+    if let match = Patterns.limitPower.first(condition) {
+        return .totalPower(Int(match[1]) ?? 1)
+    }
+    if let match = Patterns.limitOpponentDamage.first(condition) {
+        return .opponentDealtDamage(number(match[1]))
+    }
+    if let match = Patterns.limitAttackedWith.first(condition) {
+        return .attackedWith(number(match[1]))
+    }
+    if let match = Patterns.limitControls.first(condition), let filter = permanentFilter(match[2]) {
+        let count = match[1]
+        return count == "no" ? .controls(filter, minimum: 0, maximum: 0)
+            : .controls(filter, minimum: ["a", "an"].contains(count) ? 1 : number(count), maximum: nil)
+    }
+    if let match = Patterns.condOpponentControls.first(condition), let filter = permanentFilter(match[2]) {
+        return .opponentControls(filter, minimum: ["a", "an"].contains(match[1]) ? 1 : number(match[1]))
+    }
+    if let match = Patterns.condGraveyard.first(condition) {
+        let kind = match[2].trimmingCharacters(in: .whitespaces)
+        let types: CardTypes
+        switch kind {
+        case "": types = []
+        case "instant and/or sorcery": types = [.instant, .sorcery]
+        default:
+            guard let parsed = Optional(cardTypes(kind)), !parsed.isEmpty else { return nil }
+            types = parsed
+        }
+        return .graveyardCards(minimum: number(match[1]), types: types, opponent: false)
+    }
+    if let match = Patterns.condOpponentGraveyard.first(condition) {
+        return .graveyardCards(minimum: number(match[1]), types: [], opponent: true)
+    }
+    if let match = Patterns.condGraveyardTypes.first(condition) { return .graveyardCardTypes(number(match[1])) }
+    if let match = Patterns.condLife.first(condition) { return .lifeAtLeast(number(match[1])) }
+    if let match = Patterns.condLifeAbove.first(condition) { return .lifeAboveStart(number(match[1])) }
+    if let match = Patterns.condOpponentLife.first(condition) { return .opponentLifeAtMost(number(match[1])) }
+    if let match = Patterns.condSpellsCast.first(condition) { return .spellsCast(number(match[1])) }
+    if let match = Patterns.condSameName.first(condition) { return .sameNameLands(number(match[1])) }
+    switch condition {
+    case "you attacked this turn", "you attacked with a creature this turn": return .attackedWith(1)
+    case "an opponent controls more lands than you": return .opponentMoreLands
+    case "you have no cards in hand": return .emptyHand
+    case "you created a token this turn": return .createdToken
+    case "you control your commander": return .controlsCommander
+    case "you're the monarch", "you are the monarch": return .monarch
+    case "you cast ~ during your main phase", "you cast this spell during your main phase": return .mainPhase
+    default: return nil
+    }
 }
 
 /// Náklad aktivované schopnosti po částech oddělených čárkou; `nil` = některé části engine nerozumí.
