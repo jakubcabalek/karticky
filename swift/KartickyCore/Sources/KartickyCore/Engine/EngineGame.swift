@@ -522,7 +522,10 @@ final class EngineGame {
 
     // MARK: - Běh hry
 
-    func run() -> EngineGameResult {
+    /// Plánování dopředu (`EngineLookahead`) hraje kopie hry uvnitř tahu, takže se zásobník zanořuje hluboko.
+    func run() -> EngineGameResult { onLargeStack { runGame() } }
+
+    private func runGame() -> EngineGameResult {
         active = Int.random(in: 0..<players.count, using: &random)
         // Leyline (CR 103.6): po mulliganech začíná hru na bojišti.
         for seat in players.indices {
@@ -2962,3 +2965,4 @@ struct DelayedReturn: Hashable, Sendable {
     var card: Int
     var seat: Int
 }
+

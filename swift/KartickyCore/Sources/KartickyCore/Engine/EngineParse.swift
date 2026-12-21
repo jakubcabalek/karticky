@@ -1047,6 +1047,10 @@ private let minorKeywords = Set<String>(arrayLiteralWithDuplicates: [
 extension EngineCard {
     /// Karta z dat (`CardPrinting`): čte přední stranu.
     init(_ card: CardPrinting, commanderIdentity: Set<String> = [], scripts: Bool = true) {
+        self = onLargeStack { EngineCard(parsing: card, commanderIdentity: commanderIdentity, scripts: scripts) }
+    }
+
+    private init(parsing card: CardPrinting, commanderIdentity: Set<String>, scripts: Bool) {
         let front = card.typeLine.components(separatedBy: " // ")[0]
         let shortName = card.name.components(separatedBy: " // ")[0]
         self.init(name: card.name)
