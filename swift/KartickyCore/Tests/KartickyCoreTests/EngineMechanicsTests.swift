@@ -1388,6 +1388,26 @@ private let mosswort = card(
     #expect(game.battlefield.first { $0.id == id }?.has(.haste) == true)
 }
 
+// MARK: - Spouštěč na líznutí (nalezeno srovnáním s Forge, tools/forge-bench)
+
+@Test func drawTriggerDoesNotDrawAgain() {
+    let text = "Flying, lifelink\nWhenever you draw a card, Dream Trawler gets +1/+0 until end of turn.\nWhenever Dream Trawler attacks, draw a card."
+    let trawler = card("Dream Trawler", "Creature — Sphinx", "{2}{W}{W}{U}{U}", text: text, power: "3", toughness: "5")
+    let model = EngineCard(trawler)
+    #expect(model.triggers[.drawCard] == [.pumpSelf(power: .fixed(1), toughness: .fixed(0), keywords: [])])
+    #expect(model.triggers[.attack] == [.draw(.fixed(1))])
+
+    // Jedno líznutí = jeden spouštěč (dřív se „whenever you draw“ spouštělo dvakrát) a knihovna ubude o jednu kartu.
+    let game = table()
+    put(game, trawler)
+    let library = game.players[0].library.count
+    let stack = game.stack.count
+    game.draw(0, 1)
+    #expect(game.players[0].library.count == library - 1)
+    #expect(game.players[0].alive)
+    #expect(game.stack.count - stack <= 1)
+}
+
 // MARK: - Spouštěče: kroky tahu, opuštění bojiště, cyklování (CR 507.1, 603.6c, 603.10a, 702.29d)
 
 @Test func stepAndCycleTriggersAreRead() {
