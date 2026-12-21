@@ -18,6 +18,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 | Claude Code | `claude/project-thread-szcndy` | Import balíčku z odkazu na Archidekt / Moxfield (`KartickyCore/Library/DeckLink.swift`, `Services/DeckLinkClient.swift`, `DeckImportSheet.swift`) | rozpracované |
 | Claude Code | `claude/card-layout-*`, `claude/tab-bar-clearance-*` | Zobrazení karet v balíčku (Seznam / Ilustrace / Velké obrázky / Jen text, `DeckDetailParts.swift`), výběr edice s velkými obrázky (`PrintingPickerScreen`), změna edice karty v balíčku; spodní lišta už nezakrývá konec seznamů (`RootView.swift`) | PR otevřené, čeká na swift-check na Macu |
 | Claude Code | `claude/project-thread-0rbx2l` | Sdílené počítadlo u stolu: víc telefonů ukazuje jednu hru přes Bluetooth/Wi-Fi (MultipeerConnectivity). Slučování změn `KartickyCore/Life/SharedTable.swift` (testy `SharedTableTests`), spojení `Services/SharedTable.swift`, obrazovka `Screens/Game/SharedTableSheet.swift` (z Nastavení hry) | rozpracované, ověřit na Macu a na dvou telefonech |
+| Claude Code | `claude/project-thread-cike6x` | Srovnání enginu s Forge (`tools/forge-bench`, `docs/forge-srovnani.md`) a oprava Dream Trawleru / dvojitého spouštěče na líznutí | 12 balíčků porovnáno, PR otevřený; Forge pro všech 31 balíčků dobíhá na Macu (`~/forge-bench`) |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).
 
