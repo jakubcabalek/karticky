@@ -485,6 +485,17 @@ private func readEffects(_ text: String) -> [Effect] {
     let text = text.replacingOccurrences(of: "creatures from the battlefield and/or creature cards from graveyards", with: "creatures")
         // „Non-Angel, non-Demon creature“: výčet výjimek drží pohromadě (čárka by jinak ukončila cíl).
         .replacingOccurrences(of: ", non-", with: " non-")
+    // Rozděleno na menší funkce kvůli velikosti rámce zásobníku v Debug buildu (viz `read`).
+    if let result = readEffectsStage1(text, &effects) { return result }
+    if let result = readEffectsStage2(text, &effects) { return result }
+    if let result = readEffectsStage3(text, &effects) { return result }
+    if let result = readEffectsStage4(text, &effects) { return result }
+    if let result = readEffectsStage5(text, &effects) { return result }
+    return readEffectsStage6(text, &effects)
+}
+
+@inline(never)
+private func readEffectsStage1(_ text: String, _ effects: inout [Effect]) -> [Effect]? {
     // Hlasování (CR 701.38): celá věta je jedna akce, části se nečtou zvlášť.
     if text.contains("votes for"), let vote = readVote(text) { return [vote] }
 
@@ -554,6 +565,11 @@ private func readEffects(_ text: String) -> [Effect] {
     if containsWord(text, "fights") || containsWord(text, "fight") {
         effects.append(.bite(fight: true))
     }
+    return nil
+}
+
+@inline(never)
+private func readEffectsStage2(_ text: String, _ effects: inout [Effect]) -> [Effect]? {
     if text.contains("until end of turn") {
         // Bile Blight: „target creature and all other creatures with the same name“ je cílené, ne plošné.
         var statText = text.replacingOccurrences(of: "target creature and all other creatures with the same name as that creature", with: "target creature")
@@ -642,6 +658,11 @@ private func readEffects(_ text: String) -> [Effect] {
        let match = Patterns.steal.first(text), let filter = permFilter(match[1]) {
         effects.append(.steal(filter))
     }
+    return nil
+}
+
+@inline(never)
+private func readEffectsStage3(_ text: String, _ effects: inout [Effect]) -> [Effect]? {
     // „Discard your hand. If you do, draw four cards“ (Sauron) a „discard your hand, then draw …“: nová ruka.
     let wheelWords = ["each player discards their hand", "each player may discard their hand", "each player shuffles their hand"]
     if wheelWords.contains(where: text.contains), let match = Patterns.wheelDraw.first(text) {
@@ -686,6 +707,11 @@ private func readEffects(_ text: String) -> [Effect] {
         }
         if let match = Patterns.selfLoses.first(text) { effects.append(.loseLifeSelf(number(match[1]))) }
     }
+    return nil
+}
+
+@inline(never)
+private func readEffectsStage4(_ text: String, _ effects: inout [Effect]) -> [Effect]? {
     if text.contains("token") {
         let perOpponent = text.contains("tokens equal to the number of opponents you have")
         let tokenText = perOpponent ? text.replacingOccurrences(of: "create a number of ", with: "create a ") : text
@@ -757,6 +783,11 @@ private func readEffects(_ text: String) -> [Effect] {
     if text.contains("transform"), Patterns.transformSelf.matches(text) { effects.append(.transform) }
     // Prepare (CR 723.3a): jen bez podmínky „if …“, kterou engine u spouštěčů neověřuje.
     if text.contains("~ becomes prepared"), !text.contains(" if ") { effects.append(.prepare) }
+    return nil
+}
+
+@inline(never)
+private func readEffectsStage5(_ text: String, _ effects: inout [Effect]) -> [Effect]? {
     // Explore, connive, discover (CR 701.44, 701.50, 701.57).
     if text.contains("explores"), let match = Patterns.explore.first(text), !text.contains("whenever") {
         effects.append(.explore(onTarget: match[1].hasPrefix("target")))
@@ -822,6 +853,11 @@ private func readEffects(_ text: String) -> [Effect] {
         }
     }
     if text.contains("proliferate") { effects.append(.proliferate) }
+    return nil
+}
+
+@inline(never)
+private func readEffectsStage6(_ text: String, _ effects: inout [Effect]) -> [Effect] {
     if text.contains("graveyard") {
         if text.contains("sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield") {
             effects.append(.livingDeath)
@@ -1306,7 +1342,21 @@ extension EngineCard {
 
     /// Přečte jeden odstavec. `false` = engine mu nerozumí.
     private mutating func read(_ paragraph: String, bullets: [String]) -> Bool {
+        // Dlouhé čtení je rozdělené na menší funkce: v Debug buildu by jeden obří rámec zásobníku při rekurzi
+        // (emblém, odrážky) přetekl zásobník vlákna na pozadí (512 kB).
         var text = paragraph
+        if let result = readStage1(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage2(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage3(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage4(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage5(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage6(&text, paragraph: paragraph, bullets: bullets) { return result }
+        if let result = readStage7(&text, paragraph: paragraph, bullets: bullets) { return result }
+        return readStage8(&text, paragraph: paragraph, bullets: bullets)
+    }
+
+    @inline(never)
+    private mutating func readStage1(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         // Hideaway N (CR 702.75a): spouštěč při příchodu.
         if let match = Patterns.hideaway.first(paragraph) {
             triggers[.etb, default: []].append(.hideaway(Int(match[1]) ?? 4))
@@ -1376,6 +1426,11 @@ extension EngineCard {
             castExtra = cost.extra
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage2(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         // Tabulka hodu kostkou (CR 706.2): „When ~ enters, roll a d20.“ a řádky „1—9 | …“.
         if !bullets.isEmpty, let die = Patterns.rollDie.first(text), bullets.allSatisfy(Patterns.diceRow.matches) {
             var rows: [DiceRow] = []
@@ -1472,6 +1527,11 @@ extension EngineCard {
             activated.append(Activated(cost: EngineCost(match[1]), effects: [.levelUp]))
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage3(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         if let match = Patterns.becomesLevel.first(text) {
             let effects = parseEffects(match[2])
             guard !effects.isEmpty else { return false }
@@ -1547,6 +1607,11 @@ extension EngineCard {
             returnsDying = true
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage4(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         if (text.contains("would create one or more tokens") || text.contains("tokens would be created under your control"))
             && text.contains("twice that many") && !text.contains("until end of turn") {
             // Anointed Procession, Parallel Lives: dvojnásobek žetonů.
@@ -1618,6 +1683,11 @@ extension EngineCard {
             kicker = EngineCost(match[1])
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage5(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         // Kicker: „when ~ enters, if it was kicked, …“ a „if ~ was kicked, …“ (bez „instead“, to je jiná verze efektu).
         if text.hasPrefix("when ~ enters, if it was kicked, ") {
             let effects = parseEffects(String(text.dropFirst("when ~ enters, if it was kicked, ".count)))
@@ -1697,6 +1767,11 @@ extension EngineCard {
             if attach == nil { attach = Attach() }
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage6(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         // Vrstvy 4, 6 a 7b u aur a vybavení (CR 613): nastavení základní síly, ztráta schopností, „je jen země“.
         if let match = Patterns.attachBase.first(text) {
             var bonus = attach ?? Attach()
@@ -1784,6 +1859,11 @@ extension EngineCard {
             anthems.append(anthem)
             return true
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage7(_ text: inout String, paragraph: String, bullets: [String]) -> Bool? {
         if !text.contains("until end of turn") {
             let chosenType = text.contains("creatures you control of the chosen type") || text.contains("creatures of the chosen type you control")
             var text = text.replacingOccurrences(of: "creature tokens you control", with: "token creatures you control")
@@ -1895,6 +1975,11 @@ extension EngineCard {
             activated.append(Activated(loyalty: delta, effects: effects))
             return !effects.isEmpty || isHarmless(match[2])
         }
+        return nil
+    }
+
+    @inline(never)
+    private mutating func readStage8(_ text: inout String, paragraph: String, bullets: [String]) -> Bool {
         if let match = Patterns.activatedCost.first(text), let hidden = Patterns.playHidden.first(match[2]) {
             // Hideaway (CR 702.75): podmínka je součást efektu, bez ní se nic nezahraje, AI tedy aktivuje, jen když platí.
             let costText = match[1]
