@@ -21,21 +21,23 @@ struct DeckOverviewLinks: View {
                 HStack(spacing: 8) {
                     if !shopping.items.isEmpty {
                         chip(
-                            "Co koupit", count: shopping.totalMissing, systemImage: "cart", tint: Color.kartickyPrice,
-                            label: "Co koupit: na všechny balíčky chybí \(cardsWord(shopping.totalMissing))"
+                            "Co koupit", count: shopping.totalMissing, systemImage: "cart", tint: Color.kartickyPrice
                         ) { showsShopping = true }
+                        .accessibilityLabel(Text(verbatim: "Co koupit: na všechny balíčky chybí \(cardsWord(shopping.totalMissing))"))
                     }
                     if !conflicts.isEmpty {
                         chip(
-                            "Kolize", count: conflicts.count, systemImage: "arrow.triangle.branch", tint: Color.kartickyWarning,
-                            label: "Kolize mezi balíčky: \(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů"
+                            "Kolize", count: conflicts.count, systemImage: "arrow.triangle.branch", tint: Color.kartickyWarning
                         ) { showsConflicts = true }
+                        .accessibilityLabel(
+                            Text(verbatim: "Kolize mezi balíčky: \(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů")
+                        )
                     }
                     if canBuild {
                         chip(
-                            "Postavit ze sbírky", count: nil, systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent,
-                            label: "Co poskládám ze sbírky"
+                            "Postavit ze sbírky", count: nil, systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent
                         ) { showsBuild = true }
+                        .accessibilityLabel(Text(verbatim: "Co poskládám ze sbírky"))
                     }
                 }
             }
@@ -47,7 +49,7 @@ struct DeckOverviewLinks: View {
     }
 
     private func chip(
-        _ title: LocalizedStringKey, count: Int?, systemImage: String, tint: Color, label: String, action: @escaping () -> Void
+        _ title: LocalizedStringKey, count: Int?, systemImage: String, tint: Color, action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             KartickyChip(Text(title), leading: {
@@ -59,6 +61,5 @@ struct DeckOverviewLinks: View {
             })
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: label))
     }
 }

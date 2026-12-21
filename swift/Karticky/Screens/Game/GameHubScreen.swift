@@ -114,7 +114,8 @@ struct GameHubHero: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.kartickyAccent)
                             .padding(.horizontal, 16)
-                            .frame(minHeight: 48)
+                            // Pod sebou (velké písmo) stejně široké jako Hrát/Pokračovat.
+                            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 48)
                             .background(Capsule().fill(Color.kartickyChip))
                             .overlay(Capsule().strokeBorder(Color.kartickyGoldLine))
                             .contentShape(Capsule())
