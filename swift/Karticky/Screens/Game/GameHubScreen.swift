@@ -33,8 +33,12 @@ struct GameHubScreen: View {
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
+                    NavigationLink { CombatCalculatorScreen(opensCamera: true) } label: {
+                        HubRowLabel("Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder")
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink { CombatCalculatorScreen() } label: {
-                        HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
+                        HubRowLabel("Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
                     NavigationLink { CardInteractionScreen() } label: {

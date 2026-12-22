@@ -11,11 +11,14 @@ struct TablePhotoButton: View {
     @Binding var board: CombatBoard
     let firstId: () -> Int
     let done: (String) -> Void
+    /// Otevřít fotoaparát hned po zobrazení (z rozcestníku „Vyfotit boj“), jen jednou.
+    var opensCamera = false
 
     @State private var camera = false
     @State private var item: PhotosPickerItem?
     @State private var choosing = false
     @State private var reading = false
+    @State private var openedCamera = false
 
     var body: some View {
         Menu {
@@ -36,6 +39,11 @@ struct TablePhotoButton: View {
             }
         }
         .disabled(reading)
+        .onAppear {
+            guard opensCamera, !openedCamera else { return }
+            openedCamera = true
+            if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true } else { choosing = true }
+        }
         .photosPicker(isPresented: $choosing, selection: $item, matching: .images, preferredItemEncoding: .current)
         .onChange(of: item) { _, picked in
             guard let picked else { return }

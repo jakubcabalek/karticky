@@ -31,7 +31,11 @@ struct CombatCalculatorScreen: View {
         }
     }
 
-    init(board: CombatBoard? = nil) {
+    /// Z rozcestníku „Vyfotit boj“: hned otevřít fotoaparát.
+    private let opensCamera: Bool
+
+    init(board: CombatBoard? = nil, opensCamera: Bool = false) {
+        self.opensCamera = opensCamera
         let start = board ?? CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
         _board = State(initialValue: start)
         _nextId = State(initialValue: (start.pieces.map(\.id).max() ?? 0) + 1)
@@ -40,6 +44,16 @@ struct CombatCalculatorScreen: View {
     private var attackerSeat: Int { mode == .attack ? 0 : 1 }
 
     var body: some View {
+        ScrollViewReader { scroller in
+            list
+                .onChange(of: results.isEmpty) { _, empty in
+                    guard !empty else { return }
+                    withAnimation { scroller.scrollTo("results", anchor: .top) }
+                }
+        }
+    }
+
+    private var list: some View {
         List {
             ScreenHeader("Spočítat boj", lore: "Kdo s kým a jak to dopadne", compact: true)
                 .kartickyHeaderRow()
@@ -55,7 +69,9 @@ struct CombatCalculatorScreen: View {
                     nextId = (board.pieces.map(\.id).max() ?? 0) + 1
                     attackers = []
                     photoNote = note
-                })
+                    // Z fotky rovnou výsledek: stůl jde pak opravit a přepočítat.
+                    if canCompute { Task { await compute() } }
+                }, opensCamera: opensCamera)
                 .kartickyRow()
             } footer: {
                 if let photoNote {
@@ -90,6 +106,7 @@ struct CombatCalculatorScreen: View {
                 }
                 .kartickyRow()
             }
+            Color.clear.frame(height: 0).listRowBackground(Color.clear).id("results")
             ForEach(Array(results.enumerated()), id: \.offset) { index, outcome in
                 Section {
                     CombatOutcomeView(outcome: outcome, board: board)
