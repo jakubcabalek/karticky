@@ -22,15 +22,26 @@ concurrency:
 
 jobs:
   core:
+    # Release a debug běží vedle sebe: za sebou se blížily k limitu a běhy na mainu se rušily.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Release, ať měření velké sbírky odpovídá aplikaci.
+          - configuration: release
+            flags: -Xswiftc -enable-testing
+          - configuration: debug
+            flags: ''
+    name: core (${{ matrix.configuration }})
     runs-on: ubuntu-24.04
     container: swift:6.2-noble
     timeout-minutes: 20
     steps:
+      # Jen balíček: referenční snímky obrazovek mají stovky MB a testy je nepotřebují.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          sparse-checkout: swift/KartickyCore
       - run: swift --version
-      - name: swift test (release, ať měření velké sbírky odpovídá aplikaci)
-        run: swift test --package-path swift/KartickyCore -c release -Xswiftc -enable-testing
-      - name: swift test (debug)
-        run: swift test --package-path swift/KartickyCore
+      - name: swift test (${{ matrix.configuration }})
+        run: swift test --package-path swift/KartickyCore -c ${{ matrix.configuration }} ${{ matrix.flags }}
