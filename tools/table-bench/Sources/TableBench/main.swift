@@ -82,6 +82,11 @@ var settings = TablePhotoReader.Settings()
 if let value = option("--min-size").flatMap(Float.init) { settings.minimumSize = value }
 if let value = option("--confidence").flatMap(Float.init) { settings.minimumConfidence = value }
 if let value = option("--quadrature").flatMap(Float.init) { settings.quadratureTolerance = value }
+if let value = option("--tucked") { settings.tucked = value != "0" }
+if let value = option("--tiles").flatMap(Int.init) {
+    settings.tileColumns = value
+    settings.tileRows = value == 0 ? 0 : max(1, value - 1)
+}
 let reportPath = option("--json")
 guard let folder = arguments.first else {
     print("Použití: TableBench <složka se scénami> [--json report.json] [--min-size 0.03] [--confidence 0.5] [--quadrature 30]")

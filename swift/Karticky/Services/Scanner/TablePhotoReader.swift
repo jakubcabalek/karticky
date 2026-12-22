@@ -15,6 +15,8 @@ enum TablePhotoReader {
         var tapped: Bool
         var lines: [String]
         var flipped: [String]
+        /// Vykukující karta zastrčená pod jinou (aura, vybavení): index obdélníku té karty.
+        var tuckedUnder: Int?
     }
 
     /// Přečtená fotka: karty, všechny obdélníky (pro hledání bytosti pod aurou) a poměr stran fotky.
@@ -36,6 +38,10 @@ enum TablePhotoReader {
         var tileRows = 2
         /// Na kolik pixelů výšky se srovnaná karta zvětší před čtením textu.
         var readHeight: CGFloat = 1000
+        /// Hledat karty zastrčené pod kartou (vykukující proužek se jménem za kratší hranou).
+        var tucked = true
+        /// Jak dlouhý proužek za hranou karty se čte (část délky karty).
+        var tuckedStrip: CGFloat = 0.22
     }
 
     /// Čtyřúhelník karty v souřadnicích Vision celé fotky (0–1, počátek vlevo dole).
@@ -64,14 +70,92 @@ enum TablePhotoReader {
         let distinct = distinctRectangles(found.map(\.bounds)).map { found[$0] }
         let rectangles = distinct.map(\.bounds)
         let aspect = image.extent.height > 0 ? image.extent.width / image.extent.height : 1
-        let cards = tableSpots(rectangles, imageAspect: aspect).compactMap { spot -> Card? in
+        let spots = tableSpots(rectangles, imageAspect: aspect)
+        var cards = spots.compactMap { spot -> Card? in
             guard let card = straighten(image, distinct[spot.index], height: settings.readHeight, context: context) else { return nil }
-            let lines = CardImageReader.readLines(card, region: nil)
-            let turned = CIImage(cgImage: card).oriented(.down)
-            let flipped = context.createCGImage(turned, from: turned.extent).map { CardImageReader.readLines($0, region: nil) } ?? []
+            let (lines, flipped) = readBothWays(card, context: context)
             return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
         }
-        return Result(cards: cards, rectangles: rectangles, aspect: aspect)
+        var allRectangles = rectangles
+        if settings.tucked {
+            for spot in spots {
+                for strip in strips(of: distinct[spot.index], length: settings.tuckedStrip, aspect: aspect) {
+                    // Proužek přes jinou nalezenou kartu není zastrčená karta.
+                    let bounds = strip.quad.bounds
+                    let covered = rectangles.indices.contains { other in
+                        other != spot.index && bounds.overlap(in: rectangles[other]) > 0.4
+                    }
+                    guard !covered, let image = straighten(image, strip.quad, height: settings.readHeight / 3, portrait: false, context: context)
+                    else { continue }
+                    let (lines, flipped) = readBothWays(image, context: context)
+                    guard !cardNameCandidates(lines).isEmpty || !cardNameCandidates(flipped).isEmpty else { continue }
+                    allRectangles.append(strip.card)
+                    cards.append(Card(
+                        index: allRectangles.count - 1, seat: spot.seat, tapped: false, lines: lines, flipped: flipped, tuckedUnder: spot.index
+                    ))
+                }
+            }
+        }
+        return Result(cards: cards, rectangles: allRectangles, aspect: aspect)
+    }
+
+    /// Text karty tak, jak je, a otočené vzhůru nohama.
+    private static func readBothWays(_ card: CGImage, context: CIContext) -> (lines: [String], flipped: [String]) {
+        let lines = CardImageReader.readLines(card, region: nil)
+        let turned = CIImage(cgImage: card).oriented(.down)
+        let flipped = context.createCGImage(turned, from: turned.extent).map { CardImageReader.readLines($0, region: nil) } ?? []
+        return (lines, flipped)
+    }
+
+    /// Proužky za oběma kratšími hranami karty (kde vykukuje zastrčená aura nebo vybavení) a odhad
+    /// obdélníku zastrčené karty (stejně velká, posunutá o délku proužku).
+    static func strips(of quad: Quad, length: CGFloat, aspect: Double) -> [(quad: Quad, card: PhotoRectangle)] {
+        // Body v pixelových poměrech (x × aspect), ať jsou délky stran srovnatelné.
+        func scaled(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x * aspect, y: point.y) }
+        func unscaled(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x / aspect, y: point.y) }
+        func distance(_ lhs: CGPoint, _ rhs: CGPoint) -> CGFloat { hypot(lhs.x - rhs.x, lhs.y - rhs.y) }
+        let topLeft = scaled(quad.topLeft), topRight = scaled(quad.topRight)
+        let bottomLeft = scaled(quad.bottomLeft), bottomRight = scaled(quad.bottomRight)
+        // Kratší hrany a k nim protější body (po obvodu: TL, TR, BR, BL).
+        let edges: [(CGPoint, CGPoint, CGPoint, CGPoint)]
+        if distance(topLeft, topRight) < distance(topLeft, bottomLeft) {
+            edges = [(topLeft, topRight, bottomLeft, bottomRight), (bottomRight, bottomLeft, topRight, topLeft)]
+        } else {
+            edges = [(topRight, bottomRight, topLeft, bottomLeft), (bottomLeft, topLeft, bottomRight, topRight)]
+        }
+        return edges.map { first, second, firstOpposite, secondOpposite in
+            // Ven od karty: od protější hrany přes tuto hranu dál.
+            let outward = CGPoint(x: first.x - firstOpposite.x, y: first.y - firstOpposite.y)
+            func along(_ point: CGPoint, _ factor: CGFloat) -> CGPoint {
+                CGPoint(x: point.x + outward.x * factor, y: point.y + outward.y * factor)
+            }
+            // Proužek začíná kousek za hranou (ať do něj nevleze jméno spodní karty).
+            let inner = (along(first, 0.02), along(second, 0.02))
+            let outer = (along(first, length), along(second, length))
+            let strip = oriented(Quad(
+                topLeft: unscaled(outer.0), topRight: unscaled(outer.1),
+                bottomLeft: unscaled(inner.0), bottomRight: unscaled(inner.1), confidence: quad.confidence
+            ))
+            let shift = length
+            let card = Quad(
+                topLeft: unscaled(along(first, shift)), topRight: unscaled(along(second, shift)),
+                bottomLeft: unscaled(along(firstOpposite, shift)), bottomRight: unscaled(along(secondOpposite, shift)),
+                confidence: quad.confidence
+            ).bounds
+            return (strip, card)
+        }
+    }
+
+    /// Rohy po směru hodinových ručiček (TL → TR → BR), jinak by srovnaný obrázek byl zrcadlově.
+    private static func oriented(_ quad: Quad) -> Quad {
+        let right = CGPoint(x: quad.topRight.x - quad.topLeft.x, y: quad.topRight.y - quad.topLeft.y)
+        let down = CGPoint(x: quad.bottomRight.x - quad.topRight.x, y: quad.bottomRight.y - quad.topRight.y)
+        // Souřadnice Vision mají y nahoru: po směru hodinových ručiček je vektorový součin záporný.
+        guard right.x * down.y - right.y * down.x > 0 else { return quad }
+        var mirrored = quad
+        swap(&mirrored.topLeft, &mirrored.topRight)
+        swap(&mirrored.bottomLeft, &mirrored.bottomRight)
+        return mirrored
     }
 
     /// Obdélníky s poměrem karty na celé fotce i ve výřezech, přepočtené na souřadnice celé fotky.
@@ -124,7 +208,7 @@ enum TablePhotoReader {
 
     /// Karta srovnaná podle rohů (na výšku) a zvětšená na `height` pixelů: malé karty z fotky
     /// stolu by jinak měly jméno na pár pixelů.
-    static func straighten(_ image: CIImage, _ quad: Quad, height: CGFloat, context: CIContext) -> CGImage? {
+    static func straighten(_ image: CIImage, _ quad: Quad, height: CGFloat, portrait: Bool = true, context: CIContext) -> CGImage? {
         let size = image.extent.size
         let origin = image.extent.origin
         let corner = { (point: CGPoint) in
@@ -136,7 +220,7 @@ enum TablePhotoReader {
             "inputBottomLeft": corner(quad.bottomLeft),
             "inputBottomRight": corner(quad.bottomRight)
         ])
-        if card.extent.width > card.extent.height { card = card.oriented(.right) }
+        if portrait, card.extent.width > card.extent.height { card = card.oriented(.right) }
         let scale = height / max(1, card.extent.height)
         if scale > 1 {
             card = card.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: scale, kCIInputAspectRatioKey: 1])
