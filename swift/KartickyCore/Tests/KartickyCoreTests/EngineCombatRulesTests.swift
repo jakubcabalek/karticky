@@ -203,3 +203,58 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     let keyrune = EngineCard(card("Keyrune", "Artifact", "{3}", text: "{T}: Add {U} or {B}.\n{U}{B}: This artifact becomes a 2/2 blue and black Horror artifact creature until end of turn and can't be blocked this turn."))
     #expect(keyrune.activated.contains { $0.effects == [.animate(power: 2, toughness: 2, keywords: .unblockable)] })
 }
+
+@Test func staticBlockRestrictionsAreEnforced() {
+    let game = table()
+    let champion = put(game, creature("Champion", "{1}{G}", "Creatures with power less than this creature's power can't block creatures you control.", 3, 3))
+    #expect(game.cards[champion.card].support == .full)
+    let attacker = put(game, creature("Attacker", "{G}", "", 1, 1))
+    let small = put(game, creature("Small", "{G}", "", 2, 2), seat: 1)
+    let big = put(game, creature("Big", "{G}", "", 3, 3), seat: 1)
+    game.refreshStatics()
+    #expect(!game.canBlock(small, attacker))
+    #expect(game.canBlock(big, attacker))
+
+    let sidar = EngineCard(creature("Sidar", "{2}{W}", "Creatures your opponents control without flying or reach can't block creatures with power 2 or less.", 2, 3))
+    #expect(sidar.combatRules == [CombatRule(kind: .cantBlock, attackerMaxPower: 2, blockerOpponents: true, blockerWithout: [.flying, .reach])])
+    let tetsuko = EngineCard(creature("Tetsuko", "{1}{U}", "Creatures you control with power or toughness 1 or less can't be blocked.", 1, 3))
+    #expect(tetsuko.combatRules.first?.attackerPowerOrToughnessMax == 1)
+}
+
+@Test func attackRestrictionsAndCombatLimits() {
+    let game = table()
+    put(game, card("Wurm", "Enchantment", "{1}{G}", text: "Creatures with flying can't attack you or planeswalkers you control."), seat: 1)
+    let flyer = put(game, creature("Flyer", "{1}{U}", "Flying"))
+    let walker = put(game, creature("Walker", "{1}{G}"))
+    game.refreshStatics()
+    #expect(!game.combatRulesAllow(flyer, against: 1))
+    #expect(game.combatRulesAllow(walker, against: 1))
+    let moved = game.applyAttackRules(0, [(flyer.id, 1), (walker.id, 1)])
+    #expect(moved.first { $0.id == flyer.id }?.defender != 1)
+
+    put(game, creature("Arbiter", "{4}", "No more than one creature can attack each combat.\nNo more than one creature can block each combat.", 1, 5), seat: 2)
+    game.refreshStatics()
+    #expect(game.combatLimit(attack: true) == 1)
+    #expect(game.combatLimit(attack: false) == 1)
+    #expect(game.applyAttackRules(0, [(walker.id, 1), (flyer.id, 3)]).count == 1)
+
+    let cloak = EngineCard(card("Cloak", "Artifact — Equipment", "{3}", text: "Equipped creature can't be blocked and has shroud.\nEquip {2}"))
+    #expect(cloak.attach?.keywords == [.unblockable, .shroud])
+    #expect(cloak.support == .full)
+}
+
+@Test func godsNeedHandSizeAndOpponentsMustAttack() {
+    let game = table()
+    let kefnet = put(game, creature("Kefnet", "{2}{U}", "Flying\nThis creature can't attack or block unless you have seven or more cards in hand.", 4, 5))
+    #expect(game.cards[kefnet.card].support == .full)
+    let attacker = put(game, creature("Bear", "{1}{G}"), seat: 1)
+    game.refreshStatics()
+    let locked = game.battlefield[game.index(of: kefnet.id)!]
+    #expect(locked.attackLocked && locked.blockLocked)
+    #expect(!game.canBlock(locked, attacker))
+
+    let turtle = EngineCard(creature("Turtle", "{4}{U}{U}", "Creatures your opponents control attack each combat if able.", 5, 7))
+    #expect(turtle.combatRules == [CombatRule(kind: .opponentsMustAttack)])
+    let annex = EngineCard(card("Annex", "Artifact", "{2}{W}{W}", text: "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures."))
+    #expect(annex.attackTax == 1)
+}

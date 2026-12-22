@@ -1375,6 +1375,9 @@ extension EngineGame {
             return opponents(of: seat).contains { players[$0].life <= maximum }
         case .emptyHand:
             return players[seat].hand.isEmpty
+        case .cardsInHand(let minimum, let maximum):
+            let count = players[seat].hand.count
+            return count >= (minimum ?? 0) && count <= (maximum ?? Int.max)
         case .spellsCast(let minimum):
             return players[seat].castThisTurn.count >= minimum
         case .createdToken:
@@ -1500,7 +1503,7 @@ extension EngineGame {
     // MARK: - Boj
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
-        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock else { return false }
+        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock, !blocker.blockLocked else { return false }
         if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.protection & colorsOf(blocker) != 0 { return false }
@@ -1514,6 +1517,7 @@ extension EngineGame {
         if attacker.has(.skulk) && blocker.power > attacker.power { return false }
         if attacker.has(.shadow) != blocker.has(.shadow) { return false }
         if attacker.has(.horsemanship) && !blocker.has(.horsemanship) { return false }
+        if combatRuleHosts && combatRulesForbid(blocker: blocker, attacker: attacker) { return false }
         let walks = cards[attacker.card].landwalk
         if !walks.isEmpty, battlefield.contains(where: { land in
             land.controller == blocker.controller && land.types.contains(.land) && walks.contains(where: cards[land.card].isType)
@@ -1791,8 +1795,10 @@ extension EngineGame {
             assignment.append((creature.id, target))
         }
         // „~ attacks each combat if able“ (CR 508.1d): útočí vždy, když může.
-        for creature in battlefield where creature.controller == seat && creature.isCreature && cards[creature.card].mustAttack {
+        let forced = combatRuleHosts && forcedToAttack(seat)
+        for creature in battlefield where creature.controller == seat && creature.isCreature && (forced || cards[creature.card].mustAttack) {
             guard creature.goadedBy == nil, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified,
+                  !creature.attackLocked,
                   !assignment.contains(where: { $0.id == creature.id }),
                   let target = preferredOpponent(seat) ?? others.first else { continue }
             assignment.append((creature.id, target))
@@ -1809,6 +1815,7 @@ extension EngineGame {
             }
             if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
         }
+        assignment = applyAttackRules(seat, assignment)
         guard !assignment.isEmpty else { return }
         players[seat].attackedWithThisTurn += assignment.count
 
@@ -2002,10 +2009,13 @@ extension EngineGame {
         guard !attackers.isEmpty else { return }
         var used = Set<Int>()
         var pairs: [(attacker: Int, blocker: Int)] = []
+        let blockLimit = combatLimit(attack: false)
         func free(for attacker: Permanent) -> [Permanent] {
-            blockers(of: seat, for: attacker).filter { !used.contains($0.id) }
+            if let blockLimit, used.count >= blockLimit { return [] }
+            return blockers(of: seat, for: attacker).filter { !used.contains($0.id) }
         }
         func block(_ attacker: Permanent, with blocker: Permanent) {
+            if let blockLimit, used.count >= blockLimit { return }
             used.insert(blocker.id)
             pairs.append((attacker.id, blocker.id))
             if pilot == nil { note(seat, "blokuje \(cards[attacker.card].name) bytostí \(cards[blocker.card].name)") }

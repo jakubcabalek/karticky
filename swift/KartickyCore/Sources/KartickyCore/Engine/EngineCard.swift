@@ -616,6 +616,8 @@ indirect enum ActivationLimit: Hashable, Sendable {
     case createdToken
     /// „You control your commander“.
     case controlsCommander
+    /// „You have seven or more / one or fewer cards in hand“.
+    case cardsInHand(minimum: Int?, maximum: Int?)
     /// „You're the monarch“.
     case monarch
     /// „You control N or more lands with the same name“.
@@ -1077,6 +1079,8 @@ struct EngineCard: Sendable {
     var isEngine = false
     /// Dává trvalé bonusy (lord, síla podle počtu, vybavení nebo aura): jen tyhle projde `refreshStatics`.
     var hasStatics = false
+    /// Omezení útoku a bloku (`EngineCombatRules`).
+    var combatRules: [CombatRule] = []
 
     func isType(_ subtype: String) -> Bool { changeling || subtypes.contains(subtype) }
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
@@ -1123,6 +1127,8 @@ struct EngineCard: Sendable {
     /// „~ can't attack unless you control …“: podmínka, bez které karta nesmí útočit; „~ can't attack or block.“
     var attackUnless: Anthem?
     var cantAttackOrBlock = false
+    /// „~ can't attack or block unless …“ (Kefnet, Hazoret): podmínka `attackUnless` platí i pro blok.
+    var blockUnlessToo = false
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
     /// „This spell can't be countered“ (CR 101.2).

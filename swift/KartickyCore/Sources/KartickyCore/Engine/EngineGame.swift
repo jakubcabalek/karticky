@@ -192,6 +192,8 @@ struct Permanent {
     var pacified = false
     /// Teď nesmí útočit („can't attack unless …“ neplatí).
     var attackLocked = false
+    /// Teď nesmí blokovat („can't attack or block unless …“ neplatí).
+    var blockLocked = false
     /// Oživený do konce tahu (manland): původní podoba (`EngineThemeEffects`).
     var animation: Animation?
     /// „Can't block this turn“.
@@ -390,6 +392,8 @@ final class EngineGame {
     var fogged = false
     /// Je na bojišti aura nebo vybavení, které mění vrstvy hostitele (Lignify, Imprisoned in the Moon)?
     var layeredHosts = false
+    /// Je na bojišti karta s omezením boje (`CombatRule`)? Bez ní se omezení vůbec nehledají.
+    var combatRuleHosts = false
     /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
@@ -528,6 +532,7 @@ final class EngineGame {
         startingLife = other.startingLife
         lifeStatics = other.lifeStatics
         layeredHosts = other.layeredHosts
+        combatRuleHosts = other.combatRuleHosts
         withoutSynergy = other.withoutSynergy
         planning = false
     }
@@ -1191,6 +1196,7 @@ final class EngineGame {
             battlefield[index].bonusMana = []
             battlefield[index].pacified = false
             battlefield[index].attackLocked = false
+            battlefield[index].blockLocked = false
             battlefield[index].bonusWard = 0
             for held in battlefield[index].untilNextTurn {
                 battlefield[index].bonusPower -= held.hold.power
@@ -1229,6 +1235,7 @@ final class EngineGame {
             if attach.losesAbilities { battlefield[index].lostAbilities = true }
             if attach.imprison { battlefield[index].imprisoned = true }
         }
+        combatRuleHosts = battlefield.contains { !cards[$0.card].combatRules.isEmpty }
         refreshAttackLocks()
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics && !battlefield[source].abilitiesLost {
             let permanent = battlefield[source]

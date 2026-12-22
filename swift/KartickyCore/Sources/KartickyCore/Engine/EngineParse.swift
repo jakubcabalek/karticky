@@ -264,6 +264,8 @@ private enum Patterns {
     static let attachStat = Rx(#"(?:equipped|enchanted) creature gets ([+-])(\d+)/([+-])(\d+)(?: and has ([^.]*))?"#)
     static let attachHas = Rx(#"(?:equipped|enchanted) creature has ([^.]*)"#)
     static let temporaryTokens = Rx(#"^(create [^.]+? tokens?(?: with [a-z ]+)?)\.( (?:they gain|it gains) haste\.)? sacrifice (?:them|it|that token|those tokens) at the beginning of the next end step\.$"#)
+    static let attachUnblockable = Rx(#"^(?:enchanted|equipped) creature can't be blocked(?: and has ([a-z ]+?))?\.?$"#)
+    static let condHand = Rx(#"^you have (\w+) or (more|fewer) cards in hand$"#)
     static let castCounterCap = Rx(#"^if ~ has fewer than (\w+) \+1/\+1 counters on it, "#)
     static let castTrigger = Rx(#"^whenever you cast (?:or copy )?(?:a |an |your (?:first|second) )?(.*?)spells?[^,]*, (.+)$"#)
     static let trigger = Rx(#"^(when|whenever|at) ([^,]+), (.+)$"#)
@@ -1296,7 +1298,7 @@ extension EngineCard {
             let plays = isCreature || isLand || !mana.isEmpty || known > 0
             support = plays ? .partial : .none
         }
-        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil
+        hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil || !combatRules.isEmpty
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
         value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
@@ -1385,6 +1387,7 @@ extension EngineCard {
             return true
         }
         if readReplacement(paragraph) { return true }
+        if readCombatRule(paragraph) { return true }
         if paragraph == "~ can't be countered." {
             uncounterable = true
             return true
@@ -1827,6 +1830,10 @@ extension EngineCard {
                 bonus.keywords.formUnion(Abilities.parse(match[5]))
                 if text.contains("enchanted") && (power < 0 || (toughness < 0 && power <= 0)) { bonus.hostile = true }
                 understood = true
+            } else if let match = Patterns.attachUnblockable.first(text), match[1].isEmpty || !Abilities.parse(match[1]).isEmpty {
+                // Whispersilk Cloak: „equipped creature can't be blocked and has shroud“.
+                bonus.keywords.formUnion(Abilities.parse(match[1]).union(.unblockable))
+                understood = true
             } else if let match = Patterns.attachHas.first(text), !Abilities.parse(match[1]).isEmpty {
                 bonus.keywords.formUnion(Abilities.parse(match[1]))
                 understood = true
@@ -1869,8 +1876,12 @@ extension EngineCard {
             extraLands += number(match[1])
             return true
         }
-        if text.hasPrefix("creatures can't attack you unless their controller pays") {
-            attackTax += Int(manaSymbols(text).first ?? "") ?? 2
+        if text.hasPrefix("creatures can't attack you unless their controller pays")
+            || (text.hasPrefix("creatures can't attack you or planeswalkers you control unless their controller pays {")
+                && text.hasSuffix(" for each of those creatures.")) {
+            // Phyrexian {w/p} jde zaplatit i životy: počítá se jako {1}.
+            let symbol = manaSymbols(text).first ?? ""
+            attackTax += Int(symbol) ?? (symbol.contains("/P") ? 1 : 2)
             return true
         }
         if readQueueStatic(text) { return true }
@@ -2654,6 +2665,9 @@ func activationCondition(_ condition: String) -> ActivationLimit? {
     }
     if let match = Patterns.condGraveyardTypes.first(condition) { return .graveyardCardTypes(number(match[1])) }
     if let match = Patterns.condLife.first(condition) { return .lifeAtLeast(number(match[1])) }
+    if let match = Patterns.condHand.first(condition), let count = numberWords[match[1]] {
+        return match[2] == "more" ? .cardsInHand(minimum: count, maximum: nil) : .cardsInHand(minimum: nil, maximum: count)
+    }
     if let match = Patterns.condLifeAbove.first(condition) { return .lifeAboveStart(number(match[1])) }
     if let match = Patterns.condOpponentLife.first(condition) { return .opponentLifeAtMost(number(match[1])) }
     if let match = Patterns.condSpellsCast.first(condition) { return .spellsCast(number(match[1])) }

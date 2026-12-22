@@ -342,3 +342,16 @@ Oživené země: „with all creature types“ (Mutavault, Faceless Haven) a „
 - „Whenever you cast a … spell that has an Adventure“: `castAdventure`. Jiné „spell that …“ filtry (targets, convoke) se zatím nečtou, dřív se mylně spouštěly na každé kouzlo.
 - Dočasné žetony „… they gain haste. Sacrifice them at the beginning of the next end step“: `.sacrificeNewTokensAtEnd`, `Permanent.sacrificeAtEndStep`.
 - Podmínka „you control a 1/1 creature“: `PermanentFilter.exactPower/exactToughness` (Lovestruck Beast).
+
+## Omezení útoku a bloku (CR 508.1c, 509.1b)
+
+`EngineCombatRules.swift`: `CombatRule` na kartě, aktivní jen s `EngineGame.combatRuleHosts` (rychlá cesta v horké smyčce).
+- `.cantBlock`: „creatures with power less than ~'s power can't block creatures you control“ (Champion of Lambholt),
+  „creatures your opponents control without flying or reach can't block creatures with power 2 or less“ (Sidar Kondo),
+  „creatures you control with power or toughness 1 or less can't be blocked“ (Tetsuko). Kontroluje `canBlock`.
+- `.cantAttackController`: „creatures with flying can't attack you …“ (Sandwurm Convergence). `applyAttackRules` pošle útočníka na jiného soupeře.
+- `.maxAttackers` / `.maxBlockers`: Silent Arbiter.
+- `.opponentsMustAttack`: Angler Turtle, Fumiko.
+- „~ can't attack or block unless …“ (Kefnet, Hazoret, Bast): `blockUnlessToo` + `Permanent.blockLocked`; podmínka `cardsInHand`.
+- Daň za útok i „… or planeswalkers you control … for each of those creatures“ (Baird, Norn's Annex; {W/P} jako {1}).
+- „Equipped creature can't be blocked and has shroud“ (Whispersilk Cloak).
