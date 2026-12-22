@@ -104,11 +104,6 @@
       "whenever you attack, target creature gets +x/+x until end of turn, where x is the number of creatures you control."
     ]
   },
-  "Blade Sliver": {
-    "all sliver creatures get +1/+0.": [
-      "slivers you control get +1/+0."
-    ]
-  },
   "Boneyard Mycodrax": {
     "~'s power and toughness are each equal to the number of other creature cards in your graveyard.": [
       "~'s power and toughness are each equal to the number of creature cards in your graveyard."

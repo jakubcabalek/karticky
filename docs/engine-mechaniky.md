@@ -324,3 +324,13 @@ Dřív je gramatika brala jako „méně důležitá“ klíčová slova: karta 
 `attack(seat, [(id, defender)], planeswalkers: [útočník: id planeswalkera])`. `attacking` zůstává sedadlo obránce
 (kvůli blokům), cíl je v `Permanent.attackingPermanent`. Bojové i nebojové zranění planeswalkerovi ubírá věrnost.
 Trample přebytek nad zbývající věrností jde jeho ovladateli. Když planeswalker zmizí, útočník bez trample nezraní nikoho.
+
+## Statické bonusy pro cizí a všechny bytosti (CR 613.1f, 613.4c)
+
+`Anthem.scope`: `.yours` (výchozí), `.opponents` („creatures your opponents control / you don't control“), `.all`
+(„all creatures“, „non-Elf creatures“, „all Sliver creatures“). `Anthem.removesKeywords` + `Permanent.lostKeywords`:
+„creatures your opponents control lose flying [and can't have or gain flying]“ (odebrání vyhrává nad přidáním).
+Čte `readScopedAnthem`, jen když engine zná všechny vyjmenované schopnosti.
+
+Oživené země: „with all creature types“ (Mutavault, Faceless Haven) a „… until end of turn and can't be blocked this turn“
+(keyruny) se teď čtou; typy bytostí u oživené země engine nesleduje.

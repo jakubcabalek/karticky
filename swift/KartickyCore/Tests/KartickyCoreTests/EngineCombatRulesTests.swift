@@ -177,3 +177,29 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     enchant(game, card("Belt", "Artifact — Equipment", "{4}", text: "Equipped creature has base power and toughness 10/10.\nEquip {10}"), on: elf)
     #expect(game.battlefield.first { $0.id == elf.id }?.power == 10)
 }
+
+@Test func scopedAnthemsReachOpponentsAndAllCreatures() {
+    let game = table()
+    let mine = put(game, creature("Elf", "{G}", "", 2, 2, type: "Creature — Elf"))
+    let theirs = put(game, creature("Bird", "{1}{U}", "Flying", 2, 2), seat: 1)
+    put(game, card("Curse", "Enchantment", "{2}{B}", text: "Creatures your opponents control get -1/-1."))
+    #expect(game.battlefield.first { $0.id == theirs.id }?.power == 1)
+    #expect(game.battlefield.first { $0.id == mine.id }?.power == 2)
+    put(game, card("Archetype", "Enchantment Creature — Human Wizard", "{4}{U}{U}", text: "Creatures your opponents control lose flying and can't have or gain flying.", power: "3", toughness: "2"))
+    #expect(game.battlefield.first { $0.id == theirs.id }?.has(.flying) == false)
+    put(game, card("Massacre", "Enchantment", "{2}{B}", text: "Non-Elf creatures get -1/-1."), seat: 2)
+    #expect(game.battlefield.first { $0.id == mine.id }?.power == 2)
+    #expect(game.battlefield.first { $0.id == theirs.id }?.power == 0)
+    let avatar = EngineCard(card("Avatar", "Creature — Avatar", "{6}{R}{R}", text: "All creatures have double strike.", power: "8", toughness: "8"))
+    #expect(avatar.anthems.first?.scope == .all && avatar.anthems.first?.keywords == .doubleStrike)
+    // Neznámá schopnost: věta zůstane nepřečtená.
+    #expect(EngineCard(card("X", "Enchantment", "{2}", text: "Creatures your opponents control have ward {2}.")).anthems.isEmpty)
+}
+
+@Test func manlandsWithAllCreatureTypesAndUnblockableKeyrunes() {
+    let vault = EngineCard(card("Vault", "Land", "", text: "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land."))
+    #expect(vault.activated.contains { $0.effects == [.animate(power: 2, toughness: 2, keywords: [])] })
+    #expect(vault.support == .full)
+    let keyrune = EngineCard(card("Keyrune", "Artifact", "{3}", text: "{T}: Add {U} or {B}.\n{U}{B}: This artifact becomes a 2/2 blue and black Horror artifact creature until end of turn and can't be blocked this turn."))
+    #expect(keyrune.activated.contains { $0.effects == [.animate(power: 2, toughness: 2, keywords: .unblockable)] })
+}

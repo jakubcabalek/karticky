@@ -224,6 +224,8 @@ struct Permanent {
     var tempLostAbilities = false
     /// Imprisoned in the Moon: není bytost, jen země (vrstva 4).
     var imprisoned = false
+    /// Schopnosti, které bytost ztratila statickým efektem („lose flying and can't have or gain flying“).
+    var lostKeywords: Abilities = []
 
     var power: Int { (tempSetPower ?? setPower ?? basePower) + counters + tempPower + bonusPower }
     var toughness: Int { (tempSetToughness ?? setToughness ?? baseToughness) + counters + tempToughness + bonusToughness }
@@ -231,7 +233,7 @@ struct Permanent {
     var abilitiesLost: Bool { lostAbilities || tempLostAbilities || imprisoned }
     var keywords: Abilities {
         let own = abilitiesLost ? [] : baseKeywords.union(counterKeywords)
-        return own.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+        return own.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords).subtracting(lostKeywords)
     }
     /// Žetony schopností (CR 122.1b): flying counter dává flying atd.
     var counterKeywords: Abilities {
@@ -1178,6 +1180,7 @@ final class EngineGame {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0
             battlefield[index].bonusKeywords = []
+            battlefield[index].lostKeywords = []
             battlefield[index].tappedKeywords = []
             battlefield[index].untappedKeywords = []
             battlefield[index].bonusMana = []
@@ -1239,7 +1242,12 @@ final class EngineGame {
                 if anthem.yourTurnOnly && active != seat { continue }
                 if let general = anthem.general, !allows(general, seat: seat) { continue }
                 if let state = anthem.sourceState, !sourceIs(state, permanent) { continue }
-                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                for index in battlefield.indices where battlefield[index].isCreature {
+                    switch anthem.scope {
+                    case .yours: if battlefield[index].controller != seat { continue }
+                    case .opponents: if battlefield[index].controller == seat { continue }
+                    case .all: break
+                    }
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
@@ -1267,6 +1275,7 @@ final class EngineGame {
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
+                    battlefield[index].lostKeywords.formUnion(anthem.removesKeywords)
                 }
             }
             if let name = model.namedScaling, permanent.isCreature {

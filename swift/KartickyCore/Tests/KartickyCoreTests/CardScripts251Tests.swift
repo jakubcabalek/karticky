@@ -79,7 +79,7 @@ private func watches(_ card: EngineCard, _ effect: Effect) -> Bool {
     let beregond = try scripted("Beregond of the Guard")
     #expect(beregond.entersFilter == "human")
     #expect(has(beregond, .creatureEnters, .pumpTeam(power: .fixed(1), toughness: .fixed(1), keywords: .vigilance)))
-    #expect(try scripted("Blade Sliver").anthems.contains { $0.subtype == "sliver" && $0.power == 1 && $0.toughness == 0 })
+    #expect(try scripted("Blade Sliver").anthems.contains { $0.kind?.subtypes == ["sliver"] && $0.scope == .all && $0.power == 1 && $0.toughness == 0 })
     #expect(try scripted("Boneyard Mycodrax").scaling?.count == .graveyard(creaturesOnly: true, spellsOnly: false, all: false))
     #expect(watches(try scripted("Boomer Scrapper"), .counters(.fixed(1), .own)))
     _ = try scripted("Breaching Dragonstorm")

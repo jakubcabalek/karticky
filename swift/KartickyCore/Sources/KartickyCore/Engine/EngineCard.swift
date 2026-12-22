@@ -514,6 +514,11 @@ struct Anthem: Hashable, Sendable {
     var minNoncreatureCasts: Int?
     /// Ostatní podmínky „as long as …“ (obecná podmínka, viz `ActivationLimit`).
     var general: ActivationLimit?
+    /// Čí bytosti bonus zasáhne: vlastní (výchozí), soupeřů („creatures your opponents control get -1/-1“), všech.
+    enum Scope: Hashable, Sendable { case yours, opponents, all }
+    var scope: Scope = .yours
+    /// „Creatures your opponents control lose flying“ (vrstva 6): schopnosti, které bytosti ztratí.
+    var removesKeywords: Abilities = []
 }
 
 /// Stav zdroje, na kterém závisí statický bonus.
