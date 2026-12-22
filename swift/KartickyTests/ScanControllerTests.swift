@@ -3,7 +3,8 @@ import KartickyCore
 import XCTest
 @testable import Karticky
 
-/// Rychlý sken do Sbírky: jeden kus v rámečku se zapíše jednou, druhý kus po vyndání prvního znovu;
+/// Rychlý sken do Sbírky: jeden kus v rámečku se zapíše jednou, druhý kus po vyndání prvního znovu,
+/// jiná karta položená na předchozí hned; kamera čte dál, i když se předchozí karta ještě dohledává;
 /// „Jiná edice“ načte tisky ze Scryfallu a vymění uložený kus bez navýšení počtu.
 @MainActor
 final class ScanControllerTests: XCTestCase {
@@ -22,6 +23,11 @@ final class ScanControllerTests: XCTestCase {
     private let unf = printing("gray-unf", set: "unf", number: "75")
     private let ths = printing("gray-ths", set: "ths", number: "89")
     private let thsDE = printing("gray-ths-de", set: "ths", number: "89", lang: "de")
+    private let bolt = CardPrinting(json: [
+        "id": .string("bolt-m10"), "oracleId": .string("o-bolt"), "name": .string("Lightning Bolt"),
+        "set": .string("m10"), "setName": .string("Magic 2010"), "collectorNumber": .string("146"), "lang": .string("en")
+    ])
+    private let boltFrame = CameraFrame(lines: ["Lightning Bolt", "Instant", "0146 C", "M10 • EN"], cardFound: true)
     /// Co kamera čte z karty: řádek se sběratelským číslem, nebo jen jméno.
     private let lineFrame = CameraFrame(lines: ["0075 C", "UNF • EN"], cardFound: true)
     private let nameFrame = CameraFrame(lines: ["Gray Merchant of Asphodel", "Creature — Zombie"], cardFound: true)
@@ -29,9 +35,10 @@ final class ScanControllerTests: XCTestCase {
 
     private func controller(_ clock: TestClock, printings: [CardPrinting]? = nil) -> (ScanController, AppModel) {
         let unf = unf
+        let bolt = bolt
         let all = printings
         let lookup = ScanLookup(
-            bySetNumber: { set, number, _ in set == "unf" && number == "75" ? unf : nil },
+            bySetNumber: { set, number, _ in set == "unf" && number == "75" ? unf : set == "m10" && number == "146" ? bolt : nil },
             byName: { _, _, _ in [unf] },
             fuzzy: { _ in unf },
             printings: { _ in
@@ -77,6 +84,70 @@ final class ScanControllerTests: XCTestCase {
         await show(scan, clock, [lineFrame, lineFrame, lineFrame])
         XCTAssertEqual(copies(model), 2)
         XCTAssertEqual(scan.batch.items.count, 2)
+    }
+
+    func testOtherCardOnTopIsSavedWithoutRemovingFirst() async {
+        let clock = TestClock()
+        let (scan, model) = controller(clock)
+        await show(scan, clock, [lineFrame, lineFrame, lineFrame, boltFrame, boltFrame, boltFrame, boltFrame])
+        XCTAssertEqual(scan.batch.items.map(\.card.id), ["gray-unf", "bolt-m10"])
+        XCTAssertEqual(copies(model), 2)
+        XCTAssertTrue(scan.waitingForRemoval)
+    }
+
+    func testNextCardIsReadWhileFirstIsLookedUp() async {
+        let clock = TestClock()
+        let unf = unf, bolt = bolt
+        let lookup = ScanLookup(
+            bySetNumber: { set, _, _ in
+                if set == "unf" { try await Task.sleep(for: .milliseconds(150)) }
+                return set == "unf" ? unf : bolt
+            },
+            byName: { _, _, _ in [] }, fuzzy: { _ in nil }
+        )
+        let scan = ScanController(
+            lookup: lookup, store: MemoryScanBatchStore(),
+            batch: ScanBatch(target: .always(.collection), startedAt: "2026-12-10T00:00:00.000Z"), clock: { clock.now }
+        )
+        // Všechny snímky přijdou, než se první karta dohledá.
+        for frame in [lineFrame, lineFrame, boltFrame, boltFrame] {
+            clock.now += 0.1
+            scan.handle(frame)
+        }
+        for _ in 0..<500 where scan.isIdentifying { try? await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(scan.batch.items.map(\.card.id), ["gray-unf", "bolt-m10"])
+    }
+
+    func testOfflineCardIsRetriedAndThenReported() async {
+        let clock = TestClock()
+        let lookup = ScanLookup(
+            bySetNumber: { _, _, _ in throw URLError(.notConnectedToInternet) },
+            byName: { _, _, _ in throw URLError(.notConnectedToInternet) }, fuzzy: { _ in throw URLError(.notConnectedToInternet) }
+        )
+        let scan = ScanController(
+            lookup: lookup, store: MemoryScanBatchStore(), batch: ScanBatch(target: .always(.collection), startedAt: "t"),
+            retryDelays: [.milliseconds(1)], clock: { clock.now }
+        )
+        await show(scan, clock, [lineFrame, lineFrame])
+        XCTAssertTrue(scan.batch.items.isEmpty)
+        XCTAssertEqual(scan.hint?.contains("internet"), true)
+        XCTAssertFalse(scan.waitingForRemoval)
+    }
+
+    func testQuantityAndFixingOlderCard() async throws {
+        let clock = TestClock()
+        let (scan, model) = controller(clock)
+        await show(scan, clock, [lineFrame, lineFrame, boltFrame, boltFrame])
+        let first = try XCTUnwrap(scan.batch.items.first).id
+        scan.setQuantity(4, for: first)
+        XCTAssertEqual(copies(model), 5)
+        scan.select(first)
+        XCTAssertEqual(scan.lastItem?.card.id, "gray-unf")
+        // Úplně jiná karta: tisky té původní se už nenabízejí.
+        scan.replace(first, with: bolt)
+        XCTAssertEqual(model.library.collection.map(\.quantity), [5])
+        XCTAssertEqual(scan.lastItem?.alternatives, [])
+        XCTAssertEqual(scan.lastItem?.quantity, 4)
     }
 
     func testOtherPrintingLoadsAndReplacesSavedCopy() async throws {

@@ -46,13 +46,14 @@ struct PhotoScanButton: View {
         scan.paused = true
         progress = (0, items.count)
         var added = 0, missed = 0
+        let artwork = await ArtIndexStore.shared.load()
         for (index, item) in items.enumerated() {
             progress = (index, items.count)
             guard let data = try? await item.loadTransferable(type: Data.self) else {
                 missed += 1
                 continue
             }
-            let frames = await Task.detached(priority: .userInitiated) { CardImageReader.cards(inPhoto: data) }.value
+            let frames = await Task.detached(priority: .userInitiated) { CardImageReader.cards(inPhoto: data, index: artwork) }.value
             if frames.isEmpty {
                 missed += 1
                 continue

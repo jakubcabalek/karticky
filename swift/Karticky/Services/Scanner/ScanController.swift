@@ -2,30 +2,37 @@ import Foundation
 import KartickyCore
 import Observation
 
-/// Stav skenování: živá kamera → rozpoznání (KartickyCore `identifyScan` + ScryfallClient) → dávka.
+/// Stav skenování: živá kamera → přečtená karta (`LiveScanner`) → fronta na dohledání (`identifyScan` +
+/// ScryfallClient) → dávka. Dohledává se na pozadí, kamera mezitím čte další kartu.
 /// Dávka se po každé změně uloží na disk (`karticky-scan-batch-v1.json`), takže přežije zavření
 /// aplikace; do knihovny se zapíše až tlačítkem Hotovo. V rychlém režimu (`ScanTarget.quick`) se každá
 /// karta zapíše do knihovny hned a sken se nikdy nezastaví; uživatel vidí jen potvrzení.
 @MainActor @Observable
 final class ScanController {
     private(set) var batch: ScanBatch
-    /// Poslední přidaná karta (panel dole).
+    /// Karta v panelu dole: poslední přidaná, nebo starší vybraná k opravě.
     private(set) var lastItemId: String?
-    /// Právě se hledá na Scryfallu.
+    /// Přečtená karta se právě dohledává na Scryfallu.
     private(set) var isIdentifying = false
     /// Karta v záběru, ale nejde přečíst (nápověda „Přibliž kartu“).
     private(set) var hint: String?
     private(set) var cameraDenied = false
-    /// Karta je uložená a leží pořád v rámečku: další se nepřečte, dokud ji uživatel nevyndá
-    /// („Uloženo · vyndej kartu“). Pak skener pokračuje sám, bez ťuknutí.
+    /// Karta je uložená a leží pořád v rámečku („Uloženo · přilož další“). Jiná karta jde položit rovnou
+    /// na ni, další kus stejné až po vyndání.
     private(set) var waitingForRemoval = false
     /// Pro které karty se právě načítají jiné tisky (Jiná edice).
     private(set) var loadingAlternatives: Set<String> = []
 
-    @ObservationIgnored private var live = LiveScanState()
+    @ObservationIgnored private var live = LiveScanner()
+    /// Přečtené karty, které čekají na dohledání, v pořadí skenování.
+    @ObservationIgnored private var pending: [LiveRead] = []
+    /// Zvýší se při zahození dávky: karta dohledaná až potom už do nové nepatří.
+    @ObservationIgnored private var session = 0
     @ObservationIgnored private let lookup: ScanLookup
     @ObservationIgnored private let store: ScanBatchStore
     @ObservationIgnored private let clock: @Sendable () -> Date
+    /// Po jak dlouhé době se dohledání opakuje, když nejde síť.
+    @ObservationIgnored private let retryDelays: [Duration]
     @ObservationIgnored private var unreadableSince: Date?
     /// Do kdy zůstane vidět zpráva z `showHint` (snímky ji jinak hned smažou).
     @ObservationIgnored private var hintUntil: Date?
@@ -36,9 +43,10 @@ final class ScanController {
 
     init(
         lookup: ScanLookup = .scryfall, store: ScanBatchStore = FileScanBatchStore(), batch: ScanBatch? = nil,
-        clock: @escaping @Sendable () -> Date = Date.init
+        retryDelays: [Duration] = [.seconds(1), .seconds(3)], clock: @escaping @Sendable () -> Date = Date.init
     ) {
-        self.lookup = lookup
+        self.lookup = lookup.cached()
+        self.retryDelays = retryDelays
         self.store = store
         self.clock = clock
         let startedAt = isoString(clock())
@@ -57,17 +65,18 @@ final class ScanController {
     // MARK: - Kamera
 
     func handle(_ frame: CameraFrame) {
-        guard !isIdentifying, waitingForChoice == nil, !paused else { return }
-        let seen = recogniseFrame(lines: frame.lines)
-        let step = liveStep(
-            live, key: seen.key, strength: seen.strength, now: clock().timeIntervalSinceReferenceDate,
-            cardInFrame: frame.cardFound && !frame.lines.isEmpty
-        )
-        live = step.state
-        if waitingForRemoval, !live.waitingForRemoval { waitingForRemoval = false }
-        updateHint(frame: frame, recognised: seen.key != nil)
-        if step.accept {
-            Task { await identify(frame.lines) }
+        guard !paused, waitingForChoice == nil else { return }
+        // Když se u každé karty vybírá cíl, čeká se i na dohledání.
+        if batch.target == .ask, isIdentifying { return }
+        let sighting = ScanSighting(lines: frame.lines, art: frame.art, cardInFrame: frame.cardFound)
+        let read = live.see(sighting, now: clock().timeIntervalSinceReferenceDate)
+        if !live.isLocked || read != nil { waitingForRemoval = false }
+        updateHint(frame: frame, recognised: sighting.isReadable)
+        guard let read else { return }
+        pending.append(read)
+        if !isIdentifying {
+            isIdentifying = true
+            Task { await identifyPending() }
         }
     }
 
@@ -91,40 +100,64 @@ final class ScanController {
         if clock().timeIntervalSince(since) > 2 { hint = "Přibliž kartu, ať je jméno čitelné" }
     }
 
-    /// Rozpozná kartu z přečtených řádků a přidá ji do dávky; `true`, když se přidala.
-    /// `fromPhoto`: stejná karta hned po sobě se nebere jako opakované čtení (na fotce bývá víc kusů).
-    @discardableResult
-    private func identify(_ lines: [String], fromPhoto: Bool = false) async -> Bool {
-        isIdentifying = true
-        defer { isIdentifying = false }
-        let result = await identifyScan(lines: lines, preferredLanguages: batch.preferredLanguages, lookup: lookup)
-        guard result.status != .notFound, let card = result.printing else {
-            if !fromPhoto { hint = "Kartu se nepodařilo najít. Zkus ji natočit k světlu." }
-            // Ať jde stejnou kartu zkusit hned znovu.
-            live.accepted = nil
-            return false
+    private func identifyPending() async {
+        while !pending.isEmpty {
+            let read = pending.removeFirst()
+            let session = session
+            let result = await lookUp(read.reading)
+            guard session == self.session else { continue }
+            // Karta je pořád ta, na kterou je skener zamčený (mezitím se nepřečetla další).
+            let isCurrent = pending.isEmpty && live.isLocked
+            guard let card = result.printing else {
+                showHint(result.offline ? "Nejde internet. Karta se neuložila, zkus ji znovu." : "Kartu se nepodařilo najít. Zkus ji natočit k světlu.")
+                if isCurrent { live.reset() }
+                continue
+            }
+            if isCurrent { live.learn(card) }
+            if read.onTop, let previous = batch.items.last?.card, isSameCard(previous, card) {
+                // Jen chybné čtení karty, která už uložená je.
+                waitingForRemoval = isCurrent
+                continue
+            }
+            add(result)
+            waitingForRemoval = isCurrent
         }
-        guard fromPhoto || !batch.isRepeat(card, at: clock()) else { return false }
-        hint = nil
-        var added = false
-        if let item = batch.add(result, id: UUID().uuidString, now: now) {
-            lastItemId = item.id
-            added = true
-            if batch.target.isQuick { writeQuick(item.id) }
-            // Skener zůstává zamčený (LiveScanState.accepted), dokud karta neopustí rámeček.
-            if !fromPhoto, live.waitingForRemoval { waitingForRemoval = true }
-        }
-        save()
-        return added
+        isIdentifying = false
     }
 
-    /// Karty přečtené z fotek (PhotoScanButton): každá jde do dávky stejně jako z kamery.
+    private func isSameCard(_ lhs: CardPrinting, _ rhs: CardPrinting) -> Bool {
+        lhs.oracleId != nil ? lhs.oracleId == rhs.oracleId : lhs.name == rhs.name
+    }
+
+    /// Dohledá kartu; když nejde síť, zkusí to za chvíli znovu.
+    private func lookUp(_ reading: ScanReading) async -> ScanIdentification {
+        var result = await identifyScan(reading, preferredLanguages: batch.preferredLanguages, lookup: lookup)
+        for delay in retryDelays where result.offline {
+            try? await Task.sleep(for: delay)
+            result = await identifyScan(reading, preferredLanguages: batch.preferredLanguages, lookup: lookup)
+        }
+        return result
+    }
+
+    private func add(_ result: ScanIdentification) {
+        guard let item = batch.add(result, id: UUID().uuidString, now: now) else { return }
+        hint = nil
+        lastItemId = item.id
+        if batch.target.isQuick { writeQuick(item.id) }
+        save()
+    }
+
+    /// Karty přečtené z fotek (PhotoScanButton): každá jde do dávky, i stejná víckrát (na fotce bývá víc kusů).
     /// Vrátí, kolik se jich přidalo a kolik se nepodařilo najít.
     func addFromPhoto(_ frames: [CameraFrame]) async -> (added: Int, missed: Int) {
+        isIdentifying = true
+        defer { isIdentifying = false }
         var added = 0
         for frame in frames {
-            let found = await identify(frame.lines, fromPhoto: true)
-            added += found ? 1 : 0
+            let result = await lookUp(ScanReading(lines: frame.lines, art: frame.art))
+            guard result.printing != nil else { continue }
+            add(result)
+            added += 1
         }
         return (added, frames.count - added)
     }
@@ -147,6 +180,14 @@ final class ScanController {
     func choose(_ destination: ScanDestination, for id: String) {
         batch.update(id) { $0.destination = destination }
         save()
+    }
+
+    /// Ukáže v panelu starší kartu, ať jde opravit.
+    func select(_ id: String) { lastItemId = id }
+
+    /// Víc kusů stejné karty bez skenování každého zvlášť.
+    func setQuantity(_ quantity: Int, for id: String) {
+        rewriting(id) { $0.update(id) { $0.quantity = max(1, quantity) } }
     }
 
     func toggleFoil(_ id: String) {
@@ -221,7 +262,9 @@ final class ScanController {
         quickDeckId = nil
         batch = ScanBatch(target: target, startedAt: now)
         lastItemId = nil
-        live = LiveScanState()
+        live = LiveScanner()
+        pending = []
+        session += 1
         waitingForRemoval = false
         store.clear()
     }
@@ -272,7 +315,7 @@ extension ScanLookup {
         bySetNumber: { set, number, lang in
             var url = scryfallAPI.appending(path: "cards").appending(path: set.lowercased()).appending(path: number)
             if let lang, !lang.isEmpty { url = url.appending(path: lang.lowercased()) }
-            return try await ScryfallClient.shared.get(url).map(parseScanCard)
+            return try await fetchCard(url).map(parseScanCard)
         },
         byName: { name, exact, lang in
             let quoted = name.replacingOccurrences(of: "\"", with: "")
@@ -283,12 +326,12 @@ extension ScanLookup {
                 URLQueryItem(name: "include_multilingual", value: "true"),
                 URLQueryItem(name: "order", value: "released"), URLQueryItem(name: "dir", value: "desc")
             ])
-            let body = try await ScryfallClient.shared.get(url)
+            let body = try await fetchCard(url)
             return (body?["data"]?.arrayValue ?? []).map(parseScanCard)
         },
         fuzzy: { name in
             let url = scryfallAPI.appending(path: "cards/named").appending(queryItems: [URLQueryItem(name: "fuzzy", value: name)])
-            return try await ScryfallClient.shared.get(url).map(parseScanCard)
+            return try await fetchCard(url).map(parseScanCard)
         },
         printings: { card in
             // Všechny tisky ve všech jazycích; bez oracle id aspoň podle přesného anglického jména.
@@ -307,8 +350,20 @@ extension ScanLookup {
                 page += 1
             }
             return result
+        },
+        byId: { id in
+            try await fetchCard(scryfallAPI.appending(path: "cards").appending(path: id)).map(parseScanCard)
         }
     )
+}
+
+/// Dotaz, kterému Scryfall nerozumí (400, 422: samé interpunkce z OCR), je „nic“, ne výpadek sítě.
+private func fetchCard(_ url: URL) async throws -> JSONValue? {
+    do {
+        return try await ScryfallClient.shared.get(url)
+    } catch ScryfallClient.Failure.status(let code) where (400..<500).contains(code) && code != 429 {
+        return nil
+    }
 }
 
 // swiftlint:disable:next force_unwrapping

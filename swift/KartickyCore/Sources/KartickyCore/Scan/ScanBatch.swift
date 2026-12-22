@@ -103,11 +103,13 @@ public struct ScanBatch: Codable, Hashable, Sendable {
         items.removeAll { $0.id == id }
     }
 
-    /// Vymění kartu za jinou edici nebo jazyk; tím je zkontrolovaná.
+    /// Vymění kartu za jinou edici, jazyk nebo úplně jinou kartu; tím je zkontrolovaná.
     public mutating func replace(_ id: String, with card: CardPrinting) {
         update(id) { item in
             let old = item.card
-            item.alternatives = [old] + item.alternatives.filter { $0.id != card.id && $0.id != old.id }
+            // Tisky té špatně přečtené karty u jiné karty nemají co dělat.
+            let same = old.oracleId == nil || card.oracleId == nil || old.oracleId == card.oracleId
+            item.alternatives = same ? [old] + item.alternatives.filter { $0.id != card.id && $0.id != old.id } : []
             item.card = card
             item.checkReason = nil
             item.editionGuessed = nil

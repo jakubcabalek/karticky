@@ -6,9 +6,9 @@ import SwiftUI
 
 // MARK: - Potvrzení
 
-/// Velké potvrzení uprostřed rámečku: zelená fajfka, „Uloženo · vyndej kartu“, obrázek karty,
+/// Velké potvrzení uprostřed rámečku: zelená fajfka, „Uloženo · přilož další“, obrázek karty,
 /// jméno v jazyce karty, edice a kam šla. U nejisté karty oranžový vykřičník (zkontroluje se pak
-/// v seznamu). `removeCard`: karta pořád leží v rámečku a skener čeká, až ji uživatel vyndá.
+/// v seznamu). `removeCard`: karta pořád leží v rámečku; další jde položit rovnou na ni.
 struct ScanConfirmation: View {
     let item: ScanItem
     let destination: String?
@@ -55,10 +55,10 @@ struct ScanConfirmation: View {
         .accessibilityLabel("\(status): \(item.card.printedName ?? item.card.name), \(edition)")
     }
 
-    /// „Uloženo · vyndej kartu“; po vyndání karty jen „Uloženo“.
+    /// „Uloženo · přilož další“; po vyndání karty jen „Uloženo“.
     private var status: String {
         let done = saved ? String(localized: "Uloženo") : String(localized: "Přidáno")
-        return removeCard ? done + " · " + String(localized: "vyndej kartu") : done
+        return removeCard ? done + " · " + String(localized: "přilož další") : done
     }
 
     /// „Magic 2010 · 146 · foil“: edice a provedení, které se uložily.
@@ -116,7 +116,38 @@ struct ScannedCardRow: View {
         if item.card.printedName != nil, item.card.printedName != item.card.name { parts.append(item.card.name) }
         parts.append("\(item.card.set.uppercased()) \(item.card.collectorNumber)")
         if item.finish == .foil { parts.append(String(localized: "foil")) }
+        if item.editionGuessed == true, item.checkReason == nil { parts.append(String(localized: "edice odhadem")) }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Počet kusů: čtyři stejné karty stačí naskenovat jednou.
+struct ScanQuantity: View {
+    let quantity: Int
+    let onChange: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button("Ubrat kus", "minus") { onChange(quantity - 1) }
+                .disabled(quantity <= 1)
+            Text(verbatim: "\(quantity)×")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(Color.kartickyHeading)
+                .frame(minWidth: 28)
+                .accessibilityLabel("Počet kusů: \(quantity)")
+            button("Přidat kus", "plus") { onChange(quantity + 1) }
+        }
+        .background(Capsule().fill(Color.kartickyChip))
+        .sensoryFeedback(.selection, trigger: quantity)
+    }
+
+    private func button(_ title: LocalizedStringKey, _ systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: systemImage, action: action)
+            .labelStyle(.iconOnly)
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.kartickyHeading)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
     }
 }
 
@@ -164,6 +195,9 @@ struct PrintingPicker: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Zavřít") { dismiss() } }
+                    ToolbarItem(placement: .primaryAction) {
+                        NavigationLink("Jiná karta") { ScanCardSearch(onPick: onPick) }
+                    }
                 }
         }
         .task { await load() }
@@ -225,15 +259,75 @@ struct PrintingPicker: View {
     }
 }
 
+/// „Jiná karta“: sken přečetl úplně jinou kartu, správná se najde podle jména (v jakémkoli jazyce).
+private struct ScanCardSearch: View {
+    let onPick: (CardPrinting) -> Void
+    @State private var query = ""
+    @State private var results: [CardPrinting] = []
+    @State private var phase = PrintingPicker.Phase.empty
+
+    var body: some View {
+        List(results, id: \.id) { card in
+            Button { onPick(card) } label: { PrintingRow(card: card, showsName: true) }
+        }
+        .overlay {
+            switch phase {
+            case .loading where results.isEmpty: ProgressView()
+            case .failed:
+                ContentUnavailableView(
+                    "Hledání se nepovedlo", systemImage: "wifi.exclamationmark", description: Text("Zkontroluj připojení k internetu.")
+                )
+            case .ready where results.isEmpty: ContentUnavailableView.search(text: query)
+            default: EmptyView()
+            }
+        }
+        .navigationTitle("Jiná karta")
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Jméno karty"))
+        .autocorrectionDisabled()
+        .task(id: query) { await search() }
+    }
+
+    private func search() async {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 3 else {
+            results = []
+            phase = .empty
+            return
+        }
+        // Počkat, až se dopíše (Scryfall nechce dotaz na každé písmeno).
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        phase = .loading
+        do {
+            let found = try await ScryfallClient.shared.search("\(text) lang:any", unique: .cards, multilingual: true)
+            guard !Task.isCancelled else { return }
+            results = found
+            phase = .ready
+        } catch {
+            guard !Task.isCancelled else { return }
+            results = []
+            phase = .failed
+        }
+    }
+}
+
 /// Řádek tisku: obrázek, edice, číslo, jazyk a rok.
 private struct PrintingRow: View {
     let card: CardPrinting
+    /// Ve výsledcích hledání jsou různé karty, ne jen tisky jedné.
+    var showsName = false
 
     var body: some View {
         HStack(spacing: 12) {
             CardImage(url: card.imageSmall, name: card.printedName ?? card.name)
                 .frame(width: 44)
             VStack(alignment: .leading, spacing: 3) {
+                if showsName {
+                    Text(card.printedName ?? card.name)
+                        .font(.headline)
+                        .foregroundStyle(Color.kartickyHeading)
+                }
                 Text(card.setName.isEmpty ? card.set.uppercased() : card.setName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.kartickyHeading)
