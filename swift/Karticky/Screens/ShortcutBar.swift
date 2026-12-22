@@ -11,7 +11,7 @@ struct ShortcutBar<Content: View>: View {
         if typeSize.isAccessibilitySize {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) { content }
         } else {
-            HStack(spacing: 8) { content }
+            HStack(spacing: 8) { content }.fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -34,7 +34,7 @@ struct ShortcutLabel: View {
                 .frame(height: 22)
                 .accessibilityHidden(true)
             HStack(spacing: 4) {
-                Text(title)
+                Text(title).multilineTextAlignment(.center)
                 if let count {
                     Text(verbatim: "\(count)").monospacedDigit().foregroundStyle(tint)
                 }
@@ -46,7 +46,7 @@ struct ShortcutLabel: View {
         .foregroundStyle(Color.primary)
         .padding(.horizontal, 4)
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 58)
+        .frame(maxWidth: .infinity, minHeight: 58, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
         .overlay(alignment: .topTrailing) {

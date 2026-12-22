@@ -232,6 +232,7 @@ struct SearchScreen: View {
         HStack(spacing: 4) {
             NavigationLink(value: route) {
                 SearchRow(card: CardSummary(entry: entry, currency: priceDisplay?.currency ?? .eur), badge: badge)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -420,7 +421,7 @@ struct SearchRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(card.name)
                         .font(.body.weight(.semibold))
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
                     Text(verbatim: [card.setCode, card.typeLine].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption)
                         .foregroundStyle(Color.kartickyMuted)

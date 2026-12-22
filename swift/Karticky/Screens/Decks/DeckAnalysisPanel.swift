@@ -261,12 +261,15 @@ struct DeckCardDetailSheet: View {
                 Text("Velitel balíčku")
                 Spacer()
             }
-            Button("Odebrat z balíčku", systemImage: "trash", role: .destructive) {
+            Button(role: .destructive) {
                 dismiss()
                 model.setDeckQuantity(current.key, in: board, of: deckId, to: 0)
+            } label: {
+                Label("Odebrat z balíčku", systemImage: "trash")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .labelStyle(.iconOnly)
-            .frame(minWidth: 44, minHeight: 44)
         }
         .font(.subheadline.weight(.semibold))
     }

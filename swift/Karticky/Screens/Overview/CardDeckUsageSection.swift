@@ -8,6 +8,7 @@ struct CardDeckUsageSection: View {
     let card: CardPrinting
     @Environment(AppModel.self) private var model
     @Environment(\.appLinks) private var links
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var wished = 0
 
     var body: some View {
@@ -22,10 +23,13 @@ struct CardDeckUsageSection: View {
                 ForEach(usage) { item in
                     Button { links.openDeck(item.deckId) } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: item.kind == .physical ? "house.fill" : "cloud.fill")
-                                .foregroundStyle(Color.kartickyAccent)
-                                .frame(width: 28)
-                                .accessibilityHidden(true)
+                            // Při velkém písmu patří místo názvu; „Mám doma / Online návrh“ je i slovy.
+                            if !typeSize.isAccessibilitySize {
+                                Image(systemName: item.kind == .physical ? "house.fill" : "cloud.fill")
+                                    .foregroundStyle(Color.kartickyAccent)
+                                    .frame(width: 28)
+                                    .accessibilityHidden(true)
+                            }
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: item.deckName).font(.body.weight(.semibold))
                                 Text(verbatim: item.kind.label).font(.caption).foregroundStyle(Color.kartickyMuted)

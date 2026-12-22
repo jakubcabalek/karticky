@@ -114,6 +114,7 @@ struct DeckDetailScreen: View {
                     )
                     StatTile(value: Text(verbatim: percent(result.record.expectedRate)), label: Text("průměr u stolu"))
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 WinBar(record: result.record)
                 FormDots(form: result.form)
                 DeckMatchHistory(

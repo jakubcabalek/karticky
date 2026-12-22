@@ -14,6 +14,7 @@ struct GameHubScreen: View {
     @Environment(\.tabReselected) private var tabReselected
 
     @State private var path: [Route] = []
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
@@ -64,6 +65,7 @@ struct GameHubScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($scroll)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
@@ -74,7 +76,10 @@ struct GameHubScreen: View {
                 case .stats: StatsScreen()
                 }
             }
-            .onChange(of: tabReselected) { path = [] }
+            .onChange(of: tabReselected) {
+                if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
+                path = []
+            }
         }
         .fullScreenCover(item: $counter) { start in
             LifeScreen(opensSetup: start == .setup) { counter = nil }

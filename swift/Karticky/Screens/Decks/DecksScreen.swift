@@ -127,7 +127,9 @@ struct DecksScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: DeckRoute.self) { route in
                 switch route {
-                case .deck(let id): DeckDetailScreen(deckId: id) { path.append(.deck($0)) }
+                case .deck(let id):
+                    // Vlastní identita: skok z balíčku do balíčku jinak nechá odrolování a záložku předchozího.
+                    DeckDetailScreen(deckId: id) { path.append(.deck($0)) }.id(id)
                 case .shopping: ShoppingListScreen()
                 case .conflicts: DeckConflictsScreen()
                 case .build: BuildFromCollectionScreen()

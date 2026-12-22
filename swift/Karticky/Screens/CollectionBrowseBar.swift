@@ -13,14 +13,17 @@ struct CollectionBrowseBar: View {
     let collection: [CardEntry]
     let priceUnit: String
     @State private var showsFilters = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Při velkém písmu pod sebou, vedle sebe by se „Řazení“ useklo.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         VStack(alignment: .leading, spacing: 10) {
             KartickySearchField(text: $query, prompt: "Hledat ve sbírce")
-            HStack(spacing: 8) {
+            layout {
                 sortMenu
                 filterButton
-                Spacer(minLength: 0)
             }
             if !filters.isEmpty { activeFilters }
         }

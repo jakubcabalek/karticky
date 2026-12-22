@@ -17,6 +17,19 @@ struct WishlistScreen: View {
         List {
             ScreenHeader("Chci", lore: "Karty, po kterých toužíš", compact: true)
                 .kartickyHeaderRow()
+            // Řádek seznamu, ne vrstva přes něj: při velkém písmu se dá odrolovat až k tlačítku.
+            if wishlist.isEmpty {
+                ContentUnavailableView {
+                    Label("Seznam Chci je prázdný", systemImage: "star")
+                } description: {
+                    Text("Najdi kartu a dej u ní Chci. Tady pak hlídáme její cenu.")
+                } actions: {
+                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }.buttonStyle(.gold)
+                }
+                .foregroundStyle(Color.kartickyLore)
+                .padding(.top, 24)
+                .kartickyHeaderRow()
+            }
             if !alerts.isEmpty {
                 Section {
                     ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
@@ -31,18 +44,6 @@ struct WishlistScreen: View {
             }
         }
         .kartickyList()
-        .overlay {
-            if wishlist.isEmpty {
-                ContentUnavailableView {
-                    Label("Seznam Chci je prázdný", systemImage: "star")
-                } description: {
-                    Text("Najdi kartu a dej u ní Chci. Tady pak hlídáme její cenu.")
-                } actions: {
-                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }.buttonStyle(.gold)
-                }
-                .foregroundStyle(Color.kartickyLore)
-            }
-        }
         .kartickyNavigationTitle("Chci")
         .toolbar {
             if !wishlist.isEmpty {
