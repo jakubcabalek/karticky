@@ -140,6 +140,8 @@ enum Count: Hashable, Sendable {
     case totalPower(flyingOnly: Bool)
     /// Oddanost barvě: barevné symboly v nákladech tvých permanentů (CR 700.5).
     case devotion(ManaMask)
+    /// Útočící bytosti hráče (Embercleave: sleva jen v boji).
+    case attackingCreatures
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
@@ -212,6 +214,8 @@ enum Effect: Hashable, Sendable {
     case edict(Int)
     case steal(PermFilter)
     case tokens(Amount, power: Int, toughness: Int, keywords: Abilities, subtype: String)
+    /// „Sacrifice them at the beginning of the next end step“: žetony z předchozího `.tokens` jsou jen do konce tahu.
+    case sacrificeNewTokensAtEnd
     case treasure(Amount)
     case rampLand(count: Int, tapped: Bool)
     case landToHand(Int)
@@ -695,6 +699,9 @@ struct PermanentFilter: Hashable, Sendable {
     var nonlegendary = false
     var basic = false
     var maxPower: Int?
+    /// „a 1/1 creature“ (Lovestruck Beast): přesná síla a odolnost.
+    var exactPower: Int?
+    var exactToughness: Int?
 }
 
 /// Nahrazovací nebo předcházecí efekt na zranění (CR 614.1a, 615): od koho, komu a co se se zraněním stane.
@@ -972,6 +979,7 @@ struct EngineCard: Sendable {
         if castMulticolored && spell.colors.nonzeroBitCount < 2 { return false }
         if castColorless && spell.colors != 0 { return false }
         if !castSubtypes.isEmpty && !castSubtypes.contains(where: spell.isType) { return false }
+        if castAdventure && spell.layout != "adventure" { return false }
         return true
     }
     /// Kapitoly ságy (I, II, III …): první při příchodu, další v dalších tazích, po poslední se obětuje.
@@ -993,6 +1001,10 @@ struct EngineCard: Sendable {
     var colors: ManaMask = 0
     /// Spouštěč seslání jen na historické kouzlo (artefakt, legendární, sága).
     var castHistoric = false
+    /// „Whenever you cast a creature spell that has an Adventure“ (Edgewall Innkeeper).
+    var castAdventure = false
+    /// „…, if ~ has fewer than three +1/+1 counters on it, …“ (CR 603.4): spouštěč jen pod tímhle počtem žetonů.
+    var castCounterCap: Int?
     /// „Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player“.
     var teamDamageCountersOnly = false
     /// Avacyn, Angel of Horror: tvoje umřelé netokenové bytosti se vrátí na začátku dalšího end stepu.

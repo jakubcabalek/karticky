@@ -1086,6 +1086,9 @@ extension EngineGame {
             case .edictLostLifeGreatestPower:
                 let hit = opponents(of: seat).filter { other in players[other].lostLifeThisTurn && battlefield.contains { $0.controller == other && $0.isCreature } }
                 value = hit.isEmpty ? nil : 25 + 20 * Double(hit.count)
+            case .sacrificeNewTokensAtEnd:
+                // Žetony jen na jeden útok: méně než trvalé, a po boji nemají cenu.
+                total -= precombat ? 15 : 35
             case .untapCountered:
                 value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
             case .raiseTribe(let subtype):

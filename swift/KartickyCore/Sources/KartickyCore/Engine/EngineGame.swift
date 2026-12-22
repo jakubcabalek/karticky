@@ -164,6 +164,8 @@ struct Permanent {
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
+    /// Žeton, který se obětuje na začátku dalšího end stepu (Chandra, Acolyte of Flame).
+    var sacrificeAtEndStep = false
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -769,6 +771,7 @@ final class EngineGame {
     func endTurn() {
         let seat = active
         for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
+        for permanent in battlefield where permanent.sacrificeAtEndStep { remove(permanent.id, to: .graveyard) }
         if players[seat].alive {
             let unlimited = battlefield.contains { $0.controller == seat && cards[$0.card].noMaxHandSize }
             while !unlimited && players[seat].hand.count > 7 { discard(seat, 1) }
@@ -1031,6 +1034,8 @@ final class EngineGame {
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
+        if let power = filter.exactPower, permanent.power != power { return false }
+        if let toughness = filter.exactToughness, permanent.toughness != toughness { return false }
         if filter.excludedSubtypes.contains(where: model.isType) || !filter.excludedTypes.isDisjoint(with: permanent.types) { return false }
         return true
     }
@@ -1531,6 +1536,7 @@ final class EngineGame {
                 push(watch.effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
             }
             guard let effects = source.triggers[.cast], source.castTriggers(on: model) else { continue }
+            if let cap = source.castCounterCap, permanent.counters >= cap { continue }
             // „Your first / second … spell each turn“: kolikáté takové kouzlo hráče v tomto tahu to je.
             if let nth = source.castNth, players[seat].castThisTurn.filter({ source.castTriggers(on: cards[$0]) }).count != nth { continue }
             // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
@@ -1796,6 +1802,7 @@ final class EngineGame {
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count
         case .creatures: return mine(\.isCreature)
+        case .attackingCreatures: return mine { $0.isCreature && $0.attacking != nil }
         case .party: return partySize(seat)
         case .artifacts: return mine { $0.types.contains(.artifact) }
         case .enchantments: return mine { $0.types.contains(.enchantment) }
@@ -2056,6 +2063,11 @@ final class EngineGame {
             let model = cards.count - 1
             for _ in 0..<count { enter(model, controller: controller, token: true) }
             trigger(.tokensCreated, of: controller)
+        case .sacrificeNewTokensAtEnd:
+            let model = cards.count - 1
+            for index in battlefield.indices where battlefield[index].card == model && battlefield[index].isToken {
+                battlefield[index].sacrificeAtEndStep = true
+            }
         case .treasure(let amount):
             var treasure = EngineCard.token(power: 0, toughness: 0, keywords: [], subtype: "Treasure")
             treasure.types = .artifact

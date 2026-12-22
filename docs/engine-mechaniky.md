@@ -334,3 +334,11 @@ Trample přebytek nad zbývající věrností jde jeho ovladateli. Když planesw
 
 Oživené země: „with all creature types“ (Mutavault, Faceless Haven) a „… until end of turn and can't be blocked this turn“
 (keyruny) se teď čtou; typy bytostí u oživené země engine nesleduje.
+
+## Opravy ze srovnání s Forge (docs/forge-srovnani.md)
+
+- Embercleave: „costs {1} less for each attacking creature you control“ je `SelfReduction.counted(.attackingCreatures)`, mimo boj bez slevy.
+- Spouštěč seslání s podmínkou „if ~ has fewer than N +1/+1 counters on it“ (CR 603.4): `castCounterCap` (Runaway Steam-Kin max 4/4).
+- „Whenever you cast a … spell that has an Adventure“: `castAdventure`. Jiné „spell that …“ filtry (targets, convoke) se zatím nečtou, dřív se mylně spouštěly na každé kouzlo.
+- Dočasné žetony „… they gain haste. Sacrifice them at the beginning of the next end step“: `.sacrificeNewTokensAtEnd`, `Permanent.sacrificeAtEndStep`.
+- Podmínka „you control a 1/1 creature“: `PermanentFilter.exactPower/exactToughness` (Lovestruck Beast).
