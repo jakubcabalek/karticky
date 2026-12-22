@@ -10,7 +10,7 @@ private enum ThemePatterns {
     /// „Until end of turn, ~ becomes a 4/4 white and blue Elemental creature with flying and vigilance. It's still a land.“
     /// „Until end of turn, ~ becomes a 2/1 blue and red Elemental artifact creature.“ (keyruny)
     static let animate = Rx(
-        #"^(?:until end of turn, )?~ becomes an? (\d+)/(\d+) ([a-z ]*?)creature(?: with ([a-z, ]+?))?(?: until end of turn)?\.(?: it's still a land\.)?(?: it can't be blocked this turn\.)?$"#
+        #"^(?:until end of turn, )?~ becomes an? (\d+)/(\d+) ([a-z ]*?)creature(?: with ([a-z, ]+?))?(?: until end of turn)?( and can't be blocked this turn)?\.(?: it's still a land\.)?(?: it can't be blocked this turn\.)?$"#
     )
     static let selfTrigger = Rx(#"^(?:when|whenever) ~ (?:attacks|blocks|becomes blocked|blocks or becomes blocked|enters), it gets \+(\d+)/\+(\d+) until end of turn\.?$"#)
     static let selfMinus = Rx(#"^~ gets \+(\d+)/-(\d+) until end of turn\.?$"#)
@@ -76,14 +76,16 @@ func themeEffects(_ text: String) -> [Effect]? {
         return [.pumpSelf(power: .fixed(Int(match[1]) ?? 0), toughness: .fixed(Int(match[2]) ?? 0), keywords: [])]
     }
     if let match = ThemePatterns.animate.first(body) {
-        let keywords = Abilities.parse(match[4])
+        // „With vigilance and all creature types“ (Mutavault, Faceless Haven): typy bytostí engine u oživené země nesleduje.
+        let listing = match[4].replacingOccurrences(of: "all creature types", with: "")
+        let keywords = Abilities.parse(listing)
         // Schopnost, kterou engine nezná („with ward {3}“ apod.), by se ztratila: taková věta zůstane nepřečtená.
-        let known = match[4].split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
+        let known = listing.split(whereSeparator: { $0 == "," || $0 == " " }).map(String.init)
             .filter { !["and", ""].contains($0) }
         let listed = Abilities.names.map(\.0).joined(separator: " ")
         guard known.allSatisfy({ listed.contains($0) }) else { return nil }
         var granted = keywords
-        if body.contains("it can't be blocked this turn") { granted.insert(.unblockable) }
+        if body.contains("it can't be blocked this turn") || !match[5].isEmpty { granted.insert(.unblockable) }
         return [.animate(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0, keywords: granted)]
     }
     if let match = ThemePatterns.selfMinus.first(body) {
