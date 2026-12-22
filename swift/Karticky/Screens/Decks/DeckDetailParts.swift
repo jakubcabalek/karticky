@@ -302,7 +302,7 @@ struct DeckCardArtRow: View {
             .allowsHitTesting(false)
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xD9A653, opacity: isCommander ? 0.8 : 0.35), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isCommander ? Color.kartickyAccent : Color.kartickyHairline, lineWidth: 1))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .task(id: artURL) {
@@ -318,8 +318,8 @@ struct DeckCardArtRow: View {
 
 /// Než se ilustrace načte (nebo bez sítě): barvy karty do tmava.
 private func placeholderColors(_ colors: [ManaColor]) -> [Color] {
-    let dark = Color(hex: 0x1A140F)
-    return colors.isEmpty ? [Color(hex: 0x3A2E22), dark] : colors.map { $0.color.opacity(0.7) } + [dark]
+    let dark = Color(hex: 0x15171D)
+    return colors.isEmpty ? [Color(hex: 0x2A2E38), dark] : colors.map { $0.color.opacity(0.7) } + [dark]
 }
 
 /// Hustý textový řádek: počet, jméno a mana; žlutě když karta ve sbírce chybí.

@@ -22,7 +22,7 @@ public struct CardShape: InsettableShape {
     }
 }
 
-/// Obrázek karty ze Scryfallu s cache na disku a tenkým zlatým okrajem. Obrázek se nikdy neořezává
+/// Obrázek karty ze Scryfallu s cache na disku a tenkou světlou hranou. Obrázek se nikdy neořezává
 /// (řádek s autorem a copyrightem zůstává), jen se zaoblí rohy jako u karty.
 /// Bez adresy nebo bez sítě se ukáže placeholder v barvách karty s názvem.
 public struct CardImage: View {
@@ -54,8 +54,8 @@ public struct CardImage: View {
         }
         .aspectRatio(CardShape.aspectRatio, contentMode: .fit)
         .clipShape(CardShape())
-        // Tenký zlatý okraj jako v návrhu (box-shadow 0 0 0 1px rgba(217,166,83,0.45)).
-        .overlay(CardShape().strokeBorder(Color(hex: 0xD9A653, opacity: 0.45), lineWidth: 1))
+        // Tenká světlá hrana, ať tmavé karty nesplynou s pozadím.
+        .overlay(CardShape().strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
         .accessibilityElement()
         .accessibilityLabel(name)
         .accessibilityAddTraits(.isImage)
@@ -115,7 +115,7 @@ extension ManaColor {
     static func placeholderStops(_ colors: [ManaColor]) -> [Color] {
         let gradient = (colors.first ?? .colorless).lifeGradient
         guard colors.count > 1 else { return [gradient[0], gradient[1], gradient[2]] }
-        return colors.map { $0.lifeGradient[1] } + [Color(hex: 0x1A1714)]
+        return colors.map { $0.lifeGradient[1] } + [Color(hex: 0x15171D)]
     }
 }
 

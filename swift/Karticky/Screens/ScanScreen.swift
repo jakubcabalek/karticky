@@ -66,7 +66,7 @@ struct ScanScreen: View {
                     }
                 }
             }
-            .background(Color(hex: 0x0B0908))
+            .background(Color(hex: 0x050608))
             .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { shortScreen = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $reviewing) {
@@ -110,7 +110,7 @@ struct ScanScreen: View {
                 Spacer()
                 Text(screenTitle)
                     .font(.cinzel(18, relativeTo: .headline))
-                    .foregroundStyle(Color(hex: 0xF3E6C8))
+                    .foregroundStyle(Color.white)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 roundButton(torch ? "Zhasnout" : "Posvítit", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill") {
@@ -120,7 +120,7 @@ struct ScanScreen: View {
             if !shortScreen || typeSize.isAccessibilitySize {
                 Text(loreText)
                     .font(.lore(16))
-                    .foregroundStyle(Color(hex: 0xD8C49C))
+                    .foregroundStyle(Color.white.opacity(0.68))
                     .multilineTextAlignment(.center)
             }
             // „Z fotek“ (PhotoScanButton) v řádku, když se vejde bez lámání (i jen jako ikona); jinak pod ním.
@@ -157,16 +157,16 @@ struct ScanScreen: View {
             HStack(spacing: 6) {
                 if !typeSize.isAccessibilitySize {
                     // Při největším písmu se „Ukládat do“ lámalo uprostřed slova; cíl stačí sám.
-                    Text("Ukládat do").foregroundStyle(Color(hex: 0xBFA67A))
+                    Text("Ukládat do").foregroundStyle(Color.white.opacity(0.68))
                 }
-                Text(targetTitle).foregroundStyle(Color(hex: 0xEDE2CC))
-                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color(hex: 0xD9A653))
+                Text(targetTitle).foregroundStyle(Color.white)
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color.kartickyAccentFill)
             }
             .font(.subheadline.weight(.semibold))
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
-            .background(Capsule().fill(Color(hex: 0x1C1610, opacity: 0.9)))
-            .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
+            .background(Capsule().fill(Color(hex: 0x101217, opacity: 0.9)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         }
     }
 
@@ -251,7 +251,7 @@ struct ScanScreen: View {
             .frame(maxWidth: 230, maxHeight: 320)
             .overlay(alignment: .bottom) {
                 if scan.isIdentifying {
-                    ProgressView().tint(Color(hex: 0xD9A653)).padding(.bottom, 16)
+                    ProgressView().tint(Color.kartickyAccentFill).padding(.bottom, 16)
                 }
             }
             .overlay {
@@ -259,7 +259,7 @@ struct ScanScreen: View {
                     Text("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
                         .font(.subheadline)
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Color(hex: 0xF3E6C8))
+                        .foregroundStyle(Color.white)
                         .padding()
                 }
             }
@@ -278,7 +278,7 @@ struct ScanScreen: View {
                 if let hint = scan.hint {
                     Text(hint)
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Color(hex: 0xF3E6C8))
+                        .foregroundStyle(Color.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(Capsule().fill(.black.opacity(0.7)))
@@ -310,7 +310,7 @@ extension ScanScreen {
             } else {
                 Text("Zatím žádná karta. Přilož první kartu do rámečku, jménem nahoru.")
                     .font(.subheadline)
-                    .foregroundStyle(Color(hex: 0xB9AE9F))
+                    .foregroundStyle(Color.white.opacity(0.68))
             }
             if !scan.batch.items.isEmpty {
                 if !typeSize.isAccessibilitySize, !shortScreen, scan.waitingForChoice == nil { recentStrip }
@@ -322,10 +322,10 @@ extension ScanScreen {
         .fixedSize(horizontal: false, vertical: true)
         .background {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Color(hex: 0x16100B, opacity: 0.92))
+                .fill(Color(hex: 0x101217, opacity: 0.92))
                 .overlay(
                     RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .strokeBorder(Color(hex: 0xD9A653, opacity: 0.4), lineWidth: 1)
+                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
                 )
         }
         .padding(.horizontal, 12)
@@ -344,7 +344,7 @@ extension ScanScreen {
             if more > 0 {
                 Text("+ \(more) dalších")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color(hex: 0xBFA67A))
+                    .foregroundStyle(Color.white.opacity(0.68))
             }
             Spacer(minLength: 0)
         }
@@ -360,10 +360,10 @@ extension ScanScreen {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Naskenováno: \(scan.batch.cardCount) karet")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color(hex: 0xF3E6C8))
+                    .foregroundStyle(Color.white)
                 Text(footerDetail)
                     .font(.footnote)
-                    .foregroundStyle(Color(hex: 0xBFA67A))
+                    .foregroundStyle(Color.white.opacity(0.68))
             }
             Spacer(minLength: 0)
             Button(scan.batch.target.isQuick || scan.batch.items(for: .newDeck).isEmpty ? "Hotovo" : "Hotovo, uložit balíček") {
@@ -389,9 +389,9 @@ extension ScanScreen {
         Button(title, systemImage: systemImage, action: action)
             .labelStyle(.iconOnly)
             .font(.body.weight(.semibold))
-            .foregroundStyle(Color(hex: 0xF3EEE7))
+            .foregroundStyle(Color.white)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color(hex: 0x1E1A16, opacity: 0.7)))
+            .background(Circle().fill(Color(hex: 0x101217, opacity: 0.7)))
     }
 }
 
@@ -419,7 +419,7 @@ private struct LastCardPanel: View {
                 ) {
                     Text(formatPrice(price, .eur))
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color(hex: 0xF0CF8A))
+                        .foregroundStyle(Color.white)
                 }
             }
             let layout = typeSize.isAccessibilitySize
@@ -455,7 +455,7 @@ private struct ChoosePanel: View {
             ScannedCardRow(item: item)
             Text("Kam s ní?")
                 .font(.cinzel(15, relativeTo: .headline))
-                .foregroundStyle(Color(hex: 0xF3E6C8))
+                .foregroundStyle(Color.white)
             LazyVGrid(columns: columns, spacing: 8) {
                 Button("Do sbírky", systemImage: "square.grid.2x2") { onChoose(.collection) }
                 Button("Chci", systemImage: "star") { onChoose(.wishlist) }
@@ -472,7 +472,7 @@ private struct ChoosePanel: View {
             .buttonStyle(ScanChipStyle(wide: true))
             Button("Zahodit", systemImage: "xmark", role: .destructive, action: onDiscard)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color(hex: 0xB9AE9F))
+                .foregroundStyle(Color.white.opacity(0.68))
         }
     }
 }

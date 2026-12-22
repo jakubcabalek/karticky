@@ -19,7 +19,7 @@ public struct ColorIdentityGradient: View {
             )
             if fadesOut {
                 LinearGradient(
-                    colors: [.clear, Color(.systemBackground)], startPoint: .top, endPoint: .bottom
+                    colors: [.clear, Color.kartickyBackground], startPoint: .top, endPoint: .bottom
                 )
             }
         }

@@ -1,12 +1,12 @@
 import SwiftUI
 
-// Fantasy povrch nad systémovým ovládáním (docs/swiftui-design.md, „Zásady“): pozadí se září,
-// titulek v Cinzelu s lore podtitulkem, zlacené panely, ornament, zlatá tlačítka a kapsle.
+// Povrch aplikace nad systémovým ovládáním (docs/swiftui-design.md): pozadí s aurou, titulek
+// v titulkovém písmu, panely odlišené jasem, nadpis sekce, hlavní a vedlejší tlačítko, kapsle.
 
 // MARK: - Pozadí
 
-/// Pozadí obrazovky: téměř černé teplé s jemnou zlatavou září nahoře (`#2E2014` → `#0D0A08`),
-/// ve světlém režimu pergamen.
+/// Pozadí obrazovky: inkoust s jemnou aurou nahoře (jiskra vpravo, modrá vlevo). Aura je to jediné,
+/// co na pozadí svítí; ve světlém režimu je sotva znát.
 public struct KartickyBackground: View {
     @Environment(\.colorScheme) private var scheme
 
@@ -15,27 +15,31 @@ public struct KartickyBackground: View {
     public var body: some View {
         let dark = scheme == .dark
         Rectangle()
-            .fill(Color(hex: dark ? 0x0D0A08 : 0xF4EBD8))
+            .fill(Color.kartickyBackground)
             .overlay {
                 GeometryReader { proxy in
-                    // CSS: radial-gradient(120% 55% at 50% -8%, #2E2014, #0D0A08 62%)
                     let width = proxy.size.width
-                    Ellipse()
-                        .fill(RadialGradient(
-                            colors: [Color(hex: dark ? 0x2E2014 : 0xFFF8E8), Color(hex: dark ? 0x2E2014 : 0xFFF8E8, opacity: 0)],
-                            center: .center, startRadius: 0, endRadius: width * 0.62
-                        ))
-                        .frame(width: width * 1.6, height: width * 1.1)
-                        .position(x: width / 2, y: -width * 0.08)
+                    ZStack {
+                        aura(Color(hex: 0xFF7A33, opacity: dark ? 0.20 : 0.10), radius: width * 0.75)
+                            .position(x: width * 0.9, y: -width * 0.1)
+                        aura(Color(hex: 0x4A9DF0, opacity: dark ? 0.10 : 0.07), radius: width * 0.6)
+                            .position(x: 0, y: 0)
+                    }
                 }
             }
             .ignoresSafeArea()
             .accessibilityHidden(true)
     }
+
+    private func aura(_ color: Color, radius: CGFloat) -> some View {
+        Circle()
+            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: radius))
+            .frame(width: radius * 2, height: radius * 2)
+    }
 }
 
 public extension View {
-    /// Pozadí obrazovky se září; seznamy ztratí své systémové šedé pozadí.
+    /// Pozadí obrazovky s aurou; seznamy ztratí své systémové šedé pozadí.
     func kartickyScreenBackground() -> some View {
         scrollContentBackground(.hidden)
             .background { KartickyBackground() }
@@ -44,8 +48,8 @@ public extension View {
 
 // MARK: - Titulek
 
-/// Titulek obrazovky v Cinzelu, pod ním nejvýš jeden lore podtitulek v kurzívě,
-/// vpravo volitelný prvek (erb profilu, tlačítko). Hlavní záložky mají 32 pt, podobrazovky
+/// Titulek obrazovky v titulkovém písmu, pod ním nejvýš jeden podtitulek (parametr `lore`),
+/// vpravo volitelný prvek (profil, tlačítko). Hlavní záložky mají 36 pt, podobrazovky
 /// a listy `compact` 28 pt; v navigační liště se titulek neopakuje (`kartickyNavigationTitle`).
 public struct ScreenHeader<Trailing: View>: View {
     private let title: Text
@@ -77,17 +81,17 @@ public struct ScreenHeader<Trailing: View>: View {
 
     public var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 title
-                    .font(.cinzel(compact ? 28 : 32, relativeTo: compact ? .title : .largeTitle))
-                    .tracking(0.4)
+                    .font(.display(compact ? 28 : 36, relativeTo: compact ? .title : .largeTitle))
+                    .tracking(compact ? -0.5 : -0.9)
                     .foregroundStyle(Color.kartickyHeading)
                     .accessibilityAddTraits(.isHeader)
                     .minimumScaleFactor(0.6)
                     .lineLimit(compact ? 2 : 1)
                 if let lore {
                     lore
-                        .font(.lore(17))
+                        .font(.subheadline)
                         .foregroundStyle(Color.kartickyLore)
                 }
             }
@@ -108,7 +112,7 @@ public extension ScreenHeader where Trailing == EmptyView {
     }
 }
 
-/// Erb s iniciálami nebo symbolem (profil vpravo nahoře ve Sbírce).
+/// Kulaté tlačítko profilu vpravo nahoře (otevírá Nastavení).
 public struct Crest: View {
     private let systemImage: String
 
@@ -119,25 +123,23 @@ public struct Crest: View {
     public var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Color(hex: 0xF0CF8A))
+            .foregroundStyle(Color.kartickyLore)
             .frame(width: 44, height: 44)
             .background {
                 Circle()
-                    .fill(RadialGradient(
-                        colors: [Color(hex: 0x4A3826), Color(hex: 0x1C140D)],
-                        center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: 26
-                    ))
-                    .overlay(Circle().strokeBorder(Color(hex: 0xD9A653, opacity: 0.6), lineWidth: 1))
-                    .padding(4)
+                    .fill(Color.kartickySurfaceRaised)
+                    .overlay(Circle().strokeBorder(Color.kartickyHairline, lineWidth: 1))
+                    .padding(3)
             }
             .contentShape(Circle())
     }
 }
 
-// MARK: - Zlacený panel
+// MARK: - Panel
 
-/// Zlacený panel: přechod `#1D1610 → #130E0A`, zlatý okraj 1 pt, vnitřní záře.
-/// `double` přidá vnitřní rámeček (karta hodnoty sbírky).
+/// Panel: plocha `kartickySurface` s vlasovou linkou na horní hraně a měkkým stínem, bez rámečku.
+/// `double` je hlavní panel obrazovky (hodnota sbírky, rozehraná hra): navíc nádech akcentu v rohu.
+/// Jména `gildedPanel` a `GildedPanel` zůstala z předchozího vzhledu.
 public struct GildedPanelModifier: ViewModifier {
     let cornerRadius: CGFloat
     let double: Bool
@@ -149,36 +151,38 @@ public struct GildedPanelModifier: ViewModifier {
         content
             .background {
                 shape
-                    .fill(LinearGradient(
-                        colors: dark ? [Color(hex: 0x241A11), Color(hex: 0x110C08)] : [Color(hex: 0xFFFBF1), Color(hex: 0xF6ECD6)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
+                    .fill(Color.kartickySurface)
                     .overlay {
-                        // Teplá záře v pravém horním rohu.
-                        shape.fill(RadialGradient(
-                            colors: [Color(hex: 0xD9A653, opacity: dark ? 0.16 : 0.12), .clear],
-                            center: .topTrailing, startRadius: 0, endRadius: 260
-                        ))
+                        if double {
+                            shape.fill(LinearGradient(
+                                colors: [Color(hex: 0xFF7A33, opacity: dark ? 0.16 : 0.10), Color(hex: 0xFF7A33, opacity: 0)],
+                                startPoint: .topTrailing, endPoint: .bottomLeading
+                            ))
+                        }
                     }
+                    .shadow(color: .black.opacity(dark ? 0.35 : 0.06), radius: 14, y: 8)
             }
             .overlay {
-                shape.strokeBorder(Color(hex: 0xD9A653, opacity: double ? 0.45 : 0.32), lineWidth: 1)
-                if double {
-                    RoundedRectangle(cornerRadius: max(0, cornerRadius - 5), style: .continuous)
-                        .strokeBorder(Color(hex: 0xD9A653, opacity: 0.2), lineWidth: 1)
-                        .padding(5)
-                }
+                shape.strokeBorder(
+                    LinearGradient(colors: [Color.kartickyHairline, Color.kartickyHairline.opacity(0.2)], startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1
+                )
             }
     }
 }
 
 public extension View {
-    func gildedPanel(cornerRadius: CGFloat = 18, double: Bool = false) -> some View {
+    func gildedPanel(cornerRadius: CGFloat = 20, double: Bool = false) -> some View {
         modifier(GildedPanelModifier(cornerRadius: cornerRadius, double: double))
+    }
+
+    /// Panel pod novým jménem: `prominent` je hlavní panel obrazovky s nádechem akcentu.
+    func kartickyPanel(cornerRadius: CGFloat = 20, prominent: Bool = false) -> some View {
+        modifier(GildedPanelModifier(cornerRadius: cornerRadius, double: prominent))
     }
 }
 
-/// Zlacený panel jako kontejner s vnitřním odsazením.
+/// Panel jako kontejner s vnitřním odsazením.
 public struct GildedPanel<Content: View>: View {
     private let double: Bool
     private let padding: CGFloat
@@ -194,13 +198,14 @@ public struct GildedPanel<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .gildedPanel(cornerRadius: double ? 22 : 18, double: double)
+            .gildedPanel(cornerRadius: double ? 24 : 20, double: double)
     }
 }
 
-// MARK: - Ornament
+// MARK: - Nadpis sekce
 
-/// Malý nadpis sekce verzálkami s tenkou zlatou linkou, která mizí do stran.
+/// Malý nadpis sekce: verzálky, tichá barva, zarovnaný vlevo s obsahem pod ním.
+/// Jméno `Ornament` zůstalo z předchozího vzhledu (dřív zlatá linka do stran).
 public struct Ornament: View {
     private let text: Text
 
@@ -213,36 +218,70 @@ public struct Ornament: View {
     }
 
     public var body: some View {
-        HStack(spacing: 8) {
-            line(leading: true)
-            text
-                .font(.caption.weight(.bold))
-                .tracking(1.4)
-                .textCase(.uppercase)
-                .foregroundStyle(Color.kartickyAccent)
-                .multilineTextAlignment(.center)
-                .layoutPriority(1)
-            line(leading: false)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        text
+            .font(.caption.weight(.bold))
+            .tracking(0.9)
+            .textCase(.uppercase)
+            .foregroundStyle(Color.kartickyMuted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Ikona řádku v barevném čtverci (rozcestník Hry, Nastavení): barva má 16 % jako podklad.
+public struct IconTile: View {
+    private let systemImage: String
+    private let tint: Color
+    private let size: CGFloat
+
+    public init(systemImage: String, tint: Color = .kartickyAccent, size: CGFloat = 38) {
+        self.systemImage = systemImage
+        self.tint = tint
+        self.size = size
     }
 
-    private func line(leading: Bool) -> some View {
-        LinearGradient(
-            colors: [Color(hex: 0xD9A653, opacity: 0), Color(hex: 0xD9A653, opacity: 0.6)],
-            startPoint: leading ? .leading : .trailing, endPoint: leading ? .trailing : .leading
-        )
-        .frame(minWidth: 12, maxHeight: 1)
-        .frame(height: 1)
-        .accessibilityHidden(true)
+    public var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size * 0.45, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.29, style: .continuous).fill(tint.opacity(0.16)))
+            .accessibilityHidden(true)
     }
 }
 
 // MARK: - Tlačítka a kapsle
 
-/// Hlavní tlačítko: zlatý přechod `#EBC57E → #B9873C`, tmavý text `#241708`, jemný horní lesk.
+/// Hlavní tlačítko: přechod jiskry (`#FFB23E → #FF7A33`), tmavý text, záře pod tlačítkem,
+/// při stisku se pružně zmáčkne. Nejvýš jedno na obrazovku. Jméno `.gold` zůstalo z dřívějška.
 public struct GoldButtonStyle: ButtonStyle {
+    private let cornerRadius: CGFloat
+    private let horizontalPadding: CGFloat
+    @Environment(\.isEnabled) private var enabled
+
+    public init(cornerRadius: CGFloat = 14, horizontalPadding: CGFloat = 18) {
+        self.cornerRadius = cornerRadius
+        self.horizontalPadding = horizontalPadding
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.bold))
+            .foregroundStyle(Color.kartickyOnAccent)
+            .padding(.horizontal, horizontalPadding)
+            .frame(minHeight: 46)
+            .background { GoldFill(cornerRadius: cornerRadius) }
+            .shadow(color: Color.kartickyAccentFill.opacity(enabled ? 0.45 : 0), radius: 10, y: 6)
+            .saturation(enabled ? 1 : 0.2)
+            .opacity(enabled ? 1 : 0.55)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// Vedlejší tlačítko: zvýšená plocha, hlavní barva textu. Vedle hlavního tlačítka nebo samostatně.
+public struct QuietButtonStyle: ButtonStyle {
     private let cornerRadius: CGFloat
     private let horizontalPadding: CGFloat
 
@@ -253,39 +292,65 @@ public struct GoldButtonStyle: ButtonStyle {
 
     public func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.body.weight(.bold))
-            .foregroundStyle(Color(hex: 0x241708))
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color.kartickyHeading)
             .padding(.horizontal, horizontalPadding)
-            .frame(minHeight: 44)
-            .background { GoldFill(cornerRadius: cornerRadius) }
-            .shadow(color: Color(hex: 0xD9A653, opacity: 0.3), radius: 7, y: 4)
+            .frame(minHeight: 46)
+            .background(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).fill(Color.kartickySurfaceRaised))
+            .scaleEffect(configuration.isPressed ? 0.96 : 1)
+            .opacity(configuration.isPressed ? 0.8 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+/// Stisk dlaždice nebo karty: obsah se pružně zmenší, nic dalšího se nemění.
+public struct PressableButtonStyle: ButtonStyle {
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
 public extension ButtonStyle where Self == GoldButtonStyle {
     static var gold: GoldButtonStyle { GoldButtonStyle() }
+    /// Hlavní tlačítko pod novým jménem.
+    static var kartickyPrimary: GoldButtonStyle { GoldButtonStyle() }
 }
 
-/// Zlatý přechod s leskem (tlačítka, vybraná kapsle).
-struct GoldFill: View {
+public extension ButtonStyle where Self == QuietButtonStyle {
+    static var kartickyQuiet: QuietButtonStyle { QuietButtonStyle() }
+}
+
+public extension ButtonStyle where Self == PressableButtonStyle {
+    static var kartickyPressable: PressableButtonStyle { PressableButtonStyle() }
+}
+
+/// Výplň hlavního tlačítka a tlačítka Skenovat: přechod jiskry s leskem na horní hraně.
+public struct GoldFill: View {
     let cornerRadius: CGFloat
 
-    var body: some View {
+    public init(cornerRadius: CGFloat) {
+        self.cornerRadius = cornerRadius
+    }
+
+    public var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         shape
-            .fill(LinearGradient(colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom))
+            .fill(LinearGradient(colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom))
             .overlay(alignment: .top) {
                 shape.strokeBorder(
-                    LinearGradient(colors: [Color(hex: 0xFFF0C8, opacity: 0.6), .clear], startPoint: .top, endPoint: .center),
+                    LinearGradient(colors: [Color.white.opacity(0.45), .clear], startPoint: .top, endPoint: .center),
                     lineWidth: 1
                 )
             }
     }
 }
 
-/// Kapsle seznamu nebo filtru. Vybraná je zlatá, ostatní tmavé se zlatým okrajem.
+/// Kapsle seznamu nebo filtru. Vybraná je obrácená (světlá na tmavém, tmavá na světlém), ostatní plocha.
 public struct KartickyChip<Leading: View, Badge: View>: View {
     private let title: Text
     private let selected: Bool
@@ -306,16 +371,16 @@ public struct KartickyChip<Leading: View, Badge: View>: View {
             badge
         }
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(selected ? Color(hex: 0x241708) : Color.primary)
-        .padding(.horizontal, 14)
+        .foregroundStyle(selected ? Color.kartickyBackground : Color.kartickyHeading)
+        .padding(.horizontal, 15)
         .frame(minHeight: 44)
         .background {
             if selected {
-                GoldFill(cornerRadius: 22)
+                Capsule().fill(Color.kartickyHeading)
             } else {
                 Capsule()
-                    .fill(Color.kartickyChip)
-                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
+                    .fill(Color.kartickySurface)
+                    .overlay(Capsule().strokeBorder(Color.kartickyHairline, lineWidth: 1))
             }
         }
         .contentShape(Capsule())
@@ -351,16 +416,16 @@ public struct PositiveBadge: View {
     public var body: some View {
         text
             .font(.caption.weight(.bold))
-            .foregroundStyle(Color(hex: 0x0F2416))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 1)
-            .background(Capsule().fill(Color(hex: 0x6FCF8E)))
+            .foregroundStyle(Color.kartickyPositive)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.kartickyPositive.opacity(0.16)))
     }
 }
 
 // MARK: - Štítek jazyka
 
-/// Štítek jazyka karty („DE“, „JA“, „IT“) na tmavém podkladu se zlatým okrajem.
+/// Štítek jazyka karty („DE“, „JA“, „IT“) na tmavém podkladu (leží i na obrázku karty).
 public struct LanguageBadge: View {
     private let code: String
 
@@ -372,14 +437,15 @@ public struct LanguageBadge: View {
     public var body: some View {
         Text(verbatim: code)
             .font(.caption2.weight(.heavy))
-            .foregroundStyle(Color(hex: 0xF0CF8A))
-            .padding(.horizontal, 4)
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
             .background(
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Color(hex: 0x120D09))
+                    .fill(Color(hex: 0x0B0C10, opacity: 0.88))
                     .overlay(
                         RoundedRectangle(cornerRadius: 5, style: .continuous)
-                            .strokeBorder(Color(hex: 0xD9A653, opacity: 0.5), lineWidth: 1)
+                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
                     )
             )
             .accessibilityLabel(Locale.current.localizedString(forLanguageCode: code.lowercased()) ?? code)
@@ -388,7 +454,7 @@ public struct LanguageBadge: View {
 
 // MARK: - Rámeček skeneru
 
-/// Zlaté rohy rámečku, do kterého se přikládá karta.
+/// Rohy rámečku, do kterého se přikládá karta: bílé, na živém obraze kamery jsou vidět vždy.
 public struct ScanFrame: View {
     public init() {}
 
@@ -411,7 +477,8 @@ public struct ScanFrame: View {
                 path.addLine(to: CGPoint(x: 0, y: size.height))
                 path.addLine(to: CGPoint(x: 0, y: size.height - arm))
             }
-            .stroke(Color(hex: 0xD9A653), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            .stroke(Color.white, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+            .shadow(color: .black.opacity(0.35), radius: 4)
         }
         .aspectRatio(CardShape.aspectRatio, contentMode: .fit)
         .accessibilityHidden(true)
@@ -419,14 +486,14 @@ public struct ScanFrame: View {
 }
 
 #if DEBUG
-#Preview("Fantasy") {
+#Preview("Povrch") {
     ScrollView {
         VStack(alignment: .leading, spacing: 18) {
-            ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") { Crest() }
+            ScreenHeader("Sbírka") { Crest() }
             GildedPanel(double: true) {
                 VStack(alignment: .leading, spacing: 10) {
                     Ornament("Hodnota pokladu · 12 karet")
-                    Text("1 234,50 €").font(.cinzel(32)).foregroundStyle(Color.kartickyHeading)
+                    Text("1 234,50 €").font(.display(32)).foregroundStyle(Color.kartickyHeading)
                 }
             }
             HStack {
