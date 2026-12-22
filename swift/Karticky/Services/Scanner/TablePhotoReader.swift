@@ -83,7 +83,7 @@ enum TablePhotoReader {
                     // Proužek přes jinou nalezenou kartu není zastrčená karta.
                     let bounds = strip.quad.bounds
                     let covered = rectangles.indices.contains { other in
-                        other != spot.index && bounds.overlap(in: rectangles[other]) > 0.4
+                        other != spot.index && overlap(of: bounds, in: rectangles[other]) > 0.4
                     }
                     guard !covered, let image = straighten(image, strip.quad, height: settings.readHeight / 3, portrait: false, context: context)
                     else { continue }
@@ -97,6 +97,15 @@ enum TablePhotoReader {
             }
         }
         return Result(cards: cards, rectangles: allRectangles, aspect: aspect)
+    }
+
+    /// Kolik plochy obdélníku leží v `other` (0–1); stejný výpočet v KartickyCore není veřejný.
+    private static func overlap(of rectangle: PhotoRectangle, in other: PhotoRectangle) -> Double {
+        let width = min(rectangle.x + rectangle.width, other.x + other.width) - max(rectangle.x, other.x)
+        let height = min(rectangle.y + rectangle.height, other.y + other.height) - max(rectangle.y, other.y)
+        let area = rectangle.width * rectangle.height
+        guard width > 0, height > 0, area > 0 else { return 0 }
+        return width * height / area
     }
 
     /// Text karty tak, jak je, a otočené vzhůru nohama.
