@@ -368,3 +368,7 @@ myriad (kopie útočí na ostatní soupeře, `Permanent.exileAtEndOfCombat`), af
 nesesílá (`plan`) a `reserve` mu nechá manu. Obránce ho zahraje po vyhlášení útoku na útočníka (`respondToAttack`,
 `removalFocus` omezí cíle na bytosti útočící na něj), jinak na konci soupeřova tahu (`respondAtEndOfTurn` v `endTurn`).
 Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.
+
+Bojové triky: instant s jedinou pumpou s pevnými čísly (`trickStats`) se drží do boje. Po blocích ho útočník a pak obránci
+zahrají na bytost, která tím souboj přežije nebo protivníka zabije (`castCombatTricks`, cíl přes `pumpFocus`),
+případně na nezablokovaného útočníka, když tím dorazí obránce.

@@ -398,6 +398,8 @@ final class EngineGame {
     var combatRuleHosts = false
     /// Odstranění v reakci na útok míří jen na útočníky na tohoto hráče (`EngineInstantSpeed`).
     var removalFocus: Int?
+    /// Bojový trik míří na tuhle bytost (`castCombatTricks`).
+    var pumpFocus: Int?
     /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
@@ -2113,7 +2115,8 @@ final class EngineGame {
         case .pump(let power, let toughness, let keywords):
             let ready = battlefield.filter { $0.controller == controller && $0.isCreature && $0.canAct && !$0.tapped }
             let pool = ready.isEmpty ? battlefield.filter { $0.controller == controller && $0.isCreature } : ready
-            if let best = pool.max(by: { $0.power < $1.power }), let index = index(of: best.id) {
+            let focused = pumpFocus.flatMap { id in battlefield.first { $0.id == id && $0.controller == controller } }
+            if let best = focused ?? pool.max(by: { $0.power < $1.power }), let index = index(of: best.id) {
                 battlefield[index].tempPower += value(power)
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)

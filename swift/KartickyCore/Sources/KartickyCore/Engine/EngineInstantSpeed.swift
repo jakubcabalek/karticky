@@ -18,7 +18,7 @@ extension EngineGame {
 
     /// Mana, kterou si hráč nechá na držené odstranění (nejlevnější z ruky), když mu zbyde aspoň na dvě další many.
     func responseReserve(_ seat: Int, available: Int) -> Int {
-        let costs = players[seat].hand.filter { heldForResponse(cards[$0]) }.map { spellCost(seat, $0, fromHand: true).total }
+        let costs = players[seat].hand.filter { heldForResponse(cards[$0]) || trickStats(cards[$0]) != nil }.map { spellCost(seat, $0, fromHand: true).total }
         guard let cheapest = costs.min(), available - cheapest >= 2 else { return 0 }
         return cheapest
     }
@@ -61,5 +61,94 @@ extension EngineGame {
     func allowedByFocus(_ permanent: Permanent) -> Bool {
         guard let focus = removalFocus else { return true }
         return permanent.attacking == focus
+    }
+}
+
+// Bojové triky (CR 509–510): po blocích útočník a pak obránci zahrají instant s pumpou, když tím vyhrají souboj
+// (bytost přežije, nebo zabije protivníka), případně dorazí obránce nezablokovaným útočníkem.
+
+/// Instant „target creature gets +N/+N (and gains …) until end of turn“ z ruky.
+struct CombatTrick {
+    var handIndex: Int
+    var card: Int
+    var power: Int
+    var toughness: Int
+    var keywords: Abilities
+}
+
+extension EngineGame {
+    /// Pumpa s pevnými čísly jako jediný režim instantu.
+    func trickStats(_ model: EngineCard) -> (power: Int, toughness: Int, keywords: Abilities)? {
+        guard model.isInstant, model.counter == nil, !model.cost.hasX, model.modes.count == 1,
+              case .pump(.fixed(let power), .fixed(let toughness), let keywords)? = model.modes.first?.first,
+              power > 0 || toughness > 0 || !keywords.isEmpty else { return nil }
+        return (power, toughness, keywords)
+    }
+
+    private func trickInHand(_ seat: Int) -> CombatTrick? {
+        for (handIndex, card) in players[seat].hand.enumerated() {
+            guard let stats = trickStats(cards[card]), canPay(seat, spellCost(seat, card, fromHand: true)) else { continue }
+            return CombatTrick(handIndex: handIndex, card: card, power: stats.power, toughness: stats.toughness, keywords: stats.keywords)
+        }
+        return nil
+    }
+
+    /// Protivníci bytosti v boji: blokaři útočníka, nebo útočník, kterého bytost blokuje.
+    private func combatPartners(_ permanent: Permanent) -> [Permanent] {
+        if permanent.attacking != nil {
+            return permanent.blockedBy.compactMap { id in battlefield.first { $0.id == id } }
+        }
+        return battlefield.filter { $0.attacking != nil && $0.blockedBy.contains(permanent.id) }
+    }
+
+    /// Co bytost v souboji získá pumpou: přežití a zabití protivníka, oceněné hrozbou.
+    private func trickGain(_ mine: Permanent, _ trick: CombatTrick) -> Double {
+        let partners = combatPartners(mine)
+        guard !partners.isEmpty else { return 0 }
+        var boosted = mine
+        boosted.tempPower += trick.power
+        boosted.tempToughness += trick.toughness
+        boosted.tempKeywords.formUnion(trick.keywords)
+        func survives(_ creature: Permanent) -> Bool {
+            !partners.contains { kills($0, creature) && !strikesFirst(creature, $0) }
+        }
+        func victim(_ creature: Permanent) -> Permanent? {
+            partners.filter { kills(creature, $0) && !strikesFirst($0, creature) }.max { threat($0) < threat($1) }
+        }
+        var gain = 0.0
+        if !survives(mine) && survives(boosted) { gain += threat(mine) }
+        if victim(mine) == nil, let killed = victim(boosted) { gain += threat(killed) }
+        return gain
+    }
+
+    /// Po blocích: útočník, pak obránci zahrají nejvýš jeden trik, který vyhraje souboj nebo dorazí hráče.
+    func castCombatTricks(_ attackerSeat: Int) {
+        guard scriptedBlocks == nil else { return }
+        for seat in [attackerSeat] + opponents(of: attackerSeat) where players[seat].alive && !finished {
+            guard let trick = trickInHand(seat) else { continue }
+            var best: (id: Int, gain: Double)?
+            for mine in battlefield where mine.controller == seat && mine.isCreature {
+                let gain = trickGain(mine, trick)
+                if gain > 0, best == nil || gain > best!.gain { best = (mine.id, gain) }
+            }
+            // Nezablokovaný útočník dorazí obránce.
+            if best == nil, seat == attackerSeat {
+                for mine in battlefield where mine.controller == seat && mine.attacking != nil && mine.blockedBy.isEmpty {
+                    guard let defender = mine.attacking, mine.attackingPermanent == nil else { continue }
+                    let incoming = battlefield.filter { $0.attacking == defender && $0.blockedBy.isEmpty && $0.attackingPermanent == nil }
+                        .reduce(0) { $0 + max(0, $1.power) }
+                    if incoming < players[defender].life && incoming + trick.power >= players[defender].life {
+                        best = (mine.id, 100)
+                        break
+                    }
+                }
+            }
+            guard let best else { continue }
+            pumpFocus = best.id
+            defer { pumpFocus = nil }
+            guard putOnStack(seat, card: trick.card, handIndex: trick.handIndex, commanderSlot: nil, x: 0, mode: 0) else { continue }
+            note(seat, "hraje \(cards[trick.card].name) v boji")
+            resolveStack()
+        }
     }
 }

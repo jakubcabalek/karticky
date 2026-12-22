@@ -310,3 +310,20 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     #expect(game.index(of: attacker.id) == nil)
     #expect(game.index(of: home.id) != nil)
 }
+
+@Test func combatTrickWinsTheBlock() {
+    let game = table()
+    let growth = EngineCard(card("Growth", "Instant", "{G}", text: "Target creature gets +3/+3 until end of turn."))
+    #expect(game.trickStats(growth)?.power == 3)
+    put(game, forest)
+    game.cards.append(growth)
+    game.players[0].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 2, 2))
+    let wall = put(game, creature("Wall", "{2}{W}", "", 3, 3), seat: 1)
+    game.attack(0, [(attacker.id, 1)])
+    // Medvěd 2/2 by proti 3/3 umřel; s pumpou přežije a zeď zabije (pokud ji obránce zablokoval).
+    #expect(game.lastBlocks.contains { $0.blocker == wall.id })
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.index(of: attacker.id) != nil)
+    #expect(game.index(of: wall.id) == nil)
+}
