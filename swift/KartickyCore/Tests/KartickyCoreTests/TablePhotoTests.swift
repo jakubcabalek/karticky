@@ -54,3 +54,26 @@ private func sideways(_ x: Double, _ y: Double, height: Double = 0.2) -> PhotoRe
     #expect(matters(inCombat: card("Enchantment — Aura")))
     #expect(tablePhotoSummary(mine: 2, theirs: 3, missed: 1) == "Na fotce 5 karet: 2 tvoje, 3 soupeřovy, 1 nepřečtená")
 }
+
+@Test func tableSpotsIgnoreHugeRectangleAroundCards() {
+    // Okraj podložky jako obrovský obdélník nesmí schovat karty uvnitř.
+    let mat = PhotoRectangle(x: 0.02, y: 0.02, width: 0.96, height: 0.96)
+    let spots = tableSpots([mat, upright(0.1, 0.1), upright(0.4, 0.12), upright(0.2, 0.7)], imageAspect: aspect)
+    #expect(spots.map(\.index) == [1, 2, 3])
+}
+
+@Test func tableSpotsBoundaryStaysInMiddle() {
+    // Dvě řady na mé straně (bytosti a pod nimi země) a soupeř nahoře: hranice je mezi hráči.
+    let rectangles = [upright(0.1, 0.0), upright(0.4, 0.0), upright(0.1, 0.3), upright(0.4, 0.3), upright(0.2, 0.75)]
+    let spots = tableSpots(rectangles, imageAspect: aspect)
+    #expect(spots.filter { $0.seat == 0 }.count == 4)
+}
+
+@Test func distinctRectanglesMergeDuplicatesFromTiles() {
+    let card = upright(0.1, 0.1)
+    var shifted = card
+    shifted.x += 0.003
+    shifted.confidence = 0.9
+    let other = upright(0.5, 0.1)
+    #expect(distinctRectangles([card, shifted, other]) == [0, 2])
+}
