@@ -35,7 +35,10 @@ public extension CardPrinting {
 public struct ScanClues: Hashable, Sendable {
     /// Řádek se sběratelským číslem (karty od 2020), i s hvězdičkou foilu.
     public var collectorLine: CollectorLine?
-    /// Sběratelské číslo z „123/350“ (starší karty).
+    /// Kód edice a jazyk z řádku „MH3 • IT“, i když se číslo nad ním nepřečetlo.
+    public var set: String?
+    public var lang: String?
+    /// Sběratelské číslo: „123/350“ starších karet, nebo číslo bez přečtené edice.
     public var number: String?
     /// Rok z copyrightu.
     public var year: Int?
@@ -46,8 +49,12 @@ public struct ScanClues: Hashable, Sendable {
 }
 
 nonisolated(unsafe) private let slashNumber = /(?:^|[^0-9])0*([0-9]{1,3})\s*\/\s*[0-9]{2,3}(?:[^0-9]|$)/
-nonisolated(unsafe) private let setLine = /(?:^|\s)([A-Z0-9]{3,5})\s*([•·∙*.\-+°★☆✩✪✭]?)\s*([A-Z]{2,3})(?:[^A-Z]|$)/
-nonisolated(unsafe) private let numberLine = /^(?:([CURMSLTP])\s*)?([0-9OIL]{1,4})([A-Z]?)(?:\s*\/\s*([0-9OIL]{1,4}))?(?:\s+([CURMSLTP]))?(?:\s|$)/
+/// Edice a jazyk s tečkou mezi nimi; `\s+` místo ní jen na začátku řádku a s přesně třemi znaky edice,
+/// jinak by se edice vyčetla i z běžného textu.
+nonisolated(unsafe) private let dottedSet = /(?:^|\s)([A-Z0-9]{3,5})\s*([•·∙*.\-+°★☆✩✪✭])\s*([A-Z]{2,3})(?:[^A-Z]|$)/
+nonisolated(unsafe) private let spacedSet = /^([A-Z0-9]{3})()\s+([A-Z]{2,3})(?:[^A-Z]|$)/
+nonisolated(unsafe) private let numberLine =
+    /^(?:([CURMSLTP])(\s*))?([0-9OQDILZSGB]{1,4})([A-Z]?)(?:\s*\/\s*([0-9OQDILZSGB]{1,4}))?(?:\s+([CURMSLTP]))?(?:\s|$)/
 nonisolated(unsafe) private let yearPattern = /(?:19|20)[0-9]{2}/
 
 public func scanClues(_ lines: [String]) -> ScanClues {
@@ -64,8 +71,13 @@ public func scanClues(_ lines: [String]) -> ScanClues {
             if let last = years.max() { year = last }
         }
     }
+    // Číslo bez edice („0088 C“ a pod ním nečitelný řádek) aspoň rozliší tisky nalezené podle jména.
+    let upper = footerLines.map(collectorText)
+    if number == nil { number = upper.lazy.compactMap { collectorNumber($0, strict: true) }.first }
+    let dotted = upper.lazy.compactMap { $0.firstMatch(of: dottedSet) }.first { printedLanguages[String($0.3)] != nil }
     return ScanClues(
-        collectorLine: edition?.line, number: number, year: year,
+        collectorLine: edition?.line, set: edition?.line.set ?? dotted.map { $0.1.lowercased() },
+        lang: edition?.line.lang ?? dotted.flatMap { printedLanguages[String($0.3)] }, number: number, year: year,
         footer: foldScanText(footerLines.joined(separator: " ")), foil: edition?.foil
     )
 }
@@ -74,54 +86,81 @@ public func scanClues(_ lines: [String]) -> ScanClues {
 /// „0123 R“, novější karty „R 0123“. Tečka mezi edicí a jazykem se čte různě nebo vůbec, u foilu je tam
 /// hvězdička. Řádky čísla a edice nemusí jít přesně po sobě.
 func scanCollectorLine(_ lines: [String]) -> (line: CollectorLine, foil: Bool)? {
-    let upper = lines.map { $0.trimmingCharacters(in: .whitespaces).uppercased() }
-    for index in upper.indices {
-        for match in upper[index].matches(of: setLine) {
-            guard let lang = printedLanguages[String(match.3)], match.1.contains(where: \.isLetter) else { continue }
-            // Číslo bývá nad edicí, při nakloněné kartě i na řádku pod ní.
-            for offset in [-1, 1, -2] where upper.indices.contains(index + offset) {
-                guard let number = collectorNumber(upper[index + offset]) else { continue }
-                return (CollectorLine(set: match.1.lowercased(), number: number, lang: lang), "*★☆✩✪✭".contains(match.2) && !match.2.isEmpty)
+    let upper = lines.map(collectorText)
+    // Řádek s tečkou je jistější než dvě slova vedle sebe.
+    for (pattern, strict) in [(dottedSet, false), (spacedSet, true)] {
+        for index in upper.indices {
+            for match in upper[index].matches(of: pattern) {
+                guard let lang = printedLanguages[String(match.3)], match.1.contains(where: \.isLetter) else { continue }
+                // Číslo bývá nad edicí, při nakloněné kartě i na řádku pod ní.
+                for offset in [-1, 1, -2] where upper.indices.contains(index + offset) {
+                    guard let number = collectorNumber(upper[index + offset], strict: strict) else { continue }
+                    return (CollectorLine(set: match.1.lowercased(), number: number, lang: lang), "*★☆✩✪✭".contains(match.2) && !match.2.isEmpty)
+                }
             }
         }
     }
     // Neznámá značka jazyka: aspoň edice a číslo.
-    return parseCollectorLine(lines.joined(separator: "\n")).map { ($0, false) }
+    return parseCollectorLine(upper.joined(separator: "\n")).map { ($0, false) }
 }
 
-/// „0123 R“, „R 0123“, „0123/280 R“, „0123“ → „123“; jiný text (rok, síla 3/3) = `nil`.
-private func collectorNumber(_ line: String) -> String? {
-    guard let match = line.firstMatch(of: numberLine), match.2.contains(where: \.isNumber) else { return nil }
-    let digits = match.2.replacing("O", with: "0").replacing("I", with: "1").replacing("L", with: "1")
-    var suffix = String(match.3)
+/// Velká písmena; písmena azbuky, která vypadají jako latinka, na latinku (Vision čte „MКC“).
+private func collectorText(_ line: String) -> String {
+    let lookalikes: [Character: Character] = [
+        "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "У": "Y", "Х": "X",
+        "І": "I", "Ѕ": "S", "Ј": "J", "З": "3", "|": "I",
+    ]
+    return String(line.trimmingCharacters(in: .whitespaces).uppercased().map { lookalikes[$0] ?? $0 })
+}
+
+/// „0123 R“, „R 0123“, „0123/280 R“, „0123“ → „123“, „U19“ → „u19“; jiný text (rok, síla 3/3) = `nil`.
+/// `strict`: jen číslo doplněné nulami nebo s vzácností či počtem karet v edici.
+private func collectorNumber(_ line: String, strict: Bool = false) -> String? {
+    guard let match = line.firstMatch(of: numberLine) else { return nil }
+    let raw = match.3
+    let spacedRarity = match.6 != nil || match.2?.isEmpty == false
+    // Samá písmena podobná číslicím („QOBB“ = 0088) jen vedle vzácnosti a s nulou na začátku.
+    guard raw.contains(where: \.isNumber) || (raw.count == 4 && spacedRarity && "OQD".contains(raw.first ?? " ")) else { return nil }
+    let lookalikes: [Character: Character] = ["O": "0", "Q": "0", "D": "0", "I": "1", "L": "1", "Z": "2", "S": "5", "G": "6", "B": "8"]
+    let digits = String(raw.map { lookalikes[$0] ?? $0 })
+    // „U19“: písmeno patří k číslu (Ultimate Masters), „M0001“ je vzácnost bez mezery.
+    if let letter = match.1, match.2?.isEmpty == true, digits.count < 3 {
+        return strict ? nil : (letter + digits).lowercased()
+    }
+    var suffix = String(match.4)
     // „0123R“ bez mezery: R je vzácnost, ne přípona čísla.
-    var rarity = match.1 != nil || match.5 != nil
+    var rarity = match.1 != nil || match.6 != nil
     if digits.count == 4, !suffix.isEmpty, "CURMSLTP".contains(suffix) {
         suffix = ""
         rarity = true
     }
-    let plain = match.4 == nil && digits.count >= 3 && match.0.count == line.count
-    guard rarity || plain || (match.4?.count ?? 0) >= 3 else { return nil }
+    if digits.count == 4, match.5 == nil, let year = Int(digits), (1993...2035).contains(year) { return nil }
+    let total = match.5?.count ?? 0
+    let plain = match.5 == nil && digits.count >= 3 && match.0.count == line.count && (!strict || digits.first == "0")
+    guard (rarity && (!strict || digits.count >= 3)) || plain || total >= 3 else { return nil }
     let number = digits.drop { $0 == "0" }
     return number.isEmpty ? nil : number + suffix.lowercased()
 }
 
-/// Kolik stop printing potvrzuje (ilustrace 4, číslo 3, ilustrátor 2, rok 1). `illustration`: ilustrace
+/// Kolik stop printing potvrzuje (ilustrace 4, číslo 3, edice 3, ilustrátor 2, rok 2). `illustration`: ilustrace
 /// poznaná z obrázku (`ArtIndex`).
 public func printingClueScore(_ card: CardPrinting, _ clues: ScanClues, illustration: String? = nil) -> Int {
     var score = 0
     if let illustration, card.illustrationId == illustration { score += 4 }
     if let number = clues.number, card.collectorNumber.lowercased() == number.lowercased() { score += 3 }
+    if let set = clues.set, card.set == set { score += 3 }
     if let artist = card.artist {
         // Příjmení (poslední slovo jména), ať nevadí „Illus.“ nebo zkomolené křestní jméno.
         // Stejné křestní jméno („Christopher Rush“ a „Christopher Moeller“) tak nic nerozhodne.
         if let surname = foldScanText(artist).split(separator: " ").last.map(String.init), surname.count >= 3,
-           clues.footer.split(separator: " ").contains(Substring(surname)) {
+           clues.footer.split(separator: " ").contains(where: { word in
+               word == surname || (surname.count >= 5 && word.first == surname.first && nameSimilarity(String(word), surname) >= 0.8)
+           }) {
             score += 2
         }
     }
     if let year = clues.year, let released = card.releasedAt.flatMap({ Int($0.prefix(4)) }), abs(released - year) <= 1 {
-        score += 1
+        score += released == year ? 2 : 1
     }
     return score
 }

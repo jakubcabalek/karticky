@@ -139,22 +139,24 @@ private struct ScanMatcher {
     let preferred: [String]
     let lookup: ScanLookup
 
-    private var line: CollectorLine? { reading.clues.collectorLine }
     /// Jazyky podle karty: značka v řádku edice, písmo, slova typového řádku.
     private var hinted: [String] {
-        unique([line?.lang].compactMap { $0 } + languagesFromScript(reading.text) + languagesFromTypeLine(reading.text))
+        unique([reading.clues.lang].compactMap { $0 } + languagesFromScript(reading.text) + languagesFromTypeLine(reading.text))
     }
 
     func identify() async -> ScanIdentification {
         var byLine: CardPrinting?
-        if let line {
-            if let lang = line.lang { byLine = try? await lookup.bySetNumber(line.set, line.number, lang) }
-            if byLine == nil { byLine = try? await lookup.bySetNumber(line.set, line.number, nil) }
-        }
-        if let byLine, await agrees(byLine) {
-            return ScanIdentification(
-                status: .found, method: .collectorLine, printing: byLine, foil: scannedFoil(byLine, reading.clues)
-            )
+        for line in reading.collectorLines {
+            var found: CardPrinting?
+            if let lang = line.lang { found = try? await lookup.bySetNumber(line.set, line.number, lang) }
+            if found == nil { found = try? await lookup.bySetNumber(line.set, line.number, nil) }
+            guard let found else { continue }
+            if await agrees(found, line) {
+                return ScanIdentification(
+                    status: .found, method: .collectorLine, printing: found, foil: scannedFoil(found, reading.clues)
+                )
+            }
+            byLine = byLine ?? found
         }
 
         let named = await identifyByName()
@@ -187,14 +189,14 @@ private struct ScanMatcher {
     // MARK: - Číslo
 
     /// Karta podle čísla musí sedět na jméno, nebo na ilustraci; když se nepřečetlo ani jedno, věří se číslu.
-    private func agrees(_ card: CardPrinting) async -> Bool {
+    private func agrees(_ card: CardPrinting, _ line: CollectorLine) async -> Bool {
         let score = reading.names.flatMap { name in scanNames(card).map { nameSimilarity(name, $0) } }.max()
         if (score ?? 0) >= minimumNameMatch { return true }
         if (reading.art?.confidence ?? .low) == .high, let art = await artCard() {
             return sameCard(card, art)
         }
         // Překlad na Scryfallu chybí: vytištěné jméno nejde porovnat.
-        let untranslated = (line?.lang ?? card.lang) != "en" && card.printedName == nil
+        let untranslated = (line.lang ?? card.lang) != "en" && card.printedName == nil
         return score == nil || untranslated
     }
 
@@ -204,7 +206,7 @@ private struct ScanMatcher {
         for name in reading.names {
             var printings = (try? await lookup.byName(name, true, nil)) ?? []
             if printings.isEmpty { printings = (try? await lookup.byName(name, false, nil)) ?? [] }
-            if let result = pickByName(name, printings, hinted: hinted, preferred: preferred, setHint: line?.set) { return result }
+            if let result = pickByName(name, printings, hinted: hinted, preferred: preferred, setHint: reading.clues.set) { return result }
             // Ilustrace je rychlejší a jistější než hledání kusů jména.
             if reading.art?.confidence == .high { continue }
             // OCR spletl písmeno („Fulmlne“): Scryfall hledá slova jako podřetězce, takže kus jména
@@ -212,7 +214,7 @@ private struct ScanMatcher {
             let lang = hinted.first { $0 != "en" }
             for fragment in nameFragments(name) {
                 let found = (try? await lookup.byName(fragment, false, lang)) ?? []
-                if let result = pickByName(name, found, hinted: hinted, preferred: preferred, setHint: line?.set) { return result }
+                if let result = pickByName(name, found, hinted: hinted, preferred: preferred, setHint: reading.clues.set) { return result }
             }
         }
         return nil

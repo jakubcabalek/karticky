@@ -5,6 +5,7 @@ import KartickyCore
 /// Skener z aplikace: `CardImageReader` a `LiveScanner`.
 struct Pipeline {
     static let title = "nový"
+    static func isGuess(_ result: ScanIdentification) -> Bool { result.editionGuessed }
     static let interval = 0.15
     private let index: ArtIndex?
     private var live = LiveScanner()

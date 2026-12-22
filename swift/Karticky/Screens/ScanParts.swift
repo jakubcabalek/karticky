@@ -65,6 +65,7 @@ struct ScanConfirmation: View {
     private var edition: String {
         var parts = [item.card.setName.isEmpty ? item.card.set.uppercased() : item.card.setName, item.card.collectorNumber]
         if item.finish == .foil { parts.append(String(localized: "foil")) }
+        if item.editionGuessed == true { parts.append(String(localized: "edice odhadem")) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }

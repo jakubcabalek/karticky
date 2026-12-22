@@ -107,8 +107,10 @@ for truth in truths {
         let right = result.printing?.id == wanted.id
         tally.card = result.printing != nil && result.printing?.oracleId == wanted.oracleId ? 1 : 0
         tally.printing = right ? 1 : 0
-        tally.sure = result.status == .found ? 1 : 0
-        tally.sureWrong = result.status == .found && !right ? 1 : 0
+        // „Edice odhadem“ aplikace u karty ukazuje, takže jistá není.
+        let sure = result.status == .found && !Pipeline.isGuess(result)
+        tally.sure = sure ? 1 : 0
+        tally.sureWrong = sure && !right ? 1 : 0
         if verbose, !right {
             let got = result.printing.map { "\($0.name) \($0.set)/\($0.collectorNumber) \($0.lang)" } ?? "nic"
             print("✗ \(wanted.name) \(wanted.set)/\(wanted.collectorNumber) \(wanted.lang) → \(got) [\(result.method) \(result.status)] \(truth.tags)")

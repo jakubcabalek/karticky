@@ -83,7 +83,23 @@ enum CardImageReader {
             textRequest(minimumHeight: 0.008, region: CGRect(x: 0, y: strip.y, width: 1, height: strip.height))
         }
         try? VNImageRequestHandler(cgImage: card, options: [:]).perform(requests)
-        return requests.flatMap(lines)
+        let found = requests.flatMap(lines)
+        let clues = scanClues(found)
+        guard clues.collectorLine == nil, clues.number == nil, clues.year == nil, let footer = enlargedFooter(card) else { return found }
+        // Drobný text dole se nepřečetl: ještě jednou zvětšený a s vyšším kontrastem.
+        let request = textRequest(minimumHeight: 0.04, region: nil)
+        try? VNImageRequestHandler(ciImage: footer, options: [:]).perform([request])
+        return found + lines(request)
+    }
+
+    private static func enlargedFooter(_ card: CGImage) -> CIImage? {
+        let height = CGFloat(card.height) * 0.1
+        // CGImage má počátek nahoře.
+        guard let strip = card.cropping(to: CGRect(x: 0, y: CGFloat(card.height) - height, width: CGFloat(card.width), height: height))
+        else { return nil }
+        return CIImage(cgImage: strip)
+            .applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 2.5])
+            .applyingFilter("CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.4])
     }
 
     /// Zmenšený obrázek po bodech RGBA pro otisk ilustrace.

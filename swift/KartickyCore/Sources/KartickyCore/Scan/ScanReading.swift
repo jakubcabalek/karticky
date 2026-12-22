@@ -7,6 +7,8 @@ public struct ScanReading: Sendable {
     /// Celý text (jazyk z typového řádku a písma).
     var text: String
     var clues: ScanClues
+    /// Přečtené řádky edice, nejčastější první: když první na Scryfallu není, zkusí se další.
+    var collectorLines: [CollectorLine]
     var art: ArtMatch?
 
     /// Jedna karta z jednoho obrázku; řádky OCR shora dolů.
@@ -14,6 +16,7 @@ public struct ScanReading: Sendable {
         names = cardNameCandidates(lines)
         text = lines.joined(separator: "\n")
         clues = scanClues(lines)
+        collectorLines = clues.collectorLine.map { [$0] } ?? []
         self.art = art
     }
 
@@ -21,12 +24,7 @@ public struct ScanReading: Sendable {
     init(_ sightings: [ScanSighting]) {
         let candidates = sightings.map { cardNameCandidates($0.lines) }
         let first = candidates.compactMap(\.first)
-        var ranked: [String] = []
-        var rest = first
-        while let next = mostCommon(rest)?.value, ranked.count < 3 {
-            ranked.append(next)
-            rest.removeAll { $0 == next }
-        }
+        var ranked = byFrequency(first, limit: 3)
         if ranked.count < 3, let second = mostCommon(candidates.compactMap { $0.dropFirst().first })?.value, !ranked.contains(second) {
             ranked.append(second)
         }
@@ -34,15 +32,27 @@ public struct ScanReading: Sendable {
         text = sightings.flatMap(\.lines).joined(separator: "\n")
 
         let all = sightings.map(\.clues)
-        let line = mostCommon(all.compactMap(\.collectorLine))?.value
+        collectorLines = byFrequency(all.compactMap(\.collectorLine), limit: 3)
+        let line = collectorLines.first
         clues = ScanClues(
-            collectorLine: line, number: mostCommon(all.compactMap(\.number))?.value, year: mostCommon(all.compactMap(\.year))?.value,
+            collectorLine: line, set: mostCommon(all.compactMap(\.set))?.value, lang: mostCommon(all.compactMap(\.lang))?.value,
+            number: mostCommon(all.compactMap(\.number))?.value, year: mostCommon(all.compactMap(\.year))?.value,
             footer: all.map(\.footer).joined(separator: " "),
             // Hvězdička foilu se snadno přečte jako tečka, opačně skoro nikdy.
             foil: line == nil ? nil : all.contains { $0.foil == true }
         )
         art = sightings.compactMap(\.art).min { $0.distance < $1.distance }
     }
+}
+
+private func byFrequency<Value: Hashable>(_ values: [Value], limit: Int) -> [Value] {
+    var result: [Value] = []
+    var rest = values
+    while let next = mostCommon(rest)?.value, result.count < limit {
+        result.append(next)
+        rest.removeAll { $0 == next }
+    }
+    return result
 }
 
 /// Jména, která můžou být na kartě vytištěná (obě strany, překlad, jiné jméno u Universes Beyond).

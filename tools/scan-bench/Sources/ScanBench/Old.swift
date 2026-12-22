@@ -7,6 +7,7 @@ import Vision
 /// 2 stejné snímky s číslem nebo 3 se jménem, dohledání z posledního snímku.
 struct Pipeline {
     static let title = "původní"
+    static func isGuess(_ result: ScanIdentification) -> Bool { false }
     static let interval = 0.25
     private var live = LiveScanState()
     private var lines: [String] = []

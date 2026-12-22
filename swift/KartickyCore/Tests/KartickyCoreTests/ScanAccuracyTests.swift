@@ -45,6 +45,9 @@ private let high = ArtMatch.Confidence.high
     (["0123R", "MH3 • EN"], "mh3/123/en", false),
     (["MKM • EN", "U 0081"], "mkm/81/en", false), // nakloněná karta: řádky prohozené
     (["0263", "FDN • EN"], "fdn/263/en", false),
+    (["R 0123", "M\u{041A}C • EN"], "mkc/123/en", false), // K z azbuky
+    (["C QOBB", "MKM • EN"], "mkm/88/en", false), // písmena místo číslic
+    (["U19", "UMA • EN"], "uma/u19/en", false),
 ])
 func collectorLineSurvivesOcr(lines: [String], expected: String, foil: Bool) throws {
     let found = try #require(scanCollectorLine(["Jméno"] + lines))
@@ -52,7 +55,8 @@ func collectorLineSurvivesOcr(lines: [String], expected: String, foil: Bool) thr
     #expect(found.foil == foil)
 }
 
-@Test(arguments: [["3/3", "THE EN"], ["2024", "MKM"], ["Draw a card", "MH3 • EN"], ["10/10", "ABC • IT"], ["123/350", "© 2009 Wizards"]])
+@Test(arguments: [["3/3", "THE EN"], ["2024", "MKM"], ["Draw a card", "MH3 • EN"], ["10/10", "ABC • IT"], ["123/350", "© 2009 Wizards"],
+    ["0259 C", "Wizards of the Coast"], ["R 2018", "UMA • EN"], ["20", "FRIED EN"], ["C 0154", "WIZARDEN"]])
 func otherTextIsNotCollectorLine(lines: [String]) {
     #expect(scanCollectorLine(lines) == nil)
 }
@@ -119,6 +123,30 @@ func otherTextIsNotCollectorLine(lines: [String]) {
     #expect(sure.printing?.id == "new")
     #expect(sure.status == .found)
     #expect(!sure.editionGuessed)
+}
+
+@Test func partsOfCollectorLinePickEdition() async {
+    let cards = [
+        card("new", "Lightning Bolt", set: "2x2", number: "117", oracle: "b"),
+        card("clb", "Lightning Bolt", set: "clb", number: "187", oracle: "b"),
+        card("m10", "Lightning Bolt", set: "m10", number: "146", oracle: "b"),
+    ]
+    // Číslo se nepřečetlo, edice ano.
+    let bySet = await identifyScan(lines: ["Lightning Bolt", "Instant", "CLB • EN"], lookup: lookup(cards))
+    #expect(bySet.printing?.id == "clb")
+    #expect(!bySet.editionGuessed)
+    // Číslo ano, edice ne.
+    let byNumber = await identifyScan(lines: ["Lightning Bolt", "Instant", "0187 C", "C8 EM"], lookup: lookup(cards))
+    #expect(byNumber.printing?.id == "clb")
+    #expect(!byNumber.editionGuessed)
+}
+
+@Test func wrongLineFromOneFrameFallsBackToOther() async {
+    let bolt = card("bolt", "Lightning Bolt", set: "mh3", number: "123", oracle: "b")
+    let frames = [["Lightning Bolt", "0123 C", "MH8 • EN"], ["Lightning Bolt", "0123 C", "MH3 • EN"]]
+    let result = await identifyScan(ScanReading(frames.map { ScanSighting(lines: $0) }), lookup: lookup([bolt]))
+    #expect(result.printing?.id == "bolt")
+    #expect(result.method == .collectorLine)
 }
 
 @Test func networkFailureIsNotMissingCard() async {
