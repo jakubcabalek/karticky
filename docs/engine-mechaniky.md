@@ -374,3 +374,13 @@ zahrají na bytost, která tím souboj přežije nebo protivníka zabije (`castC
 případně na nezablokovaného útočníka, když tím dorazí obránce.
 
 Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zahraje před blokováním, jinak přijdou na konci soupeřova tahu.
+
+## Další karty ze srovnání s Forge
+
+- „With no counters on it“: `PermFilter.noCounters` (Heartless Act).
+- Extinction Event: `.exileByParity`, AI zvolí paritu, která soupeři vezme nejvíc (`bestParity`).
+- Lucky Clover: spouštěč na „Adventure instant or sorcery spell“ (`castAdventure`, strany adventure karet nesou layout), efekt `.copySpell`.
+- Cavalcade of Calamity: `CombatKeywords.pingMaxPower/pingDamage`, zranění obránci při útoku slabé bytosti.
+- Vozidla (CR 702.122): `EngineCard.crew`, `crewVehicles` před útokem osadí vozidlo bytostmi, které by neútočily
+  (nové napřed, pak nejslabší), když je vozidlo silnější než ztracení útočníci. Veteran Motorist (`crewBonus`),
+  Depala („each Vehicle … as long as it's a creature“). Crew za věrnost (Heart of Kiran) a blokování vozidlem zatím ne.

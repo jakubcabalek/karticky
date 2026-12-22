@@ -295,11 +295,12 @@ func permFilter(_ text: String) -> PermFilter? {
     }
     guard !types.isEmpty else { return nil }
     var filter = PermFilter(types: types)
+    if text.contains("with no counters on it") { filter.noCounters = true }
     // Každé slovo musí engine znát: neznámé omezení („non-Vampire“ bez podpory, „that was dealt damage“) se nesmí ztratit.
     let colorBits: [String: ManaMask] = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
     var rest = text
     for phrase in ["an opponent controls", "your opponents control", "you don't control", "you control", "target player controls",
-                   "target opponent controls", "with mana value", "or less", "or greater", "with power", "without flying", "with flying"] {
+                   "target opponent controls", "with no counters on it", "with mana value", "or less", "or greater", "with power", "without flying", "with flying"] {
         rest = rest.replacingOccurrences(of: phrase, with: " ")
     }
     let known: Set<String> = [
@@ -436,6 +437,8 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    if text == "choose odd or even. exile each creature with mana value of the chosen quality." { return [.exileByParity] }
+    if ["copy it. you may choose new targets for the copy.", "copy it. choose new targets for the copy.", "copy it."].contains(text) { return [.copySpell(1, own: true)] }
     if let themed = themeEffects(text) { return themed }
     if let protection = protectionEffects(text) { return protection }
     // Emblém (CR 114): text v uvozovkách patří emblému, ne této schopnosti.
@@ -1261,6 +1264,8 @@ extension EngineCard {
         }
         finish(card, known: known, unknown: unknown)
         faces = Self.backFace(card, commanderIdentity: commanderIdentity, scripts: scripts).map { [$0] } ?? []
+        // Kouzlo adventure (CR 715.3) je pořád „Adventure spell“: Lucky Clover a Edgewall Innkeeper ho poznají podle layoutu.
+        if layout == "adventure" { faces = faces.map { face in var face = face; face.layout = layout; return face } }
     }
 
     /// Druhá strana z dat (`back` z MTGJSON nebo Scryfallu, text za „//“). Bez síly a odolnosti u bytosti ji nejde
@@ -1301,7 +1306,7 @@ extension EngineCard {
         hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil || !combatRules.isEmpty
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
-        value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands)
+        value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands) + (combatKeywords.pingMaxPower == nil ? 0 : 2)
     }
 
     /// Zkrácené jméno legendy (CR 201.5c): část před „ the “ nebo „ of “ („Daxos of Meletis“ → „daxos“). Část před čárkou
@@ -1365,7 +1370,8 @@ extension EngineCard {
         // Dlouhé čtení je rozdělené na menší funkce: v Debug buildu by jeden obří rámec zásobníku při rekurzi
         // (emblém, odrážky) přetekl zásobník vlákna na pozadí (512 kB).
         var text = paragraph
-        readCombatKeywords(paragraph)
+        if readCombatKeywords(paragraph) { return true }
+        if readVehicle(paragraph) { return true }
         if let result = readStage1(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage2(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage3(&text, paragraph: paragraph, bullets: bullets) { return result }
@@ -2182,6 +2188,7 @@ extension EngineCard {
         case "noncreature": castExcept = .creature; return true
         case "instant or sorcery": castOnly = [.instant, .sorcery]; return true
         case "historic": castHistoric = true; return true
+        case "adventure instant or sorcery": castOnly = [.instant, .sorcery]; castAdventure = true; return true
         default: break
         }
         let colorNames: [String: ManaMask] = [

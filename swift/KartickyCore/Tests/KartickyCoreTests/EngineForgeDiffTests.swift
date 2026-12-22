@@ -96,3 +96,40 @@ private func creature(_ name: String, _ cost: String, _ text: String = "", _ pow
     game.refreshStatics()
     #expect(!game.battlefield[game.index(of: beast.id)!].attackLocked)
 }
+
+@Test func heartlessActAndExtinctionEventAreRead() {
+    let act = EngineCard(card("Act", "Instant", "{1}{B}", text: "Choose one —\n• Destroy target creature with no counters on it.\n• Remove up to three counters from target creature."))
+    #expect(act.modes.contains { $0.contains { if case .destroy(let filter, _, _) = $0 { filter.noCounters } else { false } } })
+    let game = table()
+    let event = EngineCard(card("Event", "Sorcery", "{3}{B}", text: "Choose odd or even. Exile each creature with mana value of the chosen quality. (Zero is even.)"))
+    #expect(event.support == .full)
+    // Soupeř má dvě bytosti za 2 (sudé), já jednu za 3 (liché): vyhoví sudé.
+    put(game, creature("Mine", "{2}{G}"))
+    put(game, creature("Theirs", "{1}{G}"), seat: 1)
+    put(game, creature("Theirs Too", "{1}{G}"), seat: 1)
+    #expect(game.bestParity(0).parity == 0)
+    game.apply([.exileByParity], controller: 0, source: nil, x: 0)
+    #expect(game.battlefield.filter(\.isCreature).count == 1)
+}
+
+@Test func cloverCavalcadeAndVehicles() {
+    let clover = EngineCard(card("Clover", "Artifact", "{2}", text: "Whenever you cast an Adventure instant or sorcery spell, copy it. You may choose new targets for the copy."))
+    #expect(clover.support == .full && clover.castAdventure, "\(clover.unread)")
+
+    let game = table()
+    let cavalcade = put(game, card("Cavalcade", "Enchantment", "{R}", text: "Whenever a creature you control with power 1 or less attacks, this enchantment deals 1 damage to the player or planeswalker that creature is attacking."))
+    #expect(game.cards[cavalcade.card].support == .full)
+    let goblin = put(game, creature("Goblin", "{R}", "", 1, 1))
+    game.attack(0, [(goblin.id, 1)])
+    #expect(game.players[1].life == 40 - 1 - 1)
+
+    let crewGame = table()
+    let kiran = put(crewGame, card("Kiran", "Legendary Artifact — Vehicle", "{2}", text: "Flying, vigilance\nCrew 3", power: "4", toughness: "4"))
+    #expect(crewGame.cards[kiran.card].crew == 3)
+    let pilot = put(crewGame, creature("Pilot", "{2}{R}", "Whenever this creature crews a Vehicle, that Vehicle gets +1/+1 until end of turn.", 3, 1))
+    #expect(crewGame.cards[pilot.card].support == .full)
+    crewGame.crewVehicles(0)
+    let crewed = crewGame.battlefield[crewGame.index(of: kiran.id)!]
+    #expect(crewed.isCreature && crewed.power == 5)
+    #expect(crewGame.battlefield[crewGame.index(of: pilot.id)!].tapped)
+}
