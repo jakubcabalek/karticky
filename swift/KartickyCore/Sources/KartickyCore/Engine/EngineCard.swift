@@ -1157,6 +1157,8 @@ struct EngineCard: Sendable {
     /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).
     var toxic = 0
     var annihilator = 0
+    /// Battle cry, melee, mentor, training, dethrone, myriad, afflict (`EngineCombatKeywords`).
+    var combatKeywords = CombatKeywords()
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
     /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.

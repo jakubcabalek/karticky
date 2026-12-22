@@ -1365,6 +1365,7 @@ extension EngineCard {
         // Dlouhé čtení je rozdělené na menší funkce: v Debug buildu by jeden obří rámec zásobníku při rekurzi
         // (emblém, odrážky) přetekl zásobník vlákna na pozadí (512 kB).
         var text = paragraph
+        readCombatKeywords(paragraph)
         if let result = readStage1(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage2(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage3(&text, paragraph: paragraph, bullets: bullets) { return result }

@@ -258,3 +258,55 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     let annex = EngineCard(card("Annex", "Artifact", "{2}{W}{W}", text: "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures."))
     #expect(annex.attackTax == 1)
 }
+
+@Test func attackKeywordsTriggerOnAttack() {
+    let game = table()
+    let crier = put(game, creature("Crier", "{1}{R}", "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)", 2, 2))
+    let brawler = put(game, creature("Brawler", "{1}{R}", "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)", 2, 2))
+    let mentor = put(game, creature("Sage", "{2}{W}", "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)", 3, 3))
+    let rookie = put(game, creature("Rookie", "{W}", "Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)", 1, 1))
+    let model = game.cards[crier.card]
+    #expect(model.combatKeywords.battleCry && model.support == .full)
+    #expect(game.cards[rookie.card].combatKeywords.training)
+    #expect(game.cards[mentor.card].combatKeywords.mentor)
+    #expect(game.cards[brawler.card].combatKeywords.melee)
+    game.applyAttackKeywords(0, [])
+    for (id, defender) in [(crier.id, 1), (brawler.id, 1), (mentor.id, 2), (rookie.id, 3)] {
+        game.battlefield[game.index(of: id)!].attacking = defender
+    }
+    game.applyAttackKeywords(0, [(crier.id, 1), (brawler.id, 1), (mentor.id, 2), (rookie.id, 3)])
+    let at = { (id: Int) in game.battlefield[game.index(of: id)!] }
+    #expect(at(crier.id).power - at(crier.id).counters == 2)
+    #expect(at(brawler.id).power == 2 + 1 + 3 && at(brawler.id).toughness == 2 + 3)
+    #expect(game.battlefield.map(\.counters).reduce(0, +) == 2, "\(game.battlefield.map { ($0.power, $0.counters) })")
+
+    let hydra = EngineCard(creature("Hydra", "{4}{G}", "Myriad\nAfflict 2", 4, 4))
+    #expect(hydra.combatKeywords.myriad && hydra.combatKeywords.afflict == 2)
+}
+
+@Test func myriadCopiesAttackOtherOpponentsAndLeave() {
+    let game = table()
+    let hydra = put(game, creature("Hydra", "{4}{G}", "Myriad", 4, 4))
+    game.attack(0, [(hydra.id, 1)])
+    #expect(game.players[2].life < 40 && game.players[3].life < 40)
+    #expect(game.battlefield.filter { $0.isToken }.isEmpty)
+}
+
+@Test func instantRemovalIsHeldForTheAttack() {
+    let game = table()
+    let shock = EngineCard(card("Zap", "Instant", "{R}", text: "Zap deals 3 damage to target creature."))
+    #expect(game.heldForResponse(shock))
+    #expect(!game.heldForResponse(EngineCard(card("Rot", "Sorcery", "{1}{B}", text: "Destroy target creature."))))
+    // Obránce (hráč 1) má v ruce Zap a horu; útočník (hráč 0) útočí medvědem 3/3, další bytost 4/4 doma.
+    let mountain = card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")
+    put(game, mountain, seat: 1)
+    game.cards.append(shock)
+    game.players[1].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 3, 3))
+    let home = put(game, creature("Home", "{1}{G}", "", 4, 4))
+    game.battlefield[game.index(of: home.id)!].sick = true
+    game.attack(0, [(attacker.id, 1)])
+    #expect(game.players[1].hand.isEmpty)
+    #expect(game.index(of: attacker.id) == nil)
+    #expect(game.index(of: home.id) != nil)
+}

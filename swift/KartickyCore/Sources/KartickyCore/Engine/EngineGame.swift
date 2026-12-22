@@ -164,6 +164,8 @@ struct Permanent {
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
+    /// Žeton z myriad: zmizí na konci boje.
+    var exileAtEndOfCombat = false
     /// Žeton, který se obětuje na začátku dalšího end stepu (Chandra, Acolyte of Flame).
     var sacrificeAtEndStep = false
     var tapped = false
@@ -394,6 +396,8 @@ final class EngineGame {
     var layeredHosts = false
     /// Je na bojišti karta s omezením boje (`CombatRule`)? Bez ní se omezení vůbec nehledají.
     var combatRuleHosts = false
+    /// Odstranění v reakci na útok míří jen na útočníky na tohoto hráče (`EngineInstantSpeed`).
+    var removalFocus: Int?
     /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
@@ -775,6 +779,7 @@ final class EngineGame {
 
     func endTurn() {
         let seat = active
+        respondAtEndOfTurn()
         for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
         for permanent in battlefield where permanent.sacrificeAtEndStep { remove(permanent.id, to: .graveyard) }
         if players[seat].alive {

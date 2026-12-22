@@ -355,3 +355,16 @@ Oživené země: „with all creature types“ (Mutavault, Faceless Haven) a „
 - „~ can't attack or block unless …“ (Kefnet, Hazoret, Bast): `blockUnlessToo` + `Permanent.blockLocked`; podmínka `cardsInHand`.
 - Daň za útok i „… or planeswalkers you control … for each of those creatures“ (Baird, Norn's Annex; {W/P} jako {1}).
 - „Equipped creature can't be blocked and has shroud“ (Whispersilk Cloak).
+
+## Bojová klíčová slova (CR 702.91, 702.104, 702.116, 702.121, 702.130, 702.134, 702.149)
+
+`EngineCombatKeywords.swift`: `EngineCard.combatKeywords` (čte se z každého odstavce v `read`). Hraje se přímo v `attack`:
+battle cry (+1/+0 ostatním útočníkům), melee (+1/+1 za napadeného soupeře), dethrone, training, mentor (+1/+1 žeton),
+myriad (kopie útočí na ostatní soupeře, `Permanent.exileAtEndOfCombat`), afflict N (po blocích obránce ztratí N životů).
+
+## Hraní v reakci: držené odstranění (CR 116.3, 506.4)
+
+`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje nebo vrací bytost (bez X), se ve vlastním tahu
+nesesílá (`plan`) a `reserve` mu nechá manu. Obránce ho zahraje po vyhlášení útoku na útočníka (`respondToAttack`,
+`removalFocus` omezí cíle na bytosti útočící na něj), jinak na konci soupeřova tahu (`respondAtEndOfTurn` v `endTurn`).
+Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.

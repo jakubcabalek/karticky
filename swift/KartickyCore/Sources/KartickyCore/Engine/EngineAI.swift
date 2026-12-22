@@ -130,6 +130,7 @@ extension EngineGame {
         var best: (id: Int, value: Double)?
         for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent, by: seat) {
             if destroy && permanent.has(.indestructible) { continue }
+            if !allowedByFocus(permanent) { continue }
             let value = threat(permanent) + 0.02 * playerThreat(permanent.controller)
             if best == nil || value > best!.value { best = (permanent.id, value) }
         }
@@ -162,6 +163,7 @@ extension EngineGame {
         for permanent in battlefield
         where permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent, by: seat) {
             if !toughnessOnly && permanent.has(.indestructible) { continue }
+            if !allowedByFocus(permanent) { continue }
             let left = permanent.toughness - (toughnessOnly ? 0 : permanent.damage)
             guard damage >= left || (deathtouch && damage > 0) else { continue }
             let value = threat(permanent)
@@ -767,15 +769,18 @@ extension EngineGame {
 
     /// Mana, kterou si hráč nechá na protikouzlo v ruce (jen když mu i tak zbude na rozvoj).
     func reserve(_ seat: Int, available: Int) -> Int {
+        let held = responseReserve(seat, available: available)
         let counters = players[seat].hand.filter { cards[$0].counter != nil }.map { cards[$0].cost.total }
-        guard let cheapest = counters.min(), available - cheapest >= 3 else { return 0 }
-        return cheapest
+        guard let cheapest = counters.min(), available - cheapest >= 3 else { return held }
+        return max(cheapest, held)
     }
 
     /// Jestli a jak kartu teď seslat: skóre (vyšší dřív), režim a X.
     private func plan(_ seat: Int, card: Int, x: Int, precombat: Bool) -> Play? {
         let model = cards[card]
         if model.counter != nil { return nil }
+        // Instantní odstranění se drží na soupeřův tah (útok nebo konec tahu).
+        if seat == active && heldForResponse(model) { return nil }
         // Kombinace: když je druhý kus po ruce nebo na stole, má přednost před vším.
         for combo in players[seat].combos where combo.contains(card) {
             let others = combo.filter { $0 != card }
@@ -873,7 +878,7 @@ extension EngineGame {
 
     /// Skóre jednoho režimu kouzla; `nil` = teď nemá smysl (není cíl, není důvod).
     // swiftlint:disable:next cyclomatic_complexity function_body_length
-    private func score(_ effects: [Effect], seat: Int, x: Int, precombat: Bool) -> Double? {
+    func score(_ effects: [Effect], seat: Int, x: Int, precombat: Bool) -> Double? {
         var total = 0.0
         var useful = false
         func amount(_ value: Amount) -> Int { amountValue(value, x: x, controller: seat) }
@@ -1839,6 +1844,7 @@ extension EngineGame {
             battlefield[index].tempToughness += bonus.toughness
             battlefield[index].tempKeywords.formUnion(bonus.keywords)
         }
+        applyAttackKeywords(seat, assignment)
         // Annihilator N: obránce obětuje N permanentů (ty nejméně cenné).
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
@@ -1874,6 +1880,7 @@ extension EngineGame {
         guard !finished, players[seat].alive else { return endCombat() }
 
         castProtectionBeforeBlocks(seat)
+        if scriptedBlocks == nil { respondToAttack(seat) }
         if let scripted = scriptedBlocks {
             for pair in scripted {
                 guard let index = index(of: pair.attacker), battlefield[index].attacking != nil,
@@ -1895,6 +1902,7 @@ extension EngineGame {
                 push(effects, controller: blocker.controller, source: blocker.id)
             }
         }
+        applyAfflict()
         resolveStack()
         castFogs(attacker: seat)
         breatheFire(seat)
@@ -1959,6 +1967,7 @@ extension EngineGame {
     }
 
     private func endCombat() {
+        exileCombatTokens()
         // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
         var sacrificed: [Int] = []
         for attacker in battlefield where attacker.attacking != nil && isRingBearer(attacker, level: 3) {
