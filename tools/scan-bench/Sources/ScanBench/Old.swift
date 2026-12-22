@@ -11,6 +11,7 @@ struct Pipeline {
     private var live = LiveScanState()
     private var lines: [String] = []
     private(set) var foundCard = false
+    private(set) var trace: [String] = []
     private let context = CIContext()
 
     init(index: Data?) {}
@@ -18,6 +19,7 @@ struct Pipeline {
     mutating func start() {
         live = LiveScanState()
         lines = []
+        trace = []
     }
 
     mutating func see(_ image: CIImage, now: Double) -> Bool {
@@ -37,6 +39,7 @@ struct Pipeline {
         } else if let whole = context.createCGImage(half, from: half.extent) {
             lines = read(whole, region: CGRect(x: 0.15, y: 0.2, width: 0.7, height: 0.6))
         }
+        trace.append("karta \(foundCard): " + lines.joined(separator: " | "))
         let seen = recogniseFrame(lines: lines)
         let step = liveStep(live, key: seen.key, strength: seen.strength, now: now, cardInFrame: foundCard && !lines.isEmpty)
         live = step.state

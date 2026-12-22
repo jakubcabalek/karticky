@@ -217,8 +217,8 @@ enum CardImageReader {
                 confidence: Double(observation.confidence)
             )
         }
-        let frames = cardRectangles(boxes).compactMap { index -> CameraFrame? in
-            guard let card = straighten(image, observations[index], context: context) else { return nil }
+        let frames = cardRectangles(boxes).compactMap { box -> CameraFrame? in
+            guard let card = straighten(image, observations[box], context: context) else { return nil }
             let frame = read(card, index: index, context: context)
             return frame.lines.isEmpty && frame.art?.confidence != .high ? nil : frame
         }

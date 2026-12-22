@@ -6,7 +6,7 @@ import KartickyCore
 // přečtená a jestli je to správná karta a správný tisk (edice, číslo, jazyk). Místo Scryfallu
 // hledá v cards.json, takže výsledek nezávisí na síti.
 //
-//   swift run -c release ScanBench ~/karticky-scan-bench [--index scan-index-v1.bin] [--verbose]
+//   swift run -c release ScanBench ~/karticky-scan-bench [--index scan-index-v1.bin] [--verbose] [--lines]
 
 /// Všechny tisky zkoušených karet (syrová data ze Scryfallu).
 struct Cards: Sendable {
@@ -60,14 +60,16 @@ struct Tally {
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 let verbose = arguments.contains("--verbose")
-arguments.removeAll { $0 == "--verbose" }
+/// U chyb i přečtené řádky každého snímku.
+let showLines = arguments.contains("--lines")
+arguments.removeAll { $0 == "--verbose" || $0 == "--lines" }
 var indexFile: String?
 if let at = arguments.firstIndex(of: "--index"), at + 1 < arguments.count {
     indexFile = arguments[at + 1]
     arguments.removeSubrange(at...(at + 1))
 }
 guard let folder = arguments.first else {
-    print("Použití: ScanBench <složka z make_frames.py> [--index scan-index-v1.bin] [--verbose]")
+    print("Použití: ScanBench <složka z make_frames.py> [--index scan-index-v1.bin] [--verbose] [--lines]")
     exit(2)
 }
 let directory = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath)
@@ -110,10 +112,14 @@ for truth in truths {
         if verbose, !right {
             let got = result.printing.map { "\($0.name) \($0.set)/\($0.collectorNumber) \($0.lang)" } ?? "nic"
             print("✗ \(wanted.name) \(wanted.set)/\(wanted.collectorNumber) \(wanted.lang) → \(got) [\(result.method) \(result.status)] \(truth.tags)")
+            if showLines { pipeline.trace.forEach { print("    \($0)") } }
         }
         break
     }
-    if verbose, tally.read == 0 { print("– nepřečteno: \(wanted.name) \(wanted.set) \(wanted.lang) \(truth.tags)") }
+    if verbose, tally.read == 0 {
+        print("– nepřečteno: \(wanted.name) \(wanted.set) \(wanted.lang) \(truth.tags)")
+        if showLines { pipeline.trace.forEach { print("    \($0)") } }
+    }
     total.add(tally)
     for tag in truth.tags { byTag[tag, default: Tally()].add(tally) }
 }

@@ -38,16 +38,17 @@ WIDTH, HEIGHT = 2160, 3840
 
 
 def fetch(url, accept="application/json"):
-    for attempt in range(4):
-        time.sleep(0.12)
+    for attempt in range(6):
+        # Hledání snese Scryfall nejvýš dvakrát za vteřinu.
+        time.sleep(0.6 if "/cards/search" in url else 0.12)
         try:
             request = urllib.request.Request(url, headers={"User-Agent": "KartickyScanBench/1.0", "Accept": accept})
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read()
         except urllib.error.HTTPError as error:
-            if error.code != 429 or attempt == 3:
+            if error.code != 429 or attempt == 5:
                 raise
-            time.sleep(5)
+            time.sleep(max(35, int(error.headers.get("Retry-After") or 0)))
 
 
 def printings(cache, name):

@@ -109,7 +109,10 @@ final class ScanController {
             // Karta je pořád ta, na kterou je skener zamčený (mezitím se nepřečetla další).
             let isCurrent = pending.isEmpty && live.isLocked
             guard let card = result.printing else {
-                showHint(result.offline ? "Nejde internet. Karta se neuložila, zkus ji znovu." : "Kartu se nepodařilo najít. Zkus ji natočit k světlu.")
+                showHint(
+                    result.offline ? "Nejde internet. Karta se neuložila, zkus ji znovu."
+                        : "Kartu se nepodařilo najít. Zkus ji natočit k světlu."
+                )
                 if isCurrent { live.reset() }
                 continue
             }
