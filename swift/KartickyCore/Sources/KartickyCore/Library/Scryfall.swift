@@ -87,7 +87,7 @@ public struct CollectorLine: Hashable, Sendable {
 }
 
 /// Značky jazyka vedle kódu edice → kódy jazyků Scryfallu.
-private let printedLanguages: [String: String] = [
+let printedLanguages: [String: String] = [
     "EN": "en", "DE": "de", "FR": "fr", "IT": "it", "ES": "es", "SP": "es", "PT": "pt", "JP": "ja", "JA": "ja",
     "KO": "ko", "KR": "ko", "RU": "ru", "CS": "zhs", "ZHS": "zhs", "CT": "zht", "ZHT": "zht", "PH": "ph",
 ]

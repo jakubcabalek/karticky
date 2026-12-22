@@ -17,12 +17,15 @@ public func parseScanCard(_ raw: JSONValue) -> CardPrinting {
     let front = object["card_faces"]?.arrayValue?.first?.objectValue ?? [:]
     if let artist = object["artist"]?.stringValue ?? front["artist"]?.stringValue { card.json["artist"] = .string(artist) }
     if let released = object["released_at"]?.stringValue { card.json["releasedAt"] = .string(released) }
+    // Karta pod jiným jménem („Godzilla“ místo „Zilortha“): na kartě je vytištěné tohle.
+    if let flavor = object["flavor_name"]?.stringValue ?? front["flavor_name"]?.stringValue { card.json["flavorName"] = .string(flavor) }
     if let finishes = object["finishes"]?.arrayValue { card.json["finishes"] = .array(finishes.filter { $0.stringValue != nil }) }
     return card
 }
 
 public extension CardPrinting {
     var artist: String? { json["artist"]?.stringValue }
+    var flavorName: String? { json["flavorName"]?.stringValue }
     var releasedAt: String? { json["releasedAt"]?.stringValue }
     /// Provedení, ve kterých printing existuje („nonfoil“, „foil“, „etched“); prázdné = neznámé.
     var finishes: [String] { json["finishes"]?.arrayValue?.compactMap(\.stringValue) ?? [] }
@@ -37,30 +40,22 @@ public struct ScanClues: Hashable, Sendable {
     /// Rok z copyrightu.
     public var year: Int?
     /// Text spodních řádků po `foldScanText` (hledá se v něm ilustrátor).
-    public var footer: String
+    public var footer = ""
     /// Hvězdička v řádku edice = foil.
     public var foil: Bool?
 }
 
 nonisolated(unsafe) private let slashNumber = /(?:^|[^0-9])0*([0-9]{1,3})\s*\/\s*[0-9]{2,3}(?:[^0-9]|$)/
-nonisolated(unsafe) private let starredSet = /^([A-Z0-9]{3,5})\s*[★☆✩✪✭*]\s*([A-Z]{2,3})\b/
+nonisolated(unsafe) private let setLine = /(?:^|\s)([A-Z0-9]{3,5})\s*([•·∙*.\-+°★☆✩✪✭]?)\s*([A-Z]{2,3})(?:[^A-Z]|$)/
+nonisolated(unsafe) private let numberLine = /^(?:([CURMSLTP])\s*)?([0-9OIL]{1,4})([A-Z]?)(?:\s*\/\s*([0-9OIL]{1,4}))?(?:\s+([CURMSLTP]))?(?:\s|$)/
 nonisolated(unsafe) private let yearPattern = /(?:19|20)[0-9]{2}/
 
 public func scanClues(_ lines: [String]) -> ScanClues {
-    // Hvězdička u foilu: řádek edice se pro `parseCollectorLine` přepíše na tečku.
-    var foil: Bool?
-    let normalized = lines.map { line -> String in
-        let upper = line.trimmingCharacters(in: .whitespaces).uppercased()
-        guard upper.firstMatch(of: starredSet) != nil else { return line }
-        foil = true
-        return upper.replacing(/[★☆✩✪✭*]/, with: "•")
-    }
-    let collectorLine = parseCollectorLine(normalized.joined(separator: "\n"))
-    if collectorLine != nil, foil == nil { foil = false }
+    let edition = scanCollectorLine(lines)
 
     var number: String?
     var year: Int?
-    let footerLines = lines.suffix(4)
+    let footerLines = lines.suffix(6)
     for line in footerLines {
         if number == nil, let match = line.firstMatch(of: slashNumber) { number = String(match.1) }
         let lower = line.lowercased()
@@ -70,14 +65,52 @@ public func scanClues(_ lines: [String]) -> ScanClues {
         }
     }
     return ScanClues(
-        collectorLine: collectorLine, number: number, year: year,
-        footer: foldScanText(footerLines.joined(separator: " ")), foil: foil
+        collectorLine: edition?.line, number: number, year: year,
+        footer: foldScanText(footerLines.joined(separator: " ")), foil: edition?.foil
     )
 }
 
-/// Kolik stop printing potvrzuje (číslo 3, ilustrátor 2, rok 1).
-public func printingClueScore(_ card: CardPrinting, _ clues: ScanClues) -> Int {
+/// Řádek se sběratelským číslem i s chybami OCR. Číslo a vzácnost jsou v obojím pořadí: do roku 2023
+/// „0123 R“, novější karty „R 0123“. Tečka mezi edicí a jazykem se čte různě nebo vůbec, u foilu je tam
+/// hvězdička. Řádky čísla a edice nemusí jít přesně po sobě.
+func scanCollectorLine(_ lines: [String]) -> (line: CollectorLine, foil: Bool)? {
+    let upper = lines.map { $0.trimmingCharacters(in: .whitespaces).uppercased() }
+    for index in upper.indices {
+        for match in upper[index].matches(of: setLine) {
+            guard let lang = printedLanguages[String(match.3)], match.1.contains(where: \.isLetter) else { continue }
+            // Číslo bývá nad edicí, při nakloněné kartě i na řádku pod ní.
+            for offset in [-1, 1, -2] where upper.indices.contains(index + offset) {
+                guard let number = collectorNumber(upper[index + offset]) else { continue }
+                return (CollectorLine(set: match.1.lowercased(), number: number, lang: lang), "*★☆✩✪✭".contains(match.2) && !match.2.isEmpty)
+            }
+        }
+    }
+    // Neznámá značka jazyka: aspoň edice a číslo.
+    return parseCollectorLine(lines.joined(separator: "\n")).map { ($0, false) }
+}
+
+/// „0123 R“, „R 0123“, „0123/280 R“, „0123“ → „123“; jiný text (rok, síla 3/3) = `nil`.
+private func collectorNumber(_ line: String) -> String? {
+    guard let match = line.firstMatch(of: numberLine), match.2.contains(where: \.isNumber) else { return nil }
+    let digits = match.2.replacing("O", with: "0").replacing("I", with: "1").replacing("L", with: "1")
+    var suffix = String(match.3)
+    // „0123R“ bez mezery: R je vzácnost, ne přípona čísla.
+    var rarity = match.1 != nil || match.5 != nil
+    if digits.count == 4, !suffix.isEmpty, "CURMSLTP".contains(suffix) {
+        suffix = ""
+        rarity = true
+    }
+    let plain = match.4 == nil && digits.count >= 3 && match.0.count == line.count
+    guard rarity || plain || (match.4?.count ?? 0) >= 3 else { return nil }
+    let number = digits.drop { $0 == "0" }
+    return number.isEmpty ? nil : number + suffix.lowercased()
+}
+
+/// Kolik stop printing potvrzuje (ilustrace 4, číslo 3, ilustrátor 2, rok 1). `illustration`: ilustrace
+/// poznaná z obrázku (`ArtIndex`).
+public func printingClueScore(_ card: CardPrinting, _ clues: ScanClues, illustration: String? = nil) -> Int {
     var score = 0
+    if let illustration, card.illustrationId == illustration { score += 4 }
     if let number = clues.number, card.collectorNumber.lowercased() == number.lowercased() { score += 3 }
     if let artist = card.artist {
         // Příjmení (poslední slovo jména), ať nevadí „Illus.“ nebo zkomolené křestní jméno.
@@ -94,11 +127,14 @@ public func printingClueScore(_ card: CardPrinting, _ clues: ScanClues) -> Int {
 }
 
 /// Printingy seřazené podle shody se stopami, při shodě v původním pořadí (nejnovější první).
-public func rankPrintings(_ printings: [CardPrinting], _ clues: ScanClues) -> [CardPrinting] {
-    printings.enumerated()
-        .map { (index: $0.offset, card: $0.element, score: printingClueScore($0.element, clues)) }
+/// `tied`: kolik prvních má stejnou shodu (víc než jeden = edice je jen odhad).
+func rankPrintings(
+    _ printings: [CardPrinting], _ clues: ScanClues, illustration: String? = nil
+) -> (cards: [CardPrinting], tied: Int) {
+    let ranked = printings.enumerated()
+        .map { (index: $0.offset, card: $0.element, score: printingClueScore($0.element, clues, illustration: illustration)) }
         .sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }
-        .map(\.card)
+    return (ranked.map(\.card), ranked.prefix { $0.score == ranked[0].score }.count)
 }
 
 /// Je karta foil? Hvězdička v řádku edice, nebo printing existuje jen v jednom provedení.
