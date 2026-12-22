@@ -164,7 +164,9 @@ public struct GildedPanelModifier: ViewModifier {
             }
             .overlay {
                 shape.strokeBorder(
-                    LinearGradient(colors: [Color.kartickyHairline, Color.kartickyHairline.opacity(0.2)], startPoint: .top, endPoint: .bottom),
+                    LinearGradient(
+                        colors: [Color.kartickyHairline, Color.kartickyHairline.opacity(0.2)], startPoint: .top, endPoint: .bottom
+                    ),
                     lineWidth: 1
                 )
             }
