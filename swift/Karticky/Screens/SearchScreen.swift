@@ -169,7 +169,7 @@ struct SearchScreen: View {
             if recent.isEmpty {
                 ContentUnavailableView(
                     "Hledej podle jména", systemImage: "sparkle.magnifyingglass",
-                    description: Text("Ve tvé sbírce, v seznamu Chci i ve všech kartách na Scryfallu, česky, anglicky i v dalších jazycích.")
+                    description: Text("Ve tvé sbírce, v Chci i ve všech kartách na Scryfallu, česky, anglicky i v dalších jazycích.")
                 )
                 .foregroundStyle(Color.kartickyLore)
                 .padding(.top, 12)
