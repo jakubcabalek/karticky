@@ -780,7 +780,7 @@ extension EngineGame {
         let model = cards[card]
         if model.counter != nil { return nil }
         // Instantní odstranění se drží na soupeřův tah (útok nebo konec tahu).
-        if seat == active && heldForResponse(model) { return nil }
+        if seat == active && (heldForResponse(model) || heldFlash(model)) { return nil }
         // Bojový trik (pumpa jako instant) se drží do boje (`castCombatTricks`).
         if trickStats(model) != nil { return nil }
         // Kombinace: když je druhý kus po ruce nebo na stole, má přednost před vším.

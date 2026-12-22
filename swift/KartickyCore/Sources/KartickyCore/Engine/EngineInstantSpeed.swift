@@ -16,9 +16,14 @@ extension EngineGame {
         }
     }
 
+    /// Bytost s flash: drží se na soupeřův tah, kdy překvapí jako blokař, jinak přijde na konci tahu.
+    func heldFlash(_ model: EngineCard) -> Bool {
+        model.isCreature && model.keywords.contains(.flash) && !model.cost.hasX && model.mutate == nil
+    }
+
     /// Mana, kterou si hráč nechá na držené odstranění (nejlevnější z ruky), když mu zbyde aspoň na dvě další many.
     func responseReserve(_ seat: Int, available: Int) -> Int {
-        let costs = players[seat].hand.filter { heldForResponse(cards[$0]) || trickStats(cards[$0]) != nil }.map { spellCost(seat, $0, fromHand: true).total }
+        let costs = players[seat].hand.filter { heldForResponse(cards[$0]) || trickStats(cards[$0]) != nil || heldFlash(cards[$0]) }.map { spellCost(seat, $0, fromHand: true).total }
         guard let cheapest = costs.min(), available - cheapest >= 2 else { return 0 }
         return cheapest
     }
@@ -43,10 +48,24 @@ extension EngineGame {
         return false
     }
 
-    /// Obránci před blokováním: odstranění na útočníky.
+    /// Sešle z ruky bytosti s flash, na které má mana (nejdražší napřed).
+    func castHeldFlash(_ seat: Int, why: String) {
+        var rounds = 0
+        while rounds < 4, players[seat].alive, !finished {
+            rounds += 1
+            let options = players[seat].hand.enumerated().filter { heldFlash(cards[$0.element]) && canPay(seat, spellCost(seat, $0.element, fromHand: true)) }
+            guard let pick = options.max(by: { cards[$0.element].manaValue < cards[$1.element].manaValue }),
+                  putOnStack(seat, card: pick.element, handIndex: pick.offset, commanderSlot: nil, x: 0, mode: 0) else { return }
+            note(seat, "hraje \(cards[pick.element].name) (flash) \(why)")
+            resolveStack()
+        }
+    }
+
+    /// Obránci před blokováním: odstranění na útočníky, pak bytosti s flash jako blokaři.
     func respondToAttack(_ attacker: Int) {
         for defender in opponents(of: attacker) where battlefield.contains(where: { $0.attacking == defender }) {
             castHeldRemoval(defender, attackersOn: defender)
+            castHeldFlash(defender, why: "jako blokaře")
         }
     }
 
@@ -54,6 +73,7 @@ extension EngineGame {
     func respondAtEndOfTurn() {
         for seat in players.indices where seat != active && players[seat].alive {
             castHeldRemoval(seat)
+            castHeldFlash(seat, why: "na konci tahu")
         }
     }
 

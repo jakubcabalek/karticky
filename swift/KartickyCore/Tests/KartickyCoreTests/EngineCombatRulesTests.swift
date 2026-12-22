@@ -327,3 +327,17 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     #expect(game.index(of: attacker.id) != nil)
     #expect(game.index(of: wall.id) == nil)
 }
+
+@Test func flashCreatureAmbushesAttacker() {
+    let game = table()
+    let ambusher = EngineCard(creature("Ambusher", "{1}{G}", "Flash", 3, 3))
+    #expect(game.heldFlash(ambusher))
+    put(game, forest, seat: 1)
+    put(game, forest, seat: 1)
+    game.cards.append(ambusher)
+    game.players[1].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 2, 2))
+    game.attack(0, [(attacker.id, 1)])
+    #expect(game.players[1].hand.isEmpty)
+    #expect(game.index(of: attacker.id) == nil)
+}

@@ -372,3 +372,5 @@ Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.
 Bojové triky: instant s jedinou pumpou s pevnými čísly (`trickStats`) se drží do boje. Po blocích ho útočník a pak obránci
 zahrají na bytost, která tím souboj přežije nebo protivníka zabije (`castCombatTricks`, cíl přes `pumpFocus`),
 případně na nezablokovaného útočníka, když tím dorazí obránce.
+
+Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zahraje před blokováním, jinak přijdou na konci soupeřova tahu.
