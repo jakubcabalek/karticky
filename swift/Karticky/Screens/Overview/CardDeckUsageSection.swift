@@ -3,10 +3,11 @@ import KartickyUI
 import SwiftUI
 
 /// „V balíčcích“ v detailu karty: které balíčky kartu používají, kolik kusů potřebují
-/// a kolik jich je ve sbírce. Když balíčky dohromady potřebují víc, nabídne doplnit Chci.
+/// a kolik jich je ve sbírce. Ťuknutí na balíček ho otevře. Když balíčky dohromady potřebují víc, nabídne doplnit Chci.
 struct CardDeckUsageSection: View {
     let card: CardPrinting
     @Environment(AppModel.self) private var model
+    @Environment(\.appLinks) private var links
     @State private var wished = 0
 
     var body: some View {
@@ -19,19 +20,29 @@ struct CardDeckUsageSection: View {
             VStack(alignment: .leading, spacing: 10) {
                 Ornament(verbatim: "V balíčcích · \(usage.count)")
                 ForEach(usage) { item in
-                    HStack(spacing: 10) {
-                        Image(systemName: item.kind == .physical ? "house.fill" : "cloud.fill")
-                            .foregroundStyle(Color.kartickyAccent)
-                            .frame(width: 28)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(verbatim: item.deckName).font(.body.weight(.semibold))
-                            Text(verbatim: item.kind.label).font(.caption).foregroundStyle(Color.kartickyMuted)
+                    Button { links.openDeck(item.deckId) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: item.kind == .physical ? "house.fill" : "cloud.fill")
+                                .foregroundStyle(Color.kartickyAccent)
+                                .frame(width: 28)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: item.deckName).font(.body.weight(.semibold))
+                                Text(verbatim: item.kind.label).font(.caption).foregroundStyle(Color.kartickyMuted)
+                            }
+                            Spacer(minLength: 8)
+                            Text(verbatim: "\(item.quantity)×").font(.body.monospacedDigit())
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Color.kartickyMuted)
+                                .accessibilityHidden(true)
                         }
-                        Spacer(minLength: 8)
-                        Text(verbatim: "\(item.quantity)×").font(.body.monospacedDigit())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
+                    .accessibilityHint("Otevře balíček")
                 }
                 summary(needed: needed, owned: owned, shortfall: shortfall)
                 if shortfall > 0 {

@@ -9,6 +9,7 @@ import SwiftUI
 /// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
 /// Pod textem „Všechny verze“, „Z jakých boosterů padá“ a „Levnější alternativy“ (`CardInsightsSections`).
 /// Karta mimo Sbírku (z Hledat, balíčku, doporučení) má pod jménem tlačítka Do sbírky a Chci.
+/// „Do balíčku“ je vždy: vybere balíček a karta v něm hned je.
 struct CardDetailScreen: View {
     let card: CardPrinting
     /// Otevřeno ze Sbírky: klíč uloženého řádku (tisk a provedení jdou změnit, klíč se pak změní).
@@ -38,6 +39,7 @@ struct CardDetailScreen: View {
                 } else {
                     actions
                 }
+                AddToDeckButton(card: card, finish: ownedKey.map { $0.wrappedValue.hasSuffix(":foil") } == true ? .foil : .nonfoil)
                 CardDeckUsageSection(card: card)
                 rulesPanel
                 CardInsightsSections(card: card)

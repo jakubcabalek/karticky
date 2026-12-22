@@ -123,19 +123,15 @@ struct DeckDetailScreen: View {
         }
     }
 
-    /// Doporučení k veliteli z EDHREC (jen balíček s velitelem) a Návrhy podle karet v balíčku (vždy).
-    @ViewBuilder
-    private func edhrecButton(_ deck: Deck) -> some View {
-        if !deck.commander.isEmpty {
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-            // Návrhy jen tak široké, jak potřebují; zbytek řádku má delší „Doporučení k veliteli“.
-            layout {
-                edhrecLink
-                suggestionsLink.fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
-            }
-        } else {
+    /// Jeden řádek nad kartami: Doporučení k veliteli z EDHREC (jen balíček s velitelem), Návrhy podle
+    /// karet v balíčku (vždy) a zobrazení karet (jen když nějaké jsou).
+    private func cardTools(_ deck: Deck) -> some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            if !deck.commander.isEmpty { edhrecLink }
             suggestionsLink
+            if !deckEntries(deck).isEmpty { DeckCardLayoutMenu(layout: $cardsLayout) }
         }
     }
 
@@ -167,13 +163,7 @@ struct DeckDetailScreen: View {
         // V primární části: v sekundární ho iOS 26 schová do další nabídky „…“ (dvě ťuknutí).
         ToolbarItem(placement: .primaryAction) {
             Menu("Další", systemImage: "ellipsis") {
-                Button("Zkušební ruka", systemImage: "hand.raised") { sheet = .hand }
-                    .disabled(deck.main.isEmpty)
                 Button("Vložit seznam karet", systemImage: "doc.on.clipboard") { sheet = .paste }
-                if !deck.commander.isEmpty {
-                    Button("Doporučení k veliteli", systemImage: "sparkles") { sheet = .edhrec }
-                }
-                Button("Hodí se k balíčku", systemImage: "wand.and.sparkles") { sheet = .suggestions }
                 Button("Zkopírovat seznam", systemImage: "doc.on.doc") {
                     UIPasteboard.general.string = deckToText(deck)
                     copies += 1
@@ -321,10 +311,7 @@ extension DeckDetailScreen {
     @ViewBuilder
     private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
         if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
-        edhrecButton(deck)
-        if !(deck.commander.isEmpty && deck.main.isEmpty && deck.sideboard.isEmpty) {
-            DeckCardLayoutMenu(layout: $cardsLayout)
-        }
+        cardTools(deck)
         cards(deck)
     }
 
@@ -340,6 +327,9 @@ extension DeckDetailScreen {
         let hasResults = matchStats.myStats.deck(MatchDeck(deck: deck).key) != nil
         let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
         let canDuel = deck.deckFormat != .commander && deck.main.reduce(0, { $0 + $1.quantity }) >= 40
+        if !deck.main.isEmpty {
+            HubRow("Zkušební ruka", detail: "Zamíchej, lízni sedm karet a zkus pár tahů", systemImage: "hand.raised") { sheet = .hand }
+        }
         results(deck)
         if canSimulate { DeckBracketPanel(deck: deck) }
         if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }

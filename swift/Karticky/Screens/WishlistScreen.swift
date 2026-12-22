@@ -8,6 +8,7 @@ import SwiftUI
 /// (cílová cena z Cardmarketu, kde koupit).
 struct WishlistScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appLinks) private var links
     @State private var editing: CardEntry?
 
     var body: some View {
@@ -32,14 +33,24 @@ struct WishlistScreen: View {
         .kartickyList()
         .overlay {
             if wishlist.isEmpty {
-                ContentUnavailableView(
-                    "Seznam Chci je prázdný", systemImage: "star",
-                    description: Text("Karty, které chceš, tady hlídají cenu.")
-                )
+                ContentUnavailableView {
+                    Label("Seznam Chci je prázdný", systemImage: "star")
+                } description: {
+                    Text("Najdi kartu a dej u ní Chci. Tady pak hlídáme její cenu.")
+                } actions: {
+                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }.buttonStyle(.gold)
+                }
                 .foregroundStyle(Color.kartickyLore)
             }
         }
         .kartickyNavigationTitle("Chci")
+        .toolbar {
+            if !wishlist.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Najít kartu", systemImage: "plus") { links.search() }
+                }
+            }
+        }
         .task { await BoosterOddsModel.shared.load() }
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)

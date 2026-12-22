@@ -37,13 +37,17 @@ Spodní skleněná lišta se zlatým okrajem: **Sbírka, Balíčky, Hra, Hledat*
 
 Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech menu“):
 
-- **Každá záložka má jednu věc a ta je vidět hned.** Sbírka = karty, Balíčky = balíčky, Hra = všechno u stolu, Hledat = hledání karet. Vedlejší cesty jsou jeden řádek kapslí pod titulkem (posouvá se do strany), ne sekce dlaždic nad obsahem.
+- **Každá záložka má jednu věc a ta je vidět hned.** Sbírka = karty, Balíčky = balíčky, Hra = všechno u stolu, Hledat = hledání karet. Vedlejší cesty jsou jeden řádek zkratek (`ShortcutBar`: stejně široké buňky, ikona a název), všechny vidět bez posouvání, ne sekce dlaždic nad obsahem.
 - **Erb vpravo nahoře je na všech čtyřech záložkách** (`ProfileButton`) a otevírá Nastavení.
 - **Nejvýš jedno zlaté tlačítko v hlavičce** (Balíčky: „+“). Další funkce nejsou ikony bez popisku.
-- **Sbírka:** Hodnota pokladu, kapsle *Chci · Šanony · Edice · Výměna · Import a export*, pak hned karty s hledáním, řazením a filtry.
-- **Balíčky:** kapsle *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
-- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kostky a mince, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
-- **Hledat** hledá jen karty.
+- **Sbírka:** „+“ v hlavičce, Hodnota pokladu, zkratky *Chci · Šanony · Edice · Výměna · Import*, pak hned hledání, řazení, filtry a karty. Prázdná sbírka nabízí jen Skenovat, Vyhledat a Importovat.
+- **Balíčky:** zkratky *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
+- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kostky a mince, Spočítat boj, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
+- **Hledat** hledá jen karty. „+“ u výsledku ji přidá do Sbírky, Chci nebo balíčku bez otevření; bez dotazu jsou vidět poslední hledání.
+- **Každá funkce má jedno místo.** Co je na obrazovce, není znovu v nabídce „…“ (výjimka: podržení karty je zkratka k tomu, co má její detail).
+- **Karta vede dál:** z detailu jde „Do balíčku“, ťuknutí na balíček v „V balíčcích“ ho otevře (`appLinks`). Totéž ze Sbírky, Hledat i balíčku.
+- **Ťuknutí na záložku, na které už jsi,** ji vrátí na začátek (v Hledat otevře klávesnici).
+- **Stavy:** prázdná obrazovka vždy nabízí další krok, chyba *Zkusit znovu* a řekne, co se nepovedlo. Dokud se knihovna nenačte, netvrdíme, že je prázdná (`LibraryStatusView`).
 
 ## Obrazovky
 
