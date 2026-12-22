@@ -815,21 +815,39 @@ private let nalia = card(
 
 // MARK: - Plánování dopředu
 
+/// Výhry sečtené z více vláken najednou.
+private final class PlanningWins: @unchecked Sendable {
+    private var planned = 0
+    private var plain = 0
+    private let lock = NSLock()
+
+    func add(planned: Bool, plain: Bool) {
+        lock.withLock {
+            if planned { self.planned += 1 }
+            if plain { self.plain += 1 }
+        }
+    }
+
+    var total: (planned: Int, plain: Int) { lock.withLock { (planned, plain) } }
+}
+
 @Test func planningPlayerWinsMoreThanTheSameDeckWithoutIt() {
     let all = OpponentDecks.all
     let field = stride(from: 0, to: all.count, by: 9).map { EngineDeck(all[$0].deck) }
-    var planned = 0
-    var plain = 0
     // Sedadlo 0 plánuje, ostatní ne; stejné hry bez plánování jako srovnání (12/2026: 49 : 37 ze 120).
     // Rozdíl dvou výsledků ze 120 her má směrodatnou odchylku ~7 her, proto 240 her a hlídá se, že plánování neškodí
     // a v průměru pomáhá (přínos je kolem 5 %, tj. ~12 her z 240).
-    for game in 0..<240 {
+    // Hry jsou na sobě nezávislé, běží proto na všech jádrech jako v `playPod`.
+    let wins = PlanningWins()
+    DispatchQueue.concurrentPerform(iterations: 240) { game in
         let table = (0..<4).map { field[(game * 3 + $0 * 5) % field.count] }
         let thinking = EngineGame(decks: table, seed: UInt64(game + 1))
         thinking.planners = [0]
-        if thinking.run().winner == 0 { planned += 1 }
-        if EngineGame(decks: table, seed: UInt64(game + 1), planning: false).run().winner == 0 { plain += 1 }
+        let planned = thinking.run().winner == 0
+        let plain = EngineGame(decks: table, seed: UInt64(game + 1), planning: false).run().winner == 0
+        wins.add(planned: planned, plain: plain)
     }
+    let (planned, plain) = wins.total
     #expect(planned > plain, "plánování \(planned), bez \(plain)")
 }
 
