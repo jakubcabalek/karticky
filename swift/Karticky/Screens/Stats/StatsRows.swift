@@ -98,7 +98,7 @@ struct WinBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.kartickyMuted.opacity(0.2))
                 Capsule()
-                    .fill(LinearGradient(colors: [Color(hex: 0xC9923F), Color(hex: 0xF6DDA0)], startPoint: .leading, endPoint: .trailing))
+                    .fill(LinearGradient(colors: [.kartickyAccentFill, .kartickyAccentBright], startPoint: .leading, endPoint: .trailing))
                     .frame(width: max(6, proxy.size.width * record.winRate))
                 Rectangle()
                     .fill(Color.kartickyHeading.opacity(0.7))

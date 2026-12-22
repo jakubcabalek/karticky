@@ -1,33 +1,27 @@
 import SwiftUI
 
-// Společná pravidla vzhledu (docs/redesign/README.md): jeden titulek v obsahu (ScreenHeader),
-// v navigační liště jen tlačítka; seznamy v barvě zlacených panelů se zlatou linkou mezi řádky;
-// nadpisy sekcí jako `Ornament`; přepínače jako zlatá segmentová kapsle.
+// Společná pravidla vzhledu (docs/swiftui-design.md): jeden titulek v obsahu (ScreenHeader),
+// v navigační liště jen tlačítka; seznamy v barvě panelů s vlasovou linkou mezi řádky;
+// nadpisy sekcí jako `Ornament`; přepínače jako segmentová kapsle.
 // Chování (swipe, výběr, přístupnost) zůstává systémové.
 
 // MARK: - Řádky
 
-/// Pozadí řádku seznamu v barvě zlaceného panelu (`#1D1610 → #130E0A`, ve světlém režimu pergamen).
+/// Pozadí řádku seznamu: stejná plocha jako panel.
 public struct KartickyRowBackground: View {
-    @Environment(\.colorScheme) private var scheme
-
     public init() {}
 
     public var body: some View {
-        let dark = scheme == .dark
-        LinearGradient(
-            colors: dark ? [Color(hex: 0x1D1610), Color(hex: 0x17110C)] : [Color(hex: 0xFFFBF1), Color(hex: 0xF9F0DC)],
-            startPoint: .top, endPoint: .bottom
-        )
+        Color.kartickySurface
     }
 }
 
 public extension View {
-    /// Řádek seznamu jako zlacený panel: teplé pozadí a zlatá linka mezi řádky (13 %).
+    /// Řádek seznamu jako panel: plocha a vlasová linka mezi řádky.
     /// Dává se na řádek, `ForEach` nebo celou `Section`.
     func kartickyRow() -> some View {
         listRowBackground(KartickyRowBackground())
-            .listRowSeparatorTint(Color(hex: 0xD9A653, opacity: 0.13))
+            .listRowSeparatorTint(Color.kartickyHairline)
     }
 
     /// Řádek bez pozadí (titulek, souhrn, tlačítko přes celou šířku, panel uvnitř seznamu).
@@ -75,11 +69,13 @@ public extension View {
 
 // MARK: - Segmentová kapsle
 
-/// Přepínač období nebo zobrazení: tmavá kapsle se zlatým okrajem, vybraný segment ve zlatém
-/// přechodu (místo systémového `.segmented`). Každý segment je tlačítko s rolí „vybráno“.
+/// Přepínač období nebo zobrazení: plocha s vybraným segmentem o stupeň výš, který se mezi
+/// volbami přesouvá (místo systémového `.segmented`). Každý segment je tlačítko s rolí „vybráno“.
 public struct KartickySegmented<Value: Hashable>: View {
     @Binding private var selection: Value
     private let options: [(value: Value, title: Text)]
+
+    @Namespace private var thumb
 
     public init(selection: Binding<Value>, options: [(Value, LocalizedStringKey)]) {
         _selection = selection
@@ -94,11 +90,11 @@ public struct KartickySegmented<Value: Hashable>: View {
         }
         .padding(3)
         .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.kartickyChip)
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color.kartickySurface)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(Color.kartickyGoldLine, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(Color.kartickyHairline, lineWidth: 1)
                 )
         }
         .sensoryFeedback(.selection, trigger: selection)
@@ -107,16 +103,21 @@ public struct KartickySegmented<Value: Hashable>: View {
     private func segment(_ option: (value: Value, title: Text)) -> some View {
         let selected = option.value == selection
         return Button {
-            selection = option.value
+            withAnimation(.snappy(duration: 0.22)) { selection = option.value }
         } label: {
             option.title
-                .font(.subheadline.weight(.bold))
+                .font(.subheadline.weight(.semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .foregroundStyle(selected ? Color(hex: 0x241708) : Color.kartickyLore)
+                .foregroundStyle(selected ? Color.kartickyHeading : Color.kartickyLore)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background {
-                    if selected { GoldFill(cornerRadius: 9) }
+                    if selected {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color.kartickySurfaceRaised)
+                            .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
+                            .matchedGeometryEffect(id: "thumb", in: thumb)
+                    }
                 }
                 .contentShape(Rectangle())
         }

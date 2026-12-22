@@ -97,11 +97,11 @@ struct DeckShareCard: View {
         .padding(20)
         .frame(width: Self.width)
         .background(
-            LinearGradient(colors: [Color(hex: 0xFBF4E3), Color(hex: 0xF1E4C6)], startPoint: .top, endPoint: .bottom)
+            Color(hex: 0xF4F3F0)
         )
-        .overlay(RoundedRectangle(cornerRadius: 0).strokeBorder(Color(hex: 0xD9A653, opacity: 0.6), lineWidth: 3))
-        // Obrázek je vždy pergamen: barvy textu bere ze světlého režimu i v tmavé aplikaci
-        // (jinak by světlé nadpisy tmavého režimu na pergamenu zmizely).
+        .overlay(alignment: .top) { Rectangle().fill(Color.kartickyAccentFill).frame(height: 4) }
+        // Obrázek je vždy světlý: barvy textu bere ze světlého režimu i v tmavé aplikaci
+        // (jinak by světlé nadpisy tmavého režimu na světlém podkladu zmizely).
         .environment(\.colorScheme, .light)
     }
 

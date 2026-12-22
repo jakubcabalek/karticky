@@ -75,7 +75,7 @@ struct DraftGradePanel: View {
                         .foregroundStyle(Color.kartickyMuted)
                         .monospacedDigit()
                     RoundedRectangle(cornerRadius: 4, style: .continuous)
-                        .fill(LinearGradient(colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom))
+                        .fill(LinearGradient(colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom))
                         .frame(height: max(3, 56 * CGFloat(count) / CGFloat(peak)))
                     Text(verbatim: labels[index])
                         .font(.caption2.weight(.semibold))

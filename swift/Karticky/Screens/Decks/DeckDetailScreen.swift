@@ -389,7 +389,7 @@ extension DeckDetailScreen {
             Chart(Array(stats.curve.enumerated()), id: \.offset) { item in
                 BarMark(x: .value("Mana", labels[item.offset]), y: .value("Karet", item.element), width: .ratio(0.62))
                     .foregroundStyle(LinearGradient(
-                        colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
                     ))
                     .cornerRadius(4)
                     .annotation(position: .top, spacing: 3) {

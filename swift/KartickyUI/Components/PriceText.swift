@@ -47,7 +47,7 @@ public extension EnvironmentValues {
     @Entry var priceDisplay: PriceDisplay?
 }
 
-/// Cena karty: světlé zlato, s pevnými číslicemi; když karta zlevnila nebo zdražila,
+/// Cena karty: hlavní barva textu, polotučně, s pevnými číslicemi; když karta zlevnila nebo zdražila,
 /// malá šipka s rozdílem. Formát stejný jako `formatPrice` v TypeScriptu, s kurzem
 /// v prostředí (`priceDisplay.czkRates`) v korunách („243 Kč“). Částka je v `currency`.
 public struct PriceText: View {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Titulek obrazovky uprostřed navigační lišty (Chci, Hodnota pokladu): Cinzel, zlatavá barva nadpisu.
+/// Titulek obrazovky uprostřed navigační lišty (Chci, Hodnota pokladu): titulkové písmo.
 public struct ToolbarTitle: View {
     let title: LocalizedStringKey
 
@@ -10,13 +10,13 @@ public struct ToolbarTitle: View {
 
     public var body: some View {
         Text(title)
-            .font(.cinzel(20, relativeTo: .headline))
+            .font(.display(19, relativeTo: .headline))
             .foregroundStyle(Color.kartickyHeading)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Velká částka pokladu („1 234,50 €“): Cinzel s číslicemi stejné šířky, na jeden řádek;
+/// Velká částka pokladu („1 234,50 €“): titulkové písmo s číslicemi stejné šířky, na jeden řádek;
 /// při velkém písmu se raději zmenší, než aby se zalomila.
 public struct TreasureAmount: View {
     let text: String
@@ -29,7 +29,8 @@ public struct TreasureAmount: View {
 
     public var body: some View {
         Text(verbatim: text)
-            .font(.cinzel(size, relativeTo: .largeTitle))
+            .font(.display(size, relativeTo: .largeTitle))
+            .tracking(-size * 0.025)
             .monospacedDigit()
             .foregroundStyle(Color.kartickyHeading)
             .minimumScaleFactor(0.6)

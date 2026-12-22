@@ -1,5 +1,7 @@
 # Návrh „Kartičky – redesign“ (9. 12. 2026)
 
+> **Vzhled z tohoto návrhu už neplatí** (22. 12. 2026): zlato, Cinzel a zlacené panely nahradil „inkoust a jiskra“, popsaný v `docs/swiftui-design.md`. Soubory tu zůstávají jako předloha rozložení a textů obrazovek, barvy a písmo z nich neber.
+
 Zdrojové soubory obrazovek z návrhového plátna na claude.ai (https://claude.ai/artifact/5yRL9gAUkCWqyzfqxFQMXp). Každý `.dc.html` je jedna obrazovka iPhonu 390 × 844 bodů: HTML s inline styly, data a stav ve skriptu `Component` dole. Slouží jako přesná předloha barev, rozměrů a textů pro SwiftUI; slovní popis je v `docs/swiftui-design.md`.
 
 | Soubor | Obrazovka |

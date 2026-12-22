@@ -43,7 +43,7 @@ struct PlayerTray: View {
                 .lineLimit(1)
             Text(verbatim: "\(player.life)")
                 .font(.cinzelFixed(15))
-                .foregroundStyle(Color(hex: 0xF0CF8A))
+                .foregroundStyle(Color.white)
             Spacer(minLength: 8)
             Button(action: close) {
                 Text("Hotovo")
@@ -137,10 +137,10 @@ struct PlayerTray: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .foregroundStyle(on ? Color(hex: 0x241708) : .white)
+                .foregroundStyle(on ? Color.kartickyOnAccent : .white)
                 .background {
                     Capsule().fill(on ? AnyShapeStyle(LinearGradient(
-                        colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
                     )) : AnyShapeStyle(Color.white.opacity(0.12)))
                 }
                 .contentShape(Capsule())
