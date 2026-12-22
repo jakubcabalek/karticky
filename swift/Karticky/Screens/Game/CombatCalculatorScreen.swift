@@ -17,6 +17,8 @@ struct CombatCalculatorScreen: View {
     @State private var unsupported: [String] = []
     @State private var computing = false
     @State private var nextId = 1
+    /// Souhrn posledního čtení fotky stolu.
+    @State private var photoNote: String?
 
     enum Mode: String, CaseIterable, Identifiable {
         case attack, defend
@@ -47,6 +49,20 @@ struct CombatCalculatorScreen: View {
                 }
                 .pickerStyle(.segmented)
                 .kartickyRow()
+            }
+            Section {
+                TablePhotoButton(board: $board, firstId: { nextId }, done: { note in
+                    nextId = (board.pieces.map(\.id).max() ?? 0) + 1
+                    attackers = []
+                    photoNote = note
+                })
+                .kartickyRow()
+            } footer: {
+                if let photoNote {
+                    Text(verbatim: photoNote + ". " + String(localized: "Zkontroluj stůl: ťuknutím na kartu ji opravíš nebo přesuneš."))
+                } else {
+                    Text("Vyfoť stůl ze své strany: tvoje karty dole, soupeřovy naproti, tapnuté na šířku.")
+                }
             }
             side(0, title: "Tvůj stůl")
             side(1, title: "Soupeřův stůl")
@@ -289,6 +305,10 @@ private struct PieceEditor: View {
             Form {
                 Section {
                     Toggle("Tapnutá", isOn: $piece.tapped)
+                    Toggle("Patří soupeři", isOn: Binding(
+                        get: { piece.controller == 1 },
+                        set: { piece.controller = $0 ? 1 : 0 }
+                    ))
                     if piece.card.isCreatureCard {
                         Toggle("Přišla tento tah (bez haste nemůže útočit)", isOn: $piece.summoningSick)
                         Toggle("Velitel", isOn: $piece.commander)
