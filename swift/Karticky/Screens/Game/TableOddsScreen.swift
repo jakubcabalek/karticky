@@ -35,6 +35,9 @@ struct TableOddsScreen: View {
         .kartickyNavigationTitle("Kurzy stolu")
         .toolbar(.visible, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) { startButton }
+        // Lišta záložek leží přes obsah: tlačítko dole musí být nad ní.
+        .safeAreaPadding(.bottom, AppTabBar.height)
+        .contentMargins(.bottom, 0, for: .scrollContent)
         .onAppear { odds.adopt(model.game) }
         .task(id: odds.key) {
             await odds.run(library: library.library.decks, friends: stats.friends, matches: stats.data.matches)
