@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [4c53beff23da86fe4975d984dd49115385ece4b7, ae8c2b2]
+        ref: [ae8c2b28f31d11963c6f804bdebe698c66797b53]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
