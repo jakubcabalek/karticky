@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [ae8c2b28f31d11963c6f804bdebe698c66797b53]
+        ref: [4c53beff23da86fe4975d984dd49115385ece4b7, ae8c2b28f31d11963c6f804bdebe698c66797b53]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -38,7 +38,7 @@ jobs:
           d = json.load(open(sys.argv[1]))
           print("SOUHRN", d.get("passedTests"), d.get("failedTests"))
           for f in d.get("testFailures", []):
-              print("FAIL", f.get("testName"), " | ".join(l.strip() for l in f.get("failureText", "").splitlines() if "recision" in l or "Snapshot" in l))
+              print("FAIL", f.get("testName"), " | ".join(l.strip() for l in f.get("failureText", "").splitlines() if "less than" in l))
           PY
           grep -iE "precision|size" "$RUNNER_TEMP/app.log" | sort | uniq -c | head -80
       - name: Obrázky
@@ -54,8 +54,11 @@ jobs:
               for a in t["attachments"]:
                   kind = a["suggestedHumanReadableName"].split("_")[0]
                   seen[(name, kind)] = seen.get((name, kind), 0) + 1
-                  if seen[(name, kind)] > 1 or not a["exportedFileName"].endswith(".png"): continue
+                  if seen[(name, kind)] > 1 or kind.startswith("Complete"): continue
+                  if os.path.exists("o.jpg"): os.remove("o.jpg")
+                  print(a, subprocess.run(["file", a["exportedFileName"]], capture_output=True, text=True).stdout)
                   subprocess.run(["sips", "-Z", "1300", "-s", "format", "jpeg", "-s", "formatOptions", "60", a["exportedFileName"], "--out", "o.jpg"], capture_output=True)
+                  if not os.path.exists("o.jpg"): continue
                   data = base64.b64encode(open("o.jpg", "rb").read()).decode()
                   print("IMG-BEGIN", name, kind)
                   for i in range(0, len(data), 4000): print("B64", data[i:i+4000])
