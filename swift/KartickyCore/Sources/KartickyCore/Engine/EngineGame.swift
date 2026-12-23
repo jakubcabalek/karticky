@@ -164,6 +164,10 @@ struct Permanent {
     var band = 0
     /// Unearth a encore: na konci tahu do exilu (unearth i místo každého jiného odchodu z bojiště).
     var exileAtEnd = false
+    /// Žeton z myriad: zmizí na konci boje.
+    var exileAtEndOfCombat = false
+    /// Žeton, který se obětuje na začátku dalšího end stepu (Chandra, Acolyte of Flame).
+    var sacrificeAtEndStep = false
     var tapped = false
     /// Při dalším odklepnutí zůstane klepnutý (stun counter, „doesn't untap during its controller's next untap step“).
     var stunned = false
@@ -190,6 +194,8 @@ struct Permanent {
     var pacified = false
     /// Teď nesmí útočit („can't attack unless …“ neplatí).
     var attackLocked = false
+    /// Teď nesmí blokovat („can't attack or block unless …“ neplatí).
+    var blockLocked = false
     /// Oživený do konce tahu (manland): původní podoba (`EngineThemeEffects`).
     var animation: Animation?
     /// „Can't block this turn“.
@@ -224,6 +230,8 @@ struct Permanent {
     var tempLostAbilities = false
     /// Imprisoned in the Moon: není bytost, jen země (vrstva 4).
     var imprisoned = false
+    /// Schopnosti, které bytost ztratila statickým efektem („lose flying and can't have or gain flying“).
+    var lostKeywords: Abilities = []
 
     var power: Int { (tempSetPower ?? setPower ?? basePower) + counters + tempPower + bonusPower }
     var toughness: Int { (tempSetToughness ?? setToughness ?? baseToughness) + counters + tempToughness + bonusToughness }
@@ -231,7 +239,7 @@ struct Permanent {
     var abilitiesLost: Bool { lostAbilities || tempLostAbilities || imprisoned }
     var keywords: Abilities {
         let own = abilitiesLost ? [] : baseKeywords.union(counterKeywords)
-        return own.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords)
+        return own.union(tempKeywords).union(bonusKeywords).union(tapped ? tappedKeywords : untappedKeywords).subtracting(lostKeywords)
     }
     /// Žetony schopností (CR 122.1b): flying counter dává flying atd.
     var counterKeywords: Abilities {
@@ -384,6 +392,14 @@ final class EngineGame {
     var delayedReturns: [DelayedReturn] = []
     /// Fog: tenhle tah se bojové zranění neudělí.
     var fogged = false
+    /// Je na bojišti aura nebo vybavení, které mění vrstvy hostitele (Lignify, Imprisoned in the Moon)?
+    var layeredHosts = false
+    /// Je na bojišti karta s omezením boje (`CombatRule`)? Bez ní se omezení vůbec nehledají.
+    var combatRuleHosts = false
+    /// Odstranění v reakci na útok míří jen na útočníky na tohoto hráče (`EngineInstantSpeed`).
+    var removalFocus: Int?
+    /// Bojový trik míří na tuhle bytost (`castCombatTricks`).
+    var pumpFocus: Int?
     /// Kalkulačka boje (`CombatCalculator`): bloky zadané zvenku místo rozhodnutí AI (útočník, blokující).
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
@@ -521,6 +537,8 @@ final class EngineGame {
         twoPlayer = other.twoPlayer
         startingLife = other.startingLife
         lifeStatics = other.lifeStatics
+        layeredHosts = other.layeredHosts
+        combatRuleHosts = other.combatRuleHosts
         withoutSynergy = other.withoutSynergy
         planning = false
     }
@@ -763,7 +781,9 @@ final class EngineGame {
 
     func endTurn() {
         let seat = active
+        respondAtEndOfTurn()
         for permanent in battlefield where permanent.exileAtEnd { remove(permanent.id, to: permanent.isToken ? .nowhere : .exile) }
+        for permanent in battlefield where permanent.sacrificeAtEndStep { remove(permanent.id, to: .graveyard) }
         if players[seat].alive {
             let unlimited = battlefield.contains { $0.controller == seat && cards[$0.card].noMaxHandSize }
             while !unlimited && players[seat].hand.count > 7 { discard(seat, 1) }
@@ -1026,6 +1046,8 @@ final class EngineGame {
         if let minimum = filter.minValue, permanent.isToken || cards[permanent.card].manaValue < minimum { return false }
         if filter.colors != 0 && cards[permanent.card].colors & filter.colors == 0 { return false }
         if filter.countersOnly && permanent.counters <= 0 { return false }
+        if let power = filter.exactPower, permanent.power != power { return false }
+        if let toughness = filter.exactToughness, permanent.toughness != toughness { return false }
         if filter.excludedSubtypes.contains(where: model.isType) || !filter.excludedTypes.isDisjoint(with: permanent.types) { return false }
         return true
     }
@@ -1175,11 +1197,13 @@ final class EngineGame {
             battlefield[index].bonusPower = 0
             battlefield[index].bonusToughness = 0
             battlefield[index].bonusKeywords = []
+            battlefield[index].lostKeywords = []
             battlefield[index].tappedKeywords = []
             battlefield[index].untappedKeywords = []
             battlefield[index].bonusMana = []
             battlefield[index].pacified = false
             battlefield[index].attackLocked = false
+            battlefield[index].blockLocked = false
             battlefield[index].bonusWard = 0
             for held in battlefield[index].untilNextTurn {
                 battlefield[index].bonusPower -= held.hold.power
@@ -1199,20 +1223,26 @@ final class EngineGame {
         }
         // Vrstvy 4, 6 a 7b (CR 613): aury a vybavení, které hostiteli nastaví základní sílu, vezmou schopnosti
         // nebo z něj udělají zemi. Spočítá se dřív než ostatní statické efekty, aby bytost bez schopností nedávala bonusy.
-        for index in battlefield.indices {
-            battlefield[index].setPower = nil
-            battlefield[index].setToughness = nil
-            battlefield[index].lostAbilities = false
-            battlefield[index].imprisoned = false
+        if layeredHosts {
+            for index in battlefield.indices {
+                battlefield[index].setPower = nil
+                battlefield[index].setToughness = nil
+                battlefield[index].lostAbilities = false
+                battlefield[index].imprisoned = false
+            }
         }
+        layeredHosts = false
         for source in battlefield.indices {
-            guard let attach = cards[battlefield[source].card].attach, let host = battlefield[source].attachedTo,
+            guard let host = battlefield[source].attachedTo, let attach = cards[battlefield[source].card].attach,
+                  attach.basePower != nil || attach.baseToughness != nil || attach.losesAbilities || attach.imprison,
                   let index = index(of: host) else { continue }
+            layeredHosts = true
             if let power = attach.basePower { battlefield[index].setPower = power }
             if let toughness = attach.baseToughness { battlefield[index].setToughness = toughness }
             if attach.losesAbilities { battlefield[index].lostAbilities = true }
             if attach.imprison { battlefield[index].imprisoned = true }
         }
+        combatRuleHosts = battlefield.contains { !cards[$0.card].combatRules.isEmpty }
         refreshAttackLocks()
         for source in battlefield.indices where cards[battlefield[source].card].hasStatics && !battlefield[source].abilitiesLost {
             let permanent = battlefield[source]
@@ -1231,7 +1261,12 @@ final class EngineGame {
                 if anthem.yourTurnOnly && active != seat { continue }
                 if let general = anthem.general, !allows(general, seat: seat) { continue }
                 if let state = anthem.sourceState, !sourceIs(state, permanent) { continue }
-                for index in battlefield.indices where battlefield[index].controller == seat && battlefield[index].isCreature {
+                for index in battlefield.indices where battlefield[index].isCreature {
+                    switch anthem.scope {
+                    case .yours: if battlefield[index].controller != seat { continue }
+                    case .opponents: if battlefield[index].controller == seat { continue }
+                    case .all: break
+                    }
                     if anthem.othersOnly && index == source { continue }
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
@@ -1259,6 +1294,7 @@ final class EngineGame {
                     battlefield[index].bonusPower += anthem.power
                     battlefield[index].bonusToughness += anthem.toughness
                     battlefield[index].bonusKeywords.formUnion(anthem.keywords)
+                    battlefield[index].lostKeywords.formUnion(anthem.removesKeywords)
                 }
             }
             if let name = model.namedScaling, permanent.isCreature {
@@ -1386,7 +1422,7 @@ final class EngineGame {
     func push(_ effects: [Effect], controller: Int, source: Int?, x: Int = 0) {
         guard !effects.isEmpty, players[controller].alive else { return }
         // Permanent bez schopností (vrstva 6) nespouští vlastní spouštěné schopnosti.
-        if let source, let permanent = battlefield.first(where: { $0.id == source }), permanent.abilitiesLost { return }
+        if layeredHosts, let source, let permanent = battlefield.first(where: { $0.id == source }), permanent.abilitiesLost { return }
         stack.append(StackItem(uid: nextId, controller: controller, card: nil, effects: effects, source: source, x: x))
         nextId += 1
     }
@@ -1514,6 +1550,7 @@ final class EngineGame {
                 push(watch.effects, controller: seat, source: permanent.id, x: source.castValueX ? model.manaValue : 0)
             }
             guard let effects = source.triggers[.cast], source.castTriggers(on: model) else { continue }
+            if let cap = source.castCounterCap, permanent.counters >= cap { continue }
             // „Your first / second … spell each turn“: kolikáté takové kouzlo hráče v tomto tahu to je.
             if let nth = source.castNth, players[seat].castThisTurn.filter({ source.castTriggers(on: cards[$0]) }).count != nth { continue }
             // „Where X is that spell's mana value“: X spouštěče je hodnota sesílaného kouzla.
@@ -1779,6 +1816,7 @@ final class EngineGame {
         case .landType(let type): return mine { $0.types.contains(.land) && cards[$0.card].subtypes.contains(type) }
         case .hand: return players[seat].hand.count
         case .creatures: return mine(\.isCreature)
+        case .attackingCreatures: return mine { $0.isCreature && $0.attacking != nil }
         case .party: return partySize(seat)
         case .artifacts: return mine { $0.types.contains(.artifact) }
         case .enchantments: return mine { $0.types.contains(.enchantment) }
@@ -2039,6 +2077,11 @@ final class EngineGame {
             let model = cards.count - 1
             for _ in 0..<count { enter(model, controller: controller, token: true) }
             trigger(.tokensCreated, of: controller)
+        case .sacrificeNewTokensAtEnd:
+            let model = cards.count - 1
+            for index in battlefield.indices where battlefield[index].card == model && battlefield[index].isToken {
+                battlefield[index].sacrificeAtEndStep = true
+            }
         case .treasure(let amount):
             var treasure = EngineCard.token(power: 0, toughness: 0, keywords: [], subtype: "Treasure")
             treasure.types = .artifact
@@ -2072,7 +2115,8 @@ final class EngineGame {
         case .pump(let power, let toughness, let keywords):
             let ready = battlefield.filter { $0.controller == controller && $0.isCreature && $0.canAct && !$0.tapped }
             let pool = ready.isEmpty ? battlefield.filter { $0.controller == controller && $0.isCreature } : ready
-            if let best = pool.max(by: { $0.power < $1.power }), let index = index(of: best.id) {
+            let focused = pumpFocus.flatMap { id in battlefield.first { $0.id == id && $0.controller == controller } }
+            if let best = focused ?? pool.max(by: { $0.power < $1.power }), let index = index(of: best.id) {
                 battlefield[index].tempPower += value(power)
                 battlefield[index].tempToughness += value(toughness)
                 battlefield[index].tempKeywords.formUnion(keywords)
