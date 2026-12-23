@@ -122,6 +122,27 @@ final class ScreenSnapshots: XCTestCase {
             }
         }
     }
+    func testWinFinder() { verify { NavigationStack { WinFinderScreen(board: .sample) } } }
+    func testWinPlan() throws {
+        let plan = try winPlan(.sample)
+        verify { NavigationStack { WinPlanScreen(plan: plan, board: .sample) } }
+    }
+    func testWinPlanDependingOnBlocks() throws {
+        let plan = try winPlan(.sampleDependingOnBlocks)
+        XCTAssertNil(plan.commonReply)
+        verify { NavigationStack { WinPlanScreen(plan: plan, board: .sampleDependingOnBlocks) } }
+    }
+    func testWinWalkthrough() throws {
+        let plan = try winPlan(.sampleDependingOnBlocks)
+        verify { WinWalkthrough(plan: plan, index: plan.steps.count) }
+    }
+    private func winPlan(_ board: WinBoard) throws -> WinPlan {
+        guard case .found(let plan) = WinFinder(board: board).search() else {
+            XCTFail("Ukázka nemá výhru")
+            throw CancellationError()
+        }
+        return plan
+    }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
@@ -193,6 +214,31 @@ final class ScreenSnapshots: XCTestCase {
         verify(tracker: tracker, display: PriceDisplay(czkRates: tracker.effectiveRates)) {
             PriceWatchSheet(entry: entry)
         }
+    }
+
+    /// Film hry: úvod, křivky u zlomu hry a závěr.
+    func testGameFilm() throws {
+        let film = try XCTUnwrap(GameFilm(.preview))
+        let script = FilmScript(film)
+        for (name, seconds) in [("uvod", 2.4), ("zlom", try stop(script, at: .low, in: film)), ("zaver", script.duration)] {
+            assertSnapshot(
+                of: GameFilmFrame(film: film, script: script, seconds: seconds),
+                as: .image(
+                    precision: 0.998, perceptualPrecision: 0.93, layout: .fixed(width: 360, height: 640),
+                    traits: SnapshotVariant.darkStandard.traits(scale: 3)
+                ),
+                named: name, record: snapshotRecord
+            )
+        }
+    }
+
+    /// Čas filmu, kdy zrovna stojí u momentu daného druhu.
+    private func stop(_ script: FilmScript, at kind: FilmMoment.Kind, in film: GameFilm) throws -> Double {
+        let index = try XCTUnwrap(film.moments.firstIndex { $0.kind == kind })
+        return try XCTUnwrap(stride(from: 0, to: script.duration, by: 0.05).first { seconds in
+            if case let .race(_, moment, progress) = script.scene(at: seconds) { return moment == index && progress > 0.5 }
+            return false
+        })
     }
 
     func testSettings() async {
