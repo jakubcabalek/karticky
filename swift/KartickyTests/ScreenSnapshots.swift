@@ -122,6 +122,27 @@ final class ScreenSnapshots: XCTestCase {
             }
         }
     }
+    func testWinFinder() { verify { NavigationStack { WinFinderScreen(board: .sample) } } }
+    func testWinPlan() throws {
+        let plan = try winPlan(.sample)
+        verify { NavigationStack { WinPlanScreen(plan: plan, board: .sample) } }
+    }
+    func testWinPlanDependingOnBlocks() throws {
+        let plan = try winPlan(.sampleDependingOnBlocks)
+        XCTAssertNil(plan.commonReply)
+        verify { NavigationStack { WinPlanScreen(plan: plan, board: .sampleDependingOnBlocks) } }
+    }
+    func testWinWalkthrough() throws {
+        let plan = try winPlan(.sampleDependingOnBlocks)
+        verify { WinWalkthrough(plan: plan, index: plan.steps.count) }
+    }
+    private func winPlan(_ board: WinBoard) throws -> WinPlan {
+        guard case .found(let plan) = WinFinder(board: board).search() else {
+            XCTFail("Ukázka nemá výhru")
+            throw CancellationError()
+        }
+        return plan
+    }
     func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
     func testScanQuick() {
         verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }

@@ -171,19 +171,7 @@ struct CombatCalculatorScreen: View {
         let canAttack = piece.controller == attackerSeat && piece.card.isCreatureCard && !piece.tapped
         return HStack(spacing: 12) {
             Button { editing = piece.id } label: {
-                HStack(spacing: 12) {
-                    CardImage(CardSummary(entry: CardEntry(key: piece.card.id, card: piece.card, quantity: 1,
-                                                           finish: .nonfoil, addedAt: nil)))
-                        .frame(width: 36)
-                        .rotationEffect(piece.tapped ? .degrees(90) : .zero)
-                        .frame(width: 50)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: piece.card.displayName).font(.body.weight(.semibold)).lineLimit(1)
-                        Text(verbatim: piece.summary(in: board)).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
+                CombatCardLabel(card: piece.card, detail: piece.summary(in: board), tapped: piece.tapped)
             }
             .buttonStyle(.plain)
             if canAttack {
@@ -234,9 +222,31 @@ struct CombatCalculatorScreen: View {
 }
 
 /// Číslo (sedadlo nebo kus stolu) jako položka pro `.sheet(item:)`.
-private struct IntItem: Identifiable {
+struct IntItem: Identifiable {
     let value: Int
     var id: Int { value }
+}
+
+/// Karta v řádku stolu nebo ruky: malý obrázek (tapnutá na šířku), jméno a jeden popisek.
+struct CombatCardLabel: View {
+    let card: CardPrinting
+    let detail: String
+    var tapped = false
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CardImage(CardSummary(entry: CardEntry(key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil)))
+                .frame(width: 36)
+                .rotationEffect(tapped ? .degrees(90) : .zero)
+                .frame(width: 50)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: card.displayName).font(.body.weight(.semibold)).lineLimit(1)
+                Text(verbatim: detail).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(2)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+    }
 }
 
 // MARK: - Výsledek
@@ -288,7 +298,7 @@ private struct CombatOutcomeView: View {
 
 // MARK: - Úprava karty na stole
 
-private struct PieceEditor: View {
+struct PieceEditor: View {
     @Binding var piece: CombatBoard.Piece
     let hosts: [CombatBoard.Piece]
     let remove: () -> Void
@@ -356,12 +366,12 @@ private struct PieceEditor: View {
     }
 }
 
-private extension CardPrinting {
+extension CardPrinting {
     var displayName: String { printedName ?? name }
     var isCreatureCard: Bool { typeLine.contains("Creature") }
 }
 
-private extension CombatBoard.Piece {
+extension CombatBoard.Piece {
     /// „3/3 · tapnutá · +1/+1 ×2“, u aury „na Grizzly Bears“.
     func summary(in board: CombatBoard) -> String {
         var parts: [String] = []

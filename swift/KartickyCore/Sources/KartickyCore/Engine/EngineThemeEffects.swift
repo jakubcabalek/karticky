@@ -385,7 +385,13 @@ extension EngineGame {
 
     /// Act of Treason: nejlepší cizí permanent do konce tahu pod kontrolu, odklepnutý, s hastem (a bonusem).
     func threaten(_ seat: Int, filter: PermFilter, power: Int, keywords: Abilities, sacrifice: Bool) {
-        guard let id = bestTarget(seat, filter: filter, destroy: false), let index = index(of: id) else { return }
+        guard let id = bestTarget(seat, filter: filter, destroy: false) else { return }
+        borrow(id, seat: seat, power: power, keywords: keywords, sacrifice: sacrifice)
+    }
+
+    /// Permanent do konce tahu pod kontrolu hráče, odklepnutý.
+    func borrow(_ id: Int, seat: Int, power: Int, keywords: Abilities, sacrifice: Bool) {
+        guard let index = index(of: id) else { return }
         note(seat, "bere do konce tahu \(cards[battlefield[index].card].name)")
         if battlefield[index].borrowedFrom == nil { battlefield[index].borrowedFrom = battlefield[index].controller }
         battlefield[index].controller = seat
