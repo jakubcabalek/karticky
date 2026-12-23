@@ -137,8 +137,11 @@ public func commanderSource(_ playerId: String, partner: Bool = false) -> String
 
 /// Jedna změna v historii, aby šla vidět a vrátit.
 public struct LifeChange: Hashable, Sendable, Codable {
+    /// Hráč se vzdal (`delta` 1) nebo se vrátil do hry (−1).
+    static let concede = "concede"
+
     public var playerId: String
-    /// `life`, `commander` nebo `CounterKind.rawValue`.
+    /// `life`, `commander`, `commanderInfect`, `turn`, `concede` nebo `CounterKind.rawValue`.
     public var what: String
     /// U commander damage klíč zdroje.
     public var from: String?
@@ -299,8 +302,11 @@ public extension LifeGame {
         update(playerId, record: nil) { $0.infect = infect }
     }
 
-    mutating func setConceded(_ playerId: String, _ conceded: Bool) {
-        update(playerId, record: nil) { $0.conceded = conceded }
+    /// S časem `at` se změna zapíše do historie (jde vrátit a film hry ví, kdy hráč skončil).
+    mutating func setConceded(_ playerId: String, _ conceded: Bool, at: String? = nil) {
+        guard player(playerId)?.conceded != conceded else { return }
+        let entry = at.map { LifeChange(playerId: playerId, what: LifeChange.concede, delta: conceded ? 1 : -1, at: $0) }
+        update(playerId, record: entry) { $0.conceded = conceded }
     }
 
     mutating func setPartner(_ playerId: String, _ partner: Bool) {
@@ -395,6 +401,11 @@ public extension LifeGame {
             history.removeFirst()
             activePlayer = last.playerId
             turn = max(1, (turn ?? 2) - 1)
+            return
+        }
+        if last.what == LifeChange.concede {
+            history.removeFirst()
+            setConceded(last.playerId, last.delta < 0)
             return
         }
         switch last.what {
@@ -526,6 +537,7 @@ public extension LifeGame {
         case "commanderInfect":
             return "\(who) \(amount) commander damage (infect, jed) od \(change.from.map(sourceName) ?? "soupeře")"
         case "turn": return "\(who) ukončil tah"
+        case LifeChange.concede: return change.delta > 0 ? "\(who): vzdal se" : "\(who) je zpět ve hře"
         default: return "\(who) \(amount) \(CounterKind(rawValue: change.what)?.label ?? change.what)"
         }
     }

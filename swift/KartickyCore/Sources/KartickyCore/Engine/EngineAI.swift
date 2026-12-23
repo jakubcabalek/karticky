@@ -256,6 +256,7 @@ extension EngineGame {
     /// Ke komu připojit auru: nepřátelskou na největší hrozbu, vlastní na nejlepší bytost.
     func auraHost(for model: EngineCard, controller: Int) -> Int? {
         guard let attach = model.attach else { return nil }
+        if let aimed = aimedHost() { return aimed }
         if attach.hostile { return bestTarget(controller, filter: .creature, destroy: false) }
         return battlefield.filter { $0.controller == controller && $0.isCreature }.max { threat($0) < threat($1) }?.id
     }
@@ -1804,6 +1805,19 @@ extension EngineGame {
     /// Vyhlásí útok, nechá zablokovat a rozdá zranění.
     /// `planeswalkers`: útočník → id planeswalkera obránce, na kterého útočí (jinak útočí na hráče).
     func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)], planeswalkers: [Int: Int] = [:]) {
+        guard declareAttack(seat, chosen, planeswalkers: planeswalkers) else { return }
+        resolveStack()
+        guard !finished, players[seat].alive else { return endCombat() }
+        blockStep(seat)
+        resolveStack()
+        castCombatTricks(seat)
+        castFogs(attacker: seat)
+        breatheFire(seat)
+        damageStep(seat)
+    }
+
+    /// Vyhlášení útoku; spouštěče zůstanou na zásobníku. `false` = nikdo neútočí.
+    func declareAttack(_ seat: Int, _ chosen: [(id: Int, defender: Int)], planeswalkers: [Int: Int] = [:]) -> Bool {
         var assignment = chosen
         let others = opponents(of: seat)
         // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
@@ -1839,7 +1853,7 @@ extension EngineGame {
             if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
         }
         assignment = applyAttackRules(seat, assignment)
-        guard !assignment.isEmpty else { return }
+        guard !assignment.isEmpty else { return false }
         players[seat].attackedWithThisTurn += assignment.count
 
         for entry in assignment {
@@ -1894,10 +1908,12 @@ extension EngineGame {
             watch(.attacks, attacker)
             if !attacker.has(.vigilance) { watch(.becomesTapped, attacker) }
         }
-        resolveStack()
-        guard !finished, players[seat].alive else { return endCombat() }
+        return true
+    }
 
-        castProtectionBeforeBlocks(seat)
+    /// Bloky a spouštěče na blokování (po vyhodnocení spouštěčů útoku); spouštěče bloků zůstanou na zásobníku.
+    func blockStep(_ seat: Int) {
+        if aims == nil { castProtectionBeforeBlocks(seat) }
         if scriptedBlocks == nil { respondToAttack(seat) }
         if let scripted = scriptedBlocks {
             for pair in scripted {
@@ -1921,10 +1937,10 @@ extension EngineGame {
             }
         }
         applyAfflict()
-        resolveStack()
-        castCombatTricks(seat)
-        castFogs(attacker: seat)
-        breatheFire(seat)
+    }
+
+    /// Bojové zranění (first strike a běžné) a konec boje.
+    func damageStep(_ seat: Int) {
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
         if strikers.contains(where: { $0.has(.firstStrike) || $0.has(.doubleStrike) }) {
@@ -1985,7 +2001,7 @@ extension EngineGame {
         }
     }
 
-    private func endCombat() {
+    func endCombat() {
         exileCombatTokens()
         // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
         var sacrificed: [Int] = []
