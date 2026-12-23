@@ -139,9 +139,10 @@ private struct ScanMatcher {
     let preferred: [String]
     let lookup: ScanLookup
 
-    /// Jazyky podle karty: značka v řádku edice, písmo, slova typového řádku.
+    /// Jazyky podle karty: značka v řádku edice, slova typového řádku, písmo. Písmo až poslední: OCR
+    /// u rozmazaného latinského textu občas vloží písmeno azbuky („VICтOR“).
     private var hinted: [String] {
-        unique([reading.clues.lang].compactMap { $0 } + languagesFromScript(reading.text) + languagesFromTypeLine(reading.text))
+        unique([reading.clues.lang].compactMap { $0 } + languagesFromTypeLine(reading.text) + languagesFromScript(reading.text))
     }
 
     func identify() async -> ScanIdentification {
