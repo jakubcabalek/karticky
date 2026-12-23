@@ -11,10 +11,13 @@ func value(_ flag: String) -> String? {
     return args[index + 1]
 }
 
+/// Id balíčku s předponou „precon:“ (na příkazové řádce jde psát bez ní).
+func deckID(_ id: String) -> String { id.contains(":") ? id : "precon:" + id }
+
 func selectedDecks() -> [OpponentDeck] {
     let all = OpponentDecks.duel
     guard let list = value("--decks") else { return all }
-    let ids = list.split(separator: ",").map { ids(String($0)) }
+    let ids = list.split(separator: ",").map { deckID(String($0)) }
     return ids.map { id in
         guard let deck = all.first(where: { $0.deck.id == id }) else {
             FileHandle.standardError.write("Neznámý balíček \(id)\n".data(using: .utf8)!)
@@ -32,7 +35,6 @@ func forgeName(_ card: CardPrinting) -> String {
 /// Id bez předpony „precon:“ (název souboru .dck).
 func fileId(_ id: String) -> String { id.replacingOccurrences(of: "precon:", with: "") }
 
-let ids = { (id: String) in id.contains(":") ? id : "precon:" + id }
 
 let command = CommandLine.arguments.dropFirst().first ?? "decks"
 switch command {

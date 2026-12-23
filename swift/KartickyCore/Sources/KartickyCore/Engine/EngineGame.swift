@@ -735,6 +735,7 @@ final class EngineGame {
         }
         if step <= .combat, going() {
             trigger(.beginCombat, of: seat)
+            returnCombatPhoenixes(seat)
             resolveStack()
             if going() { combat(seat) }
         }
@@ -1549,6 +1550,9 @@ final class EngineGame {
             let source = cards[permanent.card]
             if permanent.controller != seat {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
+                for watch in source.castWatches where watch.anyPlayer && watch.filter.matches(model) {
+                    push(watch.effects, controller: permanent.controller, source: permanent.id)
+                }
                 continue
             }
             for watch in source.castWatches where watch.filter.matches(model) {
@@ -1876,6 +1880,8 @@ final class EngineGame {
         if let maximum = filter.maxPower, permanent.power > maximum { return false }
         if let maximum = filter.maxValue, permanent.isToken ? false : cards[permanent.card].manaValue > maximum { return false }
         if filter.tappedOnly && !permanent.tapped && permanent.attacking == nil { return false }
+        if filter.noCounters && permanent.counters != 0 { return false }
+        if let parity = filter.manaValueParity, (permanent.isToken ? 0 : cards[permanent.card].manaValue) % 2 != parity { return false }
         let model = cards[permanent.card]
         if filter.colors != 0 && model.colors & filter.colors == 0 { return false }
         if model.colors & filter.excludedColors != 0 { return false }
@@ -2030,6 +2036,11 @@ final class EngineGame {
                     && (exile || !permanent.has(.indestructible)) && permanent.id != source
             }.map(\.id)
             for id in victims { if exile { remove(id, to: .exile) } else { destroy(id) } }
+        case .exileByParity:
+            var filter = PermFilter(types: .creature)
+            filter.manaValueParity = bestParity(controller).parity
+            let victims = battlefield.filter { matches(filter, $0) && $0.id != source }.map(\.id)
+            for id in victims { remove(id, to: .exile) }
         case .bounce(let filter):
             if let id = bestTarget(controller, filter: filter, destroy: false) { remove(id, to: .hand) }
         case .bounceAll(let filter, let oneSided):

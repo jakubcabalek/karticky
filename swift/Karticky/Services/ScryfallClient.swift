@@ -23,12 +23,11 @@ actor ScryfallClient {
     }
 
     private let session: URLSession
-    private let api: URL = {
+    let api: URL = {
         guard let url = URL(string: "https://api.scryfall.com") else { preconditionFailure("Neplatná adresa Scryfallu") }
         return url
     }()
-    private let pace: Duration = .milliseconds(100)
-    private var lastRequest: ContinuousClock.Instant?
+    private var pacer = RequestPacer(pace: .milliseconds(100))
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -88,19 +87,11 @@ actor ScryfallClient {
 
     /// Všechny printingy karty ve všech jazycích, nejnovější první (nejvýš 5 stránek).
     func printings(oracleId: String) async throws -> [CardPrinting] {
-        var result: [CardPrinting] = []
-        var next: URL? = api.appending(path: "cards/search").appending(queryItems: [
+        let url = api.appending(path: "cards/search").appending(queryItems: [
             URLQueryItem(name: "q", value: "oracleid:\(oracleId) lang:any"), URLQueryItem(name: "unique", value: "prints"),
             URLQueryItem(name: "order", value: "released"), URLQueryItem(name: "include_extras", value: "true")
         ])
-        var page = 0
-        while let url = next, page < 5 {
-            guard let body = try await get(url) else { break }
-            result += (body["data"]?.arrayValue ?? []).map(parseCard)
-            next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
-            page += 1
-        }
-        return result
+        return try await pages(from: url, max: 5, parseCard)
     }
 
     /// Hledání se syrovými kartami (verze karty potřebují pole, která `parseCard` neukládá: úpravy tisku,
@@ -113,16 +104,7 @@ actor ScryfallClient {
             URLQueryItem(name: "order", value: order)
         ]
         if includeExtras { items.append(URLQueryItem(name: "include_extras", value: "true")) }
-        var result: [JSONValue] = []
-        var next: URL? = api.appending(path: "cards/search").appending(queryItems: items)
-        var page = 0
-        while let url = next, page < maxPages {
-            guard let body = try await get(url) else { break }
-            result += body["data"]?.arrayValue ?? []
-            next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
-            page += 1
-        }
-        return result
+        return try await pages(from: api.appending(path: "cards/search").appending(queryItems: items), max: maxPages) { $0 }
     }
 
     /// Všechny edice (`/sets`), syrová odpověď pro `draftableSets`.
@@ -134,22 +116,29 @@ actor ScryfallClient {
     func searchAll(
         _ query: String, unique: Unique = .cards, order: String = "edhrec", maxPages: Int = 6
     ) async throws -> [CardPrinting] {
-        var result: [CardPrinting] = []
-        var next: URL? = api.appending(path: "cards/search").appending(queryItems: [
+        let url = api.appending(path: "cards/search").appending(queryItems: [
             URLQueryItem(name: "q", value: query), URLQueryItem(name: "unique", value: unique.rawValue),
             URLQueryItem(name: "order", value: order)
         ])
+        return try await pages(from: url, max: maxPages, parseCard)
+    }
+
+    // MARK: - Síť
+
+    /// Karty ze všech stránek seznamu od `url`, nejvýš `max` stránek (Scryfall dává 175 karet na stránku).
+    /// Převádí se po stránkách, ať v paměti nezůstávají celé odpovědi.
+    func pages<Item: Sendable>(from url: URL, max: Int, _ convert: @Sendable (JSONValue) -> Item) async throws -> [Item] {
+        var result: [Item] = []
+        var next: URL? = url
         var page = 0
-        while let url = next, page < maxPages {
+        while let url = next, page < max {
             guard let body = try await get(url) else { break }
-            result += (body["data"]?.arrayValue ?? []).map(parseCard)
+            result += (body["data"]?.arrayValue ?? []).map(convert)
             next = body["has_more"] == .bool(true) ? body["next_page"]?.stringValue.flatMap(URL.init(string:)) : nil
             page += 1
         }
         return result
     }
-
-    // MARK: - Síť
 
     /// GET; 404 = `nil`.
     func get(_ url: URL) async throws -> JSONValue? {
@@ -157,28 +146,17 @@ actor ScryfallClient {
     }
 
     private func send(_ url: URL, body: JSONValue?) async throws -> JSONValue? {
-        await waitForTurn()
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Karticky/1.0", forHTTPHeaderField: "User-Agent")
+        try? await ContinuousClock().sleep(until: pacer.reserve())
+        var request = URLRequest.karticky(url)
         if let body {
             request.httpMethod = "POST"
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
+            request.httpBody = body.serialized()
         }
         let (data, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let status = response.httpStatus
         if status == 404 { return nil }
         guard (200..<300).contains(status) else { throw Failure.status(status) }
-        return try JSONDecoder().decode(JSONValue.self, from: data)
-    }
-
-    /// Odstup mezi dotazy. Čas se zabere hned, takže souběžné dotazy jdou po sobě.
-    private func waitForTurn() async {
-        let clock = ContinuousClock()
-        let now = clock.now
-        let turn = lastRequest.map { max($0.advanced(by: pace), now) } ?? now
-        lastRequest = turn
-        if turn > now { try? await clock.sleep(until: turn) }
+        return try JSONValue.parse(data)
     }
 }

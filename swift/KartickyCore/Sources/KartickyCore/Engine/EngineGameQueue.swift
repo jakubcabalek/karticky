@@ -22,6 +22,7 @@ extension EngineGame {
         case .none: return 0
         case .fixed(let amount, let what, let atLeast)?: return count(what, for: seat) >= atLeast ? amount : 0
         case .counted(let what)?: return count(what, for: seat)
+        case .conditional(let amount, let condition)?: return allows(condition, seat: seat) ? amount : 0
         }
     }
 
