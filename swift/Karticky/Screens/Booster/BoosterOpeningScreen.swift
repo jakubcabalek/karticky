@@ -145,6 +145,7 @@ struct BoosterOpeningScreen: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         header
+                        if scan.cameraDenied { deniedText }
                         hint
                         panel
                     }
@@ -203,18 +204,20 @@ struct BoosterOpeningScreen: View {
         ScanFrame()
             .frame(maxWidth: 230, maxHeight: 320)
             .overlay {
-                if scan.cameraDenied {
-                    Text("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
-                        .font(.subheadline)
-                        .multilineTextAlignment(.center)
-                        .foregroundStyle(Color.white)
-                        .padding()
-                }
+                if scan.cameraDenied { deniedText }
             }
             .overlay(alignment: .bottom) {
                 if scan.isIdentifying { ProgressView().tint(Color.kartickyAccentFill).padding(.bottom, 16) }
             }
             .padding(.top, 8)
+    }
+
+    private var deniedText: some View {
+        Text("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
+            .font(.subheadline)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.white)
+            .padding()
     }
 
     @ViewBuilder private var hint: some View {
@@ -280,8 +283,11 @@ struct BoosterOpeningScreen: View {
 /// Který booster se otevírá: poznaný z karet, jde vybrat jiný.
 struct BoosterKindMenu: View {
     let booster: BoosterOpeningModel
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // U jednoho řádku je to kapsle; ve více řádcích by oblouk kapsle zasahoval do textu.
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         if let kind = booster.kind {
             Menu {
                 Section("Který booster to je?") {
@@ -297,15 +303,18 @@ struct BoosterKindMenu: View {
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(verbatim: title(kind)).foregroundStyle(Color.white).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(verbatim: title(kind))
+                        .foregroundStyle(Color.white)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .multilineTextAlignment(.leading)
                     Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Color.kartickyAccentFill)
                 }
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 6)
                 .frame(minHeight: 44)
-                .background(Capsule().fill(Color(hex: 0x101217, opacity: 0.9)))
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                .background(shape.fill(Color(hex: 0x101217, opacity: 0.9)))
+                .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             }
         }
     }
@@ -328,6 +337,8 @@ struct BoosterRoundButton: View {
         Button(title, systemImage: systemImage, action: action)
             .labelStyle(.iconOnly)
             .font(.body.weight(.semibold))
+            // Kolečko se s písmem nezvětšuje, větší ikona by z něj přetekla.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .foregroundStyle(Color.white)
             .frame(width: 44, height: 44)
             .background(Circle().fill(Color(hex: 0x101217, opacity: 0.7)))

@@ -25,7 +25,7 @@ struct BoosterSummary: View {
                 Button("Skenovat dál", systemImage: "chevron.backward", action: onBack)
                     .foregroundStyle(Color.kartickyAccent)
                     .frame(minHeight: 44)
-                ScreenHeader(title: Text(verbatim: luck.map(BoosterOpening.verdict) ?? String(localized: "Booster je otevřený")))
+                ScreenHeader(verbatim: luck.map(BoosterOpening.verdict) ?? String(localized: "Booster je otevřený"))
                 BoosterKindMenu(booster: booster)
                 total(luck)
                 Ornament("Karty od nejdražší").padding(.top, 4)

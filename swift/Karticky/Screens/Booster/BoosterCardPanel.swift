@@ -121,6 +121,8 @@ struct BoosterHitReveal: View {
                 Text(verbatim: item.card.printedName ?? item.card.name)
                     .font(.headline)
                     .foregroundStyle(Color.white)
+                    // Na malém displeji se radši zmenší obrázek, než aby se jméno uřízlo.
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: price)
                     .font(.display(46, relativeTo: .largeTitle))
                     .monospacedDigit()
@@ -143,6 +145,8 @@ struct BoosterHitReveal: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { glow }
+        // Pozadí je vždy tmavé, barvy textu taky.
+        .environment(\.colorScheme, .dark)
         .contentShape(Rectangle())
         .onTapGesture { onDone() }
         .accessibilityElement(children: .combine)
