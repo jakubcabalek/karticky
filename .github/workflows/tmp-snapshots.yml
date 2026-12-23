@@ -39,20 +39,9 @@ jobs:
             echo "SOUHRN $1 ($(date))"
             xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/r.xcresult" | grep -oE '"result" : "[A-Za-z]+"|Snapshot [^ ]+ [a-z ]+|match 0[.0-9]+' | sort | uniq -c
           }
-          past() { sudo date -v-2d >/dev/null; }
-          back() { sudo date -v+2d >/dev/null; }
+          past() { sudo date "$(date -v-2d +%m%d%H%M%Y.%S)" >/dev/null; date +%d | grep -qx 21 || { echo "HODINY SE NEZMENILY $(date)"; exit 1; }; }
+          back() { sudo date "$(date -v+2d +%m%d%H%M%Y.%S)" >/dev/null; }
+          build; run "nove dnes"; past; run "nove 21. 12."; back
           git show a923c52c91f6c7e3ae336fa972a79dfe7592242a:$F > $F
-          build; run "stare dnes"; past; run "stare 21. 12."; back
-          cp "$RUNNER_TEMP/new.swift" $F
-          build; run "nove dnes"
-          TEST_RUNNER_KARTICKY_RECORD_SNAPSHOTS=1 run "nahrat"
-          past; run "nove 21. 12. proti dnesni nahravce"; back
-          git status --short swift/KartickyTests
-          python3 - $SNAP/testRecordMatch.*.png <<'PY'
-          import base64, sys
-          for p in sys.argv[1:]:
-              data = base64.b64encode(open(p, "rb").read()).decode()
-              print("IMG-BEGIN", p.split("/")[-1])
-              for i in range(0, len(data), 4000): print("B64", data[i:i+4000])
-          print("IMG-END")
-          PY
+          for f in $SNAP/testRecordMatch.*.png; do git show "a923c52c91f6c7e3ae336fa972a79dfe7592242a:$f" > "$f"; done
+          build; past; run "stare 21. 12."; back
