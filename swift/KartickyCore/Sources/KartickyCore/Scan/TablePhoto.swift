@@ -136,3 +136,17 @@ public func tablePhotoSummary(mine: Int, theirs: Int, missed: Int) -> String {
     if missed > 0 { text += ", \(missed) \(czechPlural(missed, "nepřečtená", "nepřečtené", "nepřečtených"))" }
     return text
 }
+
+/// Text vypadá jako spodní řádek karty (edice • jazyk, číslo karty, ilustrátor, copyright),
+/// ne jako jméno zastrčené aury nebo vybavení.
+public func looksLikeCardFooter(_ lines: [String]) -> Bool {
+    lines.contains { line in
+        let text = line.trimmingCharacters(in: .whitespaces)
+        if text.contains("©") || text.contains("™") || text.range(of: "wizards", options: .caseInsensitive) != nil {
+            return true
+        }
+        if text.range(of: #"\b\d{1,4}\s*/\s*\d{1,4}\b"#, options: .regularExpression) != nil { return true }
+        if text.range(of: #"^(illus\.?|illustrated)\b"#, options: [.regularExpression, .caseInsensitive]) != nil { return true }
+        return text.range(of: #"\b[A-Z0-9]{3,5}\s*[•·*]\s*[A-Z]{2}\b"#, options: .regularExpression) != nil
+    }
+}

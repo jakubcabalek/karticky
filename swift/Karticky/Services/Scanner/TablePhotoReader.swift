@@ -101,7 +101,8 @@ enum TablePhotoReader {
                         image, strip.quad, height: settings.readHeight / 3, portrait: false, context: context
                     ) else { continue }
                     let (lines, flipped) = readBothWays(image, context: context)
-                    guard !cardNameCandidates(lines).isEmpty || !cardNameCandidates(flipped).isEmpty else { continue }
+                    guard !cardNameCandidates(lines).isEmpty || !cardNameCandidates(flipped).isEmpty,
+                          !looksLikeCardFooter(lines + flipped) else { continue }
                     allRectangles.append(strip.card)
                     cards.append(Card(
                         index: allRectangles.count - 1, seat: spot.seat, tapped: false,

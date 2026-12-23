@@ -94,3 +94,11 @@ private func sideways(_ x: Double, _ y: Double, height: Double = 0.2) -> PhotoRe
     let spots = tableSpots([upright(0.1, 0.1), upright(0.4, 0.1), crumb], imageAspect: aspect)
     #expect(spots.map(\.index) == [0, 1])
 }
+
+@Test func cardFooterIsNotTuckedCard() {
+    #expect(looksLikeCardFooter(["MOD • EN ANNA STEINBAUER"]))
+    #expect(looksLikeCardFooter(["0123/0280 R"]))
+    #expect(looksLikeCardFooter(["™ & © 2025 Wizards of the Coast"]))
+    #expect(!looksLikeCardFooter(["Swiftfoot Boots", "Artifact — Equipment"]))
+    #expect(!looksLikeCardFooter(["Rancor"]))
+}
