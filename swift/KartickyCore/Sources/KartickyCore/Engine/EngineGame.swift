@@ -826,17 +826,21 @@ final class EngineGame {
 
     // MARK: - Karty a zóny
 
-    /// `drawStep`: první líznutí v kroku lízání (Notion Thief ho nenahrazuje).
-    func draw(_ seat: Int, _ count: Int, drawStep: Bool = false) {
+    /// `drawStep`: první líznutí v kroku lízání (Notion Thief ho nenahrazuje). `replacedBy`: Notion Thiefy, které už
+    /// tohle líznutí jednou nahradily (CR 614.5: náhrada se na stejnou událost ani na její náhradu znovu neuplatní;
+    /// bez toho by se dva Thiefy u různých hráčů přehazovaly donekonečna).
+    func draw(_ seat: Int, _ count: Int, drawStep: Bool = false, replacedBy: Set<Int> = []) {
         guard players[seat].alive else { return }
         var drawn = 0
         for number in 0..<max(0, count) {
             // Notion Thief: „if an opponent would draw a card except the first one they draw in each of their draw steps,
             // instead that player skips that draw and you draw a card“ (náhradní efekt, CR 614).
             if !(drawStep && number == 0),
-               let thief = battlefield.first(where: { $0.controller != seat && players[$0.controller].alive && cards[$0.card].stealsDraws }) {
+               let thief = battlefield.first(where: {
+                   $0.controller != seat && players[$0.controller].alive && cards[$0.card].stealsDraws && !replacedBy.contains($0.id)
+               }) {
                 note(thief.controller, "\(cards[thief.card].name): lízne místo soupeře")
-                draw(thief.controller, 1)
+                draw(thief.controller, 1, replacedBy: replacedBy.union([thief.id]))
                 continue
             }
             drawn += 1

@@ -255,6 +255,20 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     #expect(game.players[1].hand.count == theirs + 1)
 }
 
+@Test func twoNotionThievesDoNotSwapDrawsForever() {
+    // Thief hráče 0 nahradí líznutí hráče 2, Thief hráče 1 nahradí to náhradní; každá náhrada jen jednou (CR 614.5).
+    let game = table()
+    let text = "Flash\nIf an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card."
+    put(game, card("Notion Thief", "Creature — Human Rogue", "{2}{U}{B}", text: text, power: "3", toughness: "1"), seat: 0)
+    put(game, card("Notion Thief", "Creature — Human Rogue", "{2}{U}{B}", text: text, power: "3", toughness: "1"), seat: 1)
+    let before = game.players.map(\.hand.count)
+    game.draw(2, 1)
+    let after = game.players.map(\.hand.count)
+    #expect(after[2] == before[2])
+    #expect(after[1] == before[1] + 1)
+    #expect(after.reduce(0, +) == before.reduce(0, +) + 1)
+}
+
 @Test func tokensPerOpponentAndGraveyardStatics() {
     let witch = EngineCard(card("Witch", "Creature — Human Warlock", "{3}{B}", text: "When this creature enters, create a number of 1/1 black Rat creature tokens equal to the number of opponents you have.", power: "1", toughness: "1"))
     #expect(witch.effects(.etb) == [.tokens(.opponents, power: 1, toughness: 1, keywords: [], subtype: "rat")])
