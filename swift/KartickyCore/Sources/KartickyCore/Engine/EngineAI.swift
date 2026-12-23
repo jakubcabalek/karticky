@@ -185,6 +185,18 @@ extension EngineGame {
     }
 
     /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
+    /// Extinction Event: parita, která soupeři vezme o nejvíc víc než mně.
+    func bestParity(_ seat: Int) -> (parity: Int, gain: Double) {
+        let options = [0, 1].map { parity -> (Int, Double) in
+            var filter = PermFilter(types: .creature)
+            filter.manaValueParity = parity
+            let theirs = opponents(of: seat).map { boardValue($0, filter: filter) }.max() ?? 0
+            return (parity, theirs - boardValue(seat, filter: filter))
+        }
+        let best = options.max { $0.1 < $1.1 }!
+        return (best.0, best.1)
+    }
+
     private func boardValue(_ seat: Int, filter: PermFilter) -> Double {
         battlefield.filter { $0.controller == seat && matches(filter, $0) && !$0.types.contains(.land) }
             .reduce(0) { $0 + threat($1) }
@@ -971,6 +983,9 @@ extension EngineGame {
                 let mine = oneSided ? 0 : boardValue(seat, filter: filter)
                 if theirs - mine < 6 { return nil }
                 value = 90
+            case .exileByParity:
+                if bestParity(seat).gain < 6 { return nil }
+                value = 90
             case .damageAllCreatures(let count, let filter, let oneSided):
                 let damage = amount(count)
                 func loss(_ player: Int) -> Double {
@@ -1659,6 +1674,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         queuePartyCombat(seat)
+        crewVehicles(seat)
         resolveStack()
         guard !finished, players[seat].alive else { return }
         let ready = battlefield.filter {
