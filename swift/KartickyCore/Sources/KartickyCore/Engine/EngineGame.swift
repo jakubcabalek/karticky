@@ -1272,6 +1272,8 @@ final class EngineGame {
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
+                    if anthem.attackingOnly && battlefield[index].attacking == nil { continue }
+                    if anthem.colorlessOnly && cards[battlefield[index].card].colors & ManaBit.anyColor != 0 { continue }
                     if let kind = anthem.kind, !matches(kind, battlefield[index]) { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if var subtype = anthem.subtype {

@@ -391,3 +391,12 @@ Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zah
 - Into the Story: `SelfReduction.conditional`. Vantress Gargoyle: „defending player has …“ jako „an opponent has …“.
 - Beacon Bolt (počítá jen hřbitov, exil engine nesleduje), Hidden Strings (`.tapDown(2)`), Shatterskull Smashing
   (X zranění jedné bytosti nebo planeswalkerovi, bez dělení a zdvojení).
+
+## Další bojové věty a co engine z boje nepřečetl
+
+- Anthemy jen pro útočníky (Ohran Frostfang, `Anthem.attackingOnly`, přepočet při vyhlášení útoku a na konci boje)
+  a pro bezbarvé bytosti (Forsaken Monument, `colorlessOnly`). Lieutenant s bonusem sobě i ostatním (Thunderfoot Baloth).
+- Shared Animosity, Duelist's Heritage, Martial Impetus (`applyTeamAttackBonuses`) a Unnatural Growth
+  (`applyCombatDoubling` na začátku každého boje).
+- `CombatCalculator.combatGaps`: karty na stole s nepřečtenými větami, které můžou změnit boj (`isCombatSentence`:
+  síla a odolnost, bojové schopnosti, omezení, útok a blok, zranění, prevence, žetony). Spočítat boj je má uživateli přiznat.
