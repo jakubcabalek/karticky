@@ -177,3 +177,167 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     enchant(game, card("Belt", "Artifact — Equipment", "{4}", text: "Equipped creature has base power and toughness 10/10.\nEquip {10}"), on: elf)
     #expect(game.battlefield.first { $0.id == elf.id }?.power == 10)
 }
+
+@Test func scopedAnthemsReachOpponentsAndAllCreatures() {
+    let game = table()
+    let mine = put(game, creature("Elf", "{G}", "", 2, 2, type: "Creature — Elf"))
+    let theirs = put(game, creature("Bird", "{1}{U}", "Flying", 2, 2), seat: 1)
+    put(game, card("Curse", "Enchantment", "{2}{B}", text: "Creatures your opponents control get -1/-1."))
+    #expect(game.battlefield.first { $0.id == theirs.id }?.power == 1)
+    #expect(game.battlefield.first { $0.id == mine.id }?.power == 2)
+    put(game, card("Archetype", "Enchantment Creature — Human Wizard", "{4}{U}{U}", text: "Creatures your opponents control lose flying and can't have or gain flying.", power: "3", toughness: "2"))
+    #expect(game.battlefield.first { $0.id == theirs.id }?.has(.flying) == false)
+    put(game, card("Massacre", "Enchantment", "{2}{B}", text: "Non-Elf creatures get -1/-1."), seat: 2)
+    #expect(game.battlefield.first { $0.id == mine.id }?.power == 2)
+    #expect(game.battlefield.first { $0.id == theirs.id }?.power == 0)
+    let avatar = EngineCard(card("Avatar", "Creature — Avatar", "{6}{R}{R}", text: "All creatures have double strike.", power: "8", toughness: "8"))
+    #expect(avatar.anthems.first?.scope == .all && avatar.anthems.first?.keywords == .doubleStrike)
+    // Neznámá schopnost: věta zůstane nepřečtená.
+    #expect(EngineCard(card("X", "Enchantment", "{2}", text: "Creatures your opponents control have ward {2}.")).anthems.isEmpty)
+}
+
+@Test func manlandsWithAllCreatureTypesAndUnblockableKeyrunes() {
+    let vault = EngineCard(card("Vault", "Land", "", text: "{T}: Add {C}.\n{1}: This land becomes a 2/2 creature with all creature types until end of turn. It's still a land."))
+    #expect(vault.activated.contains { $0.effects == [.animate(power: 2, toughness: 2, keywords: [])] })
+    #expect(vault.support == .full)
+    let keyrune = EngineCard(card("Keyrune", "Artifact", "{3}", text: "{T}: Add {U} or {B}.\n{U}{B}: This artifact becomes a 2/2 blue and black Horror artifact creature until end of turn and can't be blocked this turn."))
+    #expect(keyrune.activated.contains { $0.effects == [.animate(power: 2, toughness: 2, keywords: .unblockable)] })
+}
+
+@Test func staticBlockRestrictionsAreEnforced() {
+    let game = table()
+    let champion = put(game, creature("Champion", "{1}{G}", "Creatures with power less than this creature's power can't block creatures you control.", 3, 3))
+    #expect(game.cards[champion.card].support == .full)
+    let attacker = put(game, creature("Attacker", "{G}", "", 1, 1))
+    let small = put(game, creature("Small", "{G}", "", 2, 2), seat: 1)
+    let big = put(game, creature("Big", "{G}", "", 3, 3), seat: 1)
+    game.refreshStatics()
+    #expect(!game.canBlock(small, attacker))
+    #expect(game.canBlock(big, attacker))
+
+    let sidar = EngineCard(creature("Sidar", "{2}{W}", "Creatures your opponents control without flying or reach can't block creatures with power 2 or less.", 2, 3))
+    #expect(sidar.combatRules == [CombatRule(kind: .cantBlock, attackerMaxPower: 2, blockerOpponents: true, blockerWithout: [.flying, .reach])])
+    let tetsuko = EngineCard(creature("Tetsuko", "{1}{U}", "Creatures you control with power or toughness 1 or less can't be blocked.", 1, 3))
+    #expect(tetsuko.combatRules.first?.attackerPowerOrToughnessMax == 1)
+}
+
+@Test func attackRestrictionsAndCombatLimits() {
+    let game = table()
+    put(game, card("Wurm", "Enchantment", "{1}{G}", text: "Creatures with flying can't attack you or planeswalkers you control."), seat: 1)
+    let flyer = put(game, creature("Flyer", "{1}{U}", "Flying"))
+    let walker = put(game, creature("Walker", "{1}{G}"))
+    game.refreshStatics()
+    #expect(!game.combatRulesAllow(flyer, against: 1))
+    #expect(game.combatRulesAllow(walker, against: 1))
+    let moved = game.applyAttackRules(0, [(flyer.id, 1), (walker.id, 1)])
+    #expect(moved.first { $0.id == flyer.id }?.defender != 1)
+
+    put(game, creature("Arbiter", "{4}", "No more than one creature can attack each combat.\nNo more than one creature can block each combat.", 1, 5), seat: 2)
+    game.refreshStatics()
+    #expect(game.combatLimit(attack: true) == 1)
+    #expect(game.combatLimit(attack: false) == 1)
+    #expect(game.applyAttackRules(0, [(walker.id, 1), (flyer.id, 3)]).count == 1)
+
+    let cloak = EngineCard(card("Cloak", "Artifact — Equipment", "{3}", text: "Equipped creature can't be blocked and has shroud.\nEquip {2}"))
+    #expect(cloak.attach?.keywords == [.unblockable, .shroud])
+    #expect(cloak.support == .full)
+}
+
+@Test func godsNeedHandSizeAndOpponentsMustAttack() {
+    let game = table()
+    let kefnet = put(game, creature("Kefnet", "{2}{U}", "Flying\nThis creature can't attack or block unless you have seven or more cards in hand.", 4, 5))
+    #expect(game.cards[kefnet.card].support == .full)
+    let attacker = put(game, creature("Bear", "{1}{G}"), seat: 1)
+    game.refreshStatics()
+    let locked = game.battlefield[game.index(of: kefnet.id)!]
+    #expect(locked.attackLocked && locked.blockLocked)
+    #expect(!game.canBlock(locked, attacker))
+
+    let turtle = EngineCard(creature("Turtle", "{4}{U}{U}", "Creatures your opponents control attack each combat if able.", 5, 7))
+    #expect(turtle.combatRules == [CombatRule(kind: .opponentsMustAttack)])
+    let annex = EngineCard(card("Annex", "Artifact", "{2}{W}{W}", text: "Creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures."))
+    #expect(annex.attackTax == 1)
+}
+
+@Test func attackKeywordsTriggerOnAttack() {
+    let game = table()
+    let crier = put(game, creature("Crier", "{1}{R}", "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)", 2, 2))
+    let brawler = put(game, creature("Brawler", "{1}{R}", "Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked this combat.)", 2, 2))
+    let mentor = put(game, creature("Sage", "{2}{W}", "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)", 3, 3))
+    let rookie = put(game, creature("Rookie", "{W}", "Training (Whenever this creature attacks with another creature with greater power, put a +1/+1 counter on this creature.)", 1, 1))
+    let model = game.cards[crier.card]
+    #expect(model.combatKeywords.battleCry && model.support == .full)
+    #expect(game.cards[rookie.card].combatKeywords.training)
+    #expect(game.cards[mentor.card].combatKeywords.mentor)
+    #expect(game.cards[brawler.card].combatKeywords.melee)
+    game.applyAttackKeywords(0, [])
+    for (id, defender) in [(crier.id, 1), (brawler.id, 1), (mentor.id, 2), (rookie.id, 3)] {
+        game.battlefield[game.index(of: id)!].attacking = defender
+    }
+    game.applyAttackKeywords(0, [(crier.id, 1), (brawler.id, 1), (mentor.id, 2), (rookie.id, 3)])
+    let at = { (id: Int) in game.battlefield[game.index(of: id)!] }
+    #expect(at(crier.id).power - at(crier.id).counters == 2)
+    #expect(at(brawler.id).power == 2 + 1 + 3 && at(brawler.id).toughness == 2 + 3)
+    #expect(game.battlefield.map(\.counters).reduce(0, +) == 2, "\(game.battlefield.map { ($0.power, $0.counters) })")
+
+    let hydra = EngineCard(creature("Hydra", "{4}{G}", "Myriad\nAfflict 2", 4, 4))
+    #expect(hydra.combatKeywords.myriad && hydra.combatKeywords.afflict == 2)
+}
+
+@Test func myriadCopiesAttackOtherOpponentsAndLeave() {
+    let game = table()
+    let hydra = put(game, creature("Hydra", "{4}{G}", "Myriad", 4, 4))
+    game.attack(0, [(hydra.id, 1)])
+    #expect(game.players[2].life < 40 && game.players[3].life < 40)
+    #expect(game.battlefield.filter { $0.isToken }.isEmpty)
+}
+
+@Test func instantRemovalIsHeldForTheAttack() {
+    let game = table()
+    let shock = EngineCard(card("Zap", "Instant", "{R}", text: "Zap deals 3 damage to target creature."))
+    #expect(game.heldForResponse(shock))
+    #expect(!game.heldForResponse(EngineCard(card("Rot", "Sorcery", "{1}{B}", text: "Destroy target creature."))))
+    // Obránce (hráč 1) má v ruce Zap a horu; útočník (hráč 0) útočí medvědem 3/3, další bytost 4/4 doma.
+    let mountain = card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")
+    put(game, mountain, seat: 1)
+    game.cards.append(shock)
+    game.players[1].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 3, 3))
+    let home = put(game, creature("Home", "{1}{G}", "", 4, 4))
+    game.battlefield[game.index(of: home.id)!].sick = true
+    game.attack(0, [(attacker.id, 1)])
+    #expect(game.players[1].hand.isEmpty)
+    #expect(game.index(of: attacker.id) == nil)
+    #expect(game.index(of: home.id) != nil)
+}
+
+@Test func combatTrickWinsTheBlock() {
+    let game = table()
+    let growth = EngineCard(card("Growth", "Instant", "{G}", text: "Target creature gets +3/+3 until end of turn."))
+    #expect(game.trickStats(growth)?.power == 3)
+    put(game, forest)
+    game.cards.append(growth)
+    game.players[0].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 2, 2))
+    let wall = put(game, creature("Wall", "{2}{W}", "", 3, 3), seat: 1)
+    game.attack(0, [(attacker.id, 1)])
+    // Medvěd 2/2 by proti 3/3 umřel; s pumpou přežije a zeď zabije (pokud ji obránce zablokoval).
+    #expect(game.lastBlocks.contains { $0.blocker == wall.id })
+    #expect(game.players[0].hand.isEmpty)
+    #expect(game.index(of: attacker.id) != nil)
+    #expect(game.index(of: wall.id) == nil)
+}
+
+@Test func flashCreatureAmbushesAttacker() {
+    let game = table()
+    let ambusher = EngineCard(creature("Ambusher", "{1}{G}", "Flash", 3, 3))
+    #expect(game.heldFlash(ambusher))
+    put(game, forest, seat: 1)
+    put(game, forest, seat: 1)
+    game.cards.append(ambusher)
+    game.players[1].hand = [game.cards.count - 1]
+    let attacker = put(game, creature("Bear", "{1}{G}", "", 2, 2))
+    game.attack(0, [(attacker.id, 1)])
+    #expect(game.players[1].hand.isEmpty)
+    #expect(game.index(of: attacker.id) == nil)
+}

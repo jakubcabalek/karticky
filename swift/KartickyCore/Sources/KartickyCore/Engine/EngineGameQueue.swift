@@ -162,6 +162,8 @@ extension EngineGame {
         }
         if let casts = condition.minNoncreatureCasts, players[seat].noncreatureCastThisTurn < casts { return false }
         if condition.yourTurnOnly && active != seat { return false }
+        if let general = condition.general, !allows(general, seat: seat) { return false }
+        if let state = condition.sourceState, !sourceIs(state, source) { return false }
         return true
     }
 
@@ -172,6 +174,7 @@ extension EngineGame {
             if model.cantAttackOrBlock { battlefield[index].pacified = true }
             if let condition = model.attackUnless, !conditionHolds(condition, source: battlefield[index]) {
                 battlefield[index].attackLocked = true
+                if model.blockUnlessToo { battlefield[index].blockLocked = true }
             }
         }
     }
