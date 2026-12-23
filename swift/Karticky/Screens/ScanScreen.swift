@@ -252,7 +252,9 @@ struct ScanScreen: View {
         case .wishlist: String(localized: "Chci")
         }
     }
+}
 
+extension ScanScreen {
     // MARK: - Rámeček
 
     private var frame: some View {
@@ -296,9 +298,6 @@ struct ScanScreen: View {
             }
     }
 
-}
-
-extension ScanScreen {
     // MARK: - Panel dole
 
     private var panel: some View {
