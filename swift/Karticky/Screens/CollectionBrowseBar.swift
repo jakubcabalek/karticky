@@ -41,7 +41,12 @@ struct CollectionBrowseBar: View {
                 }
             }
         } label: {
-            KartickyChip(Text("Řazení: \(sort.title)"), leading: { Image(systemName: "arrow.up.arrow.down") })
+            // Při velkém písmu jen zvolené řazení (šipky říkají zbytek), celé by se nevešlo.
+            KartickyChip(typeSize.isAccessibilitySize ? Text(verbatim: sort.title) : Text("Řazení: \(sort.title)")) {
+                Image(systemName: "arrow.up.arrow.down")
+            } badge: {
+                EmptyView()
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Řazení, \(sort.title)"))

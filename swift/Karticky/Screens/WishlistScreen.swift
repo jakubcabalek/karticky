@@ -24,7 +24,11 @@ struct WishlistScreen: View {
                 } description: {
                     Text("Najdi kartu a dej u ní Chci. Tady pak hlídáme její cenu.")
                 } actions: {
-                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }.buttonStyle(.gold)
+                    // V řádku seznamu by Label převzal styl seznamu a tlačítko by se smrsklo na ikonu.
+                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }
+                        .labelStyle(.titleAndIcon)
+                        .buttonStyle(.gold)
+                        .fixedSize()
                 }
                 .foregroundStyle(Color.kartickyLore)
                 .padding(.top, 24)
