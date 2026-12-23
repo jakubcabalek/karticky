@@ -88,10 +88,7 @@ enum TablePhotoReader {
         let spots = tableSpots(rectangles, imageAspect: aspect)
         var cards = spots.compactMap { spot -> Card? in
             guard let card = straighten(image, distinct[spot.index], height: settings.readHeight, context: context) else { return nil }
-            let read = readCard(card, index: index, context: context)
-            return Card(
-                index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: read.lines, flipped: read.flipped, art: read.art
-            )
+            return readCard(card, at: spot, index: index, context: context)
         }
         var allRectangles = rectangles
         if settings.tucked {
@@ -121,15 +118,14 @@ enum TablePhotoReader {
 
     /// Celá karta: s indexem ilustrace a text jako skener (ilustrace pozná i otočenou kartu, text vzhůru
     /// nohama je pak potřeba jen bez ní), bez indexu text v obou otočeních.
-    private static func readCard(
-        _ card: CGImage, index: ArtIndex?, context: CIContext
-    ) -> (lines: [String], flipped: [String], art: ArtMatch?) {
+    private static func readCard(_ card: CGImage, at spot: TableSpot, index: ArtIndex?, context: CIContext) -> Card {
         guard let index else {
             let (lines, flipped) = readBothWays(card, context: context)
-            return (lines, flipped, nil)
+            return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
         }
         let frame = CardImageReader.read(card, index: index, context: context)
-        return (frame.lines, frame.art == nil ? readFlipped(card, context: context) : [], frame.art)
+        let flipped = frame.art == nil ? readFlipped(card, context: context) : []
+        return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: frame.lines, flipped: flipped, art: frame.art)
     }
 
     /// Text karty tak, jak je, a otočené vzhůru nohama.
