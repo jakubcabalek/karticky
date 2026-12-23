@@ -99,14 +99,8 @@
     "history teacher — sagas you control have read ahead.": []
   },
   "Bast, Panther Goddess": {
-    "~ can't attack or block unless you control three or more creatures.": [],
     "whenever you attack, target attacking creature gets +x/+x until end of turn, where x is the number of creatures you control.": [
       "whenever you attack, target creature gets +x/+x until end of turn, where x is the number of creatures you control."
-    ]
-  },
-  "Blade Sliver": {
-    "all sliver creatures get +1/+0.": [
-      "slivers you control get +1/+0."
     ]
   },
   "Boneyard Mycodrax": {

@@ -13,6 +13,11 @@ private enum ReplacementPatterns {
     static let enterBonus = Rx(
         #"^(each other |each )?([a-z\- ]+?) you control( of the chosen type)? enters? with (an|one|two|three) additional (\+1/\+1|loyalty) counters? on (?:it|them)$"#
     )
+    /// Statický bonus i pro cizí bytosti (vrstvy 6 a 7c): „creatures your opponents control get -1/-1“, „all creatures have
+    /// flying“, „non-Elf creatures get -1/-1“, „creatures your opponents control lose flying and can't have or gain flying“.
+    static let scopedAnthem = Rx(
+        #"^(all |other |each other |each )?((?:[a-z\-]+ )*?)creatures( your opponents control| you don't control| you control)? (?:gets? ([+-])(\d+)/([+-])(\d+)(?: and have ([a-z ,]+?))?|have ([a-z ,]+?)|lose ([a-z ,]+?)(?: and can't have or gain [a-z ,]+?)?)$"#
+    )
     static let enterTapped = Rx(#"^([a-z ]+?) enter tapped$"#)
     static let death = Rx(
         #"^if (?:a|an|another) ([a-z\- ]+?)( you control| an opponent controls)? would die, (?:exile it instead|instead exile (?:it|that card)(?: and (.+))?)$"#
@@ -32,10 +37,80 @@ private func replacementFilter(_ phrase: String) -> PermanentFilter? {
     return filter
 }
 
+/// Schopnosti vyjmenované v textu, jen když engine zná všechny („flying and trample“); jinak `nil`.
+private func knownKeywords(_ text: String) -> Abilities? {
+    let words = text.replacingOccurrences(of: ",", with: " ").split(separator: " ").map(String.init).filter { $0 != "and" }
+    let listed = Set(Abilities.names.flatMap { $0.0.split(separator: " ").map(String.init) })
+    guard !words.isEmpty, words.allSatisfy(listed.contains) else { return nil }
+    let keywords = Abilities.parse(text)
+    return keywords.isEmpty ? nil : keywords
+}
+
+/// „non-Elf“, „nonartifact“, „white“, „Zombie“ před „creatures“ → filtr; `nil` = slovo, které filtr neumí.
+private func creatureWords(_ phrase: String) -> PermanentFilter? {
+    var filter = PermanentFilter(types: .creature)
+    let typeWords: [String: CardTypes] = ["artifact": .artifact, "enchantment": .enchantment, "land": .land]
+    let colors = ["white": ManaBit.white, "blue": ManaBit.blue, "black": ManaBit.black, "red": ManaBit.red, "green": ManaBit.green]
+    for word in phrase.split(separator: " ").map(String.init) {
+        let negated = word.hasPrefix("non-") ? String(word.dropFirst(4)) : word.hasPrefix("non") ? String(word.dropFirst(3)) : nil
+        if let negated {
+            if let type = typeWords[negated] { filter.excludedTypes.insert(type) } else if negated.count > 2 { filter.excludedSubtypes.append(negated) } else { return nil }
+        } else if let type = typeWords[word] {
+            filter.types.insert(type)
+        } else if let color = colors[word] {
+            filter.colors |= color
+        } else if word == "legendary" {
+            filter.legendary = true
+        } else if word.count > 2, !["tapped", "untapped", "attacking", "blocking", "colorless", "multicolored"].contains(word) {
+            filter.subtypes.append(word)
+        } else {
+            return nil
+        }
+    }
+    return filter
+}
+
 extension EngineCard {
+    /// „Creatures your opponents control get -1/-1“ a spol.: statický bonus s jiným dosahem než vlastní bytosti.
+    mutating func readScopedAnthem(_ text: String) -> Bool {
+        guard let match = ReplacementPatterns.scopedAnthem.first(text) else { return false }
+        var anthem = Anthem()
+        switch match[3] {
+        case " your opponents control", " you don't control": anthem.scope = .opponents
+        case " you control": anthem.scope = .yours
+        default:
+            // „Creatures get …“ bez „all“ je jen část jiné věty („enchanted creatures get …“ se sem nedostane).
+            guard !match[1].isEmpty || !match[2].isEmpty else { return false }
+            anthem.scope = .all
+        }
+        anthem.othersOnly = match[1] == "other " || match[1] == "each other "
+        guard let filter = creatureWords(match[2].trimmingCharacters(in: .whitespaces)) else { return false }
+        if filter != PermanentFilter(types: .creature) { anthem.kind = filter }
+        if !match[4].isEmpty {
+            anthem.power = (Int(match[5]) ?? 0) * (match[4] == "-" ? -1 : 1)
+            anthem.toughness = (Int(match[7]) ?? 0) * (match[6] == "-" ? -1 : 1)
+            // Vlastní „+N/+N“ čte už lordí gramatika.
+            if anthem.scope == .yours && anthem.power >= 0 && anthem.toughness >= 0 { return false }
+            if !match[8].isEmpty {
+                guard let keywords = knownKeywords(match[8]) else { return false }
+                anthem.keywords = keywords
+            }
+        } else if !match[9].isEmpty {
+            if anthem.scope == .yours { return false }
+            guard let keywords = knownKeywords(match[9]) else { return false }
+            anthem.keywords = keywords
+        } else {
+            guard let keywords = knownKeywords(match[10]) else { return false }
+            anthem.removesKeywords = keywords
+        }
+        anthems.append(anthem)
+        return true
+    }
+
     /// Přečte nahrazovací efekt; `false` = věta není nahrazení v tvaru, který engine zná.
     mutating func readReplacement(_ paragraph: String) -> Bool {
         let text = paragraph.hasSuffix(".") ? String(paragraph.dropLast()) : paragraph
+        if !text.contains("until end of turn"), readScopedAnthem(text) { return true }
         if let match = ReplacementPatterns.damage.first(text) {
             var replacement = DamageReplacement(change: .prevent)
             switch (match[2], match[3]) {
