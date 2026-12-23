@@ -97,6 +97,7 @@ var settings = TablePhotoReader.Settings()
 if let value = option("--min-size").flatMap(Float.init) { settings.minimumSize = value }
 if let value = option("--confidence").flatMap(Float.init) { settings.minimumConfidence = value }
 if let value = option("--quadrature").flatMap(Float.init) { settings.quadratureTolerance = value }
+if let value = option("--refine") { settings.refineParts = value != "0" }
 if let value = option("--tucked") { settings.tucked = value != "0" }
 if let value = option("--tiles").flatMap(Int.init) {
     settings.tileColumns = value

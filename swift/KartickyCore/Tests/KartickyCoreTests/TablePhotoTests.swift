@@ -77,3 +77,20 @@ private func sideways(_ x: Double, _ y: Double, height: Double = 0.2) -> PhotoRe
     let other = upright(0.5, 0.1)
     #expect(distinctRectangles([card, shifted, other]) == [0, 2])
 }
+
+@Test func tableSpotsArtBoxAloneIsUntappedCard() {
+    // Vision našel u jedné karty jen ilustraci (na šířku, menší než karta): netapnutá karta.
+    let art = PhotoRectangle(x: 0.6, y: 0.15, width: 0.12 / aspect, height: 0.088)
+    let rectangles = [upright(0.1, 0.1), upright(0.3, 0.12), sideways(0.45, 0.12), art, upright(0.2, 0.7)]
+    let parts = cardParts(rectangles, imageAspect: aspect)
+    #expect(parts.partial == [3])
+    let spot = tableSpots(rectangles, imageAspect: aspect).first { $0.index == 3 }
+    #expect(spot?.tapped == false)
+    #expect(tableSpots(rectangles, imageAspect: aspect).first { $0.index == 2 }?.tapped == true)
+}
+
+@Test func tableSpotsDropFragments() {
+    let crumb = PhotoRectangle(x: 0.8, y: 0.1, width: 0.02, height: 0.03)
+    let spots = tableSpots([upright(0.1, 0.1), upright(0.4, 0.1), crumb], imageAspect: aspect)
+    #expect(spots.map(\.index) == [0, 1])
+}
