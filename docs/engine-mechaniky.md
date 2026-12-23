@@ -364,7 +364,7 @@ myriad (kopie útočí na ostatní soupeře, `Permanent.exileAtEndOfCombat`), af
 
 ## Hraní v reakci: držené odstranění (CR 116.3, 506.4)
 
-`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje nebo vrací bytost (bez X), se ve vlastním tahu
+`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje jen bytost nebo vrací bytost (bez X; zranění „any target“ se nedrží, burn ho posílá do hráče), se ve vlastním tahu
 nesesílá (`plan`) a `reserve` mu nechá manu. Obránce ho zahraje po vyhlášení útoku na útočníka (`respondToAttack`,
 `removalFocus` omezí cíle na bytosti útočící na něj), jinak na konci soupeřova tahu (`respondAtEndOfTurn` v `endTurn`).
 Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.
@@ -374,3 +374,20 @@ zahrají na bytost, která tím souboj přežije nebo protivníka zabije (`castC
 případně na nezablokovaného útočníka, když tím dorazí obránce.
 
 Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zahraje před blokováním, jinak přijdou na konci soupeřova tahu.
+
+## Další karty ze srovnání s Forge
+
+- „With no counters on it“: `PermFilter.noCounters` (Heartless Act).
+- Extinction Event: `.exileByParity`, AI zvolí paritu, která soupeři vezme nejvíc (`bestParity`).
+- Lucky Clover: spouštěč na „Adventure instant or sorcery spell“ (`castAdventure`, strany adventure karet nesou layout), efekt `.copySpell`.
+- Cavalcade of Calamity: `CombatKeywords.pingMaxPower/pingDamage`, zranění obránci při útoku slabé bytosti.
+- Vozidla (CR 702.122): `EngineCard.crew`, `crewVehicles` před útokem osadí vozidlo bytostmi, které by neútočily
+  (nové napřed, pak nejslabší), když je vozidlo silnější než ztracení útočníci. Veteran Motorist (`crewBonus`),
+  Depala („each Vehicle … as long as it's a creature“). Crew za věrnost (Heart of Kiran) a blokování vozidlem zatím ne.
+- Blokování vozidlem: obránce před blokováním osadí vozidlo (`crewVehicles(forBlock:)`), když je větší než bytosti, které ho osadí.
+  Heart of Kiran: crew za věrnost planeswalkera (`crewByLoyalty`, jen když mu zbydou aspoň dvě).
+- Arclight Phoenix: `combatReturnSpells`, návrat z hřbitova na začátku boje (`returnCombatPhoenixes`).
+- Niv-Mizzet, Parun: `CastWatch.anyPlayer` („whenever a player casts …“).
+- Into the Story: `SelfReduction.conditional`. Vantress Gargoyle: „defending player has …“ jako „an opponent has …“.
+- Beacon Bolt (počítá jen hřbitov, exil engine nesleduje), Hidden Strings (`.tapDown(2)`), Shatterskull Smashing
+  (X zranění jedné bytosti nebo planeswalkerovi, bez dělení a zdvojení).
