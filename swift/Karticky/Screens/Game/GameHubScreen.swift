@@ -16,6 +16,7 @@ struct GameHubScreen: View {
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
+    @State private var openingBooster = false
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
     enum CounterStart: String, Identifiable {
@@ -52,6 +53,9 @@ struct GameHubScreen: View {
                         HubRowLabel("Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill")
                     }
                     .buttonStyle(.plain)
+                    HubRow(
+                        "Otevřít booster", detail: "Ukazuj karty kameře a uvidíš, jaké máš štěstí", systemImage: "sparkles"
+                    ) { openingBooster = true }
                     HubRow("Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill") {
                         drafting = true
                     }
@@ -68,6 +72,7 @@ struct GameHubScreen: View {
         .fullScreenCover(isPresented: $drafting) {
             DraftScreen(onSaved: openDeck)
         }
+        .fullScreenCover(isPresented: $openingBooster) { BoosterOpeningScreen() }
         .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
     }
 

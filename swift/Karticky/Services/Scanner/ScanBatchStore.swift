@@ -11,15 +11,16 @@ protocol ScanBatchStore: Sendable {
     var lastTarget: ScanTarget? { get nonmutating set }
 }
 
-/// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json`.
+/// Rozdělaná dávka v `Application Support/karticky-scan-batch-v1.json` (otevíraný booster má vlastní soubor).
 struct FileScanBatchStore: ScanBatchStore {
     static let fileName = "karticky-scan-batch-v1.json"
+    static let boosterFileName = "karticky-booster-v1.json"
     private let file: JSONFileStore<ScanBatch>
     var url: URL { file.url }
 
-    init(directory: URL? = nil) {
+    init(fileName: String = FileScanBatchStore.fileName, directory: URL? = nil) {
         // Bez řazení klíčů, jak se dávka zapisovala vždycky.
-        file = JSONFileStore(fileName: Self.fileName, directory: directory, sortedKeys: false)
+        file = JSONFileStore(fileName: fileName, directory: directory, sortedKeys: false)
     }
 
     func load() -> ScanBatch? { file.read() }
