@@ -10,7 +10,8 @@ struct DeckScannedScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     let scan: ScanController
-    let onSaved: () -> Void
+    /// Uloženo; dostane id nového balíčku, pokud nějaký vznikl.
+    let onSaved: (String?) -> Void
 
     @State private var name = ""
     @State private var commanderId: String?
@@ -200,17 +201,18 @@ struct DeckScannedScreen: View {
     }
 
     private func save() {
-        _ = scan.finish(
-            into: model, deckName: name, commanderItemId: commander?.id, alsoToCollection: alsoToCollection && !deckItems.isEmpty
+        let hasDeck = !deckItems.isEmpty
+        let deckId = scan.finish(
+            into: model, deckName: name, commanderItemId: commander?.id, alsoToCollection: alsoToCollection && hasDeck
         )
-        onSaved()
+        onSaved(hasDeck ? deckId : nil)
     }
 }
 
 #if DEBUG
 #Preview {
     NavigationStack {
-        DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {}
+        DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) { _ in }
     }
     .environment(AppModel.preview())
     .preferredColorScheme(.dark)

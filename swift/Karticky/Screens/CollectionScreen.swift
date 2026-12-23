@@ -2,15 +2,18 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Sbírka (docs/redesign/Main.dc.html): titulek s lore, karta „Hodnota pokladu“, jeden řádek kapslí
-/// (Chci se slevami, Šanony, Edice, Výměna, Import a export; posouvá se do strany) a hned pod ním
+/// Sbírka (docs/redesign/Main.dc.html): titulek s „+“, karta „Hodnota pokladu“, řádek zkratek
+/// (Chci se slevami, Šanony, Edice, Výměna, Import; všechny vidět najednou) a hned pod ním
 /// karty. Seznam „Chci“ je dřívější Wishlist.
-/// Nad kartami hledání ve sbírce s Řazením a Filtry (CollectionBrowseBar.swift); „Přidat kartu“
+/// Nad kartami hledání ve sbírce s Řazením a Filtry (CollectionBrowseBar.swift); „+“
 /// hledá online v celém Scryfallu (CollectionAddSheet.swift). Ťuknutí na kartu otevře její detail.
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.priceDisplay) private var priceDisplay
+    @Environment(\.appLinks) private var links
+    @Environment(\.tabReselected) private var tabReselected
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var path: [CollectionRoute]
     @State private var newBinderFor: CardEntry?
     @State private var showsAdd = false
@@ -33,18 +36,16 @@ struct CollectionScreen: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    ScreenHeader("Sbírka", lore: "Tvoje pokladnice karet") { ProfileButton() }
-                    if model.library.collection.isEmpty {
-                        shortcuts
-                        ContentUnavailableView {
-                            Label("Zatím žádné karty", systemImage: "square.grid.3x3")
-                        } description: {
-                            Text("Naskenuj nebo vyhledej první kartu.")
-                        } actions: {
-                            Button("Přidat kartu", systemImage: "plus") { showsAdd = true }.buttonStyle(.gold)
-                        }
-                        .foregroundStyle(Color.kartickyLore)
-                        .padding(.top, 24)
+                    ScreenHeader("Sbírka") {
+                        if !model.library.collection.isEmpty { addButton }
+                        ProfileButton()
+                    }
+                    if !model.isLoaded {
+                        LibraryStatusView(failed: model.loadFailed) { await model.load() }
+                    } else if model.library.collection.isEmpty {
+                        // Prázdná sbírka: jen to, co ji naplní (a Chci, když v něm něco je).
+                        if !model.library.wishlist.isEmpty { shortcuts }
+                        empty
                     } else {
                         NavigationLink(value: CollectionRoute.value) {
                             TreasureCard(collection: model.library.collection)
@@ -61,6 +62,11 @@ struct CollectionScreen: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
+            }
+            .scrollPosition($scroll)
+            .onChange(of: tabReselected) {
+                if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
+                path = []
             }
             .scrollDismissesKeyboard(.interactively)
             .kartickyScreenBackground()
@@ -84,41 +90,59 @@ struct CollectionScreen: View {
         }
     }
 
-    // MARK: - Zkratky (Chci, šanony, edice, výměna, import a export)
-
-    /// Jeden řádek kapslí místo dřívějších sekcí Seznamy a Nástroje: karty tak začínají
-    /// o dvě sekce výš. „Chci“ je první a nese odznak se slevami.
-    private var shortcuts: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                let wishlist = model.library.wishlist
-                let dropped = priceAlerts(wishlist).count
-                NavigationLink(value: CollectionRoute.wishlist) {
-                    KartickyChip(Text(verbatim: "Chci \(totalCards(wishlist))"), leading: {
-                        shortcutIcon("star")
-                    }, badge: {
-                        if dropped > 0 { PositiveBadge(Text(verbatim: droppedLabel(dropped))) }
-                    })
-                }
-                .buttonStyle(.plain)
-                shortcut(.binders, "Šanony", "books.vertical")
-                shortcut(.sets, "Edice", "square.stack.3d.up")
-                shortcut(.trade, "Výměna", "arrow.left.arrow.right")
-                shortcut(.importExport, "Import a export", "square.and.arrow.up.on.square")
-            }
+    private var addButton: some View {
+        Button { showsAdd = true } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .bold))
+                .frame(width: 44, height: 44)
         }
-        .scrollClipDisabled()
+        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+        .accessibilityLabel("Přidat kartu")
     }
 
-    private func shortcut(_ route: CollectionRoute, _ title: LocalizedStringKey, _ image: String) -> some View {
-        NavigationLink(value: route) {
-            KartickyChip(Text(title), leading: { shortcutIcon(image) })
+    private var empty: some View {
+        ContentUnavailableView {
+            Label("Zatím žádné karty", systemImage: "square.grid.3x3")
+        } description: {
+            Text("Nejrychlejší je kartu naskenovat. Nebo ji vyhledej podle jména, či přenes sbírku z jiné aplikace.")
+        } actions: {
+            Button("Skenovat karty", systemImage: "viewfinder") { links.scan() }.buttonStyle(.gold)
+            Button("Vyhledat kartu", systemImage: "magnifyingglass") { showsAdd = true }
+                .frame(minHeight: 44)
+            NavigationLink(value: CollectionRoute.importExport) {
+                Label("Importovat sbírku", systemImage: "square.and.arrow.down")
+            }
+            .frame(minHeight: 44)
+        }
+        .foregroundStyle(Color.kartickyLore)
+        .padding(.top, 24)
+    }
+
+    // MARK: - Zkratky (Chci, šanony, edice, výměna, import a export)
+
+    /// „Chci“ je první a nese odznak se slevami.
+    private var shortcuts: some View {
+        let wishlist = model.library.wishlist
+        let dropped = priceAlerts(wishlist).count
+        return ShortcutBar {
+            NavigationLink(value: CollectionRoute.wishlist) {
+                ShortcutLabel(
+                    title: "Chci", systemImage: "star", count: totalCards(wishlist), badge: dropped > 0 ? "↓ \(dropped)" : nil
+                )
+            }
+            .accessibilityLabel(Text(verbatim: "Chci, \(cardsWord(totalCards(wishlist)))"
+                + (dropped > 0 ? ", \(droppedLabel(dropped))" : "")))
+            shortcut(.binders, "Šanony", "books.vertical")
+            shortcut(.sets, "Edice", "square.stack.3d.up")
+            shortcut(.trade, "Výměna", "arrow.left.arrow.right")
+            shortcut(.importExport, "Import", "square.and.arrow.up.on.square")
+                .accessibilityLabel("Import a export")
         }
         .buttonStyle(.plain)
     }
 
-    private func shortcutIcon(_ image: String) -> some View {
-        Image(systemName: image).foregroundStyle(Color.kartickyAccent).accessibilityHidden(true)
+    private func shortcut(_ route: CollectionRoute, _ title: LocalizedStringKey, _ image: String) -> some View {
+        NavigationLink(value: route) { ShortcutLabel(title: title, systemImage: image) }
     }
 
     // MARK: - Karty
@@ -138,13 +162,6 @@ struct CollectionScreen: View {
         }
         let narrowed = !filters.isEmpty || !query.trimmingCharacters(in: .whitespaces).isEmpty
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionTitle("Karty")
-                Spacer()
-                Button("Přidat kartu", systemImage: "plus") { showsAdd = true }
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 14))
-            }
             CollectionBrowseBar(query: $query, filters: $filters, sort: $sort, collection: collection, priceUnit: priceUnit)
             if narrowed {
                 Text(verbatim: "\(shown.count) z \(collection.count)")
@@ -179,6 +196,9 @@ struct CollectionScreen: View {
     }
 
     @ViewBuilder private func menu(for entry: CardEntry) -> some View {
+        Menu("Do balíčku", systemImage: "rectangle.portrait.on.rectangle.portrait") {
+            AddToDeckItems(card: entry.card, finish: entry.finish)
+        }
         EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
         Button("Přidat kus", systemImage: "plus") {
             model.setQuantity(entry.key, in: .collection, to: entry.quantity + 1)

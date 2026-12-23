@@ -166,32 +166,33 @@ enum DeckCardLayout: String, CaseIterable {
     }
 }
 
-/// Výběr zobrazení karet nad seznamem: tlačítko s názvem zobrazení, ťuknutí nabídne ostatní.
+/// Výběr zobrazení karet nad seznamem: ikona zobrazení (při velkém písmu i s názvem), ťuknutí nabídne ostatní.
 struct DeckCardLayoutMenu: View {
     @Binding var layout: DeckCardLayout
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack {
-            Spacer()
-            Menu {
-                Picker("Zobrazení karet", selection: $layout) {
-                    ForEach(DeckCardLayout.allCases, id: \.self) { item in
-                        Label(item.title, systemImage: item.systemImage).tag(item)
-                    }
+        Menu {
+            Picker("Zobrazení karet", selection: $layout) {
+                ForEach(DeckCardLayout.allCases, id: \.self) { item in
+                    Label(item.title, systemImage: item.systemImage).tag(item)
                 }
-            } label: {
-                Label {
-                    Text(layout.title)
-                } icon: {
+            }
+        } label: {
+            Group {
+                if typeSize.isAccessibilitySize {
+                    Label(layout.title, systemImage: layout.systemImage).frame(maxWidth: .infinity)
+                } else {
                     Image(systemName: layout.systemImage)
                 }
-                .font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.bordered)
-            .tint(Color.kartickyHeading)
-            .accessibilityLabel(Text("Zobrazení karet"))
-            .accessibilityValue(Text(layout.title))
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 36)
         }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyHeading)
+        .accessibilityLabel(Text("Zobrazení karet"))
+        .accessibilityValue(Text(layout.title))
     }
 }
 

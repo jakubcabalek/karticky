@@ -250,13 +250,17 @@ final class ScanController {
     }
 
     /// Konec rychlého skenu: karty už v knihovně jsou; nový balíček dostane velitele a dávka se vyprázdní.
-    func finishQuick() {
+    /// Vrátí id balíčku, který rychlý sken založil a má v něm karty.
+    @discardableResult
+    func finishQuick() -> String? {
+        let created = batch.items.isEmpty ? nil : quickDeckId
         if let deckId = quickDeckId, let model {
             let items = batch.items
             let now = now
             model.change { $0 = finishQuickScanDeck($0, deckId: deckId, items: items, now: now) }
         }
         discard()
+        return created
     }
 
     func discard() {
