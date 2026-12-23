@@ -140,6 +140,8 @@ enum Count: Hashable, Sendable {
     case totalPower(flyingOnly: Bool)
     /// Oddanost barvě: barevné symboly v nákladech tvých permanentů (CR 700.5).
     case devotion(ManaMask)
+    /// Útočící bytosti hráče (Embercleave: sleva jen v boji).
+    case attackingCreatures
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
@@ -212,6 +214,8 @@ enum Effect: Hashable, Sendable {
     case edict(Int)
     case steal(PermFilter)
     case tokens(Amount, power: Int, toughness: Int, keywords: Abilities, subtype: String)
+    /// „Sacrifice them at the beginning of the next end step“: žetony z předchozího `.tokens` jsou jen do konce tahu.
+    case sacrificeNewTokensAtEnd
     case treasure(Amount)
     case rampLand(count: Int, tapped: Bool)
     case landToHand(Int)
@@ -514,6 +518,11 @@ struct Anthem: Hashable, Sendable {
     var minNoncreatureCasts: Int?
     /// Ostatní podmínky „as long as …“ (obecná podmínka, viz `ActivationLimit`).
     var general: ActivationLimit?
+    /// Čí bytosti bonus zasáhne: vlastní (výchozí), soupeřů („creatures your opponents control get -1/-1“), všech.
+    enum Scope: Hashable, Sendable { case yours, opponents, all }
+    var scope: Scope = .yours
+    /// „Creatures your opponents control lose flying“ (vrstva 6): schopnosti, které bytosti ztratí.
+    var removesKeywords: Abilities = []
 }
 
 /// Stav zdroje, na kterém závisí statický bonus.
@@ -607,6 +616,8 @@ indirect enum ActivationLimit: Hashable, Sendable {
     case createdToken
     /// „You control your commander“.
     case controlsCommander
+    /// „You have seven or more / one or fewer cards in hand“.
+    case cardsInHand(minimum: Int?, maximum: Int?)
     /// „You're the monarch“.
     case monarch
     /// „You control N or more lands with the same name“.
@@ -690,6 +701,9 @@ struct PermanentFilter: Hashable, Sendable {
     var nonlegendary = false
     var basic = false
     var maxPower: Int?
+    /// „a 1/1 creature“ (Lovestruck Beast): přesná síla a odolnost.
+    var exactPower: Int?
+    var exactToughness: Int?
 }
 
 /// Nahrazovací nebo předcházecí efekt na zranění (CR 614.1a, 615): od koho, komu a co se se zraněním stane.
@@ -967,6 +981,7 @@ struct EngineCard: Sendable {
         if castMulticolored && spell.colors.nonzeroBitCount < 2 { return false }
         if castColorless && spell.colors != 0 { return false }
         if !castSubtypes.isEmpty && !castSubtypes.contains(where: spell.isType) { return false }
+        if castAdventure && spell.layout != "adventure" { return false }
         return true
     }
     /// Kapitoly ságy (I, II, III …): první při příchodu, další v dalších tazích, po poslední se obětuje.
@@ -988,6 +1003,10 @@ struct EngineCard: Sendable {
     var colors: ManaMask = 0
     /// Spouštěč seslání jen na historické kouzlo (artefakt, legendární, sága).
     var castHistoric = false
+    /// „Whenever you cast a creature spell that has an Adventure“ (Edgewall Innkeeper).
+    var castAdventure = false
+    /// „…, if ~ has fewer than three +1/+1 counters on it, …“ (CR 603.4): spouštěč jen pod tímhle počtem žetonů.
+    var castCounterCap: Int?
     /// „Whenever a creature you control with a +1/+1 counter on it deals combat damage to a player“.
     var teamDamageCountersOnly = false
     /// Avacyn, Angel of Horror: tvoje umřelé netokenové bytosti se vrátí na začátku dalšího end stepu.
@@ -1060,6 +1079,8 @@ struct EngineCard: Sendable {
     var isEngine = false
     /// Dává trvalé bonusy (lord, síla podle počtu, vybavení nebo aura): jen tyhle projde `refreshStatics`.
     var hasStatics = false
+    /// Omezení útoku a bloku (`EngineCombatRules`).
+    var combatRules: [CombatRule] = []
 
     func isType(_ subtype: String) -> Bool { changeling || subtypes.contains(subtype) }
     /// Crucible of Worlds / Ramunap Excavator (hřbitov) a Courser of Kruphix (vršek knihovny): odkud ještě jde hrát země.
@@ -1106,6 +1127,8 @@ struct EngineCard: Sendable {
     /// „~ can't attack unless you control …“: podmínka, bez které karta nesmí útočit; „~ can't attack or block.“
     var attackUnless: Anthem?
     var cantAttackOrBlock = false
+    /// „~ can't attack or block unless …“ (Kefnet, Hazoret): podmínka `attackUnless` platí i pro blok.
+    var blockUnlessToo = false
     /// Notion Thief: soupeřova líznutí mimo první v kroku lízání lízne místo nich ovladatel.
     var stealsDraws = false
     /// „This spell can't be countered“ (CR 101.2).
@@ -1134,6 +1157,8 @@ struct EngineCard: Sendable {
     /// Toxic N (jed navíc při bojovém zranění hráči) a annihilator N (obránce obětuje N permanentů).
     var toxic = 0
     var annihilator = 0
+    /// Battle cry, melee, mentor, training, dethrone, myriad, afflict (`EngineCombatKeywords`).
+    var combatKeywords = CombatKeywords()
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
     /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.

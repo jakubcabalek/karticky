@@ -324,3 +324,53 @@ Dřív je gramatika brala jako „méně důležitá“ klíčová slova: karta 
 `attack(seat, [(id, defender)], planeswalkers: [útočník: id planeswalkera])`. `attacking` zůstává sedadlo obránce
 (kvůli blokům), cíl je v `Permanent.attackingPermanent`. Bojové i nebojové zranění planeswalkerovi ubírá věrnost.
 Trample přebytek nad zbývající věrností jde jeho ovladateli. Když planeswalker zmizí, útočník bez trample nezraní nikoho.
+
+## Statické bonusy pro cizí a všechny bytosti (CR 613.1f, 613.4c)
+
+`Anthem.scope`: `.yours` (výchozí), `.opponents` („creatures your opponents control / you don't control“), `.all`
+(„all creatures“, „non-Elf creatures“, „all Sliver creatures“). `Anthem.removesKeywords` + `Permanent.lostKeywords`:
+„creatures your opponents control lose flying [and can't have or gain flying]“ (odebrání vyhrává nad přidáním).
+Čte `readScopedAnthem`, jen když engine zná všechny vyjmenované schopnosti.
+
+Oživené země: „with all creature types“ (Mutavault, Faceless Haven) a „… until end of turn and can't be blocked this turn“
+(keyruny) se teď čtou; typy bytostí u oživené země engine nesleduje.
+
+## Opravy ze srovnání s Forge (docs/forge-srovnani.md)
+
+- Embercleave: „costs {1} less for each attacking creature you control“ je `SelfReduction.counted(.attackingCreatures)`, mimo boj bez slevy.
+- Spouštěč seslání s podmínkou „if ~ has fewer than N +1/+1 counters on it“ (CR 603.4): `castCounterCap` (Runaway Steam-Kin max 4/4).
+- „Whenever you cast a … spell that has an Adventure“: `castAdventure`. Jiné „spell that …“ filtry (targets, convoke) se zatím nečtou, dřív se mylně spouštěly na každé kouzlo.
+- Dočasné žetony „… they gain haste. Sacrifice them at the beginning of the next end step“: `.sacrificeNewTokensAtEnd`, `Permanent.sacrificeAtEndStep`.
+- Podmínka „you control a 1/1 creature“: `PermanentFilter.exactPower/exactToughness` (Lovestruck Beast).
+
+## Omezení útoku a bloku (CR 508.1c, 509.1b)
+
+`EngineCombatRules.swift`: `CombatRule` na kartě, aktivní jen s `EngineGame.combatRuleHosts` (rychlá cesta v horké smyčce).
+- `.cantBlock`: „creatures with power less than ~'s power can't block creatures you control“ (Champion of Lambholt),
+  „creatures your opponents control without flying or reach can't block creatures with power 2 or less“ (Sidar Kondo),
+  „creatures you control with power or toughness 1 or less can't be blocked“ (Tetsuko). Kontroluje `canBlock`.
+- `.cantAttackController`: „creatures with flying can't attack you …“ (Sandwurm Convergence). `applyAttackRules` pošle útočníka na jiného soupeře.
+- `.maxAttackers` / `.maxBlockers`: Silent Arbiter.
+- `.opponentsMustAttack`: Angler Turtle, Fumiko.
+- „~ can't attack or block unless …“ (Kefnet, Hazoret, Bast): `blockUnlessToo` + `Permanent.blockLocked`; podmínka `cardsInHand`.
+- Daň za útok i „… or planeswalkers you control … for each of those creatures“ (Baird, Norn's Annex; {W/P} jako {1}).
+- „Equipped creature can't be blocked and has shroud“ (Whispersilk Cloak).
+
+## Bojová klíčová slova (CR 702.91, 702.104, 702.116, 702.121, 702.130, 702.134, 702.149)
+
+`EngineCombatKeywords.swift`: `EngineCard.combatKeywords` (čte se z každého odstavce v `read`). Hraje se přímo v `attack`:
+battle cry (+1/+0 ostatním útočníkům), melee (+1/+1 za napadeného soupeře), dethrone, training, mentor (+1/+1 žeton),
+myriad (kopie útočí na ostatní soupeře, `Permanent.exileAtEndOfCombat`), afflict N (po blocích obránce ztratí N životů).
+
+## Hraní v reakci: držené odstranění (CR 116.3, 506.4)
+
+`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje nebo vrací bytost (bez X), se ve vlastním tahu
+nesesílá (`plan`) a `reserve` mu nechá manu. Obránce ho zahraje po vyhlášení útoku na útočníka (`respondToAttack`,
+`removalFocus` omezí cíle na bytosti útočící na něj), jinak na konci soupeřova tahu (`respondAtEndOfTurn` v `endTurn`).
+Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.
+
+Bojové triky: instant s jedinou pumpou s pevnými čísly (`trickStats`) se drží do boje. Po blocích ho útočník a pak obránci
+zahrají na bytost, která tím souboj přežije nebo protivníka zabije (`castCombatTricks`, cíl přes `pumpFocus`),
+případně na nezablokovaného útočníka, když tím dorazí obránce.
+
+Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zahraje před blokováním, jinak přijdou na konci soupeřova tahu.
