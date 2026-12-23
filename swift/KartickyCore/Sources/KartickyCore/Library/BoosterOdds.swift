@@ -46,12 +46,49 @@ public struct BoosterChance: Hashable, Sendable, Identifiable {
 
 /// Index šancí: drží rozbalený text a polohu řádku každé karty, karta se čte až při dotazu.
 public struct BoosterOddsIndex: Sendable {
-    public let sets: [String: (name: String, released: String)]
-    private let text: Data
-    private let lines: [String: Range<Int>]
+    private let file: KeyedLinesFile
+
+    public var sets: [String: (name: String, released: String)] { file.sets }
 
     /// Rozbalený soubor (po `NSData.decompressed(.zlib)`). nil = neznámý formát.
     public init?(data: Data) {
+        guard let file = KeyedLinesFile(data: data) else { return nil }
+        self.file = file
+    }
+
+    public var cardCount: Int { file.keys.count }
+
+    /// Všechny boostery, ze kterých karta padá: nejnovější edice první, v edici od nejvyšší šance.
+    public func chances(oracleId: String) -> [BoosterChance] {
+        guard let value = file.value(oracleId) else { return [] }
+        let chances = (value.arrayValue ?? []).compactMap { item -> BoosterChance? in
+            guard let parts = item.arrayValue, parts.count >= 3,
+                  let set = parts[0].stringValue, let booster = parts[1].stringValue,
+                  let chance = parts[2].numberValue else { return nil }
+            let versions = (parts.count > 3 ? parts[3].arrayValue ?? [] : []).compactMap { version -> BoosterVersionChance? in
+                guard let fields = version.arrayValue, fields.count >= 4,
+                      let vset = fields[0].stringValue, let number = fields[1].stringValue,
+                      let vchance = fields[3].numberValue else { return nil }
+                return BoosterVersionChance(set: vset, collectorNumber: number, foil: fields[2].numberValue == 1, chance: vchance)
+            }
+            let info = sets[set]
+            return BoosterChance(
+                set: set, setName: info?.name ?? set, released: info?.released ?? "", booster: booster,
+                chance: chance, versions: versions
+            )
+        }
+        return BoosterOdds.sorted(chances)
+    }
+}
+
+/// Soubor z workflow „Booster odds“: řádek hlavičky s edicemi a pak „klíč<TAB>JSON“. Řádky se
+/// rozeberou až při dotazu.
+struct KeyedLinesFile: Sendable {
+    let sets: [String: (name: String, released: String)]
+    private let text: Data
+    private let lines: [String: Range<Int>]
+
+    init?(data: Data) {
         let newline = UInt8(ascii: "\n"), tab = UInt8(ascii: "\t")
         guard let headerEnd = data.firstIndex(of: newline),
               let header = try? JSONValue.parse(data[data.startIndex..<headerEnd]),
@@ -81,30 +118,11 @@ public struct BoosterOddsIndex: Sendable {
         self.lines = lines
     }
 
-    public var cardCount: Int { lines.count }
+    var keys: Dictionary<String, Range<Int>>.Keys { lines.keys }
 
-    /// Všechny boostery, ze kterých karta padá: nejnovější edice první, v edici od nejvyšší šance.
-    public func chances(oracleId: String) -> [BoosterChance] {
-        guard let range = lines[oracleId] else { return [] }
-        let start = text.startIndex + range.lowerBound, end = text.startIndex + range.upperBound
-        guard let value = try? JSONValue.parse(text[start..<end]) else { return [] }
-        let chances = (value.arrayValue ?? []).compactMap { item -> BoosterChance? in
-            guard let parts = item.arrayValue, parts.count >= 3,
-                  let set = parts[0].stringValue, let booster = parts[1].stringValue,
-                  let chance = parts[2].numberValue else { return nil }
-            let versions = (parts.count > 3 ? parts[3].arrayValue ?? [] : []).compactMap { version -> BoosterVersionChance? in
-                guard let fields = version.arrayValue, fields.count >= 4,
-                      let vset = fields[0].stringValue, let number = fields[1].stringValue,
-                      let vchance = fields[3].numberValue else { return nil }
-                return BoosterVersionChance(set: vset, collectorNumber: number, foil: fields[2].numberValue == 1, chance: vchance)
-            }
-            let info = sets[set]
-            return BoosterChance(
-                set: set, setName: info?.name ?? set, released: info?.released ?? "", booster: booster,
-                chance: chance, versions: versions
-            )
-        }
-        return BoosterOdds.sorted(chances)
+    func value(_ key: String) -> JSONValue? {
+        guard let range = lines[key] else { return nil }
+        return try? JSONValue.parse(text[(text.startIndex + range.lowerBound)..<(text.startIndex + range.upperBound)])
     }
 }
 
@@ -112,6 +130,9 @@ public enum BoosterOdds {
     /// Adresa souboru v releasu (repozitář je veřejný, GitHub ho pošle bez přihlášení).
     public static let fileName = "booster-odds-v1.deflate"
     public static let url = URL(string: "https://github.com/jakubcabalek/karticky/releases/download/booster-odds/\(fileName)")
+    /// Složení boosterů (`BoosterPackIndex`), ve stejném releasu.
+    public static let packsFileName = "booster-packs-v1.deflate"
+    public static let packsURL = URL(string: "https://github.com/jakubcabalek/karticky/releases/download/booster-odds/\(packsFileName)")
 
     /// Druh boosteru česky čitelně. Neznámé druhy: pomlčky na mezery, první písmeno velké.
     public static func label(_ booster: String) -> String {

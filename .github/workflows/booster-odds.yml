@@ -1,7 +1,7 @@
 name: Booster odds
 
 # Jednou týdně (nové edice) a na požádání spočítá z MTGJSON šance na každou kartu v boosterech
-# („Z jakých boosterů padá“ v detailu karty a v Chci). Výsledek je release asset „booster-odds“,
+# („Z jakých boosterů padá“ v detailu karty a v Chci) a složení boosterů (Otevírání boosteru). Výsledek je release asset „booster-odds“,
 # aplikace si ho stáhne nejvýš jednou týdně.
 on:
   schedule:
@@ -34,8 +34,8 @@ jobs:
         run: |
           curl -fsSL --retry 3 -o AllPrintings.sqlite.xz https://mtgjson.com/api/v5/AllPrintings.sqlite.xz
           unxz AllPrintings.sqlite.xz
-          python3 -I scripts/booster-odds/build.py AllPrintings.sqlite booster-odds-v1.deflate
+          python3 -I scripts/booster-odds/build.py AllPrintings.sqlite booster-odds-v1.deflate --packs booster-packs-v1.deflate
       - if: github.event_name != 'pull_request'
         run: |
           gh release view booster-odds >/dev/null 2>&1 || gh release create booster-odds --title "Šance na karty v boosterech" --notes "Vytváří workflow Booster odds z dat MTGJSON. Neměnit ručně." --latest=false
-          gh release upload booster-odds booster-odds-v1.deflate --clobber
+          gh release upload booster-odds booster-odds-v1.deflate booster-packs-v1.deflate --clobber
