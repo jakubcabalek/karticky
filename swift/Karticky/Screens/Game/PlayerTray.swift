@@ -8,6 +8,8 @@ struct PlayerTray: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
     let showsTax: Bool
+    /// Kolik nahoře zakrývá kapsle uprostřed stolu; hlavička s „Hotovo“ začne až pod ní.
+    var topInset: CGFloat = 0
     let close: () -> Void
 
     var body: some View {
@@ -48,12 +50,15 @@ struct PlayerTray: View {
             Button(action: close) {
                 Text("Hotovo")
                     .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .frame(minHeight: 36)
             }
             .buttonStyle(GoldButtonStyle(cornerRadius: 18, horizontalPadding: 14))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .padding(.top, topInset)
     }
 
     // MARK: - Commander damage
@@ -133,10 +138,12 @@ struct PlayerTray: View {
 
     private func toggle(_ title: LocalizedStringKey, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
+            HStack(spacing: 4) {
+                Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
+                Text(title).lineLimit(1).minimumScaleFactor(0.6)
+            }
                 .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .foregroundStyle(on ? Color.kartickyOnAccent : .white)
                 .background {
