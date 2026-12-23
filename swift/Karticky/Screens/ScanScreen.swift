@@ -60,7 +60,7 @@ struct ScanScreen: View {
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     // Nad kamerou bez rozmazaného okraje, obsah končí pod stavovým řádkem.
-                    .scrollEdgeEffectHidden(true, for: .top)
+                    .sharpTopEdge()
                     .clipped()
                     .defaultScrollAnchor(.bottom)
                 } else {
@@ -293,6 +293,13 @@ struct ScanScreen: View {
             }
     }
 
+}
+
+private extension View {
+    /// Od iOS 26 systém rozmazává okraj posouvaného obsahu.
+    @ViewBuilder func sharpTopEdge() -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectHidden(true, for: .top) } else { self }
+    }
 }
 
 extension ScanScreen {
