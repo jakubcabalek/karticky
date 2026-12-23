@@ -142,6 +142,7 @@ struct EdhrecSheet: View {
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
             }
+            .kartickySeparatorLeading()
             Spacer(minLength: 8)
             if busy {
                 ProgressView()

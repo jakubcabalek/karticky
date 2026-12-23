@@ -109,6 +109,22 @@ final class ScreenSnapshots: XCTestCase {
             .environment(model)
         }
     }
+    /// Žetony v úzkém panelu čtyř hráčů a v širokém: popisek počítadla se nesmí zmáčknout do sloupce.
+    func testGamePlayerTray() {
+        let model = GameModel.preview()
+        let player = model.game.players[2]
+        verify {
+            VStack(alignment: .leading, spacing: 8) {
+                PlayerTray(player: player, showsTax: true) {}.frame(width: 190)
+                PlayerTray(player: player, showsTax: true) {}
+            }
+            .padding(8)
+            .background(Color.black)
+            // Stejný strop velikosti písma jako LifeScreen.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .environment(model)
+        }
+    }
     private func panel(_ player: LifePlayer, page: PanelPage) -> PlayerPanel {
         PlayerPanel(player: player, status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: page)
     }

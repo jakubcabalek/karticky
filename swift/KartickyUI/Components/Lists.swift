@@ -31,9 +31,16 @@ public extension View {
     }
 
     /// `ScreenHeader` jako první řádek seznamu: bez pozadí, zarovnaný s okrajem sekcí.
-    func kartickyHeaderRow() -> some View {
+    /// `plain`: seznam s `.listStyle(.plain)` nemá okraj sekcí, titulek proto nechává systémové odsazení řádku a lícuje s nimi.
+    func kartickyHeaderRow(plain: Bool = false) -> some View {
         kartickyClearRow()
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            .listRowInsets(plain ? nil : EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+    }
+
+    /// Linka pod řádkem začne na levém okraji tohoto prvku. Bez toho si ji systém zarovná
+    /// podle textu v `Label` (popisek tlačítka, „V Chci“) a začíná uprostřed řádku.
+    func kartickySeparatorLeading() -> some View {
+        alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 
     /// Seznam se sekcemi na pozadí obrazovky se září (místo systémového šedého).

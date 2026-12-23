@@ -91,7 +91,7 @@ struct DeckDuelPanel: View {
         }
         if simulated.matchups.contains(where: { !$0.played.isEmpty }) {
             Button("Projít odehrané hry") { showsGames = true }
-                .buttonStyle(.gold)
+                .buttonStyle(.kartickyQuiet)
                 .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(simulated)) }
         }
         unread(simulated.unreadCards)

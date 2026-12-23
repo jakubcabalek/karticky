@@ -51,7 +51,7 @@ struct DeckTunePanel: View {
         case .idle:
             if precomputed == nil {
                 Button(report == nil ? "Vyzkoušet výměny" : "Zkusit znovu") { Task { await run() } }
-                    .buttonStyle(.gold)
+                    .buttonStyle(.kartickyQuiet)
             }
         case .loading:
             progress(Text("Načítám doporučení z EDHREC…"))
@@ -67,7 +67,7 @@ struct DeckTunePanel: View {
     }
 
     private var retry: some View {
-        Button("Zkusit znovu") { Task { await run() } }.buttonStyle(.gold)
+        Button("Zkusit znovu") { Task { await run() } }.buttonStyle(.kartickyQuiet)
     }
 
     private func progress(_ text: Text) -> some View {

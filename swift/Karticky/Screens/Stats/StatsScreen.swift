@@ -28,7 +28,7 @@ struct StatsScreen: View {
                             .font(.system(size: 16, weight: .bold))
                             .frame(width: 44, height: 44)
                     }
-                    .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                    .buttonStyle(QuietButtonStyle(cornerRadius: 22, horizontalPadding: 0))
                     .accessibilityLabel("Parta")
                 }
                 if mine.overall.games == 0 {

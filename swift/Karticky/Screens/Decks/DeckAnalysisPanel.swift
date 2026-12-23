@@ -205,10 +205,11 @@ struct DeckCardDetailSheet: View {
                         .tint(Color.kartickyAccent)
                         .accessibilityHint("Vybereš tisk karty, který v balíčku opravdu máš")
                     }
-                    NavigationLink { CardDetailScreen(card: card) } label: {
-                        HubRowLabel("Všechno o kartě", detail: "Jak funguje, verze, levnější alternativy", systemImage: "info.circle")
+                    HubPanel {
+                        NavigationLink { CardDetailScreen(card: card) } label: {
+                            HubRowLabel("Všechno o kartě", detail: "Jak funguje, verze, levnější alternativy", systemImage: "info.circle")
+                        }
                     }
-                    .buttonStyle(.plain)
                     Text("Data o kartách: Scryfall")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyMuted)
