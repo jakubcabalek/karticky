@@ -39,7 +39,8 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
 
 - **Každá záložka má jednu věc a ta je vidět hned.** Sbírka = karty, Balíčky = balíčky, Hra = všechno u stolu, Hledat = hledání karet. Vedlejší cesty jsou jeden řádek zkratek (`ShortcutBar`: stejně široké buňky, ikona a název), všechny vidět bez posouvání, ne sekce dlaždic nad obsahem.
 - **Erb vpravo nahoře je na všech čtyřech záložkách** (`ProfileButton`) a otevírá Nastavení.
-- **Nejvýš jedno hlavní tlačítko v hlavičce** (Balíčky: „+“). Další funkce nejsou ikony bez popisku.
+- **Nejvýš jedno hlavní tlačítko (`.gold`) na obrazovku**, ta nejčastější věc (Balíčky: „+“, detail karty: přidat do sbírky). Ostatní jsou tichá (`.kartickyQuiet`), stejně tak tlačítko, které se opakuje v každém řádku. Další funkce nejsou ikony bez popisku.
+- **Rozcestník je jeden panel** (`HubPanel`) s řádky `HubRow` / `HubRowLabel` a vláskovou linkou, ne řada samostatných karet. Řádky mají `IconTile` v různých barvách.
 - **Sbírka:** „+“ v hlavičce, Hodnota pokladu, zkratky *Chci · Šanony · Edice · Výměna · Import*, pak hned hledání, řazení, filtry a karty. Prázdná sbírka nabízí jen Skenovat, Vyhledat a Importovat.
 - **Balíčky:** zkratky *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
 - **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kostky a mince, Spočítat boj, Najdi výhru, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.

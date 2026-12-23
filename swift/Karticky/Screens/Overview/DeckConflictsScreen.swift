@@ -13,7 +13,7 @@ struct DeckConflictsScreen: View {
         let toWish = conflicts.reduce(0) { $0 + max(0, $1.shortfall - copiesOf(model.library.wishlist, $1.card)) }
         List {
             ScreenHeader("Kolize", lore: "Karty, o které se balíčky přetahují", compact: true)
-                .kartickyHeaderRow()
+                .kartickyHeaderRow(plain: true)
             if conflicts.isEmpty {
                 ContentUnavailableView(
                     "Žádné kolize", systemImage: "checkmark.seal",

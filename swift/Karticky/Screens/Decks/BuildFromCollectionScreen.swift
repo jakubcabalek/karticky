@@ -17,7 +17,7 @@ struct BuildFromCollectionScreen: View {
         let themes = CollectionBuild.themes(model.library.collection)
         List {
             ScreenHeader("Co poskládám", lore: "Balíčky z karet, které už máš", compact: true)
-                .kartickyHeaderRow()
+                .kartickyHeaderRow(plain: true)
             Section {
                 Text("""
                     Z karet, které máš ve sbírce. Velitelé podle EDHREC, témata podle kmenů tvorů a artefaktů. \
@@ -81,7 +81,7 @@ struct BuildFromCollectionScreen: View {
             VStack(spacing: 8) {
                 Text("Doporučení se nepodařilo stáhnout. Zkontroluj internet.")
                     .font(.footnote).foregroundStyle(Color.kartickyLore)
-                Button("Zkusit znovu") { Task { await build.load(model.library.collection) } }.buttonStyle(.gold)
+                Button("Zkusit znovu") { Task { await build.load(model.library.collection) } }.buttonStyle(.kartickyQuiet)
             }
             .frame(maxWidth: .infinity)
             .listRowBackground(Color.clear)
@@ -161,7 +161,7 @@ struct BuildFromCollectionScreen: View {
                 Label("Vytvořit návrh", systemImage: "plus.rectangle.on.rectangle")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.gold)
+            .buttonStyle(.kartickyQuiet)
         }
     }
 }

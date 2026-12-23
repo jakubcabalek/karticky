@@ -17,7 +17,7 @@ struct MissingCardsSheet: View {
         NavigationStack {
             List {
                 ScreenHeader("Co chybí", lore: "Co ještě sehnat do balíčku", compact: true)
-                    .kartickyHeaderRow()
+                    .kartickyHeaderRow(plain: true)
                 if missing.isEmpty {
                     ContentUnavailableView(
                         "Máš všechno", systemImage: "checkmark.seal",

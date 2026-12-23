@@ -313,7 +313,7 @@ struct CardAlternativesSection: View {
                     Label("Najít levnější alternativy", systemImage: "magnifyingglass")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.gold)
+                .buttonStyle(.kartickyQuiet)
             }
         }
         .onChange(of: card.id) {

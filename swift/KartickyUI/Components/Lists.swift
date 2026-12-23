@@ -31,9 +31,10 @@ public extension View {
     }
 
     /// `ScreenHeader` jako první řádek seznamu: bez pozadí, zarovnaný s okrajem sekcí.
-    func kartickyHeaderRow() -> some View {
+    /// `plain`: seznam s `.listStyle(.plain)` nemá okraj sekcí, řádky se odsazují samy (20 b.).
+    func kartickyHeaderRow(plain: Bool = false) -> some View {
         kartickyClearRow()
-            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            .listRowInsets(EdgeInsets(top: 4, leading: plain ? 20 : 4, bottom: 4, trailing: plain ? 20 : 4))
     }
 
     /// Seznam se sekcemi na pozadí obrazovky se září (místo systémového šedého).

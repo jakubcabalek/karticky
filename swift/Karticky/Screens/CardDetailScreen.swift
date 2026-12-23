@@ -112,14 +112,9 @@ struct CardDetailScreen: View {
                 }
             } label: {
                 Label(wished ? "V Chci" : "Chci", systemImage: wished ? "star.fill" : "star")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(Color.kartickyAccent)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
-                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.kartickyQuiet)
             .disabled(wished)
             .accessibilityHint(wished ? Text("Karta už je v seznamu Chci.") : Text("Přidá kartu do seznamu Chci, hlídá její cenu."))
         }

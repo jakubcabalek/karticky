@@ -59,7 +59,7 @@ struct CollectionEntrySection: View {
                         Button { showsPrintings = true } label: {
                             Label("Změnit edici", systemImage: "rectangle.stack").frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.gold)
+                        .buttonStyle(.kartickyQuiet)
                         // Totéž co podržení karty ve Sbírce, tady na očích.
                         Menu {
                             EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
@@ -69,12 +69,11 @@ struct CollectionEntrySection: View {
                             Image(systemName: "ellipsis")
                                 .font(.body.weight(.bold))
                                 .frame(width: 44, height: 44)
-                                .background(Circle().fill(Color.kartickyChip))
-                                .overlay(Circle().strokeBorder(Color.kartickyGoldLine))
+                                .background(Circle().fill(Color.kartickySurfaceRaised))
                                 .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(Color.kartickyAccent)
+                        .foregroundStyle(Color.kartickyHeading)
                         .accessibilityLabel("Šanon, stav a smazání")
                     }
                 }

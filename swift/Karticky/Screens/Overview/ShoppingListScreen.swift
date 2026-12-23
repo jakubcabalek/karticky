@@ -15,7 +15,7 @@ struct ShoppingListScreen: View {
         let list = model.shoppingList
         List {
             ScreenHeader("Co koupit", lore: "Co ti chybí do všech balíčků", compact: true)
-                .kartickyHeaderRow()
+                .kartickyHeaderRow(plain: true)
             if list.items.isEmpty {
                 ContentUnavailableView(
                     "Nic nechybí", systemImage: "checkmark.seal",
