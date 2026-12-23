@@ -39,11 +39,12 @@ struct WinPlanScreen: View {
         .toolbar(.visible, for: .navigationBar)
         .safeAreaInset(edge: .bottom) {
             Button { walking = true } label: {
-                Text("Ukázat krok za krokem").frame(maxWidth: .infinity, minHeight: 48)
+                Text("Ukázat krok za krokem").multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 48)
             }
             .buttonStyle(.gold)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
+            .background(.bar)
         }
         .sheet(isPresented: $walking) { WinWalkthrough(plan: plan) }
     }
@@ -316,6 +317,7 @@ struct WinWalkthrough: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
+        .background(.bar)
     }
 
     private func blocked(_ page: Page) -> Bool {

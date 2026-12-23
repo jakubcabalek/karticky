@@ -88,8 +88,10 @@ struct WinFinderScreen: View {
             .kartickyRow()
             ForEach(board.hand) { item in
                 HStack(spacing: 12) {
-                    CombatCardLabel(card: item.card, detail: item.card.typeLine)
-                    if !item.card.manaCost.isEmpty { ManaDots(cost: item.card.manaCost, size: 14) }
+                    handLayout {
+                        CombatCardLabel(card: item.card, detail: item.card.typeLine)
+                        if !item.card.manaCost.isEmpty { ManaDots(cost: item.card.manaCost, size: 14) }
+                    }
                     Button("Odebrat z ruky", systemImage: "minus.circle") { board.hand.removeAll { $0.id == item.id } }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
@@ -111,6 +113,13 @@ struct WinFinderScreen: View {
         }
     }
 
+    /// Ve velkém písmu je cena pod jménem, vedle něj by se jméno nevešlo.
+    private var handLayout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+            : AnyLayout(HStackLayout(spacing: 12))
+    }
+
     private var mana: some View {
         Section {
             LazyVGrid(
@@ -127,6 +136,7 @@ struct WinFinderScreen: View {
                                 .foregroundStyle(count > 0 ? Color.kartickyHeading : Color.kartickyMuted)
                         }
                     }
+                    .frame(minHeight: 44)
                     .accessibilityLabel(Self.manaName(symbol))
                     .accessibilityValue(Text(verbatim: "\(count)"))
                 }
@@ -139,18 +149,6 @@ struct WinFinderScreen: View {
             Ornament("Volná mana")
         } footer: {
             Text("Kolik many dají tvoje odklepnuté země. Hvězdička je mana libovolné barvy. Země na stůl nepřidávej.")
-        }
-    }
-
-    private static func manaName(_ symbol: String) -> Text {
-        switch symbol {
-        case "W": Text("Bílá mana")
-        case "U": Text("Modrá mana")
-        case "B": Text("Černá mana")
-        case "R": Text("Červená mana")
-        case "G": Text("Zelená mana")
-        case "C": Text("Bezbarvá mana")
-        default: Text("Mana libovolné barvy")
         }
     }
 
@@ -270,6 +268,20 @@ struct WinFinderScreen: View {
             case .found(let found): plan = found
             case .notFound(let complete): missed = complete
             }
+        }
+    }
+}
+
+private extension WinFinderScreen {
+    static func manaName(_ symbol: String) -> Text {
+        switch symbol {
+        case "W": Text("Bílá mana")
+        case "U": Text("Modrá mana")
+        case "B": Text("Černá mana")
+        case "R": Text("Červená mana")
+        case "G": Text("Zelená mana")
+        case "C": Text("Bezbarvá mana")
+        default: Text("Mana libovolné barvy")
         }
     }
 }

@@ -232,6 +232,7 @@ struct CombatCardLabel: View {
     let card: CardPrinting
     let detail: String
     var tapped = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(spacing: 12) {
@@ -240,7 +241,7 @@ struct CombatCardLabel: View {
                 .rotationEffect(tapped ? .degrees(90) : .zero)
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: card.displayName).font(.body.weight(.semibold)).lineLimit(1)
+                Text(verbatim: card.displayName).font(.body.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                 Text(verbatim: detail).font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(2)
             }
             Spacer(minLength: 0)
