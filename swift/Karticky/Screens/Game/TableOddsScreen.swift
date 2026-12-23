@@ -34,7 +34,7 @@ struct TableOddsScreen: View {
         .kartickyScreenBackground()
         .kartickyNavigationTitle("Kurzy stolu")
         .toolbar(.visible, for: .navigationBar)
-        .safeAreaInset(edge: .bottom) { startButton }
+        .safeAreaInset(edge: .bottom, spacing: 0) { startButton }
         .onAppear { odds.adopt(model.game) }
         .task(id: odds.key) {
             await odds.run(library: library.library.decks, friends: stats.friends, matches: stats.data.matches)
@@ -129,12 +129,19 @@ struct TableOddsScreen: View {
                         }
                         fact(
                             "Favorit vyhrál", value: "\(chronicle.record.favouriteWins) z \(chronicle.record.games)",
-                            detail: String(localized: "Podle kurzů měl asi \(Int(chronicle.record.expectedFavouriteWins.rounded()))×")
+                            detail: String(localized: "Podle kurzů měl asi \(expectedWins(chronicle.record))×")
                         )
                     }
                 }
             }
         }
+    }
+
+    /// Po pár hrách je to zlomek výhry, tak s desetinou („0,3×“), jinak by tu stálo „0×“.
+    private func expectedWins(_ record: OddsRecord) -> String {
+        record.expectedFavouriteWins.formatted(
+            .number.precision(.fractionLength(record.games < 10 ? 1 : 0)).locale(Locale(identifier: "cs_CZ"))
+        )
     }
 
     private func upsetLine(_ upset: OddsUpset) -> String {
@@ -186,6 +193,17 @@ struct TableOddsScreen: View {
         .buttonStyle(.gold)
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
+        .background {
+            // Obsah pod tlačítkem mizí do pozadí stejně jako pod spodní lištou.
+            let background = Color(light: 0xF4EBD8, dark: 0x0D0A08)
+            LinearGradient(
+                stops: [.init(color: background.opacity(0), location: 0), .init(color: background, location: 0.35)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .padding(.top, -20)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+        }
         .confirmationDialog("Máš rozehranou hru. Začít novou?", isPresented: $confirmsStart, titleVisibility: .visible) {
             Button("Zahodit rozehranou a začít", role: .destructive, action: start)
         }

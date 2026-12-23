@@ -88,7 +88,7 @@ final class ScreenSnapshots: XCTestCase {
     func testGameHub() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.preview()) } } }
     func testGameHubFresh() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.previewFresh()) } } }
     func testTableOdds() {
-        verify { NavigationStack { TableOddsScreen(odds: .preview()) {} }.environment(GameModel.previewFresh()) }
+        verify { tabbed(.game) { NavigationStack { TableOddsScreen(odds: .preview()) {} }.environment(GameModel.previewFresh()) } }
     }
     func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }

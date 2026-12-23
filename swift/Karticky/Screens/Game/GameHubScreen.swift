@@ -72,6 +72,9 @@ struct GameHubScreen: View {
                     showsOdds = false
                     counter = .play
                 }
+                // Lišta záložek leží přes obsah: tlačítko dole musí být nad ní.
+                .safeAreaPadding(.bottom, AppTabBar.height)
+                .contentMargins(.bottom, 0, for: .scrollContent)
             }
         }
         .fullScreenCover(item: $counter) { start in
