@@ -18,6 +18,7 @@ struct GameHubScreen: View {
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
+    @State private var openingBooster = false
     /// Kurzy stolu: drží se tady, ať je zavření obrazovky nezahodí.
     @State private var odds = TableOddsModel()
 
@@ -89,6 +90,10 @@ struct GameHubScreen: View {
                             )
                         }
                         HubRow(
+                            "Otevřít booster", detail: "Ukazuj karty a uvidíš svoje štěstí", systemImage: "sparkles",
+                            tint: .kartickyWarning
+                        ) { openingBooster = true }
+                        HubRow(
                             "Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill",
                             tint: ManaColor.green.color
                         ) { drafting = true }
@@ -126,6 +131,7 @@ struct GameHubScreen: View {
         .fullScreenCover(isPresented: $drafting) {
             DraftScreen(onSaved: links.openDeck)
         }
+        .fullScreenCover(isPresented: $openingBooster) { BoosterOpeningScreen() }
         .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
     }
 

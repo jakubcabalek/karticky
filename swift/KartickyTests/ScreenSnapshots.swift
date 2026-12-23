@@ -181,6 +181,17 @@ final class ScreenSnapshots: XCTestCase {
             NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) { _ in } }
         }
     }
+    func testBoosterEmpty() { verify { BoosterOpeningScreen(booster: .preview(cards: 0), usesCamera: false) } }
+    func testBoosterScanning() { verify { BoosterOpeningScreen(booster: .preview(cards: 3), usesCamera: false) } }
+    func testBoosterHit() {
+        let booster = BoosterOpeningModel.preview(cards: 4)
+        let item = booster.scan.batch.items[3]
+        verify { BoosterHitReveal(item: item, booster: booster, wanted: true, animated: false) {} }
+    }
+    func testBoosterSummary() { verify { BoosterOpeningScreen(booster: .preview(cards: 4), showsSummary: true) } }
+    func testBoosterSummaryWithoutComparison() {
+        verify { BoosterOpeningScreen(booster: .preview(cards: 2, compared: false), showsSummary: true) }
+    }
     func testDraftSets() { verify { DraftScreen(model: DraftModel(source: .preview, sets: DraftModel.previewSets)) } }
     func testDraftPick() { verify { DraftScreen(model: .preview()) } }
     func testDraftBuild() { verify { DraftScreen(model: .preview(finished: true)) } }
