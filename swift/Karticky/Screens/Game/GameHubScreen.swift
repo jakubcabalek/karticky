@@ -10,15 +10,20 @@ import SwiftUI
 struct GameHubScreen: View {
     @Environment(GameModel.self) private var model
     @Environment(StatsModel.self) private var stats
-    /// Draft uložil balíček: přepne na Balíčky a otevře ho.
-    var openDeck: (String) -> Void = { _ in }
+    @Environment(\.appLinks) private var links
+    @Environment(\.tabReselected) private var tabReselected
 
+    @State private var path: [Route] = []
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
     /// Kurzy stolu: drží se tady, ať je zavření obrazovky nezahodí.
     @State private var odds = TableOddsModel()
-    @State private var showsOdds = false
+
+    private enum Route: Hashable {
+        case odds, combat, win, interaction, rules, stats
+    }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
     enum CounterStart: String, Identifiable {
@@ -27,38 +32,42 @@ struct GameHubScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader("Hra", lore: "U stolu s přáteli") { ProfileButton() }
+                    ScreenHeader("Hra") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
-                    HubRow(
-                        "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou", systemImage: "chart.line.uptrend.xyaxis"
-                    ) { showsOdds = true }
+                    NavigationLink(value: Route.odds) {
+                        HubRowLabel(
+                            "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
+                            systemImage: "chart.line.uptrend.xyaxis"
+                        )
+                    }
+                    .buttonStyle(.plain)
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
-                    NavigationLink { CombatCalculatorScreen() } label: {
+                    NavigationLink(value: Route.combat) {
                         HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { WinFinderScreen() } label: {
+                    NavigationLink(value: Route.win) {
                         HubRowLabel("Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy")
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { CardInteractionScreen() } label: {
+                    NavigationLink(value: Route.interaction) {
                         HubRowLabel(
                             "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"
                         )
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { RulesScreen() } label: {
+                    NavigationLink(value: Route.rules) {
                         HubRowLabel("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed")
                     }
                     .buttonStyle(.plain)
                     Ornament("Kronika a trénink").padding(.top, 4)
-                    NavigationLink { StatsScreen() } label: {
+                    NavigationLink(value: Route.stats) {
                         HubRowLabel("Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill")
                     }
                     .buttonStyle(.plain)
@@ -69,20 +78,33 @@ struct GameHubScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($scroll)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $showsOdds) {
-                TableOddsScreen(odds: odds) {
-                    showsOdds = false
-                    counter = .play
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .odds:
+                    TableOddsScreen(odds: odds) {
+                        path = []
+                        counter = .play
+                    }
+                case .combat: CombatCalculatorScreen()
+                case .win: WinFinderScreen()
+                case .interaction: CardInteractionScreen()
+                case .rules: RulesScreen()
+                case .stats: StatsScreen()
                 }
+            }
+            .onChange(of: tabReselected) {
+                if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
+                path = []
             }
         }
         .fullScreenCover(item: $counter) { start in
             LifeScreen(opensSetup: start == .setup) { counter = nil }
         }
         .fullScreenCover(isPresented: $drafting) {
-            DraftScreen(onSaved: openDeck)
+            DraftScreen(onSaved: links.openDeck)
         }
         .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
     }
@@ -132,12 +154,11 @@ struct GameHubHero: View {
                     Button { open(.setup) } label: {
                         Text(inProgress ? "Nová hra" : "Nastavit")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.kartickyAccent)
+                            .foregroundStyle(Color.kartickyHeading)
                             .padding(.horizontal, 16)
                             // Pod sebou (velké písmo) stejně široké jako Hrát/Pokračovat.
                             .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 48)
-                            .background(Capsule().fill(Color.kartickyChip))
-                            .overlay(Capsule().strokeBorder(Color.kartickyGoldLine))
+                            .background(Capsule().fill(Color.kartickySurfaceRaised))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)

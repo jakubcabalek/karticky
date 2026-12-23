@@ -159,7 +159,7 @@ struct TableOddsScreen: View {
             }
             Spacer(minLength: 8)
             Text(verbatim: value)
-                .font(.cinzel(20, relativeTo: .title3))
+                .font(.display(20, relativeTo: .title3))
                 .monospacedDigit()
                 .foregroundStyle(Color.kartickyPrice)
         }
@@ -198,7 +198,7 @@ struct TableOddsScreen: View {
         .padding(.vertical, 10)
         .background {
             // Obsah pod tlačítkem mizí do pozadí stejně jako pod spodní lištou.
-            let background = Color(light: 0xF4EBD8, dark: 0x0D0A08)
+            let background = Color.kartickyBackground
             LinearGradient(
                 stops: [.init(color: background.opacity(0), location: 0), .init(color: background, location: 0.35)],
                 startPoint: .top, endPoint: .bottom
@@ -238,7 +238,7 @@ private struct OddsRow: View {
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
                 Text(verbatim: percent.map { "\($0) %" } ?? "–")
-                    .font(.cinzel(24, relativeTo: .title2))
+                    .font(.display(24, relativeTo: .title2))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(Color.kartickyHeading)

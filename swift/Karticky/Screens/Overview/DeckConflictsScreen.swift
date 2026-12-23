@@ -43,7 +43,7 @@ struct DeckConflictsScreen: View {
                 ForEach(conflicts) { conflict in
                     Section {
                         ForEach(conflict.decks) { usage in
-                            NavigationLink(value: usage.deckId) {
+                            NavigationLink(value: DeckRoute.deck(usage.deckId)) {
                                 HStack {
                                     Text(verbatim: usage.deckName)
                                     Spacer(minLength: 8)

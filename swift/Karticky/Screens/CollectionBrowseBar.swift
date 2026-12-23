@@ -13,14 +13,17 @@ struct CollectionBrowseBar: View {
     let collection: [CardEntry]
     let priceUnit: String
     @State private var showsFilters = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // Při velkém písmu pod sebou, vedle sebe by se „Řazení“ useklo.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         VStack(alignment: .leading, spacing: 10) {
             KartickySearchField(text: $query, prompt: "Hledat ve sbírce")
-            HStack(spacing: 8) {
+            layout {
                 sortMenu
                 filterButton
-                Spacer(minLength: 0)
             }
             if !filters.isEmpty { activeFilters }
         }
@@ -38,7 +41,12 @@ struct CollectionBrowseBar: View {
                 }
             }
         } label: {
-            KartickyChip(Text("Řazení: \(sort.title)"), leading: { Image(systemName: "arrow.up.arrow.down") })
+            // Při velkém písmu jen zvolené řazení (šipky říkají zbytek), celé by se nevešlo.
+            KartickyChip(typeSize.isAccessibilitySize ? Text(verbatim: sort.title) : Text("Řazení: \(sort.title)")) {
+                Image(systemName: "arrow.up.arrow.down")
+            } badge: {
+                EmptyView()
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Řazení, \(sort.title)"))
@@ -161,7 +169,7 @@ struct KartickySearchField: View {
         }
         .padding(.leading, 12)
         .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(light: 0xFBF4E3, dark: 0x221D19)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kartickySurfaceRaised))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
         .searchFieldDone(focused: $focused)
     }

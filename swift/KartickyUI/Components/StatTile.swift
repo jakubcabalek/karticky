@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Dlaždice s velkým číslem v Cinzelu a popiskem pod ním (Balíček, Statistiky, Draft, zkušební ruka).
+/// Dlaždice s velkým číslem v titulkovém písmu a popiskem pod ním (Balíček, Statistiky, Draft, zkušební ruka).
 public struct StatTile<Detail: View>: View {
     let value: Text
     var tint: Color = .kartickyHeading
@@ -15,7 +15,7 @@ public struct StatTile<Detail: View>: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             value
-                .font(.cinzel(20, relativeTo: .title3))
+                .font(.display(22, relativeTo: .title3))
                 .foregroundStyle(tint)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -27,7 +27,7 @@ public struct StatTile<Detail: View>: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, minHeight: 72, maxHeight: .infinity, alignment: .leading)
-        .gildedPanel(cornerRadius: 14)
+        .gildedPanel(cornerRadius: 16)
         .accessibilityElement(children: .combine)
     }
 }

@@ -8,6 +8,7 @@ import SwiftUI
 /// (cílová cena z Cardmarketu, kde koupit).
 struct WishlistScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appLinks) private var links
     @State private var editing: CardEntry?
 
     var body: some View {
@@ -16,6 +17,23 @@ struct WishlistScreen: View {
         List {
             ScreenHeader("Chci", lore: "Karty, po kterých toužíš", compact: true)
                 .kartickyHeaderRow()
+            // Řádek seznamu, ne vrstva přes něj: při velkém písmu se dá odrolovat až k tlačítku.
+            if wishlist.isEmpty {
+                ContentUnavailableView {
+                    Label("Seznam Chci je prázdný", systemImage: "star")
+                } description: {
+                    Text("Najdi kartu a dej u ní Chci. Tady pak hlídáme její cenu.")
+                } actions: {
+                    // V řádku seznamu by Label převzal styl seznamu a tlačítko by se smrsklo na ikonu.
+                    Button("Najít kartu", systemImage: "magnifyingglass") { links.search() }
+                        .labelStyle(.titleAndIcon)
+                        .buttonStyle(.gold)
+                        .fixedSize()
+                }
+                .foregroundStyle(Color.kartickyLore)
+                .padding(.top, 24)
+                .kartickyHeaderRow()
+            }
             if !alerts.isEmpty {
                 Section {
                     ForEach(wishlist.filter { alerts.contains($0.key) }) { row($0, dropped: true) }
@@ -30,16 +48,14 @@ struct WishlistScreen: View {
             }
         }
         .kartickyList()
-        .overlay {
-            if wishlist.isEmpty {
-                ContentUnavailableView(
-                    "Seznam Chci je prázdný", systemImage: "star",
-                    description: Text("Karty, které chceš, tady hlídají cenu.")
-                )
-                .foregroundStyle(Color.kartickyLore)
+        .kartickyNavigationTitle("Chci")
+        .toolbar {
+            if !wishlist.isEmpty {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Najít kartu", systemImage: "plus") { links.search() }
+                }
             }
         }
-        .kartickyNavigationTitle("Chci")
         .task { await BoosterOddsModel.shared.load() }
         .sheet(item: $editing) { entry in
             PriceWatchSheet(entry: entry)
