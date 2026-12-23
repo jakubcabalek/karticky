@@ -121,10 +121,12 @@ public final class CombatCalculator {
     public let board: CombatBoard
     /// Karty na stole, kterým engine nerozumí celé: u nich výsledek nemusí sedět.
     public let unsupported: [String]
-    private let base: EngineGame
+    /// Bytosti, jejichž síla a odolnost závisí na věcech mimo zadaný stůl.
+    let guessedStats: [CardPrinting]
+    let base: EngineGame
     /// Kus stolu → permanent v enginu.
-    private let permanentOf: [Int: Int]
-    private let pieceOf: [Int: Int]
+    let permanentOf: [Int: Int]
+    let pieceOf: [Int: Int]
     /// Strop na počet dohraných variant blokování při hledání nejlepších bloků.
     public var blockBudget = 4000
     /// Strop na počet všech dohraných variant při hledání nejlepšího útoku.
@@ -137,9 +139,14 @@ public final class CombatCalculator {
         }
         let game = EngineGame(decks: decks, seed: 1, planning: false)
         game.active = board.attacker
+        // Knihovny kalkulačka nezná: neznámé karty (země bez many), ať lízání při boji nikoho neporazí.
+        var unknown = EngineCard(name: "?")
+        unknown.types = .land
+        game.cards.append(unknown)
         for (seat, player) in board.players.enumerated() {
             game.players[seat].life = player.life
             game.players[seat].poison = player.poison
+            game.players[seat].library = Array(repeating: game.cards.count - 1, count: 60)
         }
         var unsupported: [String] = []
         // Nejdřív to, co na ničem neleží, pak aury a vybavení (potřebují hostitele).
@@ -176,9 +183,23 @@ public final class CombatCalculator {
             }
         }
         game.refreshStatics()
+        // „*/*“ a 0/0 s žetony při příchodu: velikost závisí na věcech, které na stole nejsou zadané. Bytost, která
+        // na stole leží, žije, takže nesmí zmizet; dokud ji uživatel neupřesní, má odolnost 1.
+        var guessed: [CardPrinting] = []
+        for piece in board.pieces {
+            guard let id = permanentOf[piece.id], let index = game.index(of: id), game.battlefield[index].isCreature else { continue }
+            let unknown = piece.card.power?.contains("*") == true || piece.card.toughness?.contains("*") == true
+            let missing = game.battlefield[index].toughness <= 0
+            if missing { game.battlefield[index].tempToughness += 1 - game.battlefield[index].toughness }
+            guard missing || (unknown && piece.powerBonus == 0 && piece.toughnessBonus == 0 && piece.counters == 0) else { continue }
+            guessed.append(piece.card)
+            let name = game.cards[game.battlefield[index].card].name
+            if !unsupported.contains(name) { unsupported.append(name) }
+        }
         game.checkState()
         game.stack = []
         base = game
+        guessedStats = guessed
         self.unsupported = unsupported
         self.permanentOf = permanentOf
         self.pieceOf = pieceOf

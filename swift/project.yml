@@ -75,7 +75,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Kartičky
         INFOPLIST_KEY_NSCameraUsageDescription: Fotoaparát slouží ke skenování karet do sbírky.
         # „Uložit obrázek“ ve sdílení balíčku (ShareLink s obrázkem) bez tohoto klíče aplikaci shodí.
-        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Kartičky uloží obrázek balíčku do tvých Fotek.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Kartičky uloží obrázek balíčku nebo video ze hry do tvých Fotek.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Config/Cloud.plist
@@ -144,5 +144,8 @@ schemes:
       targets:
         Karticky: all
     test:
+      # Referenční snímky jsou české; bez toho by dělení slov, čísla a data závisely na simulátoru.
+      language: cs
+      region: CZ
       targets:
         - KartickyTests

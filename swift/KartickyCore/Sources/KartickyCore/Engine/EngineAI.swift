@@ -181,6 +181,18 @@ extension EngineGame {
     }
 
     /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
+    /// Extinction Event: parita, která soupeři vezme o nejvíc víc než mně.
+    func bestParity(_ seat: Int) -> (parity: Int, gain: Double) {
+        let options = [0, 1].map { parity -> (Int, Double) in
+            var filter = PermFilter(types: .creature)
+            filter.manaValueParity = parity
+            let theirs = opponents(of: seat).map { boardValue($0, filter: filter) }.max() ?? 0
+            return (parity, theirs - boardValue(seat, filter: filter))
+        }
+        let best = options.max { $0.1 < $1.1 }!
+        return (best.0, best.1)
+    }
+
     private func boardValue(_ seat: Int, filter: PermFilter) -> Double {
         battlefield.filter { $0.controller == seat && matches(filter, $0) && !$0.types.contains(.land) }
             .reduce(0) { $0 + threat($1) }
@@ -244,6 +256,7 @@ extension EngineGame {
     /// Ke komu připojit auru: nepřátelskou na největší hrozbu, vlastní na nejlepší bytost.
     func auraHost(for model: EngineCard, controller: Int) -> Int? {
         guard let attach = model.attach else { return nil }
+        if let aimed = aimedHost() { return aimed }
         if attach.hostile { return bestTarget(controller, filter: .creature, destroy: false) }
         return battlefield.filter { $0.controller == controller && $0.isCreature }.max { threat($0) < threat($1) }?.id
     }
@@ -967,6 +980,9 @@ extension EngineGame {
                 let mine = oneSided ? 0 : boardValue(seat, filter: filter)
                 if theirs - mine < 6 { return nil }
                 value = 90
+            case .exileByParity:
+                if bestParity(seat).gain < 6 { return nil }
+                value = 90
             case .damageAllCreatures(let count, let filter, let oneSided):
                 let damage = amount(count)
                 func loss(_ player: Int) -> Double {
@@ -1655,6 +1671,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         queuePartyCombat(seat)
+        crewVehicles(seat)
         resolveStack()
         guard !finished, players[seat].alive else { return }
         let ready = battlefield.filter {
@@ -1788,6 +1805,19 @@ extension EngineGame {
     /// Vyhlásí útok, nechá zablokovat a rozdá zranění.
     /// `planeswalkers`: útočník → id planeswalkera obránce, na kterého útočí (jinak útočí na hráče).
     func attack(_ seat: Int, _ chosen: [(id: Int, defender: Int)], planeswalkers: [Int: Int] = [:]) {
+        guard declareAttack(seat, chosen, planeswalkers: planeswalkers) else { return }
+        resolveStack()
+        guard !finished, players[seat].alive else { return endCombat() }
+        blockStep(seat)
+        resolveStack()
+        castCombatTricks(seat)
+        castFogs(attacker: seat)
+        breatheFire(seat)
+        damageStep(seat)
+    }
+
+    /// Vyhlášení útoku; spouštěče zůstanou na zásobníku. `false` = nikdo neútočí.
+    func declareAttack(_ seat: Int, _ chosen: [(id: Int, defender: Int)], planeswalkers: [Int: Int] = [:]) -> Bool {
         var assignment = chosen
         let others = opponents(of: seat)
         // Goad: vyprovokované bytosti útočí povinně, a když to jde, ne na toho, kdo je vyprovokoval.
@@ -1823,7 +1853,7 @@ extension EngineGame {
             if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
         }
         assignment = applyAttackRules(seat, assignment)
-        guard !assignment.isEmpty else { return }
+        guard !assignment.isEmpty else { return false }
         players[seat].attackedWithThisTurn += assignment.count
 
         for entry in assignment {
@@ -1878,10 +1908,12 @@ extension EngineGame {
             watch(.attacks, attacker)
             if !attacker.has(.vigilance) { watch(.becomesTapped, attacker) }
         }
-        resolveStack()
-        guard !finished, players[seat].alive else { return endCombat() }
+        return true
+    }
 
-        castProtectionBeforeBlocks(seat)
+    /// Bloky a spouštěče na blokování (po vyhodnocení spouštěčů útoku); spouštěče bloků zůstanou na zásobníku.
+    func blockStep(_ seat: Int) {
+        if aims == nil { castProtectionBeforeBlocks(seat) }
         if scriptedBlocks == nil { respondToAttack(seat) }
         if let scripted = scriptedBlocks {
             for pair in scripted {
@@ -1905,10 +1937,10 @@ extension EngineGame {
             }
         }
         applyAfflict()
-        resolveStack()
-        castCombatTricks(seat)
-        castFogs(attacker: seat)
-        breatheFire(seat)
+    }
+
+    /// Bojové zranění (first strike a běžné) a konec boje.
+    func damageStep(_ seat: Int) {
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
         let strikers = battlefield.filter { $0.attacking != nil || blockerIds.contains($0.id) }
         if strikers.contains(where: { $0.has(.firstStrike) || $0.has(.doubleStrike) }) {
@@ -1969,7 +2001,7 @@ extension EngineGame {
         }
     }
 
-    private func endCombat() {
+    func endCombat() {
         exileCombatTokens()
         // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
         var sacrificed: [Int] = []

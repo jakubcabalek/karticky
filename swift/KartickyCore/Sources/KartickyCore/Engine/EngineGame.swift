@@ -404,6 +404,10 @@ final class EngineGame {
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
     var lastBlocks: [(attacker: Int, blocker: Int)] = []
+    /// Hledání výhry (`WinFinder`): cíle zvolené předem podle `uid` položky zásobníku. Nenulové = za hráče rozhoduje
+    /// hledání, takže engine sám nehraje ochranu ani triky. `aim` jsou cíle právě vyhodnocované položky.
+    var aims: [Int: [EffectAim]]?
+    var aim: [EffectAim]?
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -540,6 +544,7 @@ final class EngineGame {
         layeredHosts = other.layeredHosts
         combatRuleHosts = other.combatRuleHosts
         withoutSynergy = other.withoutSynergy
+        aims = other.aims
         planning = false
     }
 
@@ -730,6 +735,7 @@ final class EngineGame {
         }
         if step <= .combat, going() {
             trigger(.beginCombat, of: seat)
+            returnCombatPhoenixes(seat)
             resolveStack()
             if going() { combat(seat) }
         }
@@ -1544,6 +1550,9 @@ final class EngineGame {
             let source = cards[permanent.card]
             if permanent.controller != seat {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
+                for watch in source.castWatches where watch.anyPlayer && watch.filter.matches(model) {
+                    push(watch.effects, controller: permanent.controller, source: permanent.id)
+                }
                 continue
             }
             for watch in source.castWatches where watch.filter.matches(model) {
@@ -1612,8 +1621,11 @@ final class EngineGame {
         if stack.isEmpty { stackGuard = 0 }
     }
 
-    private func resolve(_ item: StackItem) {
+    func resolve(_ item: StackItem) {
         guard players[item.controller].alive else { return }
+        let outerAim = aim
+        aim = aims?[item.uid]
+        defer { aim = outerAim }
         let outerColors = resolvingColors
         resolvingColors = colorsOf(item)
         defer { resolvingColors = outerColors }
@@ -1868,6 +1880,8 @@ final class EngineGame {
         if let maximum = filter.maxPower, permanent.power > maximum { return false }
         if let maximum = filter.maxValue, permanent.isToken ? false : cards[permanent.card].manaValue > maximum { return false }
         if filter.tappedOnly && !permanent.tapped && permanent.attacking == nil { return false }
+        if filter.noCounters && permanent.counters != 0 { return false }
+        if let parity = filter.manaValueParity, (permanent.isToken ? 0 : cards[permanent.card].manaValue) % 2 != parity { return false }
         let model = cards[permanent.card]
         if filter.colors != 0 && model.colors & filter.colors == 0 { return false }
         if model.colors & filter.excludedColors != 0 { return false }
@@ -1932,6 +1946,7 @@ final class EngineGame {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func apply(_ effect: Effect, controller: Int, source: Int?, x: Int) {
         func value(_ amount: Amount) -> Int { amountValue(amount, x: x, controller: controller, source: source) }
+        if aim != nil, applyAimed(effect, controller: controller, source: source, x: x) { return }
         switch effect {
         case .draw(let amount):
             draw(controller, value(amount))
@@ -2021,6 +2036,11 @@ final class EngineGame {
                     && (exile || !permanent.has(.indestructible)) && permanent.id != source
             }.map(\.id)
             for id in victims { if exile { remove(id, to: .exile) } else { destroy(id) } }
+        case .exileByParity:
+            var filter = PermFilter(types: .creature)
+            filter.manaValueParity = bestParity(controller).parity
+            let victims = battlefield.filter { matches(filter, $0) && $0.id != source }.map(\.id)
+            for id in victims { remove(id, to: .exile) }
         case .bounce(let filter):
             if let id = bestTarget(controller, filter: filter, destroy: false) { remove(id, to: .hand) }
         case .bounceAll(let filter, let oneSided):

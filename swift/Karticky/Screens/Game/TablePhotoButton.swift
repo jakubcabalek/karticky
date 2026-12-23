@@ -137,7 +137,7 @@ private struct TablePhotoCardMatch {
 }
 
 /// Fotoaparát systému (jedna fotka), výsledek jako JPEG.
-private struct CameraCapture: UIViewControllerRepresentable {
+struct CameraCapture: UIViewControllerRepresentable {
     let finish: (Data?) -> Void
 
     func makeUIViewController(context: Context) -> UIImagePickerController {

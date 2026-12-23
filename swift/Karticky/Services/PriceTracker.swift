@@ -27,6 +27,9 @@ final class PriceTracker {
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private var ratesCheckedAt: Date?
     @ObservationIgnored private var loaded = false
+    @ObservationIgnored private let pendingSave = SaveDebouncer()
+    /// Historie má ceny všech karet za desítky dní (megabajty), po každém ťuknutí se proto nezapisuje.
+    @ObservationIgnored var saveDelay: Duration = .seconds(2)
     @ObservationIgnored private var shopCache: [String: (prices: ShopPrices, at: Date)] = [:]
 
     init(store: PriceStore, dependencies: Dependencies, clock: @escaping @Sendable () -> Date = Date.init) {
@@ -82,17 +85,24 @@ final class PriceTracker {
         }
 
         history = recordSnapshot(history, model.library.collection, wishlist: model.library.wishlist, day: today)
-        await save()
+        await write()
     }
 
     /// Po změně sbírky nebo Chci (přidání, smazání) přepíše dnešní bod grafu, ať hodnota sedí.
     func libraryChanged(_ library: Library) {
         guard loaded, !history.snapshots.isEmpty else { return }
         history = recordSnapshot(history, library.collection, wishlist: library.wishlist, day: today)
-        Task { await save() }
+        pendingSave.schedule(after: saveDelay) { [weak self] in await self?.write() }
     }
 
-    private func save() async {
+    /// Zapíše hned, co ještě čeká na zápis (aplikace jde do pozadí).
+    func saveNow() async {
+        guard pendingSave.isPending else { return }
+        await write()
+    }
+
+    private func write() async {
+        pendingSave.cancel()
         try? await store.save(StoredPrices(rates: rates, ratesCheckedAt: ratesCheckedAt, history: history))
     }
 
@@ -167,11 +177,16 @@ actor FilePriceStore: PriceStore {
 
 actor MemoryPriceStore: PriceStore {
     private(set) var prices: StoredPrices
+    private(set) var saves = 0
 
     init(_ prices: StoredPrices = .empty) {
         self.prices = prices
     }
 
     func load() -> StoredPrices { prices }
-    func save(_ prices: StoredPrices) { self.prices = prices }
+
+    func save(_ prices: StoredPrices) {
+        self.prices = prices
+        saves += 1
+    }
 }
