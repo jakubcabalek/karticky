@@ -145,7 +145,7 @@ struct DeckDetailScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .tint(Color.kartickyHeading)
         .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
     }
 
@@ -280,7 +280,7 @@ extension DeckDetailScreen {
             .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .tint(Color.kartickyHeading)
         .accessibilityLabel("Doporučení k veliteli")
         .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
     }
@@ -380,7 +380,7 @@ extension DeckDetailScreen {
             Chart(Array(stats.curve.enumerated()), id: \.offset) { item in
                 BarMark(x: .value("Mana", labels[item.offset]), y: .value("Karet", item.element), width: .ratio(0.62))
                     .foregroundStyle(LinearGradient(
-                        colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
                     ))
                     .cornerRadius(4)
                     .annotation(position: .top, spacing: 3) {

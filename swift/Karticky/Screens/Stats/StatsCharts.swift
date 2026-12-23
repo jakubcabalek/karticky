@@ -60,7 +60,7 @@ struct MonthlyChart: View {
         Chart(months) { month in
             BarMark(x: .value("Měsíc", label(month.month)), y: .value("Výhry", month.record.winRate))
                 .foregroundStyle(LinearGradient(
-                    colors: [Color(hex: 0xC9923F), Color(hex: 0xF6DDA0)], startPoint: .bottom, endPoint: .top
+                    colors: [.kartickyAccentFill, .kartickyAccentBright], startPoint: .bottom, endPoint: .top
                 ))
                 .cornerRadius(4)
                 .annotation(position: .top) {

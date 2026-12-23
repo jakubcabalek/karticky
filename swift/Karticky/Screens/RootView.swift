@@ -1,9 +1,9 @@
 import KartickyUI
 import SwiftUI
 
-/// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní zlacená:
-/// kapsle se čtyřmi záložkami a vedle ní kulaté tlačítko Skenovat jako zlatý drahokam
-/// s prstencem (docs/swiftui-design.md, „Navigace“; docs/redesign/Main.dc.html).
+/// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní: skleněná kapsle
+/// se čtyřmi záložkami a vedle ní kulaté tlačítko Skenovat v barvě jiskry
+/// (docs/swiftui-design.md, „Navigace“).
 /// Wishlist je seznam „Chci“ ve Sbírce. Hra je rozcestník (`GameHubScreen`): počítadlo životů,
 /// kostky, pravidla, statistiky a draft; erb s nastavením je na všech čtyřech záložkách.
 enum AppTab: String, CaseIterable, Hashable {
@@ -118,7 +118,7 @@ extension View {
     }
 }
 
-/// Spodní lišta: zlacená kapsle záložek + drahokam Skenovat. Pod lištou obsah mizí do pozadí.
+/// Spodní lišta: skleněná kapsle záložek + tlačítko Skenovat. Pod lištou obsah mizí do pozadí.
 struct AppTabBar: View {
     @Binding var selection: AppTab
     let scan: () -> Void
@@ -143,9 +143,9 @@ struct AppTabBar: View {
             .background {
                 Capsule()
                     .fill(.ultraThinMaterial)
-                    .overlay(Capsule().fill(scheme == .dark ? Color(hex: 0x18120D, opacity: 0.82) : Color(hex: 0xFFF8EA, opacity: 0.8)))
-                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.4), lineWidth: 1))
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 12, y: 6)
+                    .overlay(Capsule().fill(scheme == .dark ? Color(hex: 0x1C1F27, opacity: 0.8) : Color(hex: 0xFFFFFF, opacity: 0.82)))
+                    .overlay(Capsule().strokeBorder(Color.kartickyHairline, lineWidth: 1))
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.12), radius: 14, y: 8)
             }
 
             Button(action: scan) {
@@ -163,7 +163,7 @@ struct AppTabBar: View {
         .background {
             // Obsah pod lištou mizí do pozadí (jako v návrhu).
             LinearGradient(
-                colors: [Color(hex: scheme == .dark ? 0x0D0A08 : 0xF4EBD8, opacity: 0), Color(hex: scheme == .dark ? 0x0D0A08 : 0xF4EBD8)],
+                colors: [Color.kartickyBackground.opacity(0), Color.kartickyBackground],
                 startPoint: .top, endPoint: .bottom
             )
             .padding(.top, -28)
@@ -186,7 +186,7 @@ struct AppTabBar: View {
                     .frame(height: 24)
                 Text(item.title).font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(selected ? Color.kartickyAccent : Color(light: 0x6E6250, dark: 0x9C8E78))
+            .foregroundStyle(selected ? Color.kartickyHeading : Color.kartickyMuted)
             .frame(maxWidth: .infinity, minHeight: 52)
             .contentShape(Rectangle())
         }
@@ -199,32 +199,30 @@ struct AppTabBar: View {
     }
 }
 
-/// Tlačítko Skenovat: zlatý drahokam (radiální přechod `#F6DDA0 → #C9923F → #7A5320`)
-/// s tmavou mezerou a zlatým prstencem.
+/// Tlačítko Skenovat: kruh v přechodu jiskry se září pod sebou. Jediný barevný prvek lišty.
 struct ScanGem: View {
     let size: CGFloat
 
     var body: some View {
         Image(systemName: "viewfinder")
-            .font(.system(size: 26, weight: .semibold))
-            .foregroundStyle(Color(hex: 0x241708))
+            .font(.system(size: 25, weight: .bold))
+            .foregroundStyle(Color.kartickyOnAccent)
             .frame(width: size, height: size)
             .background {
                 Circle()
-                    .fill(RadialGradient(
+                    .fill(LinearGradient(
                         stops: [
-                            .init(color: Color(hex: 0xF6DDA0), location: 0),
-                            .init(color: Color(hex: 0xC9923F), location: 0.55),
-                            .init(color: Color(hex: 0x7A5320), location: 1)
+                            .init(color: .kartickyAccentBright, location: 0),
+                            .init(color: .kartickyAccentFill, location: 0.6),
+                            .init(color: Color(hex: 0xF0452E), location: 1)
                         ],
-                        center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: size * 0.75
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                    .overlay(Circle().strokeBorder(
+                        LinearGradient(colors: [Color.white.opacity(0.5), .clear], startPoint: .top, endPoint: .center), lineWidth: 1
                     ))
             }
-            .padding(3)
-            .background(Circle().fill(Color(hex: 0x1A130C)))
-            .overlay(Circle().strokeBorder(Color(hex: 0xD9A653, opacity: 0.7), lineWidth: 1))
-            .shadow(color: Color(hex: 0xD9A653, opacity: 0.45), radius: 14, y: 6)
-            .padding(-3)
+            .shadow(color: Color.kartickyAccentFill.opacity(0.55), radius: 14, y: 7)
             .contentShape(Circle())
     }
 }

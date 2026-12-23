@@ -24,7 +24,7 @@ struct StatsBreakdowns: View {
                     WinTrendChart(points: trend)
                         .padding(12)
                         .gildedPanel(cornerRadius: 14)
-                    Text("Zlatě výhry z posledních 10 her, čárkovaně průměr u stolu.")
+                    Text("Oranžově výhry z posledních 10 her, čárkovaně průměr u stolu.")
                         .font(.footnote).foregroundStyle(Color.kartickyMuted)
                 }
             }
