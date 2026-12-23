@@ -113,7 +113,7 @@ struct GameFilmFrame: View {
     }
 
     private func caption(_ moment: FilmMoment, progress: Double) -> some View {
-        let shown = ease(progress / 0.2)
+        let shown = ease(progress / FilmScript.captionMotion)
         let color = film.players.first { $0.id == moment.playerId }?.color.filmColor ?? .white
         return HStack(spacing: 14) {
             Image(systemName: moment.kind.symbol)
@@ -139,7 +139,7 @@ struct GameFilmFrame: View {
     // MARK: - Závěr
 
     private func finale(_ progress: Double) -> some View {
-        let shown = ease(progress / 0.16)
+        let shown = ease(progress / FilmScript.finaleMotion)
         return VStack(spacing: 14) {
             Spacer(minLength: 0)
             if let winnerCard {

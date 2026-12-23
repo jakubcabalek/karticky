@@ -41,6 +41,9 @@ private func comeback() -> LifeGame {
     let eva = try #require(film.moments.last)
     #expect(eva.reason == "21 commander damage od Bára")
     #expect(eva.time == 1)
+    #expect(film.detail(eva) == "21 commander damage · Bára · tah 3")
+    let low = try #require(film.moments.first { $0.kind == .low })
+    #expect(film.title(low) == "Bára: zbývají 4 životy")
     #expect(film.turns == 3)
     #expect(film.minutes == 6)
     #expect(film.moments.map(\.time) == film.moments.map(\.time).sorted())
@@ -123,4 +126,12 @@ private func comeback() -> LifeGame {
     #expect(script.duration < 21)
     #expect(script.scene(at: 0) == .intro(progress: 0))
     #expect(script.scene(at: script.duration + 1) == .finale(progress: 1))
+}
+
+@Test func settledFilmIsDrawnOnce() throws {
+    let script = FilmScript(try #require(GameFilm(GameLog(game: comeback()))))
+    let scenes = (0..<Int(script.duration * 30)).map { script.settledScene(at: Double($0) / 30) }
+    let drawn = zip(scenes, scenes.dropFirst()).filter { $0 != $1 }.count + 1
+    print("FRAMES", drawn, "of", scenes.count)
+    #expect(Double(drawn) < Double(scenes.count) * 0.65)
 }

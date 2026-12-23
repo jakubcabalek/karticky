@@ -164,7 +164,7 @@ public struct GameFilm: Hashable, Sendable {
     /// Titulek momentu. Bez minulého času, ať sedí u každého jména.
     public func title(_ moment: FilmMoment) -> String {
         switch moment.kind {
-        case .low: "\(name(moment.playerId)): zbývá \(moment.amount) \(lifeWord(moment.amount))"
+        case .low: "\(name(moment.playerId)): \(czechPlural(moment.amount, "zbývá", "zbývají", "zbývá")) \(moment.amount) \(lifeWord(moment.amount))"
         case .lead: "\(name(moment.playerId)) jde do vedení"
         case .hit: "Největší rána: −\(moment.amount)"
         case .out: "\(name(moment.playerId)) vypadává"
@@ -176,7 +176,8 @@ public struct GameFilm: Hashable, Sendable {
         case .low: "Zlom hry"
         case .lead: "A už ho nepustí"
         case .hit: moment.from.map { "\(name($0)) → \(name(moment.playerId))" } ?? name(moment.playerId)
-        case .out: moment.reason
+        // Jméno za „od“ by chtělo skloňovat, proto jen tečka: „21 commander damage · Bára“.
+        case .out: moment.reason?.replacingOccurrences(of: "commander damage od ", with: "commander damage · ")
         }
         return [what, moment.turn.map { "tah \($0)" }].compactMap(\.self).joined(separator: " · ")
     }
@@ -315,6 +316,18 @@ public struct FilmScript: Hashable, Sendable {
     }
 
     public var duration: Double { Self.intro + Self.run + hold * Double(stops.count) + Self.finale }
+
+    /// Podíl scény, po kterém už se v ní nic nehýbe (náběh hráčů, popisku a závěru).
+    public static let introMotion = 0.85, captionMotion = 0.2, finaleMotion = 0.16
+
+    /// Scéna, ve které se dojetý pohyb už nemění: stejná hodnota = stejný obraz, video ho nekreslí znovu.
+    public func settledScene(at seconds: Double) -> Scene {
+        switch scene(at: seconds) {
+        case let .intro(progress): .intro(progress: min(progress, Self.introMotion))
+        case let .race(time, moment, progress): .race(time: time, moment: moment, progress: min(progress, Self.captionMotion))
+        case let .finale(progress): .finale(progress: min(progress, Self.finaleMotion))
+        }
+    }
 
     public func scene(at seconds: Double) -> Scene {
         var left = max(0, seconds)

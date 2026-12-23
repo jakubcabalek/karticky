@@ -32,6 +32,8 @@ enum GameFilmExporter {
 
         let script = FilmScript(film)
         let count = Int(script.duration * Double(framesPerSecond))
+        // Stojící obraz (popisek, závěr) se nekreslí znovu, jen se zopakuje.
+        var drawn: (scene: FilmScript.Scene, buffer: CVPixelBuffer)?
         do {
             for index in 0..<count {
                 try Task.checkCancellation()
@@ -42,10 +44,15 @@ enum GameFilmExporter {
                 let seconds = Double(index) / Double(framesPerSecond)
                 let frame = GameFilmFrame(film: film, script: script, seconds: seconds, winnerCard: winnerCard)
                 let time = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(framesPerSecond))
-                let appended = try autoreleasepool {
-                    adaptor.append(try draw(frame, pool: adaptor.pixelBufferPool), withPresentationTime: time)
+                let scene = script.settledScene(at: seconds)
+                let buffer: CVPixelBuffer
+                if let drawn, drawn.scene == scene {
+                    buffer = drawn.buffer
+                } else {
+                    buffer = try autoreleasepool { try draw(frame, pool: adaptor.pixelBufferPool) }
+                    drawn = (scene, buffer)
                 }
-                guard appended else { throw writer.error ?? Failure.video }
+                guard adaptor.append(buffer, withPresentationTime: time) else { throw writer.error ?? Failure.video }
                 progress(Double(index + 1) / Double(count))
                 // Obrazovka mezi snímky žije (průběh, Zrušit).
                 await Task.yield()
