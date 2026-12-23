@@ -184,6 +184,28 @@ final class ScreenSnapshots: XCTestCase {
         }
     }
 
+    /// Film hry: úvod, křivky u zlomu hry a závěr.
+    func testGameFilm() throws {
+        let film = try XCTUnwrap(GameFilm(.preview))
+        let script = FilmScript(film)
+        for (name, seconds) in [("uvod", 2.4), ("zlom", try stop(script, at: .low, in: film)), ("zaver", script.duration)] {
+            assertSnapshot(
+                of: GameFilmFrame(film: film, script: script, seconds: seconds),
+                as: .image(precision: 0.998, perceptualPrecision: 0.93, layout: .fixed(width: 360, height: 640)),
+                named: name, record: snapshotRecord
+            )
+        }
+    }
+
+    /// Čas filmu, kdy zrovna stojí u momentu daného druhu.
+    private func stop(_ script: FilmScript, at kind: FilmMoment.Kind, in film: GameFilm) throws -> Double {
+        let index = try XCTUnwrap(film.moments.firstIndex { $0.kind == kind })
+        return try XCTUnwrap(stride(from: 0, to: script.duration, by: 0.05).first { seconds in
+            if case let .race(_, moment, progress) = script.scene(at: seconds) { return moment == index && progress > 0.5 }
+            return false
+        })
+    }
+
     func testSettings() async {
         let tracker = await loadedTracker()
         verify(tracker: tracker) { SettingsScreen() }
