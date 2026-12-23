@@ -75,7 +75,8 @@ struct BinderDetailScreen: View {
                 TreasureCard(collection: cards, showsHistory: false)
                 LazyVGrid(columns: columns, spacing: 16) {
                     ForEach(cards) { entry in
-                        CardTile(card: CardSummary(entry: entry))
+                        NavigationLink(value: CollectionRoute.entry(entry.key)) { CardTile(card: CardSummary(entry: entry)) }
+                            .buttonStyle(.plain)
                             .contextMenu { EntryOrganizeMenu(entry: entry) { binding = $0 } }
                     }
                 }

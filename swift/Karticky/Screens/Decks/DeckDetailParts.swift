@@ -166,32 +166,33 @@ enum DeckCardLayout: String, CaseIterable {
     }
 }
 
-/// Výběr zobrazení karet nad seznamem: tlačítko s názvem zobrazení, ťuknutí nabídne ostatní.
+/// Výběr zobrazení karet nad seznamem: ikona zobrazení (při velkém písmu i s názvem), ťuknutí nabídne ostatní.
 struct DeckCardLayoutMenu: View {
     @Binding var layout: DeckCardLayout
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack {
-            Spacer()
-            Menu {
-                Picker("Zobrazení karet", selection: $layout) {
-                    ForEach(DeckCardLayout.allCases, id: \.self) { item in
-                        Label(item.title, systemImage: item.systemImage).tag(item)
-                    }
+        Menu {
+            Picker("Zobrazení karet", selection: $layout) {
+                ForEach(DeckCardLayout.allCases, id: \.self) { item in
+                    Label(item.title, systemImage: item.systemImage).tag(item)
                 }
-            } label: {
-                Label {
-                    Text(layout.title)
-                } icon: {
+            }
+        } label: {
+            Group {
+                if typeSize.isAccessibilitySize {
+                    Label(layout.title, systemImage: layout.systemImage).frame(maxWidth: .infinity)
+                } else {
                     Image(systemName: layout.systemImage)
                 }
-                .font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.bordered)
-            .tint(Color.kartickyAccent)
-            .accessibilityLabel(Text("Zobrazení karet"))
-            .accessibilityValue(Text(layout.title))
+            .font(.subheadline.weight(.semibold))
+            .frame(minHeight: 36)
         }
+        .buttonStyle(.bordered)
+        .tint(Color.kartickyHeading)
+        .accessibilityLabel(Text("Zobrazení karet"))
+        .accessibilityValue(Text(layout.title))
     }
 }
 
@@ -302,7 +303,7 @@ struct DeckCardArtRow: View {
             .allowsHitTesting(false)
         }
         .clipShape(RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xD9A653, opacity: isCommander ? 0.8 : 0.35), lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(isCommander ? Color.kartickyAccent : Color.kartickyHairline, lineWidth: 1))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .task(id: artURL) {
@@ -318,8 +319,8 @@ struct DeckCardArtRow: View {
 
 /// Než se ilustrace načte (nebo bez sítě): barvy karty do tmava.
 private func placeholderColors(_ colors: [ManaColor]) -> [Color] {
-    let dark = Color(hex: 0x1A140F)
-    return colors.isEmpty ? [Color(hex: 0x3A2E22), dark] : colors.map { $0.color.opacity(0.7) } + [dark]
+    let dark = Color(hex: 0x15171D)
+    return colors.isEmpty ? [Color(hex: 0x2A2E38), dark] : colors.map { $0.color.opacity(0.7) } + [dark]
 }
 
 /// Hustý textový řádek: počet, jméno a mana; žlutě když karta ve sbírce chybí.

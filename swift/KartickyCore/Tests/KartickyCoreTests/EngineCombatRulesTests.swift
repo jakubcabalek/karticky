@@ -343,3 +343,33 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     #expect(game.players[1].hand.isEmpty)
     #expect(game.index(of: attacker.id) == nil)
 }
+
+@Test func moreCombatStaticsAndTriggers() {
+    let game = table()
+    let frostfang = put(game, creature("Frostfang", "{3}{G}", "Attacking creatures you control have deathtouch.", 2, 6))
+    let monument = EngineCard(card("Monument", "Artifact", "{5}", text: "Colorless creatures you control get +2/+2."))
+    #expect(monument.anthems.first?.colorlessOnly == true)
+    let animosity = put(game, card("Animosity", "Enchantment", "{2}{R}", text: "Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it."))
+    let heritage = put(game, card("Heritage", "Enchantment", "{2}{W}", text: "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn."))
+    for model in [frostfang, animosity, heritage] { #expect(game.cards[model.card].support == .full, "\(game.cards[model.card].unread)") }
+    let first = put(game, creature("Elf One", "{G}", "", 2, 2, type: "Creature — Elf"))
+    let second = put(game, creature("Elf Two", "{G}", "", 3, 3, type: "Creature — Elf"))
+    game.battlefield[game.index(of: first.id)!].attacking = 1
+    game.battlefield[game.index(of: second.id)!].attacking = 1
+    game.refreshStatics()
+    game.applyAttackKeywords(0, [(first.id, 1), (second.id, 1)])
+    let elf = game.battlefield[game.index(of: second.id)!]
+    #expect(elf.has(.deathtouch) && elf.has(.doubleStrike) && elf.power == 4)
+
+    let baloth = EngineCard(creature("Baloth", "{4}{G}{G}", "Trample\nLieutenant — As long as you control your commander, this creature gets +2/+2 and other creatures you control get +2/+2 and have trample.", 5, 5))
+    #expect(baloth.support == .full && baloth.anthems.count == 2)
+    let growth = EngineCard(card("Growth", "Enchantment", "{1}{G}{G}{G}{G}", text: "At the beginning of each combat, double the power and toughness of each creature you control until end of turn."))
+    #expect(growth.combatKeywords.doublesAtCombat)
+}
+
+@Test func calculatorReportsCombatGaps() {
+    #expect(isCombatSentence("creatures you control get +1/+1 for each color among permanents you control."))
+    #expect(!isCombatSentence("{3}, {t}: draw a card."))
+    let model = EngineCard(creature("Mystery", "{2}{G}", "This creature gets +1/+1 for each quest counter among spells you've cast.\n{3}, {T}: Draw a card if you control a Wizard named Bob.", 2, 2))
+    #expect(model.combatUnread.count == 1)
+}

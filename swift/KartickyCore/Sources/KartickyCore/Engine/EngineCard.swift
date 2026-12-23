@@ -501,6 +501,9 @@ struct Anthem: Hashable, Sendable {
     /// Jen klepnuté / odklepnuté bytosti (jen schopnosti, ne síla).
     var tappedOnly = false
     var untappedOnly = false
+    /// „Attacking creatures you control have …“ (Ohran Frostfang) a „colorless creatures you control get …“.
+    var attackingOnly = false
+    var colorlessOnly = false
     /// Podmínky: aspoň tolik životů, aspoň o tolik víc než na začátku, velitel na bojišti (lieutenant).
     var minLife: Int?
     var lifeAboveStart: Int?

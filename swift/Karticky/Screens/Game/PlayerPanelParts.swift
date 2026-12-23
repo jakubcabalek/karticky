@@ -12,7 +12,7 @@ struct LifeNumber: View {
 
     var body: some View {
         Text(verbatim: "\(player.life)")
-            .font(.cinzelFixed(side * 0.4))
+            .font(.displayFixed(side * 0.46, condensed: true))
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(player.life)))
             .animation(.snappy(duration: 0.2), value: player.life)
@@ -165,7 +165,7 @@ struct CommanderDamagePage: View {
                     .minimumScaleFactor(0.6)
             }
             Text(verbatim: "\(damage)")
-                .font(.cinzelFixed(side * 0.36))
+                .font(.displayFixed(side * 0.4, condensed: true))
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(damage)))
                 .animation(.snappy(duration: 0.2), value: damage)
@@ -263,7 +263,7 @@ struct CounterPage: View {
                     .minimumScaleFactor(0.6)
             }
             Text(verbatim: "\(value)")
-                .font(.cinzelFixed(side * 0.36))
+                .font(.displayFixed(side * 0.4, condensed: true))
                 .monospacedDigit()
                 .contentTransition(.numericText(value: Double(value)))
                 .animation(.snappy(duration: 0.2), value: value)
@@ -346,9 +346,9 @@ struct PanelBadges: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundStyle(gold ? Color(hex: 0x241708) : .white)
+            .foregroundStyle(gold ? Color.kartickyOnAccent : .white)
             .background(Capsule().fill(gold ? AnyShapeStyle(LinearGradient(
-                colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
             )) : AnyShapeStyle(Color.black.opacity(0.3))))
     }
 }
@@ -470,7 +470,7 @@ struct PanelBackground: View {
     }
 }
 
-/// Zlatý vnitřní rámeček; při losování a vítězství září.
+/// Světlá hrana panelu; hráč na tahu ji má silnější, při losování a vítězství září.
 struct PanelFrame: View {
     let status: PanelStatus
 
@@ -480,13 +480,10 @@ struct PanelFrame: View {
         let active = status.isActive && status.defeat == nil
         ZStack {
             shape.strokeBorder(
-                Color(hex: 0xF0CF8A, opacity: glowing ? 1 : active ? 0.85 : 0.45),
-                lineWidth: glowing ? 4 : active ? 2.5 : 1
+                Color.white.opacity(glowing ? 1 : active ? 0.9 : 0.14),
+                lineWidth: glowing ? 4 : active ? 3 : 1
             )
-                .shadow(color: Color(hex: 0xF0CF8A, opacity: glowing ? 0.9 : active ? 0.5 : 0), radius: 12)
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(Color.black.opacity(0.18), lineWidth: 5)
-                .padding(1)
+                .shadow(color: Color.white.opacity(glowing ? 0.8 : active ? 0.35 : 0), radius: 12)
         }
         .animation(.easeOut(duration: 0.15), value: glowing)
         .allowsHitTesting(false)
@@ -520,9 +517,9 @@ struct EndTurnButton: View {
             .lineLimit(1)
             .padding(.horizontal, 12)
             .frame(minHeight: 32)
-            .foregroundStyle(Color(hex: 0x241708))
+            .foregroundStyle(Color.kartickyOnAccent)
             .background(Capsule().fill(LinearGradient(
-                colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
             )))
             .contentShape(Capsule())
         }

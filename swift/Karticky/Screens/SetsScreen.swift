@@ -18,6 +18,9 @@ struct SetsScreen: View {
             if failed {
                 Label("Seznam edic se nepodařilo načíst, počty karet v edicích chybí.", systemImage: "wifi.exclamationmark")
                     .foregroundStyle(Color.kartickyWarning)
+                    .kartickyRow()
+                Button("Zkusit znovu") { Task { await load() } }
+                    .kartickyRow()
             }
             ForEach(progress) { item in
                 NavigationLink(value: CollectionRoute.set(item.cardSet.code)) {
@@ -37,9 +40,16 @@ struct SetsScreen: View {
             }
         }
         .kartickyNavigationTitle("Edice")
-        .task {
-            guard sets.isEmpty else { return }
-            do { sets = try await SetCatalog.shared.sets() } catch { failed = true }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard sets.isEmpty else { return }
+        failed = false
+        do {
+            sets = try await SetCatalog.shared.sets()
+        } catch {
+            failed = !Task.isCancelled
         }
     }
 }
@@ -111,10 +121,13 @@ struct SetDetailScreen: View {
                     }
                     LazyVGrid(columns: columns, spacing: 16) {
                         ForEach(missing, id: \.id) { card in
-                            CardTile(card: CardSummary(entry: CardEntry(
-                                key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil
-                            )))
-                            .opacity(0.85)
+                            NavigationLink(value: CollectionRoute.card(card)) {
+                                CardTile(card: CardSummary(entry: CardEntry(
+                                    key: card.id, card: card, quantity: 1, finish: .nonfoil, addedAt: nil
+                                )))
+                                .opacity(0.85)
+                            }
+                            .buttonStyle(.plain)
                             .contextMenu {
                                 Button("Přidat do sbírky", systemImage: "plus") { model.add(card, to: .collection) }
                                 Button("Přidat do Chci", systemImage: "star") { model.add(card, to: .wishlist) }
@@ -122,9 +135,16 @@ struct SetDetailScreen: View {
                         }
                     }
                 } else if failed {
-                    ContentUnavailableView("Karty edice se nepodařilo načíst", systemImage: "wifi.exclamationmark")
+                    ContentUnavailableView {
+                        Label("Karty edice se nepodařilo načíst", systemImage: "wifi.exclamationmark")
+                    } description: {
+                        Text("Zkontroluj připojení k internetu.")
+                    } actions: {
+                        Button("Zkusit znovu") { Task { await load() } }.buttonStyle(.gold)
+                    }
+                    .foregroundStyle(Color.kartickyLore)
                 } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    ProgressView("Načítám karty edice…").frame(maxWidth: .infinity).padding(.top, 40)
                 }
                 Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
                     .frame(maxWidth: .infinity)
@@ -134,9 +154,16 @@ struct SetDetailScreen: View {
         }
         .kartickyScreenBackground()
         .kartickyNavigationTitle(verbatim: code.uppercased())
-        .task {
-            guard cards == nil else { return }
-            do { cards = try await ScryfallClient.shared.cards(inSet: code) } catch { failed = true }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard cards == nil else { return }
+        failed = false
+        do {
+            cards = try await ScryfallClient.shared.cards(inSet: code)
+        } catch {
+            failed = !Task.isCancelled
         }
     }
 }

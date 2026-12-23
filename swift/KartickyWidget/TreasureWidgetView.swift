@@ -39,8 +39,9 @@ struct TreasureWidgetView: View {
 
     private var title: some View {
         Text("Hodnota pokladu")
-            .font(.cinzel(11, relativeTo: .caption2))
-            .foregroundStyle(Color.kartickyAccent)
+            .font(.caption2.weight(.bold))
+            .textCase(.uppercase)
+            .foregroundStyle(Color.kartickyMuted)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
     }
