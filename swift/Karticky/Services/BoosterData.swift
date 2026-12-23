@@ -42,25 +42,16 @@ actor BoosterData {
     }
 
     private static func loadFile(_ file: URL) async -> BoosterPackIndex? {
-        if !isFresh(file), let url = BoosterOdds.packsURL {
-            var request = URLRequest(url: url)
-            request.setValue("Karticky/1.0", forHTTPHeaderField: "User-Agent")
-            if let (data, response) = try? await URLSession.shared.data(for: request),
-               let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status), !data.isEmpty {
-                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? data.write(to: file, options: .atomic)
-            }
+        let cache = FreshFile(file, maxAge: BoosterOddsModel.maxAge)
+        if !cache.isFresh(), let url = BoosterOdds.packsURL,
+           let (data, response) = try? await URLSession.shared.data(for: .karticky(url, accept: nil)),
+           (200..<300).contains(response.httpStatus), !data.isEmpty {
+            cache.store(data)
         }
         // Když se stažení nepovede, použije se starší soubor.
         guard let packed = try? Data(contentsOf: file),
               let raw = try? (packed as NSData).decompressed(using: .zlib) as Data else { return nil }
         return BoosterPackIndex(data: raw)
-    }
-
-    private static func isFresh(_ file: URL) -> Bool {
-        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))
-        guard let modified = attributes?[.modificationDate] as? Date else { return false }
-        return Date().timeIntervalSince(modified) < BoosterOddsModel.maxAge
     }
 
     func prices(_ kind: BoosterKind, _ pack: BoosterPack) async throws -> BoosterPrices {
