@@ -123,7 +123,13 @@ struct DeckCardSearchSheet: View {
         case .searching where results.isEmpty:
             ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
         case .failed(let message):
-            ContentUnavailableView("Hledání se nepovedlo", systemImage: "wifi.exclamationmark", description: Text(message))
+            ContentUnavailableView {
+                Label("Hledání se nepovedlo", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Zkusit znovu") { Task { await search() } }.buttonStyle(.gold)
+            }
                 .listRowBackground(Color.clear)
         case .done where results.isEmpty:
             ContentUnavailableView.search(text: query).listRowBackground(Color.clear)
@@ -145,7 +151,7 @@ struct DeckCardSearchSheet: View {
         let deck = model.deck(deckId)
         let inDeck = deck.map { copiesInDeck($0, card) } ?? 0
         // Plný limit kusů (Commander 1, jinak 4): další kus by balíček udělal nelegálním.
-        let full = deck.flatMap { deckCopyLimit($0.deckFormat, card) }.map { inDeck >= $0 } ?? false
+        let full = deck.map { deckIsFull($0, for: card) } ?? false
         let owned = copiesOf(model.library.collection, card)
         return HStack(spacing: 12) {
             ZoomableCardImage(card: card, width: 44)
@@ -165,7 +171,7 @@ struct DeckCardSearchSheet: View {
             Spacer(minLength: 8)
             Menu {
                 Button("Do balíčku", systemImage: "plus") { add(card, to: .main) }
-                if isCommanderCandidate(card) {
+                if canBeCommander(card) {
                     Button("Jako velitel", systemImage: "crown") { add(card, to: .commander) }
                 }
                 Button("Do sideboardu", systemImage: "arrow.turn.down.right") { add(card, to: .sideboard) }
@@ -175,7 +181,7 @@ struct DeckCardSearchSheet: View {
                     .font(.system(size: 16, weight: .bold))
                     .frame(width: 40, height: 40)
             } primaryAction: {
-                add(card, to: needsCommander && isCommanderCandidate(card) ? .commander : .main)
+                add(card, to: deck.map { defaultBoard($0, for: card) } ?? .main)
             }
             .buttonStyle(GoldButtonStyle(cornerRadius: 20, horizontalPadding: 0))
             .disabled(full)
@@ -183,18 +189,6 @@ struct DeckCardSearchSheet: View {
             .accessibilityHint("Podržením vybereš velitele nebo sideboard")
         }
         .padding(.vertical, 4)
-    }
-
-    private var needsCommander: Bool {
-        guard let deck = model.deck(deckId) else { return false }
-        return deck.deckFormat == .commander && deck.commander.isEmpty
-    }
-
-    private func isCommanderCandidate(_ card: CardPrinting) -> Bool {
-        let front = card.typeLine.components(separatedBy: " // ")[0]
-        return (front.contains("Legendary") && front.contains("Creature"))
-            || (card.oracleText ?? "").localizedCaseInsensitiveContains("can be your commander")
-            || front.contains("Background")
     }
 
     private func add(_ card: CardPrinting, to board: DeckBoard) {

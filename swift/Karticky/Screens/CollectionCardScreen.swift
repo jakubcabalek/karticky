@@ -31,6 +31,9 @@ struct CollectionEntrySection: View {
     @Environment(AppModel.self) private var model
     @State private var showsPrintings = false
     @State private var changed = 0
+    @State private var newBinderFor: CardEntry?
+    @State private var confirmingRemove = false
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         if let entry = model.library.collection.first(where: { $0.key == key }) {
@@ -52,12 +55,41 @@ struct CollectionEntrySection: View {
                     Stepper(value: quantityBinding(entry), in: 1...999) {
                         Text("Počet: \(entry.quantity)×")
                     }
-                    Button("Změnit edici", systemImage: "rectangle.stack") { showsPrintings = true }
+                    HStack(spacing: 10) {
+                        Button { showsPrintings = true } label: {
+                            Label("Změnit edici", systemImage: "rectangle.stack").frame(maxWidth: .infinity)
+                        }
                         .buttonStyle(.gold)
-                        .frame(maxWidth: .infinity)
+                        // Totéž co podržení karty ve Sbírce, tady na očích.
+                        Menu {
+                            EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
+                            Divider()
+                            Button("Smazat ze sbírky", systemImage: "trash", role: .destructive) { confirmingRemove = true }
+                        } label: {
+                            Image(systemName: "ellipsis")
+                                .font(.body.weight(.bold))
+                                .frame(width: 44, height: 44)
+                                .background(Circle().fill(Color.kartickyChip))
+                                .overlay(Circle().strokeBorder(Color.kartickyGoldLine))
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.kartickyAccent)
+                        .accessibilityLabel("Šanon, stav a smazání")
+                    }
                 }
             }
             .sensoryFeedback(.success, trigger: changed)
+            .newBinderAlert($newBinderFor)
+            .confirmationDialog("Smazat kartu ze sbírky?", isPresented: $confirmingRemove, titleVisibility: .visible) {
+                Button("Smazat \(entry.quantity)×", role: .destructive) {
+                    let removed = key
+                    dismiss()
+                    model.remove(removed, from: .collection)
+                }
+            } message: {
+                Text("V balíčcích karta zůstane.")
+            }
             .sheet(isPresented: $showsPrintings) {
                 NavigationStack {
                     PrintingPickerScreen(card: entry.card, current: entry) { card, finish in

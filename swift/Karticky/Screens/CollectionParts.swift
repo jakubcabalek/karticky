@@ -4,22 +4,6 @@ import SwiftUI
 
 // Části Sbírky, které používají i Šanony, Edice a Hodnota pokladu.
 
-/// Nadpis sekce (Seznamy, Naposledy přidané).
-struct SectionTitle: View {
-    let title: LocalizedStringKey
-
-    init(_ title: LocalizedStringKey) {
-        self.title = title
-    }
-
-    var body: some View {
-        Text(title)
-            .font(.cinzel(18, relativeTo: .title3))
-            .foregroundStyle(Color.kartickyHeading)
-            .accessibilityAddTraits(.isHeader)
-    }
-}
-
 /// Karta „Hodnota pokladu“ (docs/redesign/Main.dc.html): počet karet, hodnota ve zvolené měně
 /// (s přepočtem v Kč podle kurzu ČNB), změna za týden (jen pohyb cen, ne nově přidané karty)
 /// a graf za 30 dní. Bez trackeru (náhledy komponent) jen hodnota.
