@@ -69,6 +69,21 @@ struct SceneReport: Codable {
     var unread: [String]
     var wrongSeat: [String]
     var wrongTapped: [String]
+    var boxes: [Box] = []
+}
+struct Box: Codable {
+    var name: String?
+    var truthTapped: Bool?
+    var tapped: Bool
+    var tuckedUnder: Int?
+    var under: String?
+    var named: Bool?
+    var rect: [Double]
+    var lines: [String]
+    var flipped: [String]
+}
+func box(_ c: TablePhotoReader.Card, _ r: PhotoRectangle) -> Box {
+    Box(name: nil, truthTapped: nil, tapped: c.tapped, tuckedUnder: c.tuckedUnder, under: nil, named: nil, rect: [r.x, r.y, r.width, r.height], lines: c.lines, flipped: c.flipped)
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -142,6 +157,9 @@ for scene in scenes {
         let names = cardNameCandidates(found.lines) + cardNameCandidates(found.flipped)
         let wanted = [card.name, card.printed ?? card.name]
         let similarity = names.flatMap { name in wanted.map { nameSimilarity(name, $0) } }.max() ?? 0
+        var b = box(found, result.rectangles[found.index])
+        b.name = card.name; b.truthTapped = card.tapped; b.under = card.under; b.named = similarity >= 0.75
+        report.boxes.append(b)
         if similarity >= 0.75 {
             tally.named += 1
         } else {
@@ -150,6 +168,7 @@ for scene in scenes {
     }
     tally.extra = result.cards.count - used.count
     report.tally = tally
+    for (o, c) in result.cards.enumerated() where !used.contains(o) { report.boxes.append(box(c, result.rectangles[c.index])) }
     reports.append(report)
     total.add(tally)
     for tag in truth.tags { byTag[tag, default: Tally()].add(tally) }

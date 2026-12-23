@@ -53,11 +53,11 @@ enum TablePhotoReader {
         var confidence: Double
 
         var bounds: PhotoRectangle {
-            let xs = [topLeft.x, topRight.x, bottomLeft.x, bottomRight.x]
-            let ys = [topLeft.y, topRight.y, bottomLeft.y, bottomRight.y]
-            return PhotoRectangle(
-                x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!, confidence: confidence
-            )
+            let left = min(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x)
+            let right = max(topLeft.x, topRight.x, bottomLeft.x, bottomRight.x)
+            let bottom = min(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y)
+            let top = max(topLeft.y, topRight.y, bottomLeft.y, bottomRight.y)
+            return PhotoRectangle(x: left, y: bottom, width: right - left, height: top - bottom, confidence: confidence)
         }
     }
 
@@ -85,13 +85,15 @@ enum TablePhotoReader {
                     let covered = rectangles.indices.contains { other in
                         other != spot.index && bounds.overlap(in: rectangles[other]) > 0.4
                     }
-                    guard !covered, let image = straighten(image, strip.quad, height: settings.readHeight / 3, portrait: false, context: context)
-                    else { continue }
+                    guard !covered, let image = straighten(
+                        image, strip.quad, height: settings.readHeight / 3, portrait: false, context: context
+                    ) else { continue }
                     let (lines, flipped) = readBothWays(image, context: context)
                     guard !cardNameCandidates(lines).isEmpty || !cardNameCandidates(flipped).isEmpty else { continue }
                     allRectangles.append(strip.card)
                     cards.append(Card(
-                        index: allRectangles.count - 1, seat: spot.seat, tapped: false, lines: lines, flipped: flipped, tuckedUnder: spot.index
+                        index: allRectangles.count - 1, seat: spot.seat, tapped: false,
+                        lines: lines, flipped: flipped, tuckedUnder: spot.index
                     ))
                 }
             }
@@ -107,6 +109,14 @@ enum TablePhotoReader {
         return (lines, flipped)
     }
 
+    /// Hrana karty a k ní protější body.
+    private struct Edge {
+        var first: CGPoint
+        var second: CGPoint
+        var firstOpposite: CGPoint
+        var secondOpposite: CGPoint
+    }
+
     /// Proužky za oběma kratšími hranami karty (kde vykukuje zastrčená aura nebo vybavení) a odhad
     /// obdélníku zastrčené karty (stejně velká, posunutá o délku proužku).
     static func strips(of quad: Quad, length: CGFloat, aspect: Double) -> [(quad: Quad, card: PhotoRectangle)] {
@@ -117,13 +127,21 @@ enum TablePhotoReader {
         let topLeft = scaled(quad.topLeft), topRight = scaled(quad.topRight)
         let bottomLeft = scaled(quad.bottomLeft), bottomRight = scaled(quad.bottomRight)
         // Kratší hrany a k nim protější body (po obvodu: TL, TR, BR, BL).
-        let edges: [(CGPoint, CGPoint, CGPoint, CGPoint)]
+        let edges: [Edge]
         if distance(topLeft, topRight) < distance(topLeft, bottomLeft) {
-            edges = [(topLeft, topRight, bottomLeft, bottomRight), (bottomRight, bottomLeft, topRight, topLeft)]
+            edges = [
+                Edge(first: topLeft, second: topRight, firstOpposite: bottomLeft, secondOpposite: bottomRight),
+                Edge(first: bottomRight, second: bottomLeft, firstOpposite: topRight, secondOpposite: topLeft)
+            ]
         } else {
-            edges = [(topRight, bottomRight, topLeft, bottomLeft), (bottomLeft, topLeft, bottomRight, topRight)]
+            edges = [
+                Edge(first: topRight, second: bottomRight, firstOpposite: topLeft, secondOpposite: bottomLeft),
+                Edge(first: bottomLeft, second: topLeft, firstOpposite: bottomRight, secondOpposite: topRight)
+            ]
         }
-        return edges.map { first, second, firstOpposite, secondOpposite in
+        return edges.map { edge in
+            let (first, second) = (edge.first, edge.second)
+            let (firstOpposite, secondOpposite) = (edge.firstOpposite, edge.secondOpposite)
             // Ven od karty: od protější hrany přes tuto hranu dál.
             let outward = CGPoint(x: first.x - firstOpposite.x, y: first.y - firstOpposite.y)
             func along(_ point: CGPoint, _ factor: CGFloat) -> CGPoint {
