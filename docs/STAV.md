@@ -46,6 +46,7 @@ Fáze 0–9 plánu jsou v `main` (Swift buildy 100–105 v TestFlightu), kromě 
 
 ## Hotovo
 
+- 23. 12. 2026 – Kurzy stolu „Kdo dneska vyhraje?“ (PR #162, Hra → U stolu): 200 her enginu s balíčky u stolu, stlačení podle srovnání s Forge a doladění podle zapsaných her party, tipy a Kronika party (`Matches/TableOdds.swift`, `Matches/GameOdds.swift`, `TableOddsModel.swift`, `Screens/Game/TableOddsScreen.swift`). Synchronizace v Partě posílá i karty balíčků. Neověřeno: rychlost na iPhonu a shoda se skutečnými výsledky party.
 - 12. 12. 2026 – Engine (`codex/engine-pilot-integration`) spojuje následující čtyři opravy. Vnořené podmínky, platby a hod kostkou se vyhodnocují postupně bez rekurze. Discover nechá kouzlo na zásobníku do dokončení původního efektu (CR 608.2g, 701.57a). Archpriest respektuje ochranu před barvou zdroje při výběru i kontrole cíle. Převod ze Scryfallu v TS a Swiftu zachovává layout.
 
 - 11. 12. 2026 – Audit enginu (`codex/engine-rules-audit`): souběžná prohra je remíza a v pokračující hře mají současně vyřazení hráči stejné místo (CR 104.4a, 704.3). Zranění s deathtouch se pro ničení posuzuje jen při nejbližší kontrole stavových akcí (704.5h). Trample započítá zranění už označené na blokaři i v kombinaci s deathtouch (702.2c, 702.19b). Tři regresní scénáře v `EngineTests.swift`. Audit zásobníku našel také výběr některých cílů až při vyhodnocení a zjednodušené odpovědi protikouzly (CR 601.2c, 608.2b, 117).

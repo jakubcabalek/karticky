@@ -31,7 +31,7 @@ struct DeckCardSearchSheet: View {
         NavigationStack {
             List {
                 ScreenHeader("Přidat kartu", compact: true)
-                    .kartickyHeaderRow()
+                    .kartickyHeaderRow(plain: true)
                 KartickySegmented(selection: $source, options: [(.scryfall, "Všechny karty"), (.collection, "Moje sbírka")])
                     .accessibilityLabel("Hledat v")
                 .listRowBackground(Color.clear)

@@ -1,7 +1,32 @@
 import KartickyUI
 import SwiftUI
 
-/// Řádek rozcestníku (Hra, přehledy): ikona, název, jeden řádek podrobností a šipka.
+/// Panel s řádky rozcestníku (Hra) nebo s jedním samostatným řádkem; mezi řádky je vlásková linka.
+struct HubPanel<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group(subviews: content) { rows in
+                ForEach(rows) { row in
+                    row
+                    if row.id != rows.last?.id {
+                        Rectangle()
+                            .fill(Color.kartickyHairline)
+                            .frame(height: 1)
+                            // Linka začíná pod textem, ne pod ikonou.
+                            .padding(.leading, typeSize.isAccessibilitySize ? 14 : 64)
+                    }
+                }
+            }
+        }
+        .buttonStyle(.kartickyPressable)
+        .kartickyPanel()
+    }
+}
+
+/// Řádek rozcestníku (Hra, přehledy): barevná ikona, název, jeden řádek podrobností a šipka. Patří do `HubPanel`.
 /// `HubRowLabel` je jen vzhled (do `NavigationLink`), `HubRow` je tlačítko s akcí.
 struct HubRowLabel: View {
     private let title: LocalizedStringKey
@@ -24,10 +49,7 @@ struct HubRowLabel: View {
     var body: some View {
         HStack(spacing: 12) {
             if !typeSize.isAccessibilitySize {
-                Image(systemName: systemImage)
-                    .foregroundStyle(tint)
-                    .frame(width: 26)
-                    .accessibilityHidden(true)
+                IconTile(systemImage: systemImage, tint: tint)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
@@ -42,10 +64,8 @@ struct HubRowLabel: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+        .contentShape(Rectangle())
     }
 }
 
@@ -53,12 +73,15 @@ struct HubRow: View {
     private let label: HubRowLabel
     private let action: () -> Void
 
-    init(_ title: LocalizedStringKey, detail: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
-        label = HubRowLabel(title, detail: detail, systemImage: systemImage)
+    init(
+        _ title: LocalizedStringKey, detail: LocalizedStringKey, systemImage: String, tint: Color = .kartickyAccent,
+        action: @escaping () -> Void
+    ) {
+        label = HubRowLabel(title, detail: detail, systemImage: systemImage, tint: tint)
         self.action = action
     }
 
     var body: some View {
-        Button(action: action) { label }.buttonStyle(.plain)
+        Button(action: action) { label }
     }
 }

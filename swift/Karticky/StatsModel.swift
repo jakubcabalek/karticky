@@ -144,10 +144,10 @@ final class StatsModel {
         return changed
     }
 
-    /// Co pošlu kamarádovi: moje jméno, balíčky a hry, kde hrál i on.
+    /// Co pošlu kamarádovi: moje jméno, balíčky (i s kartami, pro kurzy stolu) a hry, kde hrál i on.
     func packet(for friendKey: String, decks: [Deck]) -> SyncPacket {
         SyncPacket(from: PlayerProfile(id: profile.id, name: myName), decks: decks.map(MatchDeck.init(deck:)),
-                   matches: data.matches, to: friendKey)
+                   matches: data.matches, to: friendKey, lists: decks.filter(isSimulable).map(DeckList.init))
     }
 }
 

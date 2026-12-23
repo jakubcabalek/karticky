@@ -329,7 +329,11 @@ extension DeckDetailScreen {
         let canSimulate = deck.deckFormat == .commander && !deck.main.isEmpty
         let canDuel = deck.deckFormat != .commander && deck.main.reduce(0, { $0 + $1.quantity }) >= 40
         if !deck.main.isEmpty {
-            HubRow("Zkušební ruka", detail: "Zamíchej, lízni sedm karet a zkus pár tahů", systemImage: "hand.raised") { sheet = .hand }
+            HubPanel {
+                HubRow("Zkušební ruka", detail: "Zamíchej, lízni sedm karet a zkus pár tahů", systemImage: "hand.raised") {
+                    sheet = .hand
+                }
+            }
         }
         results(deck)
         if canSimulate { DeckBracketPanel(deck: deck) }

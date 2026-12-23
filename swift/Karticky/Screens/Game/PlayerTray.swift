@@ -8,6 +8,8 @@ struct PlayerTray: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
     let showsTax: Bool
+    /// Kolik nahoře zakrývá kapsle uprostřed stolu; hlavička s „Hotovo“ začne až pod ní.
+    var topInset: CGFloat = 0
     let close: () -> Void
 
     var body: some View {
@@ -48,12 +50,15 @@ struct PlayerTray: View {
             Button(action: close) {
                 Text("Hotovo")
                     .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+                    .fixedSize()
                     .frame(minHeight: 36)
             }
             .buttonStyle(GoldButtonStyle(cornerRadius: 18, horizontalPadding: 14))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+        .padding(.top, topInset)
     }
 
     // MARK: - Commander damage
@@ -133,18 +138,20 @@ struct PlayerTray: View {
 
     private func toggle(_ title: LocalizedStringKey, _ symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .foregroundStyle(on ? Color.kartickyOnAccent : .white)
-                .background {
-                    Capsule().fill(on ? AnyShapeStyle(LinearGradient(
-                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
-                    )) : AnyShapeStyle(Color.white.opacity(0.12)))
-                }
-                .contentShape(Capsule())
+            HStack(spacing: 4) {
+                Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
+                Text(title).lineLimit(1).minimumScaleFactor(0.6)
+            }
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .foregroundStyle(on ? Color.kartickyOnAccent : .white)
+            .background {
+                Capsule().fill(on ? AnyShapeStyle(LinearGradient(
+                    colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
+                )) : AnyShapeStyle(Color.white.opacity(0.12)))
+            }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -161,18 +168,49 @@ struct StepperRow: View {
     let change: (Int) -> Void
 
     var body: some View {
+        // V úzkém panelu (čtyři hráči) by na popisek vedle tlačítek zbylo pár bodů, proto jde nad ně.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                caption
+                Spacer(minLength: 4)
+                stepper
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                caption.padding(.top, 6)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    stepper
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 10)
+        .padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title): \(value)"))
+        .accessibilityValue(Text(verbatim: detail ?? ""))
+        .accessibilityAdjustableAction { direction in change(direction == .increment ? 1 : -1) }
+    }
+
+    private var caption: some View {
         HStack(spacing: 8) {
             if let swatch {
                 Circle().fill(swatch).frame(width: 10, height: 10)
                     .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
                 if let detail {
                     Text(verbatim: detail).font(.caption2).foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white.opacity(0.65))
                 }
             }
-            Spacer(minLength: 4)
+            .lineLimit(1)
+        }
+    }
+
+    private var stepper: some View {
+        HStack(spacing: 8) {
             stepButton("minus", delta: -1).disabled(value == 0).opacity(value == 0 ? 0.35 : 1)
             Text(verbatim: "\(value)")
                 .font(.cinzelFixed(20))
@@ -183,13 +221,6 @@ struct StepperRow: View {
                 .foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white)
             stepButton("plus", delta: 1)
         }
-        .padding(.leading, 10)
-        .padding(.vertical, 2)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(title): \(value)"))
-        .accessibilityValue(Text(verbatim: detail ?? ""))
-        .accessibilityAdjustableAction { direction in change(direction == .increment ? 1 : -1) }
     }
 
     private func stepButton(_ symbol: String, delta: Int) -> some View {

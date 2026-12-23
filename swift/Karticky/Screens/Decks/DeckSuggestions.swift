@@ -134,6 +134,7 @@ private struct DeckSuggestionRow: View {
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
             }
+            .kartickySeparatorLeading()
             Spacer(minLength: 8)
             Menu {
                 Button("Do balíčku", systemImage: "plus") { add(owned ?? pick.card) }
@@ -208,7 +209,7 @@ struct DeckSuggestionsSheet: View {
         NavigationStack {
             List {
                 ScreenHeader("Hodí se k balíčku", lore: "Karty k tomu, co v balíčku už máš", compact: true)
-                    .kartickyHeaderRow()
+                    .kartickyHeaderRow(plain: true)
                 DeckSuggestionsContent(deckId: deckId, suggestions: suggestions) {
                     ContentUnavailableView(
                         "Zatím není z čeho vybírat", systemImage: "sparkles",

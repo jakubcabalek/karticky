@@ -1446,3 +1446,15 @@ private let mosswort = card(
     #expect(game.players[0].life == life + 1)
     #expect(game.players[0].hand.count == 1)
 }
+
+@Test func creaturesFlickeringEachOtherDoNotLoop() throws {
+    // Oceňování „bliknu bytost, která při příchodu blikne tuhle“ dřív skončilo přetečením zásobníku.
+    let text = "When this creature enters, exile another target creature you control, then return that card to the battlefield under its owner's control."
+    let game = table()
+    _ = put(game, card("Blinker A", "Creature — Spirit", "{2}{W}", text: text, power: "2", toughness: "2"))
+    _ = put(game, card("Blinker B", "Creature — Spirit", "{2}{W}", text: text, power: "2", toughness: "2"))
+    let effects = try #require(model("Creature — Spirit", "{2}{W}", text, power: "2", toughness: "2").triggers[.etb])
+    #expect(!effects.isEmpty)
+    _ = game.score(effects, seat: 0, x: 0, precombat: true)
+    #expect(game.flickerDepth == 0)
+}

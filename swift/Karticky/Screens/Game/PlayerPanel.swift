@@ -28,6 +28,8 @@ struct PlayerPanel: View {
     let player: LifePlayer
     let status: PanelStatus
     let trayOpen: Bool
+    /// Odsazení otevřených žetonů od kapsle uprostřed stolu.
+    var trayTopInset: CGFloat = 0
     let changeLife: (Int) -> Void
     let toggleTray: () -> Void
     var endTurn: () -> Void = {}
@@ -75,7 +77,7 @@ struct PlayerPanel: View {
                         .transition(.opacity)
                 }
                 if trayOpen {
-                    PlayerTray(player: player, showsTax: status.showsTax, close: toggleTray)
+                    PlayerTray(player: player, showsTax: status.showsTax, topInset: trayTopInset, close: toggleTray)
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
                     let change: (Int) -> Void = { delta in
