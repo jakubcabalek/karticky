@@ -99,24 +99,15 @@ final class BoosterOddsModel {
 
     private func performLoad() async {
         let file = self.file
-        if !Self.isFresh(file), let url = BoosterOdds.url {
-            var request = URLRequest(url: url)
-            request.setValue("Karticky/1.0", forHTTPHeaderField: "User-Agent")
-            if let (data, response) = try? await URLSession.shared.data(for: request),
-               let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status), !data.isEmpty {
-                try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try? data.write(to: file, options: .atomic)
-            }
+        let cache = FreshFile(file, maxAge: Self.maxAge)
+        if !cache.isFresh(), let url = BoosterOdds.url,
+           let (data, response) = try? await URLSession.shared.data(for: .karticky(url, accept: nil)),
+           (200..<300).contains(response.httpStatus), !data.isEmpty {
+            cache.store(data)
         }
         let index = await Task.detached(priority: .userInitiated) { Self.decode(file) }.value
         self.index = index
         phase = index == nil ? .failed : .loaded
-    }
-
-    private nonisolated static func isFresh(_ file: URL) -> Bool {
-        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))
-        guard let modified = attributes?[.modificationDate] as? Date else { return false }
-        return Date().timeIntervalSince(modified) < maxAge
     }
 
     private nonisolated static func decode(_ file: URL) -> BoosterOddsIndex? {

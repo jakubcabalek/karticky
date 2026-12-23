@@ -9,8 +9,7 @@ actor EdhrecClient {
 
     private let session: URLSession
     private let directory: URL
-    private let pace: Duration = .seconds(1)
-    private var lastRequest: ContinuousClock.Instant?
+    private var pacer = RequestPacer(pace: .seconds(1))
 
     init(session: URLSession = .shared, directory: URL? = nil) {
         self.session = session
@@ -45,35 +44,16 @@ actor EdhrecClient {
     }
 
     private func fetch<Page>(_ url: URL, file: URL, parse: (JSONValue) -> Page?) async throws -> Page? {
-        if let cached = cachedData(file), let page = parse(try JSONValue.parse(cached)) { return page }
-        await waitForTurn()
-        var request = URLRequest(url: url)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Karticky/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")",
-                         forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        let cache = FreshFile(file, maxAge: Self.maxAge)
+        if let cached = cache.freshData(), let page = parse(try JSONValue.parse(cached)) { return page }
+        try? await ContinuousClock().sleep(until: pacer.reserve())
+        let (data, response) = try await session.data(for: .karticky(url))
+        let status = response.httpStatus
         // Neznámý velitel nebo karta: EDHREC vrací 403 nebo 404.
         if status == 403 || status == 404 { return nil }
         guard (200..<300).contains(status) else { throw URLError(.badServerResponse) }
         guard let page = parse(try JSONValue.parse(data)) else { return nil }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: .atomic)
+        cache.store(data)
         return page
-    }
-
-    private func cachedData(_ file: URL) -> Data? {
-        let attributes = try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))
-        guard let modified = attributes?[.modificationDate] as? Date, Date().timeIntervalSince(modified) < Self.maxAge else { return nil }
-        return try? Data(contentsOf: file)
-    }
-
-    private func waitForTurn() async {
-        let clock = ContinuousClock()
-        if let lastRequest {
-            let next = lastRequest.advanced(by: pace)
-            if next > clock.now { try? await Task.sleep(until: next, clock: clock) }
-        }
-        lastRequest = clock.now
     }
 }

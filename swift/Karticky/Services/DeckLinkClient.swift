@@ -37,13 +37,8 @@ actor DeckLinkClient {
 
     func deck(_ link: DeckLink) async throws -> LinkedDeck {
         guard let url = link.apiURL else { throw Failure.notFound(link.site) }
-        var request = URLRequest(url: url, timeoutInterval: 30)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue("Karticky/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")",
-                         forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await session.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        switch status {
+        let (data, response) = try await session.data(for: .karticky(url, timeout: 30))
+        switch response.httpStatus {
         case 200..<300: break
         case 404, 410: throw Failure.notFound(link.site)
         case 401, 403: throw Failure.refused(link.site)

@@ -13,18 +13,29 @@ struct CombatKeywords: Hashable, Sendable {
     var myriad = false
     /// Afflict N: když útočníka zablokují, obránce ztratí N životů.
     var afflict = 0
+    /// Cavalcade of Calamity: tvůj útočník se silou nejvýš `pingMaxPower` dá obránci `pingDamage` zranění.
+    var pingMaxPower: Int?
+    var pingDamage = 0
 
     var isEmpty: Bool { self == CombatKeywords() }
 }
 
 enum CombatKeywordPatterns {
     static let word = Rx(#"(?:^|, )(battle cry|melee|mentor|training|dethrone|myriad)(?=$|,| \()"#)
+    static let ping = Rx(#"^whenever a creature you control with power (\d+) or less attacks, ~ deals (\d+) damage to the player or planeswalker that creature is attacking\.$"#)
     static let afflict = Rx(#"(?:^|, )afflict (\d+)"#)
 }
 
 extension EngineCard {
     /// Přečte bojová klíčová slova z řádku („Battle cry“, „Melee, trample“, „Afflict 2“).
-    mutating func readCombatKeywords(_ text: String) {
+    /// `true` = celý odstavec je přečtený (Cavalcade of Calamity); klíčová slova řádku dočte zbytek parseru.
+    @discardableResult
+    mutating func readCombatKeywords(_ text: String) -> Bool {
+        if let match = CombatKeywordPatterns.ping.first(text) {
+            combatKeywords.pingMaxPower = Int(match[1])
+            combatKeywords.pingDamage = Int(match[2]) ?? 1
+            return true
+        }
         for part in text.components(separatedBy: ", ") {
             if let match = CombatKeywordPatterns.word.first(part) {
                 switch match[1] {
@@ -39,12 +50,23 @@ extension EngineCard {
             }
             if let match = CombatKeywordPatterns.afflict.first(part) { combatKeywords.afflict = Int(match[1]) ?? 1 }
         }
+        return false
     }
 }
 
 extension EngineGame {
     /// Spouštěče klíčových slov po vyhlášení útoku (myriad vytvoří útočící kopie).
     func applyAttackKeywords(_ seat: Int, _ assignment: [(id: Int, defender: Int)]) {
+        // Cavalcade of Calamity: každý slabý útočník dá obránci zranění (planeswalkera zjednodušeně taky hráči).
+        for pinger in battlefield where pinger.controller == seat && !pinger.abilitiesLost {
+            let keywords = cards[pinger.card].combatKeywords
+            guard let limit = keywords.pingMaxPower, keywords.pingDamage > 0 else { continue }
+            for entry in assignment {
+                guard let attacker = battlefield.first(where: { $0.id == entry.id }), attacker.power <= limit,
+                      players[entry.defender].alive else { continue }
+                damagePlayer(entry.defender, keywords.pingDamage, from: DamageFrom(controller: seat, permanent: pinger, colors: colorsOf(pinger)))
+            }
+        }
         guard assignment.contains(where: { entry in battlefield.first { $0.id == entry.id }.map { !cards[$0.card].combatKeywords.isEmpty } ?? false })
         else { return }
         let attackedPlayers = Set(assignment.map(\.defender)).count

@@ -28,10 +28,13 @@ struct JSONFileStore<Value: Codable>: Sendable {
 }
 
 /// Uložení se odloží (např. o 400 ms), ať se při rychlém klikání nezapisuje po každé změně;
-/// každá další změna odklad prodlouží. Používají ho modely Statistik a Hry.
+/// každá další změna odklad prodlouží. Používají ho knihovna, ceny, Statistiky, Hra a Draft.
 @MainActor
 final class SaveDebouncer {
     private var pending: Task<Void, Never>?
+
+    /// Něco čeká na zápis.
+    var isPending: Bool { pending != nil }
 
     /// Zapíše za `delay`, pokud mezitím nepřijde další `schedule` nebo `cancel`.
     func schedule(after delay: Duration, _ save: @escaping @MainActor () async -> Void) {
