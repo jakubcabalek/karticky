@@ -239,7 +239,9 @@ enum TablePhotoReader {
             "inputBottomRight": corner(quad.bottomRight)
         ])
         if portrait, card.extent.width > card.extent.height { card = card.oriented(.right) }
-        let scale = height / max(1, card.extent.height)
+        // Úzký proužek by se podle výšky natáhl do šířky přes limit textury (16 384 px).
+        let longest = max(1, card.extent.width, card.extent.height)
+        let scale = min(height / max(1, card.extent.height), height * 3 / longest)
         if scale > 1 {
             card = card.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: scale, kCIInputAspectRatioKey: 1])
         }
