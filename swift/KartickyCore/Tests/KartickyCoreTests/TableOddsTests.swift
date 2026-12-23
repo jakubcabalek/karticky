@@ -131,6 +131,10 @@ private let table = ["Kuba", "Eva", "Tom", "Bara"].map { name in
     #expect(chronicle.tipsters.map(\.name) == ["Bara", "Eva", "Kuba"])
     #expect(chronicle.tipsters.map(\.hits) == [1, 1, 1])
     #expect(chronicle.tipsters.allSatisfy { $0.tips == 3 })
+    #expect(chronicle.bestTipsters.map(\.name) == ["Bara", "Eva", "Kuba"], "Při shodě patří první místo všem")
+    let one = OddsChronicle([record(1, winner: 0, odds: odds)])
+    #expect(one.bestTipsters.map(\.name) == ["Kuba"])
+    #expect(OddsChronicle([record(3, winner: 2, odds: odds)]).bestTipsters.isEmpty)
 }
 
 @Test func simulationDoesNotDependOnBatchSize() throws {

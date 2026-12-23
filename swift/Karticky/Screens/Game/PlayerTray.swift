@@ -142,16 +142,16 @@ struct PlayerTray: View {
                 Image(systemName: symbol).imageScale(.small).accessibilityHidden(true)
                 Text(title).lineLimit(1).minimumScaleFactor(0.6)
             }
-                .font(.footnote.weight(.semibold))
-                .padding(.horizontal, 6)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .foregroundStyle(on ? Color.kartickyOnAccent : .white)
-                .background {
-                    Capsule().fill(on ? AnyShapeStyle(LinearGradient(
-                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
-                    )) : AnyShapeStyle(Color.white.opacity(0.12)))
-                }
-                .contentShape(Capsule())
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .foregroundStyle(on ? Color.kartickyOnAccent : .white)
+            .background {
+                Capsule().fill(on ? AnyShapeStyle(LinearGradient(
+                    colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
+                )) : AnyShapeStyle(Color.white.opacity(0.12)))
+            }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])

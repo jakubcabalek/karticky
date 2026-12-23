@@ -22,7 +22,7 @@ struct GameHubScreen: View {
     @State private var odds = TableOddsModel()
 
     private enum Route: Hashable {
-        case odds, combat, win, interaction, rules, stats
+        case odds, photo, combat, win, interaction, rules, stats
     }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
@@ -39,6 +39,24 @@ struct GameHubScreen: View {
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
                     HubPanel {
+                        NavigationLink(value: Route.photo) {
+                            HubRowLabel(
+                                "Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder",
+                                tint: .kartickyAccent
+                            )
+                        }
+                        NavigationLink(value: Route.combat) {
+                            HubRowLabel(
+                                "Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield",
+                                tint: ManaColor.red.color
+                            )
+                        }
+                        NavigationLink(value: Route.win) {
+                            HubRowLabel(
+                                "Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy",
+                                tint: .kartickyWarning
+                            )
+                        }
                         NavigationLink(value: Route.odds) {
                             HubRowLabel(
                                 "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
@@ -49,18 +67,6 @@ struct GameHubScreen: View {
                             "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
                             tint: ManaColor.blue.color
                         ) { showsDice = true }
-                        NavigationLink(value: Route.combat) {
-                            HubRowLabel(
-                                "Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield",
-                                tint: ManaColor.red.color
-                            )
-                        }
-                        NavigationLink(value: Route.win) {
-                            HubRowLabel(
-                                "Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy",
-                                tint: .kartickyWarning
-                            )
-                        }
                         NavigationLink(value: Route.interaction) {
                             HubRowLabel(
                                 "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově",
@@ -101,6 +107,7 @@ struct GameHubScreen: View {
                         path = []
                         counter = .play
                     }
+                case .photo: CombatCalculatorScreen(opensCamera: true)
                 case .combat: CombatCalculatorScreen()
                 case .win: WinFinderScreen()
                 case .interaction: CardInteractionScreen()
