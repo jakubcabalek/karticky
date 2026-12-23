@@ -1,18 +1,14 @@
-name: Swift checks (Jakubův Mac)
+name: Swift checks (aplikace)
 
-# Testy Swiftu běží na Jakubově Macu jako „self-hosted runner“: nic nestojí a agenti
-# nemusejí testy pouštět ručně a číst jejich výpis. Zapíná se proměnnou repozitáře
-# MAC_RUNNER=true (Settings → Secrets and variables → Actions → Variables), viz
-# docs/lokalne.md. Když je Mac vypnutý, úloha počká ve frontě, nic se nerozbije.
-#
-# Bezpečnost: repozitář je veřejný, takže PR může poslat kdokoli z forku. Kód z cizího
-# forku by na Macu běžel s Jakubovými právy, proto úloha běží jen pro větve přímo
-# v tomto repozitáři (agenti, Jakub) a pro ruční spuštění. PR z forku se tu přeskočí.
+# Testy aplikace a snímky obrazovek běží na strojích GitHubu s macOS (pro veřejný repozitář
+# zdarma), takže nezatěžují Jakubův Mac a nečekají, až bude zapnutý. Xcode a iOS simulátoru
+# musí být stejné jako na Macu, jinak nebudou sedět referenční snímky.
+# KartickyCore má vlastní kontrolu na Linuxu (swift-core.yml).
 
 on:
   pull_request:
     branches: [main]
-    paths: ['swift/**', 'scripts/swift-check.sh', 'scripts/swift-fixtures.cjs', '.github/workflows/swift.yml']
+    paths: ['swift/**', 'scripts/swift-check.sh', '.github/workflows/swift.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,21 +19,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  swift:
-    if: >-
-      vars.MAC_RUNNER == 'true' &&
-      (github.event_name == 'workflow_dispatch' ||
-       github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, macOS]
-    timeout-minutes: 60
-    env:
-      KARTICKY_SIM: Karticky CI
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Kontroly Swiftu
-        run: scripts/swift-check.sh
+          sparse-checkout: |
+            /swift/
+            !/swift/KartickyTests/__Snapshots__/
+          sparse-checkout-cone-mode: false
+      # Stejná verze jako swift/Mintfile.
+      - name: SwiftLint
+        run: |
+          version="$(sed -n 's/^realm\/SwiftLint@//p' swift/Mintfile)"
+          docker run --rm -v "$PWD/swift:/src" -w /src "ghcr.io/realm/swiftlint:$version" \
+            swiftlint lint --strict --config .swiftlint.yml
+
+  app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      KARTICKY_SIM: Karticky CI
+      KARTICKY_SIM_OS: '27.2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /swift/
+            /scripts/
+          sparse-checkout-cone-mode: false
+      - name: XcodeGen
+        run: brew install --quiet xcodegen
+      - name: Testy aplikace
+        run: scripts/swift-check.sh --app
       - name: Výpisy při chybě
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -45,4 +63,5 @@ jobs:
           name: swift-check-logs
           path: |
             swift/build/check/*.log
+            swift/build/check/app.xcresult
           retention-days: 7

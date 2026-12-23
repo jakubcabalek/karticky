@@ -88,6 +88,10 @@ struct PermFilter: Hashable, Sendable {
     var maxValue: Int?
     /// „tapped“, „attacking“, „blocking“: zjednodušeně jen klepnuté.
     var tappedOnly = false
+    /// „With no counters on it“ (Heartless Act).
+    var noCounters = false
+    /// Sudá (0) nebo lichá (1) manová hodnota (Extinction Event).
+    var manaValueParity: Int?
     /// Barvy, z nichž permanent musí mít aspoň jednu („target black creature“), a barvy, které mít nesmí („nonblack“).
     var colors: ManaMask = 0
     var excludedColors: ManaMask = 0
@@ -205,6 +209,8 @@ enum Effect: Hashable, Sendable {
     case damageAllCreatures(Amount, PermFilter, oneSided: Bool)
     case destroy(PermFilter, exile: Bool, count: Int)
     case destroyAll(PermFilter, exile: Bool, oneSided: Bool)
+    /// „Choose odd or even. Exile each creature with mana value of the chosen quality.“
+    case exileByParity
     case bounce(PermFilter)
     case bounceAll(PermFilter, oneSided: Bool)
     case weaken(Amount)
@@ -774,6 +780,8 @@ struct SpellFilter: Hashable, Sendable {
 struct CastWatch: Hashable, Sendable {
     var filter: SpellFilter
     var effects: [Effect]
+    /// „Whenever a player casts …“ (Niv-Mizzet, Parun): spustí i kouzlo soupeře.
+    var anyPlayer = false
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
@@ -804,6 +812,8 @@ enum SelfReduction: Hashable, Sendable {
     case fixed(Int, Count, atLeast: Int)
     /// Sleva o počet.
     case counted(Count)
+    /// Pevná sleva za obecné podmínky (Into the Story).
+    case conditional(Int, ActivationLimit)
 }
 
 
@@ -1159,6 +1169,13 @@ struct EngineCard: Sendable {
     var annihilator = 0
     /// Battle cry, melee, mentor, training, dethrone, myriad, afflict (`EngineCombatKeywords`).
     var combatKeywords = CombatKeywords()
+    /// Crew N (vozidla) a bonus vozidlu, které bytost osadí (Veteran Motorist).
+    var crew: Int?
+    var crewBonus: (power: Int, toughness: Int)?
+    /// Heart of Kiran: crew jde zaplatit věrností planeswalkera.
+    var crewByLoyalty = false
+    /// Arclight Phoenix: vrátí se na začátku boje po tolika instantech a sorcery v tahu.
+    var combatReturnSpells: Int?
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
     /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.

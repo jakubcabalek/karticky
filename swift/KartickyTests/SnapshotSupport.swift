@@ -35,6 +35,8 @@ enum SnapshotVariant: CaseIterable {
             $0.horizontalSizeClass = .compact
             $0.verticalSizeClass = .regular
             $0.displayScale = scale
+            // sRGB, 8 bitů na kanál: s širokým gamutem má snímek 16 bitů a třikrát až čtyřikrát větší soubor.
+            $0.displayGamut = .SRGB
             $0.userInterfaceStyle = isDark ? .dark : .light
             $0.preferredContentSizeCategory = largeText ? .accessibilityExtraLarge : .large
         }
