@@ -6,6 +6,7 @@
 #   scripts/swift-check.sh            lint + KartickyCore + testy aplikace + UI testy
 #   scripts/swift-check.sh --fast     bez UI testů (rychlá kontrola během práce)
 #   scripts/swift-check.sh --core     jen KartickyCore (swift test)
+#   scripts/swift-check.sh --app      jen testy aplikace, bez lintu (CI ho má zvlášť na Linuxu)
 #   scripts/swift-check.sh --record   přenahraje referenční snímky (KARTICKY_RECORD_SNAPSHOTS=1)
 #
 # Simulátor: KARTICKY_SIM (výchozí pevný simulátor projektu „Karticky iPhone 18 Pro“), KARTICKY_SIM_OS
@@ -29,6 +30,7 @@ for arg in "$@"; do
   case "$arg" in
     --fast) MODE="fast" ;;
     --core) MODE="core" ;;
+    --app) MODE="app" ;;
     --record) RECORD="1" ;;
     *) echo "Neznámý přepínač: $arg"; exit 2 ;;
   esac
@@ -57,7 +59,9 @@ cd "$SWIFT" || exit 1
 if [ "$MODE" != "core" ]; then
   step "XcodeGen"
   if xcodegen generate --quiet >"$LOGS/xcodegen.log" 2>&1; then ok "projekt"; else fail "projekt" "$LOGS/xcodegen.log"; errors_from "$LOGS/xcodegen.log"; exit 1; fi
+fi
 
+if [ "$MODE" != "core" ] && [ "$MODE" != "app" ]; then
   step "SwiftLint"
   if mint run swiftlint lint --strict --quiet >"$LOGS/swiftlint.log" 2>&1; then
     ok "0 nálezů"
@@ -67,6 +71,7 @@ if [ "$MODE" != "core" ]; then
   fi
 fi
 
+if [ "$MODE" != "app" ]; then
 step "KartickyCore (swift test)"
 if swift test --package-path KartickyCore >"$LOGS/core.log" 2>&1; then
   # swift-testing hlásí „Test run with N tests“, XCTest „Executed N tests“; sečíst obojí.
@@ -77,6 +82,7 @@ else
   fail "selhalo" "$LOGS/core.log"
   errors_from "$LOGS/core.log"
 fi
+fi
 
 if [ "$MODE" != "core" ]; then
   if ! xcrun simctl list devices available | grep -q "    $SIM ("; then
@@ -84,6 +90,8 @@ if [ "$MODE" != "core" ]; then
       || { echo "Simulátor „$SIM“ nejde vytvořit (chybí iPhone 18 Pro nebo iOS $SIM_OS v Xcode?)"; exit 1; }
   fi
   SKIP=()
+  # Nastavení překladu se předá i skriptu Config/SwiftLint.sh.
+  if [ "$MODE" = "app" ]; then SKIP+=(KARTICKY_SKIP_LINT=YES); fi
   # (UI testy zatím nejsou; --fast se liší jen tím, že se dá přidat později)
   RESULT="$LOGS/app.xcresult"
   rm -rf "$RESULT"

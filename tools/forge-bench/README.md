@@ -39,4 +39,6 @@ python3 -I compare.py ~/forge-bench/karticky.json ~/forge-bench/forge.json [--de
   ukládá do `~/forge-bench/logs/A__B.txt`; hotové páry při dalším spuštění přeskočí. Forge hraje ~1 s na hru,
   ale na jedno jádro jich moc neodehraje: 465 párů × 40 her trvá několik hodin.
 - Forge píše „Turn N“ jako kolo (tah každého hráče), stejně jako náš `turns` (kolikátý tah vítěze).
+- Výsledky Forge pro 31 balíčků jsou uložené v `~/forge-bench/forge-40.json` (a surově v `logs/`): po změně enginu
+  stačí znovu `run` a `compare.py`.
 - `probe --decks HRDINA,SOUPEŘ [--loss decked]` vypíše záznam první prohry hrdiny naším enginem (na hledání příčin).
