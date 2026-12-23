@@ -70,6 +70,7 @@ public extension LifeGame {
         result.initiative = pick(base.initiative, edited.initiative, initiative)
         result.dayNight = pick(base.dayNight, edited.dayNight, dayNight)
         result.firstPlayer = pick(base.firstPlayer, edited.firstPlayer, firstPlayer)
+        result.odds = pick(base.odds, edited.odds, odds)
         // Tah se bere jako celek (kdo, kolikátý, od kdy): dvakrát „Konec tahu“ zároveň = jeden konec tahu.
         if base.activePlayer != edited.activePlayer || base.turn != edited.turn || base.turnStartedAt != edited.turnStartedAt {
             result.activePlayer = edited.activePlayer

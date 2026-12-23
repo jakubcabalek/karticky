@@ -16,6 +16,9 @@ struct GameHubScreen: View {
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
+    /// Kurzy stolu: drží se tady, ať je zavření obrazovky nezahodí.
+    @State private var odds = TableOddsModel()
+    @State private var showsOdds = false
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
     enum CounterStart: String, Identifiable {
@@ -30,6 +33,9 @@ struct GameHubScreen: View {
                     ScreenHeader("Hra", lore: "U stolu s přáteli") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
+                    HubRow(
+                        "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou", systemImage: "chart.line.uptrend.xyaxis"
+                    ) { showsOdds = true }
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
@@ -61,6 +67,12 @@ struct GameHubScreen: View {
             }
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showsOdds) {
+                TableOddsScreen(odds: odds) {
+                    showsOdds = false
+                    counter = .play
+                }
+            }
         }
         .fullScreenCover(item: $counter) { start in
             LifeScreen(opensSetup: start == .setup) { counter = nil }

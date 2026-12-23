@@ -42,7 +42,7 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
 - **Nejvýš jedno zlaté tlačítko v hlavičce** (Balíčky: „+“). Další funkce nejsou ikony bez popisku.
 - **Sbírka:** Hodnota pokladu, kapsle *Chci · Šanony · Edice · Výměna · Import a export*, pak hned karty s hledáním, řazením a filtry.
 - **Balíčky:** kapsle *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
-- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kostky a mince, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
+- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Kdo dneska vyhraje?, Kostky a mince, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
 - **Hledat** hledá jen karty.
 
 ## Obrazovky

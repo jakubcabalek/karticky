@@ -181,6 +181,8 @@ public struct LifeGame: Hashable, Sendable {
     public var activePlayer: String?
     public var turn: Int?
     public var turnStartedAt: String?
+    /// Kurzy a tipy z obrazovky „Kdo dneska vyhraje?“ (nil = hra bez kurzů).
+    public var odds: GameOdds?
 
     /// Daň za velitele má smysl v Commanderu i v Brawlu.
     public var showsCommanderTax: Bool { commander || format == .brawl }
@@ -228,6 +230,7 @@ public extension LifeGame {
         game.activePlayer = nil
         game.turn = nil
         game.turnStartedAt = nil
+        game.odds = nil
         game.players = players.map { player in
             var player = player
             player.life = startingLife
@@ -310,6 +313,8 @@ public extension LifeGame {
     /// Kdo u panelu sedí a s jakým balíčkem hraje (pro statistiky). Hráč s aplikací může sedět
     /// jen u jednoho panelu: z jiného se odebere.
     mutating func assign(_ playerId: String, profileId: String?, deck: MatchDeck?) {
+        // Kurzy platily pro jiný balíček nebo jiného hráče.
+        if let current = player(playerId), current.deck?.key != deck?.key || current.profileId != profileId { odds = nil }
         if let profileId {
             for index in players.indices where players[index].id != playerId && players[index].profileId == profileId {
                 players[index].profileId = nil

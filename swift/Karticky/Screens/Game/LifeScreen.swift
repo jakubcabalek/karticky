@@ -50,13 +50,22 @@ struct LifeScreen: View {
         .overlay { centerControls }
         .overlay(alignment: .center) {
             if recorded {
-                Label("Zapsáno do Statistik", systemImage: "chart.bar.fill")
+                VStack(spacing: 4) {
+                    Label("Zapsáno do Statistik", systemImage: "chart.bar.fill")
+                    if let summary = oddsSummary {
+                        Text(verbatim: summary).font(.caption).multilineTextAlignment(.center)
+                    }
+                }
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Capsule().fill(Color(hex: 0x120D09, opacity: 0.9)))
-                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color(hex: 0x120D09, opacity: 0.9)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1)
+                    )
                     .foregroundStyle(Color(hex: 0xF3EEE7))
+                    .padding(.horizontal, 24)
                     .offset(y: 56)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
@@ -90,7 +99,8 @@ struct LifeScreen: View {
         }
         .task(id: recorded) {
             guard recorded else { return }
-            try? await Task.sleep(for: .seconds(3))
+            // Se shrnutím kurzů a tipů je co číst.
+            try? await Task.sleep(for: .seconds(oddsSummary == nil ? 3 : 7))
             withAnimation(.snappy) { recorded = false }
         }
         .task(id: controlsOpen) {
@@ -99,6 +109,11 @@ struct LifeScreen: View {
             try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled { withAnimation(.snappy) { controlsOpen = false } }
         }
+    }
+
+    /// „Šance vítěze před hrou: 22 %. Správný tip: Tomáš.“ (jen u hry s kurzy)
+    private var oddsSummary: String? {
+        stats.matches.first { $0.id == model.game.matchId }?.oddsSummary
     }
 
     private func panel(_ player: LifePlayer) -> some View {

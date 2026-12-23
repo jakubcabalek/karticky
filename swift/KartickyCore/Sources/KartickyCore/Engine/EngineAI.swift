@@ -123,6 +123,10 @@ extension EngineGame {
     /// Kolik stojí za to, když permanent přijde na bojiště znovu (jeho spouštěče příchodu).
     private func etbValue(_ permanent: Permanent, seat: Int) -> Double {
         guard let effects = cards[permanent.printed ?? permanent.card].triggers[.etb], !effects.isEmpty else { return 0 }
+        // Dvě bytosti, které při příchodu blikají jedna druhou, by se oceňovaly navzájem donekonečna.
+        guard flickerDepth < 2 else { return 0 }
+        flickerDepth += 1
+        defer { flickerDepth -= 1 }
         return score(effects, seat: seat, x: 0, precombat: true) ?? 0
     }
 
