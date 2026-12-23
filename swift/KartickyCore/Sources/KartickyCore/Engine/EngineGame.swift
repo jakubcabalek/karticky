@@ -404,6 +404,10 @@ final class EngineGame {
     var scriptedBlocks: [(attacker: Int, blocker: Int)]?
     /// Bloky posledního boje (útočník, blokující), jak byly vyhlášené.
     var lastBlocks: [(attacker: Int, blocker: Int)] = []
+    /// Hledání výhry (`WinFinder`): cíle zvolené předem podle `uid` položky zásobníku. Nenulové = za hráče rozhoduje
+    /// hledání, takže engine sám nehraje ochranu ani triky. `aim` jsou cíle právě vyhodnocované položky.
+    var aims: [Int: [EffectAim]]?
+    var aim: [EffectAim]?
     var random: SeededRandom
     var log: [GameLogTurn]?
     /// Pořadové číslo kroku záznamu (přes všechny tahy, záhlaví tahu je taky krok, jako ve `firstLogDifference`), před kterým se uloží kopie stavu do `captured`.
@@ -544,6 +548,7 @@ final class EngineGame {
         layeredHosts = other.layeredHosts
         combatRuleHosts = other.combatRuleHosts
         withoutSynergy = other.withoutSynergy
+        aims = other.aims
         planning = false
     }
 
@@ -1620,8 +1625,11 @@ final class EngineGame {
         if stack.isEmpty { stackGuard = 0 }
     }
 
-    private func resolve(_ item: StackItem) {
+    func resolve(_ item: StackItem) {
         guard players[item.controller].alive else { return }
+        let outerAim = aim
+        aim = aims?[item.uid]
+        defer { aim = outerAim }
         let outerColors = resolvingColors
         resolvingColors = colorsOf(item)
         defer { resolvingColors = outerColors }
@@ -1942,6 +1950,7 @@ final class EngineGame {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func apply(_ effect: Effect, controller: Int, source: Int?, x: Int) {
         func value(_ amount: Amount) -> Int { amountValue(amount, x: x, controller: controller, source: source) }
+        if aim != nil, applyAimed(effect, controller: controller, source: source, x: x) { return }
         switch effect {
         case .draw(let amount):
             draw(controller, value(amount))
