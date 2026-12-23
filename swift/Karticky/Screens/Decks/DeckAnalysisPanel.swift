@@ -142,6 +142,12 @@ struct DeckCardDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var wished = 0
     @State private var showsPrintings = false
+    @Environment(\.appLinks) private var links
+
+    /// Karta tak, jak je v balíčku teď (počet se tady dá měnit).
+    private var inDeck: CardEntry? {
+        deckId.flatMap { model.deck($0) }?[board].first { $0.key == entry.key }
+    }
 
     var body: some View {
         let card = entry.card
@@ -189,6 +195,7 @@ struct DeckCardDetailSheet: View {
                         .buttonStyle(.gold)
                         .disabled(wished > 0)
                     }
+                    if let deckId, let inDeck { deckControls(inDeck, deckId: deckId) }
                     if deckId != nil {
                         Button { showsPrintings = true } label: {
                             Label("Změnit edici", systemImage: "rectangle.stack")
@@ -198,6 +205,10 @@ struct DeckCardDetailSheet: View {
                         .tint(Color.kartickyAccent)
                         .accessibilityHint("Vybereš tisk karty, který v balíčku opravdu máš")
                     }
+                    NavigationLink { CardDetailScreen(card: card) } label: {
+                        HubRowLabel("Všechno o kartě", detail: "Jak funguje, verze, levnější alternativy", systemImage: "info.circle")
+                    }
+                    .buttonStyle(.plain)
                     Text("Data o kartách: Scryfall")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyMuted)
@@ -220,6 +231,47 @@ struct DeckCardDetailSheet: View {
                 }
             }
         }
+        // Skok do jiného balíčku nebo do Hledat z detailu karty: tenhle list by ho zakrýval.
+        .environment(\.appLinks, AppLinks(
+            openDeck: { id in
+                dismiss()
+                links.openDeck(id)
+            },
+            search: {
+                dismiss()
+                links.search()
+            },
+            scan: links.scan
+        ))
+        // Sheet dědí ze záložky místo pro spodní lištu (appTabBarClearance), ale lištu nemá.
+        .contentMargins(.bottom, 0, for: .scrollContent)
+    }
+
+    /// Počet kusů a odebrání; dřív jen po podržení karty v seznamu.
+    private func deckControls(_ current: CardEntry, deckId: String) -> some View {
+        HStack(spacing: 12) {
+            if board != .commander {
+                Stepper(value: Binding(
+                    get: { current.quantity },
+                    set: { model.setDeckQuantity(current.key, in: board, of: deckId, to: $0) }
+                ), in: 1...99) {
+                    Text("V balíčku \(current.quantity)×")
+                }
+            } else {
+                Text("Velitel balíčku")
+                Spacer()
+            }
+            Button(role: .destructive) {
+                dismiss()
+                model.setDeckQuantity(current.key, in: board, of: deckId, to: 0)
+            } label: {
+                Label("Odebrat z balíčku", systemImage: "trash")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+        }
+        .font(.subheadline.weight(.semibold))
     }
 }
 
