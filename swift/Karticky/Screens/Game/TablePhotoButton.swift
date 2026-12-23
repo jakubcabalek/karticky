@@ -11,11 +11,14 @@ struct TablePhotoButton: View {
     @Binding var board: CombatBoard
     let firstId: () -> Int
     let done: (String) -> Void
+    /// Otevřít fotoaparát hned po zobrazení (z rozcestníku „Vyfotit boj“), jen jednou.
+    var opensCamera = false
 
     @State private var camera = false
     @State private var item: PhotosPickerItem?
     @State private var choosing = false
     @State private var reading = false
+    @State private var openedCamera = false
 
     var body: some View {
         Menu {
@@ -36,6 +39,11 @@ struct TablePhotoButton: View {
             }
         }
         .disabled(reading)
+        .onAppear {
+            guard opensCamera, !openedCamera else { return }
+            openedCamera = true
+            if UIImagePickerController.isSourceTypeAvailable(.camera) { camera = true } else { choosing = true }
+        }
         .photosPicker(isPresented: $choosing, selection: $item, matching: .images, preferredItemEncoding: .current)
         .onChange(of: item) { _, picked in
             guard let picked else { return }
@@ -57,15 +65,18 @@ struct TablePhotoButton: View {
     private func read(_ data: Data) async {
         reading = true
         defer { reading = false }
-        let photo = await Task.detached(priority: .userInitiated) { CardImageReader.table(inPhoto: data) }.value
+        let photo = await Task.detached(priority: .userInitiated) { TablePhotoReader.read(data) }.value
         var found: [(card: TablePhotoCardMatch, printing: CardPrinting)] = []
         var missed = 0
         for card in photo.cards {
             guard let printing = await identify(card) else {
-                missed += 1
+                // Proužek za kartou je jen pokus o zastrčenou auru: nepřečtený se nepočítá.
+                if card.tuckedUnder == nil { missed += 1 }
                 continue
             }
             guard matters(inCombat: printing) else { continue }
+            let attachable = printing.typeLine.contains("Aura") || printing.typeLine.contains("Equipment")
+            if card.tuckedUnder != nil, !attachable { continue }
             found.append((TablePhotoCardMatch(card: card), printing))
         }
         var nextId = firstId()
@@ -80,8 +91,15 @@ struct TablePhotoButton: View {
         let creatures = found.filter { $0.printing.typeLine.contains("Creature") }.map { (index: $0.card.index, seat: $0.card.seat) }
         for (position, entry) in found.enumerated() {
             let type = entry.printing.typeLine
-            guard !type.contains("Creature"), type.contains("Aura") || type.contains("Equipment"),
-                  let host = nearestHost(
+            guard !type.contains("Creature"), type.contains("Aura") || type.contains("Equipment") else { continue }
+            // Zastrčená pod bytostí: leží na ní; jinak na nejbližší bytosti téže strany.
+            if let under = entry.card.tuckedUnder, let host = pieceOfRectangle[under],
+               found.contains(where: { $0.card.index == under && $0.printing.typeLine.contains("Creature") }) {
+                pieces[position].attachedTo = host
+                pieces[position].tapped = false
+                continue
+            }
+            guard let host = nearestHost(
                     of: entry.card.index, seat: entry.card.seat, creatures: creatures,
                     rectangles: photo.rectangles, imageAspect: photo.aspect
                   ) else { continue }
@@ -94,7 +112,7 @@ struct TablePhotoButton: View {
     }
 
     /// Karta podle textu; když se nenajde, zkusí text karty otočené vzhůru nohama.
-    private func identify(_ card: CardImageReader.TableCard) async -> CardPrinting? {
+    private func identify(_ card: TablePhotoReader.Card) async -> CardPrinting? {
         for lines in [card.lines, card.flipped] where !lines.isEmpty {
             let result = await identifyScan(lines: lines, lookup: .scryfall)
             if result.status != .notFound, let printing = result.printing { return printing }
@@ -108,11 +126,13 @@ private struct TablePhotoCardMatch {
     let index: Int
     let seat: Int
     let tapped: Bool
+    let tuckedUnder: Int?
 
-    init(card: CardImageReader.TableCard) {
+    init(card: TablePhotoReader.Card) {
         index = card.index
         seat = card.seat
         tapped = card.tapped
+        tuckedUnder = card.tuckedUnder
     }
 }
 
