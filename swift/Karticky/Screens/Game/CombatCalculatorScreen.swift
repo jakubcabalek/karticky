@@ -14,7 +14,7 @@ struct CombatCalculatorScreen: View {
     @State private var adding: Int?
     @State private var editing: Int?
     @State private var results: [CombatOutcome] = []
-    @State private var unsupported: [String] = []
+    @State private var gaps: [CombatGap] = []
     @State private var computing = false
     @State private var nextId = 1
     /// Souhrn posledního čtení fotky stolu.
@@ -31,7 +31,11 @@ struct CombatCalculatorScreen: View {
         }
     }
 
-    init(board: CombatBoard? = nil) {
+    /// Z rozcestníku „Vyfotit boj“: hned otevřít fotoaparát.
+    private let opensCamera: Bool
+
+    init(board: CombatBoard? = nil, opensCamera: Bool = false) {
+        self.opensCamera = opensCamera
         let start = board ?? CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
         _board = State(initialValue: start)
         _nextId = State(initialValue: (start.pieces.map(\.id).max() ?? 0) + 1)
@@ -40,6 +44,16 @@ struct CombatCalculatorScreen: View {
     private var attackerSeat: Int { mode == .attack ? 0 : 1 }
 
     var body: some View {
+        ScrollViewReader { scroller in
+            list
+                .onChange(of: results.isEmpty) { _, empty in
+                    guard !empty else { return }
+                    withAnimation { scroller.scrollTo("results", anchor: .top) }
+                }
+        }
+    }
+
+    private var list: some View {
         List {
             ScreenHeader("Spočítat boj", lore: "Kdo s kým a jak to dopadne", compact: true)
                 .kartickyHeaderRow()
@@ -55,7 +69,9 @@ struct CombatCalculatorScreen: View {
                     nextId = (board.pieces.map(\.id).max() ?? 0) + 1
                     attackers = []
                     photoNote = note
-                })
+                    // Z fotky rovnou výsledek: stůl jde pak opravit a přepočítat.
+                    if canCompute { Task { await compute() } }
+                }, opensCamera: opensCamera)
                 .kartickyRow()
             } footer: {
                 if let photoNote {
@@ -82,14 +98,24 @@ struct CombatCalculatorScreen: View {
             if computing {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
-            if !unsupported.isEmpty {
+            if !gaps.isEmpty {
                 Section {
-                    Text("Tyhle karty engine nezná celé, výsledek u nich nemusí sedět: \(unsupported.joined(separator: ", "))")
-                        .font(.footnote)
-                        .foregroundStyle(Color.kartickyMuted)
+                    ForEach(gaps, id: \.self) { gap in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(gap.card).font(.footnote.weight(.semibold))
+                            ForEach(gap.sentences, id: \.self) { sentence in
+                                Text(sentence).font(.footnote).foregroundStyle(Color.kartickyMuted)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("S tímhle výpočet nepočítá")
+                } footer: {
+                    Text("Bojový text těchhle karet engine nečte, výsledek u nich nemusí sedět.")
                 }
                 .kartickyRow()
             }
+            Color.clear.frame(height: 0).listRowBackground(Color.clear).id("results")
             ForEach(Array(results.enumerated()), id: \.offset) { index, outcome in
                 Section {
                     CombatOutcomeView(outcome: outcome, board: board)
@@ -209,15 +235,15 @@ struct CombatCalculatorScreen: View {
         let defender = 1 - attackerSeat
         let chosen = attackers.sorted().map { CombatAttack(piece: $0, defender: defender) }
         let mode = mode
-        let found = await Task.detached(priority: .userInitiated) { () -> ([CombatOutcome], [String]) in
+        let found = await Task.detached(priority: .userInitiated) { () -> ([CombatOutcome], [CombatGap]) in
             let calculator = CombatCalculator(board: table)
             let outcomes = mode == .attack && chosen.isEmpty
                 ? calculator.bestAttacks()
                 : calculator.bestBlocks(against: chosen)
-            return (outcomes, calculator.unsupported)
+            return (outcomes, calculator.combatGaps)
         }.value
         results = found.0
-        unsupported = found.1
+        gaps = found.1
     }
 }
 

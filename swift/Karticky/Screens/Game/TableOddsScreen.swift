@@ -127,8 +127,12 @@ struct TableOddsScreen: View {
                         if let upset = chronicle.upset {
                             fact("Největší překvapení", value: percent(upset.chance), detail: upsetLine(upset))
                         }
-                        if let best = chronicle.tipsters.first, best.hits > 0 {
-                            fact("Nejlepší tipér", value: "\(best.hits) z \(best.tips)", detail: best.name)
+                        let best = chronicle.bestTipsters
+                        if let first = best.first {
+                            fact(
+                                best.count == 1 ? "Nejlepší tipér" : "Nejlepší tipéři", value: "\(first.hits) z \(first.tips)",
+                                detail: best.map(\.name).joined(separator: ", ")
+                            )
                         }
                         fact(
                             "Favorit vyhrál", value: "\(chronicle.record.favouriteWins) z \(chronicle.record.games)",

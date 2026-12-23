@@ -160,58 +160,6 @@ enum CardImageReader {
             .compactMap { $0.topCandidates(1).first?.string }
     }
 
-    /// Karta z fotky stolu: strana, tapnutí a text v obou natočeních (soupeřovy karty bývají
-    /// vzhůru nohama, tapnuté se srovnají na výšku jedním nebo druhým směrem).
-    struct TableCard: Sendable {
-        var index: Int
-        var seat: Int
-        var tapped: Bool
-        var lines: [String]
-        var flipped: [String]
-    }
-
-    /// Fotka stolu: přečtené karty, všechny obdélníky (pro hledání bytosti pod aurou) a poměr stran fotky.
-    struct TablePhotoRead: Sendable {
-        var cards: [TableCard]
-        var rectangles: [PhotoRectangle]
-        var aspect: Double
-    }
-
-    /// Karty na fotce stolu i s obdélníky (pro hledání bytosti pod aurou) a poměrem stran fotky.
-    static func table(inPhoto data: Data) -> TablePhotoRead {
-        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
-            return TablePhotoRead(cards: [], rectangles: [], aspect: 1)
-        }
-        let context = CIContext()
-        let request = VNDetectRectanglesRequest()
-        // Na šířku i na výšku: Vision bere poměr kratší ku delší straně.
-        request.minimumAspectRatio = 0.6
-        request.maximumAspectRatio = 0.85
-        // Celý stůl na jedné fotce: karty jsou malé.
-        request.minimumSize = 0.03
-        request.minimumConfidence = 0.5
-        request.quadratureTolerance = 30
-        request.maximumObservations = 60
-        try? VNImageRequestHandler(ciImage: image, options: [:]).perform([request])
-        let observations = request.results ?? []
-        let rectangles = observations.map { observation in
-            PhotoRectangle(
-                x: observation.boundingBox.minX, y: observation.boundingBox.minY,
-                width: observation.boundingBox.width, height: observation.boundingBox.height,
-                confidence: Double(observation.confidence)
-            )
-        }
-        let aspect = image.extent.height > 0 ? image.extent.width / image.extent.height : 1
-        let cards = tableSpots(rectangles, imageAspect: aspect).compactMap { spot -> TableCard? in
-            guard let card = straighten(image, observations[spot.index], context: context) else { return nil }
-            let lines = readLines(card, region: nil)
-            let turned = CIImage(cgImage: card).oriented(.down)
-            let flipped = context.createCGImage(turned, from: turned.extent).map { readLines($0, region: nil) } ?? []
-            return TableCard(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
-        }
-        return TablePhotoRead(cards: cards, rectangles: rectangles, aspect: aspect)
-    }
-
     /// Všechny karty na fotce (rozložené vedle sebe): každá srovnaná a přečtená zvlášť, po řádcích
     /// shora dolů. Když se žádná karta jako obdélník nenajde, přečte se celá fotka jako jedna karta.
     static func cards(inPhoto data: Data, index: ArtIndex?) -> [CameraFrame] {

@@ -22,7 +22,7 @@ struct GameHubScreen: View {
     @State private var odds = TableOddsModel()
 
     private enum Route: Hashable {
-        case odds, combat, win, interaction, rules, stats
+        case odds, photo, combat, win, interaction, rules, stats
     }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
@@ -48,8 +48,12 @@ struct GameHubScreen: View {
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
+                    NavigationLink(value: Route.photo) {
+                        HubRowLabel("Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder")
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink(value: Route.combat) {
-                        HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
+                        HubRowLabel("Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: Route.win) {
@@ -88,6 +92,7 @@ struct GameHubScreen: View {
                         path = []
                         counter = .play
                     }
+                case .photo: CombatCalculatorScreen(opensCamera: true)
                 case .combat: CombatCalculatorScreen()
                 case .win: WinFinderScreen()
                 case .interaction: CardInteractionScreen()

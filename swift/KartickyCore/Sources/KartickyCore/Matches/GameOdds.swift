@@ -106,6 +106,12 @@ public struct OddsChronicle: Hashable, Sendable {
     public var tipsters: [TipsterRow] = []
     public var record = OddsRecord()
 
+    /// Nejlepší tipéři: všichni se stejným výsledkem jako první. Prázdné, dokud nikdo netrefil.
+    public var bestTipsters: [TipsterRow] {
+        guard let best = tipsters.first, best.hits > 0 else { return [] }
+        return tipsters.filter { $0.hits == best.hits && $0.tips == best.tips }
+    }
+
     public init(_ matches: [MatchRecord]) {
         var rows: [String: TipsterRow] = [:]
         // Od nejstarší, ať u hráče zůstane jeho poslední jméno.
