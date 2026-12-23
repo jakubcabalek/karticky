@@ -191,7 +191,10 @@ final class ScreenSnapshots: XCTestCase {
         for (name, seconds) in [("uvod", 2.4), ("zlom", try stop(script, at: .low, in: film)), ("zaver", script.duration)] {
             assertSnapshot(
                 of: GameFilmFrame(film: film, script: script, seconds: seconds),
-                as: .image(precision: 0.998, perceptualPrecision: 0.93, layout: .fixed(width: 360, height: 640)),
+                as: .image(
+                    precision: 0.998, perceptualPrecision: 0.93, layout: .fixed(width: 360, height: 640),
+                    traits: SnapshotVariant.darkStandard.traits(scale: 3)
+                ),
                 named: name, record: snapshotRecord
             )
         }
