@@ -388,7 +388,7 @@ extension ScanScreen {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         return layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Naskenováno: \(scan.batch.cardCount) karet")
+                Text(verbatim: "Naskenováno: " + cardCount(scan.batch.cardCount))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.white)
                 Text(footerDetail)
@@ -439,20 +439,27 @@ private struct LastCardPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScannedCardRow(item: item)
-            HStack {
+            // Velké písmo: cíl nad počtem kusů, vedle sebe by se lámal po písmenech.
+            let row = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            row {
                 if let destination {
                     Label("Přidáno: \(destination)", systemImage: "checkmark.circle.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.kartickyPositive)
                 }
-                Spacer()
-                ScanQuantity(quantity: item.quantity, onChange: onQuantity)
-                if let price = entryPrice(
-                    CardEntry(key: item.id, card: item.card, quantity: 1, finish: item.finish, addedAt: nil), .eur
-                ) {
-                    Text(formatPrice(price, .eur))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.white)
+                HStack {
+                    Spacer(minLength: 0)
+                    ScanQuantity(quantity: item.quantity, onChange: onQuantity)
+                    if let price = entryPrice(
+                        CardEntry(key: item.id, card: item.card, quantity: 1, finish: item.finish, addedAt: nil), .eur
+                    ) {
+                        Text(formatPrice(price, .eur))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Color.white)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
             }
             let layout = typeSize.isAccessibilitySize
@@ -505,9 +512,11 @@ private struct ChoosePanel: View {
                 .disabled(decks.isEmpty)
             }
             .buttonStyle(ScanChipStyle(wide: true))
-            HStack {
+            let actions = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            actions {
                 AlternativesMenu(item: item, onReplace: onReplace, onLoad: onLoadAlternatives)
-                Spacer()
+                Spacer(minLength: 0)
                 Button("Zahodit", systemImage: "xmark", role: .destructive, action: onDiscard)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Color.white.opacity(0.68))
