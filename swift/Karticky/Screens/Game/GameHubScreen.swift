@@ -37,6 +37,10 @@ struct GameHubScreen: View {
                         HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
+                    NavigationLink { WinFinderScreen() } label: {
+                        HubRowLabel("Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy")
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink { CardInteractionScreen() } label: {
                         HubRowLabel(
                             "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"

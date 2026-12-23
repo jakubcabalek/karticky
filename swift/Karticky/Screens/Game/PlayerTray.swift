@@ -124,7 +124,8 @@ struct PlayerTray: View {
                     toggle("Partner", "person.2.fill", on: player.partner) { model.change { $0.setPartner(player.id, !player.partner) } }
                 }
                 toggle(player.conceded ? "Zpět do hry" : "Vzdát se", "flag.slash", on: player.conceded) {
-                    model.change { $0.setConceded(player.id, !player.conceded) }
+                    let now = model.now
+                    model.change { $0.setConceded(player.id, !player.conceded, at: now) }
                 }
             }
         }

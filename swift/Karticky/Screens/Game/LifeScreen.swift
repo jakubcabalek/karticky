@@ -20,6 +20,7 @@ struct LifeScreen: View {
     @State private var controlsOpen = true
     /// Krátké potvrzení, že se výsledek zapsal do Statistik.
     @State private var recorded = false
+    @State private var film: OpenFilm?
 
     enum GameSheet: String, Identifiable {
         case dice, setup
@@ -49,6 +50,16 @@ struct LifeScreen: View {
         .background(Color(hex: 0x050608).ignoresSafeArea())
         .overlay { centerControls }
         .overlay(alignment: .center) {
+            if game.winner != nil {
+                Button { film = OpenFilm(model.log) } label: {
+                    Label("Film hry", systemImage: "play.rectangle.fill").font(.subheadline.weight(.bold)).frame(height: 44)
+                }
+                .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 18))
+                .offset(y: 58)
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
+        }
+        .overlay(alignment: .center) {
             if recorded {
                 Label("Zapsáno do Statistik", systemImage: "chart.bar.fill")
                     .font(.footnote.weight(.semibold))
@@ -57,7 +68,7 @@ struct LifeScreen: View {
                     .background(Capsule().fill(Color(hex: 0x101217, opacity: 0.9)))
                     .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
                     .foregroundStyle(Color.white)
-                    .offset(y: 56)
+                    .offset(y: 104)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
             }
@@ -71,6 +82,7 @@ struct LifeScreen: View {
             case .setup: GameSetupSheet()
             }
         }
+        .fullScreenCover(item: $film) { GameFilmScreen(film: $0.film) }
         .sensoryFeedback(.impact(weight: .light), trigger: game.history.first)
         .sensoryFeedback(.success, trigger: game.winner?.id) { _, new in new != nil }
         .sensoryFeedback(.selection, trigger: model.spotlight)
