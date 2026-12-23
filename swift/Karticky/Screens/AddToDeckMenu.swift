@@ -49,14 +49,10 @@ struct AddToDeckButton: View {
             AddToDeckItems(card: card, finish: finish) { added += 1 }
         } label: {
             Label("Do balíčku", systemImage: "rectangle.portrait.on.rectangle.portrait")
-                .font(.body.weight(.bold))
-                .foregroundStyle(Color.kartickyAccent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.kartickyChip))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.kartickyGoldLine))
+                .frame(maxWidth: .infinity)
                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.kartickyQuiet)
         .accessibilityHint("Vybereš balíček, do kterého se karta přidá")
         .sensoryFeedback(.success, trigger: added)
     }

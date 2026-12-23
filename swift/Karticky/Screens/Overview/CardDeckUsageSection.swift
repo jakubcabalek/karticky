@@ -60,7 +60,7 @@ struct CardDeckUsageSection: View {
                         )
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.gold)
+                    .buttonStyle(.kartickyQuiet)
                     .disabled(inWishlist >= shortfall)
                 }
             }

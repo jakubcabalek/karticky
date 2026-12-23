@@ -38,45 +38,60 @@ struct GameHubScreen: View {
                     ScreenHeader("Hra") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
-                    NavigationLink(value: Route.odds) {
-                        HubRowLabel(
-                            "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
-                            systemImage: "chart.line.uptrend.xyaxis"
-                        )
+                    HubPanel {
+                        NavigationLink(value: Route.photo) {
+                            HubRowLabel(
+                                "Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder",
+                                tint: .kartickyAccent
+                            )
+                        }
+                        NavigationLink(value: Route.combat) {
+                            HubRowLabel(
+                                "Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield",
+                                tint: ManaColor.red.color
+                            )
+                        }
+                        NavigationLink(value: Route.win) {
+                            HubRowLabel(
+                                "Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy",
+                                tint: .kartickyWarning
+                            )
+                        }
+                        NavigationLink(value: Route.odds) {
+                            HubRowLabel(
+                                "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
+                                systemImage: "chart.line.uptrend.xyaxis", tint: .kartickyPositive
+                            )
+                        }
+                        HubRow(
+                            "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
+                            tint: ManaColor.blue.color
+                        ) { showsDice = true }
+                        NavigationLink(value: Route.interaction) {
+                            HubRowLabel(
+                                "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově",
+                                systemImage: "arrow.left.arrow.right", tint: ManaColor.green.color
+                            )
+                        }
+                        NavigationLink(value: Route.rules) {
+                            HubRowLabel(
+                                "Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed",
+                                tint: ManaColor.black.color
+                            )
+                        }
                     }
-                    .buttonStyle(.plain)
-                    HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
-                        showsDice = true
-                    }
-                    NavigationLink(value: Route.photo) {
-                        HubRowLabel("Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder")
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink(value: Route.combat) {
-                        HubRowLabel("Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield")
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink(value: Route.win) {
-                        HubRowLabel("Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy")
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink(value: Route.interaction) {
-                        HubRowLabel(
-                            "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    NavigationLink(value: Route.rules) {
-                        HubRowLabel("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed")
-                    }
-                    .buttonStyle(.plain)
                     Ornament("Kronika a trénink").padding(.top, 4)
-                    NavigationLink(value: Route.stats) {
-                        HubRowLabel("Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill")
-                    }
-                    .buttonStyle(.plain)
-                    HubRow("Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill") {
-                        drafting = true
+                    HubPanel {
+                        NavigationLink(value: Route.stats) {
+                            HubRowLabel(
+                                "Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill",
+                                tint: ManaColor.blue.color
+                            )
+                        }
+                        HubRow(
+                            "Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill",
+                            tint: ManaColor.green.color
+                        ) { drafting = true }
                     }
                 }
                 .padding(.horizontal, 20)

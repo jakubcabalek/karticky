@@ -145,6 +145,8 @@ struct LifeScreen: View {
                 turn: game.activePlayer == player.id ? game.turn : nil
             ),
             trayOpen: trayPlayer == player.id,
+            // U 2–4 hráčů kapsle uprostřed přesahuje přes vnitřní okraj panelů.
+            trayTopInset: controlsOpen && (2...4).contains(game.players.count) ? 24 : 0,
             changeLife: { model.changeLife(player.id, by: $0) },
             toggleTray: {
                 withAnimation(.snappy) { trayPlayer = trayPlayer == player.id ? nil : player.id }

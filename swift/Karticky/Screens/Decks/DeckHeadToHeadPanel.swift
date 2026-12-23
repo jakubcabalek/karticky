@@ -95,7 +95,7 @@ struct DeckHeadToHeadPanel: View {
         }
         if !shown.played.isEmpty {
             Button("Projít odehrané hry") { showsGames = true }
-                .buttonStyle(.gold)
+                .buttonStyle(.kartickyQuiet)
                 .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(shown)) }
         }
     }

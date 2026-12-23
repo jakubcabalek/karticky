@@ -300,7 +300,7 @@ extension DeckBracketPanel {
                 simulationStats(simulated)
                 if !simulated.games.isEmpty {
                     Button("Projít odehrané hry") { showsGames = true }
-                        .buttonStyle(.gold)
+                        .buttonStyle(.kartickyQuiet)
                         .sheet(isPresented: $showsGames) { SimulatedGamesSheet(entries: gameEntries(simulated)) }
                 }
                 unreadCards(simulated.unreadCards)
