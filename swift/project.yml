@@ -144,5 +144,8 @@ schemes:
       targets:
         Karticky: all
     test:
+      # Referenční snímky jsou české; bez toho by dělení slov, čísla a data závisely na simulátoru.
+      language: cs
+      region: CZ
       targets:
         - KartickyTests

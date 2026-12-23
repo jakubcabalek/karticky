@@ -10,7 +10,8 @@ extension EngineGame {
         return effects.contains { effect in
             switch effect {
             case .destroy(let filter, _, _), .bounce(let filter): filter.types.contains(.creature)
-            case .damage(_, .creature), .damage(_, .any): true
+            // Zranění, které smí i do hráče (Shock, Lightning Strike), se nedrží: burn ho potřebuje posílat do obličeje.
+            case .damage(_, .creature): true
             default: false
             }
         }
@@ -66,6 +67,7 @@ extension EngineGame {
         for defender in opponents(of: attacker) where battlefield.contains(where: { $0.attacking == defender }) {
             castHeldRemoval(defender, attackersOn: defender)
             castHeldFlash(defender, why: "jako blokaře")
+            crewVehicles(defender, forBlock: true)
         }
     }
 

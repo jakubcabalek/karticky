@@ -16,7 +16,7 @@ enum PriceNetwork {
 
     static func fetchRates() async throws -> ExchangeRates {
         let (data, response) = try await URLSession.shared.data(from: cnbURL)
-        guard (response as? HTTPURLResponse)?.statusCode == 200,
+        guard response.httpStatus == 200,
               let text = String(bytes: data, encoding: .utf8),
               let rates = parseCnbRates(text)
         else { throw Failure.badResponse }
@@ -26,7 +26,7 @@ enum PriceNetwork {
     static func fetchShopPrices(_ name: String) async throws -> ShopPrices {
         let url = shopPricesURL.appending(queryItems: [URLQueryItem(name: "name", value: name)])
         let (data, response) = try await URLSession.shared.data(from: url)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.badResponse }
+        guard response.httpStatus == 200 else { throw Failure.badResponse }
         return try JSONDecoder().decode(ShopPrices.self, from: data)
     }
 
