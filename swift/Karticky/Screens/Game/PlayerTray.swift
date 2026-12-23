@@ -34,6 +34,8 @@ struct PlayerTray: View {
         }
         .foregroundStyle(.white)
         .background(Color.black.opacity(0.55))
+        // Panel má pevnou velikost: největší písma by v něm lámala i „Hotovo“ po slabikách.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var header: some View {
@@ -48,6 +50,8 @@ struct PlayerTray: View {
             Button(action: close) {
                 Text("Hotovo")
                     .font(.subheadline.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(minHeight: 36)
             }
             .buttonStyle(GoldButtonStyle(cornerRadius: 18, horizontalPadding: 14))
