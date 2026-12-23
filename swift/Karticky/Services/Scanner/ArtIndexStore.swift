@@ -38,10 +38,8 @@ actor ArtIndexStore {
         defer { refreshing = nil }
         guard let url = URL(string: "https://github.com/jakubcabalek/karticky/releases/download/scan-index/\(ArtIndex.fileName)")
         else { return nil }
-        var request = URLRequest(url: url)
-        request.setValue("Karticky/1.0", forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200, let fresh = ArtIndex(data)
+        guard let (data, response) = try? await URLSession.shared.data(for: .karticky(url, accept: nil)),
+              response.httpStatus == 200, let fresh = ArtIndex(data)
         else { return nil }
         try? data.write(to: file, options: .atomic)
         index = fresh

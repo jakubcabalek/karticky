@@ -180,7 +180,7 @@ def main():
             chosen.append(rng.choice([card for card in real if card["lang"] == lang] or real))
     jobs = [(number, picture(cache, card), out, args.seed * 1000 + number) for number, card in enumerate(chosen)]
     truth = []
-    with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 2)) as pool:
+    with multiprocessing.Pool(max(1, (os.cpu_count() or 2) - 1)) as pool:
         for card, (files, tags) in zip(chosen, pool.imap(make, jobs)):
             year = int(card["released_at"][:4])
             age = "do 2014" if year < 2015 else "2015–2022" if year < 2023 else "od 2023"
