@@ -58,7 +58,7 @@ jobs:
           "$RUNNER_TEMP/v/bin/python" tools/scan-bench/make_frames.py --out "$RUNNER_TEMP/d" --cards ${{ matrix.cards }} --seed ${{ matrix.seed }}
           curl -sSfL -o "$RUNNER_TEMP/i.bin" https://github.com/jakubcabalek/karticky/releases/download/scan-index/scan-index-v1.bin
       - name: Nový skener
-        run: cd tools/scan-bench && swift build -c release 2>&1 | grep -E "error|Compiling|Build" | tail -5; .build/release/ScanBench "$RUNNER_TEMP/d" --index "$RUNNER_TEMP/i.bin" --verbose
+        run: cd tools/scan-bench && swift build -c release 2>&1 | grep -E "error|Compiling|Build" | tail -5; .build/release/ScanBench "$RUNNER_TEMP/d" --index "$RUNNER_TEMP/i.bin" --verbose --lines
       - name: Původní skener
         run: |
           git worktree add -q "$RUNNER_TEMP/old" 08dba8d
