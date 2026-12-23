@@ -115,10 +115,31 @@ struct WinBar: View {
 struct MatchRow: View {
     let match: MatchRecord
     let me: String
+    /// Hra má uložený průběh: tlačítko pustí její film.
+    var playFilm: (() -> Void)?
 
     var body: some View {
+        HStack(spacing: 4) {
+            summary
+            if let playFilm {
+                Button(action: playFilm) {
+                    Image(systemName: "play.rectangle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(Color.kartickyAccent)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Film hry")
+            }
+        }
+        .padding(12)
+        .gildedPanel(cornerRadius: 14)
+    }
+
+    private var summary: some View {
         let mine = match.seat(for: me)
-        HStack(alignment: .top, spacing: 12) {
+        return HStack(alignment: .top, spacing: 12) {
             Image(systemName: mine?.won == true ? "trophy.fill" : mine == nil ? "person.3" : "xmark.shield")
                 .foregroundStyle(mine?.won == true ? Color.kartickyAccent : Color.kartickyMuted)
                 .frame(width: 22)
@@ -139,8 +160,6 @@ struct MatchRow: View {
                     .foregroundStyle(Color.kartickyMuted)
             }
         }
-        .padding(12)
-        .gildedPanel(cornerRadius: 14)
         .accessibilityElement(children: .combine)
     }
 
