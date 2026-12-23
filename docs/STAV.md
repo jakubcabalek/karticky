@@ -37,7 +37,6 @@ Fáze 0–9 plánu jsou v `main` (Swift buildy 100–105 v TestFlightu), kromě 
 
 - **Účty v Swift aplikaci** potřebují projekt Supabase pro Kartičky (v účtu Supabase jsou jen Fakturo a fakturo-dev). Postup: založit projekt, v SQL editoru spustit `supabase/schema.sql`, v Auth → Providers zapnout **Apple** (Client IDs: `com.jakubcabalek.karticky`) a **Email**, v Auth → URL Configuration přidat `karticky://auth-callback`, adresu projektu a publishable klíč dát do `swift/Config/Secrets.xcconfig` (vzor `Secrets.example.xcconfig`). V Apple Developer zapnout u App ID `com.jakubcabalek.karticky` schopnost Sign in with Apple (Xcode s automatickým podepisováním to při buildu udělá sám). `scripts/testflight.sh` si ho vezme z `~/karticky/swift/Config/`, jinak build účty skryje.
 - Na telefonu, kde byla Expo aplikace (build 3), nainstalovat Swift build s převzetím dat a podívat se do Nastavení na řádek „Převzato …“: sedí počet karet, Chci a balíčků? Kdyby ne, Expo data na telefonu pořád jsou a převzetí jde zopakovat.
-- Self-hosted runner pro Swift testy u PR (`docs/lokalne.md`, bod 3) – volitelné.
 - Ověřit, že aplikace Kartičky v App Store Connect patří týmu `NL96UW5HVB` (podepisování z Xcode).
 
 ## Hotovo
