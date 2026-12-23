@@ -94,12 +94,6 @@ struct ScanScreen: View {
         }
     }
 
-    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
-    private func close(opening deckId: String?) {
-        dismiss()
-        if let deckId { links.openDeck(deckId) }
-    }
-
     // MARK: - Hlavička a cíl
 
     private var header: some View {
@@ -252,9 +246,7 @@ struct ScanScreen: View {
         case .wishlist: String(localized: "Chci")
         }
     }
-}
 
-extension ScanScreen {
     // MARK: - Rámeček
 
     private var frame: some View {
@@ -296,6 +288,15 @@ extension ScanScreen {
                         .offset(y: 40)
                 }
             }
+    }
+
+}
+
+extension ScanScreen {
+    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
+    private func close(opening deckId: String?) {
+        dismiss()
+        if let deckId { links.openDeck(deckId) }
     }
 
     // MARK: - Panel dole
