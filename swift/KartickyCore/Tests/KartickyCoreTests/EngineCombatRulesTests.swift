@@ -367,6 +367,26 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     #expect(growth.combatKeywords.doublesAtCombat)
 }
 
+@Test func scalingByColorsAndLandsAndTeamHexproof() {
+    let game = table()
+    let elder = put(game, creature("Elder", "{1}{G}{W}", "Vigilance\nThis creature gets +1/+1 for each color among permanents you control.", 0, 0))
+    _ = put(game, creature("Bolt Kid", "{R}", "", 1, 1))
+    let avatar = put(game, creature("Avatar", "{4}{G}{G}", "Reach, trample\nThis creature gets +1/+1 for each land you control and each land card in your graveyard.", 0, 0))
+    _ = put(game, forest)
+    game.players[0].graveyard.append(game.cards.count - 1)
+    let shalai = put(game, creature("Shalai", "{3}{W}", "Flying\nYou, planeswalkers you control, and other creatures you control have hexproof.", 3, 4))
+    for model in [elder, avatar, shalai] { #expect(game.cards[model.card].support == .full, "\(game.cards[model.card].unread)") }
+    game.refreshStatics()
+    // Barvy: zelená, bílá (Elder, Shalai) a červená.
+    #expect(game.battlefield[game.index(of: elder.id)!].power == 3)
+    // Jedna země na bojišti a jedna karta země ve hřbitově.
+    #expect(game.battlefield[game.index(of: avatar.id)!].power == 2)
+    #expect(game.battlefield[game.index(of: avatar.id)!].has(.hexproof))
+    #expect(!game.battlefield[game.index(of: shalai.id)!].has(.hexproof))
+    let intervention = EngineCard(card("Intervention", "Instant", "{1}{G}", text: "Permanents you control gain hexproof and indestructible until end of turn."))
+    #expect(intervention.support == .full)
+}
+
 @Test func calculatorReportsCombatGaps() {
     #expect(isCombatSentence("creatures you control get +1/+1 for each color among permanents you control."))
     #expect(!isCombatSentence("{3}, {t}: draw a card."))

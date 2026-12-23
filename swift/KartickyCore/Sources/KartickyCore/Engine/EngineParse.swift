@@ -68,6 +68,10 @@ func parseEffects(_ text: String) -> [Effect] {
     default: break
     }
     if text == "choose odd or even. exile each creature with mana value of the chosen quality." { return [.exileByParity] }
+    if text == "permanents you control gain hexproof and indestructible until end of turn." {
+        // Heroic Intervention: pro boj a odstranění rozhodují bytosti.
+        return [.pumpTeam(power: .fixed(0), toughness: .fixed(0), keywords: [.hexproof, .indestructible])]
+    }
     if ["copy it. you may choose new targets for the copy.", "copy it. choose new targets for the copy.", "copy it."].contains(text) { return [.copySpell(1, own: true)] }
     if let themed = themeEffects(text) { return themed }
     if let protection = protectionEffects(text) { return protection }

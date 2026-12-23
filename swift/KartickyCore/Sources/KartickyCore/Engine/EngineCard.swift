@@ -146,6 +146,10 @@ enum Count: Hashable, Sendable {
     case devotion(ManaMask)
     /// Útočící bytosti hráče (Embercleave: sleva jen v boji).
     case attackingCreatures
+    /// Barvy mezi tvými permanenty (Faeburrow Elder).
+    case colorsAmongPermanents
+    /// Tvoje země plus karty zemí ve tvém hřbitově (Multani, Yavimaya's Avatar).
+    case landsAndLandCardsInGraveyard
 }
 
 /// Síla a odolnost podle počtu: `base` + `multiplier` × počet (do síly, odolnosti, nebo obojího).
