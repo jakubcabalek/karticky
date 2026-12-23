@@ -21,7 +21,7 @@ struct ShortcutLabel: View {
     let title: LocalizedStringKey
     let systemImage: String
     var count: Int?
-    var tint: Color = .kartickyAccent
+    var tint: Color = .kartickyLore
     /// Krátký zelený odznak v rohu („↓ 2“).
     var badge: String?
     @Environment(\.dynamicTypeSize) private var typeSize
