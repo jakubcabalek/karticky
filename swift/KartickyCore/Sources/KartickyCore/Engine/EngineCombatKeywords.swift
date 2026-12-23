@@ -1,0 +1,136 @@
+import Foundation
+
+// Bojová klíčová slova se spouštěčem při útoku nebo bloku (CR 702.91 battle cry, 702.104 dethrone, 702.116 myriad,
+// 702.121 melee, 702.130 afflict, 702.134 mentor, 702.149 training). Engine je hraje přímo, bez zásobníku.
+
+/// Bojová klíčová slova karty.
+struct CombatKeywords: Hashable, Sendable {
+    var battleCry = false
+    var melee = false
+    var mentor = false
+    var training = false
+    var dethrone = false
+    var myriad = false
+    /// Afflict N: když útočníka zablokují, obránce ztratí N životů.
+    var afflict = 0
+    /// Cavalcade of Calamity: tvůj útočník se silou nejvýš `pingMaxPower` dá obránci `pingDamage` zranění.
+    var pingMaxPower: Int?
+    var pingDamage = 0
+
+    var isEmpty: Bool { self == CombatKeywords() }
+}
+
+enum CombatKeywordPatterns {
+    static let word = Rx(#"(?:^|, )(battle cry|melee|mentor|training|dethrone|myriad)(?=$|,| \()"#)
+    static let ping = Rx(#"^whenever a creature you control with power (\d+) or less attacks, ~ deals (\d+) damage to the player or planeswalker that creature is attacking\.$"#)
+    static let afflict = Rx(#"(?:^|, )afflict (\d+)"#)
+}
+
+extension EngineCard {
+    /// Přečte bojová klíčová slova z řádku („Battle cry“, „Melee, trample“, „Afflict 2“).
+    /// `true` = celý odstavec je přečtený (Cavalcade of Calamity); klíčová slova řádku dočte zbytek parseru.
+    @discardableResult
+    mutating func readCombatKeywords(_ text: String) -> Bool {
+        if let match = CombatKeywordPatterns.ping.first(text) {
+            combatKeywords.pingMaxPower = Int(match[1])
+            combatKeywords.pingDamage = Int(match[2]) ?? 1
+            return true
+        }
+        for part in text.components(separatedBy: ", ") {
+            if let match = CombatKeywordPatterns.word.first(part) {
+                switch match[1] {
+                case "battle cry": combatKeywords.battleCry = true
+                case "melee": combatKeywords.melee = true
+                case "mentor": combatKeywords.mentor = true
+                case "training": combatKeywords.training = true
+                case "dethrone": combatKeywords.dethrone = true
+                case "myriad": combatKeywords.myriad = true
+                default: break
+                }
+            }
+            if let match = CombatKeywordPatterns.afflict.first(part) { combatKeywords.afflict = Int(match[1]) ?? 1 }
+        }
+        return false
+    }
+}
+
+extension EngineGame {
+    /// Spouštěče klíčových slov po vyhlášení útoku (myriad vytvoří útočící kopie).
+    func applyAttackKeywords(_ seat: Int, _ assignment: [(id: Int, defender: Int)]) {
+        // Cavalcade of Calamity: každý slabý útočník dá obránci zranění (planeswalkera zjednodušeně taky hráči).
+        for pinger in battlefield where pinger.controller == seat && !pinger.abilitiesLost {
+            let keywords = cards[pinger.card].combatKeywords
+            guard let limit = keywords.pingMaxPower, keywords.pingDamage > 0 else { continue }
+            for entry in assignment {
+                guard let attacker = battlefield.first(where: { $0.id == entry.id }), attacker.power <= limit,
+                      players[entry.defender].alive else { continue }
+                damagePlayer(entry.defender, keywords.pingDamage, from: DamageFrom(controller: seat, permanent: pinger, colors: colorsOf(pinger)))
+            }
+        }
+        guard assignment.contains(where: { entry in battlefield.first { $0.id == entry.id }.map { !cards[$0.card].combatKeywords.isEmpty } ?? false })
+        else { return }
+        let attackedPlayers = Set(assignment.map(\.defender)).count
+        let mostLife = players.indices.filter { players[$0].alive }.map { players[$0].life }.max() ?? 0
+        for entry in assignment {
+            guard let position = index(of: entry.id) else { continue }
+            let attacker = battlefield[position]
+            let keywords = cards[attacker.card].combatKeywords
+            guard !keywords.isEmpty else { continue }
+            // Myriad: kopie útočí na každého dalšího soupeře a na konci boje zmizí.
+            if keywords.myriad {
+                for other in opponents(of: seat) where other != entry.defender && players[other].alive {
+                    var copy = cards[attacker.card]
+                    copy.combatKeywords.myriad = false
+                    cards.append(copy)
+                    let id = enter(cards.count - 1, controller: seat, token: true)
+                    guard let index = index(of: id) else { continue }
+                    battlefield[index].tapped = true
+                    battlefield[index].sick = false
+                    battlefield[index].attacking = other
+                    battlefield[index].exileAtEndOfCombat = true
+                }
+            }
+            // Battle cry: ostatní útočníci +1/+0.
+            if keywords.battleCry {
+                for index in battlefield.indices where battlefield[index].attacking != nil && battlefield[index].controller == seat
+                    && battlefield[index].id != entry.id {
+                    battlefield[index].tempPower += 1
+                }
+            }
+            // Melee: +1/+1 za každého soupeře, na kterého se útočí.
+            if keywords.melee, let index = index(of: entry.id) {
+                battlefield[index].tempPower += attackedPlayers
+                battlefield[index].tempToughness += attackedPlayers
+            }
+            // Dethrone: útok na hráče s nejvíc životy (i shodně).
+            if keywords.dethrone, players[entry.defender].life >= mostLife, let index = index(of: entry.id) {
+                addCounters(index, 1)
+            }
+            // Training: s útočníkem větší síly dostane +1/+1 žeton.
+            if keywords.training, let index = index(of: entry.id),
+               battlefield.contains(where: { $0.attacking != nil && $0.controller == seat && $0.id != entry.id && $0.power > battlefield[index].power }) {
+                addCounters(index, 1)
+            }
+            // Mentor: +1/+1 žeton útočníkovi s menší silou (nejcennějšímu).
+            if keywords.mentor, let mentor = battlefield.first(where: { $0.id == entry.id }) {
+                let pupils = battlefield.filter { $0.attacking != nil && $0.controller == seat && $0.id != mentor.id && $0.power < mentor.power }
+                if let pupil = pupils.max(by: { threat($0) < threat($1) }), let index = index(of: pupil.id) { addCounters(index, 1) }
+            }
+        }
+    }
+
+    /// Afflict: zablokovaný útočník vezme obránci životy.
+    func applyAfflict() {
+        for attacker in battlefield where attacker.attacking != nil && !attacker.blockedBy.isEmpty {
+            let amount = cards[attacker.card].combatKeywords.afflict
+            guard amount > 0, let defender = attacker.attacking, players[defender].alive else { continue }
+            loseLife(defender, amount, cause: .lifeLoss)
+        }
+    }
+
+    /// Žetony z myriad zmizí na konci boje.
+    func exileCombatTokens() {
+        let leaving = battlefield.filter(\.exileAtEndOfCombat).map(\.id)
+        for id in leaving { remove(id, to: .nowhere) }
+    }
+}

@@ -10,6 +10,7 @@ Jednou nainstalovat: Xcode, `brew install xcodegen mint gh` a ve složce `swift/
 scripts/swift-check.sh          # všechno: SwiftLint, výpočty (KartickyCore), testy aplikace
 scripts/swift-check.sh --fast   # rychlá kontrola během práce
 scripts/swift-check.sh --core   # jen výpočty (swift test)
+scripts/swift-check.sh --app    # jen testy aplikace (tohle pouští CI)
 scripts/swift-check.sh --record # přenahraje referenční snímky obrazovek
 ```
 
@@ -25,12 +26,6 @@ Postaví aktuální `main` s číslem buildu o 1 vyšším, přibalí index obr�
 
 Účty (Supabase) potřebují `swift/Config/Secrets.xcconfig` (vzor `Secrets.example.xcconfig`: jen veřejná adresa projektu a publishable klíč). Bez něj aplikace běží bez přihlášení.
 
-## 3. Testy u každého PR samy: GitHub Actions na Macu
+## 3. Testy u každého PR samy: GitHub Actions
 
-Stejně jako u Fakturo, jen pro repozitář karticky (runner je vázaný na repozitář, takže potřebuje druhou instalaci ve vlastní složce):
-
-1. GitHub → karticky → **Settings → Actions → Runners → New self-hosted runner** → macOS, ARM64. Příkazy, které GitHub ukáže, spusť ve složce `~/actions-runner-karticky`. Token vlož sám, agentům ho nedávej.
-2. Tamtéž `./svc.sh install && ./svc.sh start`, ať se spouští po startu Macu.
-3. **Settings → Secrets and variables → Actions → Variables**: `MAC_RUNNER` = `true`.
-
-Pak se u každého PR, který mění `swift/`, spustí `scripts/swift-check.sh` na simulátoru „Karticky CI“. Vypnutý Mac = úloha počká.
+Na Macu není potřeba nic nastavovat. U každého PR, který mění `swift/`, běží na strojích GitHubu (pro veřejný repozitář zdarma) `scripts/swift-check.sh --app` na simulátoru s iOS 27.2, SwiftLint a zvlášť testy KartickyCore na Linuxu. Mac se kvůli kontrole PR nezatěžuje. Po přechodu na nové Xcode změň verzi i ve `.github/workflows/swift.yml`.

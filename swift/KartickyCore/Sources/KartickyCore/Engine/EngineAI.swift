@@ -130,6 +130,7 @@ extension EngineGame {
         var best: (id: Int, value: Double)?
         for permanent in battlefield where permanent.controller != seat && matches(filter, permanent) && targetable(permanent, by: seat) {
             if destroy && permanent.has(.indestructible) { continue }
+            if !allowedByFocus(permanent) { continue }
             let value = threat(permanent) + 0.02 * playerThreat(permanent.controller)
             if best == nil || value > best!.value { best = (permanent.id, value) }
         }
@@ -162,6 +163,7 @@ extension EngineGame {
         for permanent in battlefield
         where permanent.controller != seat && permanent.isCreature && matches(filter, permanent) && targetable(permanent, by: seat) {
             if !toughnessOnly && permanent.has(.indestructible) { continue }
+            if !allowedByFocus(permanent) { continue }
             let left = permanent.toughness - (toughnessOnly ? 0 : permanent.damage)
             guard damage >= left || (deathtouch && damage > 0) else { continue }
             let value = threat(permanent)
@@ -179,6 +181,18 @@ extension EngineGame {
     }
 
     /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
+    /// Extinction Event: parita, která soupeři vezme o nejvíc víc než mně.
+    func bestParity(_ seat: Int) -> (parity: Int, gain: Double) {
+        let options = [0, 1].map { parity -> (Int, Double) in
+            var filter = PermFilter(types: .creature)
+            filter.manaValueParity = parity
+            let theirs = opponents(of: seat).map { boardValue($0, filter: filter) }.max() ?? 0
+            return (parity, theirs - boardValue(seat, filter: filter))
+        }
+        let best = options.max { $0.1 < $1.1 }!
+        return (best.0, best.1)
+    }
+
     private func boardValue(_ seat: Int, filter: PermFilter) -> Double {
         battlefield.filter { $0.controller == seat && matches(filter, $0) && !$0.types.contains(.land) }
             .reduce(0) { $0 + threat($1) }
@@ -767,15 +781,20 @@ extension EngineGame {
 
     /// Mana, kterou si hráč nechá na protikouzlo v ruce (jen když mu i tak zbude na rozvoj).
     func reserve(_ seat: Int, available: Int) -> Int {
+        let held = responseReserve(seat, available: available)
         let counters = players[seat].hand.filter { cards[$0].counter != nil }.map { cards[$0].cost.total }
-        guard let cheapest = counters.min(), available - cheapest >= 3 else { return 0 }
-        return cheapest
+        guard let cheapest = counters.min(), available - cheapest >= 3 else { return held }
+        return max(cheapest, held)
     }
 
     /// Jestli a jak kartu teď seslat: skóre (vyšší dřív), režim a X.
     private func plan(_ seat: Int, card: Int, x: Int, precombat: Bool) -> Play? {
         let model = cards[card]
         if model.counter != nil { return nil }
+        // Instantní odstranění se drží na soupeřův tah (útok nebo konec tahu).
+        if seat == active && (heldForResponse(model) || heldFlash(model)) { return nil }
+        // Bojový trik (pumpa jako instant) se drží do boje (`castCombatTricks`).
+        if trickStats(model) != nil { return nil }
         // Kombinace: když je druhý kus po ruce nebo na stole, má přednost před vším.
         for combo in players[seat].combos where combo.contains(card) {
             let others = combo.filter { $0 != card }
@@ -873,7 +892,7 @@ extension EngineGame {
 
     /// Skóre jednoho režimu kouzla; `nil` = teď nemá smysl (není cíl, není důvod).
     // swiftlint:disable:next cyclomatic_complexity function_body_length
-    private func score(_ effects: [Effect], seat: Int, x: Int, precombat: Bool) -> Double? {
+    func score(_ effects: [Effect], seat: Int, x: Int, precombat: Bool) -> Double? {
         var total = 0.0
         var useful = false
         func amount(_ value: Amount) -> Int { amountValue(value, x: x, controller: seat) }
@@ -959,6 +978,9 @@ extension EngineGame {
                 let theirs = opponents(of: seat).map { boardValue($0, filter: filter) }.max() ?? 0
                 let mine = oneSided ? 0 : boardValue(seat, filter: filter)
                 if theirs - mine < 6 { return nil }
+                value = 90
+            case .exileByParity:
+                if bestParity(seat).gain < 6 { return nil }
                 value = 90
             case .damageAllCreatures(let count, let filter, let oneSided):
                 let damage = amount(count)
@@ -1086,6 +1108,9 @@ extension EngineGame {
             case .edictLostLifeGreatestPower:
                 let hit = opponents(of: seat).filter { other in players[other].lostLifeThisTurn && battlefield.contains { $0.controller == other && $0.isCreature } }
                 value = hit.isEmpty ? nil : 25 + 20 * Double(hit.count)
+            case .sacrificeNewTokensAtEnd:
+                // Žetony jen na jeden útok: méně než trvalé, a po boji nemají cenu.
+                total -= precombat ? 15 : 35
             case .untapCountered:
                 value = myCreatures.contains { $0.tapped && $0.counters > 0 } ? 15 : nil
             case .raiseTribe(let subtype):
@@ -1372,6 +1397,9 @@ extension EngineGame {
             return opponents(of: seat).contains { players[$0].life <= maximum }
         case .emptyHand:
             return players[seat].hand.isEmpty
+        case .cardsInHand(let minimum, let maximum):
+            let count = players[seat].hand.count
+            return count >= (minimum ?? 0) && count <= (maximum ?? Int.max)
         case .spellsCast(let minimum):
             return players[seat].castThisTurn.count >= minimum
         case .createdToken:
@@ -1497,7 +1525,7 @@ extension EngineGame {
     // MARK: - Boj
 
     func canBlock(_ blocker: Permanent, _ attacker: Permanent) -> Bool {
-        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock else { return false }
+        guard blocker.isCreature, !blocker.tapped, !blocker.pacified, !blocker.cantBlock, !blocker.blockLocked else { return false }
         if cards[blocker.card].blocksOnlyFlyers && !attacker.has(.flying) { return false }
         if attacker.has(.unblockable) { return false }
         if attacker.protection & colorsOf(blocker) != 0 { return false }
@@ -1511,6 +1539,7 @@ extension EngineGame {
         if attacker.has(.skulk) && blocker.power > attacker.power { return false }
         if attacker.has(.shadow) != blocker.has(.shadow) { return false }
         if attacker.has(.horsemanship) && !blocker.has(.horsemanship) { return false }
+        if combatRuleHosts && combatRulesForbid(blocker: blocker, attacker: attacker) { return false }
         let walks = cards[attacker.card].landwalk
         if !walks.isEmpty, battlefield.contains(where: { land in
             land.controller == blocker.controller && land.types.contains(.land) && walks.contains(where: cards[land.card].isType)
@@ -1525,7 +1554,7 @@ extension EngineGame {
     }
 
     /// Udeří `first` dřív než `second` a zabije ho, takže zranění zpět nedostane?
-    private func strikesFirst(_ first: Permanent, _ second: Permanent) -> Bool {
+    func strikesFirst(_ first: Permanent, _ second: Permanent) -> Bool {
         let fast = first.has(.firstStrike) || first.has(.doubleStrike)
         let slow = !second.has(.firstStrike) && !second.has(.doubleStrike)
         return fast && slow && kills(first, second)
@@ -1641,6 +1670,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         queuePartyCombat(seat)
+        crewVehicles(seat)
         resolveStack()
         guard !finished, players[seat].alive else { return }
         let ready = battlefield.filter {
@@ -1788,8 +1818,10 @@ extension EngineGame {
             assignment.append((creature.id, target))
         }
         // „~ attacks each combat if able“ (CR 508.1d): útočí vždy, když může.
-        for creature in battlefield where creature.controller == seat && creature.isCreature && cards[creature.card].mustAttack {
+        let forced = combatRuleHosts && forcedToAttack(seat)
+        for creature in battlefield where creature.controller == seat && creature.isCreature && (forced || cards[creature.card].mustAttack) {
             guard creature.goadedBy == nil, !creature.tapped, creature.canAct, !creature.has(.defender), !creature.pacified,
+                  !creature.attackLocked,
                   !assignment.contains(where: { $0.id == creature.id }),
                   let target = preferredOpponent(seat) ?? others.first else { continue }
             assignment.append((creature.id, target))
@@ -1806,6 +1838,7 @@ extension EngineGame {
             }
             if !mine.isEmpty { pay(seat, EngineCost(generic: tax * mine.count)) }
         }
+        assignment = applyAttackRules(seat, assignment)
         guard !assignment.isEmpty else { return }
         players[seat].attackedWithThisTurn += assignment.count
 
@@ -1829,6 +1862,7 @@ extension EngineGame {
             battlefield[index].tempToughness += bonus.toughness
             battlefield[index].tempKeywords.formUnion(bonus.keywords)
         }
+        applyAttackKeywords(seat, assignment)
         // Annihilator N: obránce obětuje N permanentů (ty nejméně cenné).
         for entry in assignment {
             guard let attacker = battlefield.first(where: { $0.id == entry.id }) else { continue }
@@ -1864,6 +1898,7 @@ extension EngineGame {
         guard !finished, players[seat].alive else { return endCombat() }
 
         castProtectionBeforeBlocks(seat)
+        if scriptedBlocks == nil { respondToAttack(seat) }
         if let scripted = scriptedBlocks {
             for pair in scripted {
                 guard let index = index(of: pair.attacker), battlefield[index].attacking != nil,
@@ -1885,7 +1920,9 @@ extension EngineGame {
                 push(effects, controller: blocker.controller, source: blocker.id)
             }
         }
+        applyAfflict()
         resolveStack()
+        castCombatTricks(seat)
         castFogs(attacker: seat)
         breatheFire(seat)
         let blockerIds = Set(battlefield.flatMap(\.blockedBy))
@@ -1949,6 +1986,7 @@ extension EngineGame {
     }
 
     private func endCombat() {
+        exileCombatTokens()
         // Prsten úrovně 3: kdo zablokoval nositele, na konci boje tu bytost obětuje.
         var sacrificed: [Int] = []
         for attacker in battlefield where attacker.attacking != nil && isRingBearer(attacker, level: 3) {
@@ -1999,10 +2037,13 @@ extension EngineGame {
         guard !attackers.isEmpty else { return }
         var used = Set<Int>()
         var pairs: [(attacker: Int, blocker: Int)] = []
+        let blockLimit = combatLimit(attack: false)
         func free(for attacker: Permanent) -> [Permanent] {
-            blockers(of: seat, for: attacker).filter { !used.contains($0.id) }
+            if let blockLimit, used.count >= blockLimit { return [] }
+            return blockers(of: seat, for: attacker).filter { !used.contains($0.id) }
         }
         func block(_ attacker: Permanent, with blocker: Permanent) {
+            if let blockLimit, used.count >= blockLimit { return }
             used.insert(blocker.id)
             pairs.append((attacker.id, blocker.id))
             if pilot == nil { note(seat, "blokuje \(cards[attacker.card].name) bytostí \(cards[blocker.card].name)") }

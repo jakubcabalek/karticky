@@ -212,10 +212,12 @@ extension EngineCard {
             cantAttackOrBlock = true
             return true
         }
-        if text.hasPrefix("~ can't attack unless "), text.hasSuffix(".") {
+        for prefix in ["~ can't attack unless ", "~ can't attack or block unless "] where text.hasPrefix(prefix) && text.hasSuffix(".") {
             var condition = Anthem()
-            guard readCondition(String(text.dropFirst("~ can't attack unless ".count).dropLast()), &condition) else { return false }
+            let clause = String(text.dropFirst(prefix.count).dropLast()).replacingOccurrences(of: "defending player has ", with: "an opponent has ")
+            guard readCondition(clause, &condition) else { return false }
             attackUnless = condition
+            blockUnlessToo = prefix.contains("or block")
             return true
         }
         if let match = QueuePatterns.opponentEndStepMore.first(text) {
