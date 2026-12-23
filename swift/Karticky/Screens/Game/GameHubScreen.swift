@@ -90,7 +90,7 @@ struct GameHubScreen: View {
                             )
                         }
                         HubRow(
-                            "Otevřít booster", detail: "Ukazuj karty kameře a uvidíš, jaké máš štěstí", systemImage: "sparkles",
+                            "Otevřít booster", detail: "Ukazuj karty a uvidíš svoje štěstí", systemImage: "sparkles",
                             tint: .kartickyWarning
                         ) { openingBooster = true }
                         HubRow(
