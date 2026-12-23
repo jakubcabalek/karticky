@@ -69,7 +69,7 @@ enum CardImageReader {
             let turned = CIImage(cgImage: card).oriented(.down)
             upright = context.createCGImage(turned, from: turned.extent) ?? card
         }
-        var lines = readStrips(upright)
+        var lines = readStrips(upright, context: context)
         // Jméno nahoře není (neobvyklý rámeček, okraj obalu): přečte se celá karta.
         if cardNameCandidates(lines).isEmpty { lines = readLines(upright, region: nil) }
         return CameraFrame(lines: lines, cardFound: true, art: art)
@@ -78,28 +78,59 @@ enum CardImageReader {
     /// Pruhy karty shora dolů, zlomky výšky (počátek dole jako ve Vision).
     private static let strips = [(y: 0.86, height: 0.14), (y: 0.36, height: 0.14), (y: 0, height: 0.125)]
 
-    private static func readStrips(_ card: CGImage) -> [String] {
+    private static func readStrips(_ card: CGImage, context: CIContext) -> [String] {
         let requests = strips.map { strip in
             textRequest(minimumHeight: 0.008, region: CGRect(x: 0, y: strip.y, width: 1, height: strip.height))
         }
         try? VNImageRequestHandler(cgImage: card, options: [:]).perform(requests)
         let found = requests.flatMap(lines)
         let clues = scanClues(found)
-        guard clues.collectorLine == nil, clues.number == nil, clues.year == nil, let footer = enlargedFooter(card) else { return found }
-        // Drobný text dole se nepřečetl: ještě jednou zvětšený a s vyšším kontrastem.
+        guard clues.collectorLine == nil, clues.number == nil, clues.year == nil, let footer = clearedFooter(card, context: context)
+        else { return found }
+        // Drobný text dole se nepřečetl: ještě jednou odšuměný a s vyrovnaným jasem.
         let request = textRequest(minimumHeight: 0.04, region: nil)
-        try? VNImageRequestHandler(ciImage: footer, options: [:]).perform([request])
+        try? VNImageRequestHandler(cgImage: footer, options: [:]).perform([request])
         return found + lines(request)
     }
 
-    private static func enlargedFooter(_ card: CGImage) -> CIImage? {
+    /// Spodek karty bez zrnění a s jasem roztaženým na celý rozsah. Pevně zvýšený kontrast v šeru
+    /// tmavý pruh ještě ztmaví; zvětšení ani doostření nepomohly (měřeno ScanBench).
+    private static func clearedFooter(_ card: CGImage, context: CIContext) -> CGImage? {
         let height = CGFloat(card.height) * 0.1
         // CGImage má počátek nahoře.
-        guard let strip = card.cropping(to: CGRect(x: 0, y: CGFloat(card.height) - height, width: CGFloat(card.width), height: height))
-        else { return nil }
-        return CIImage(cgImage: strip)
-            .applyingFilter("CILanczosScaleTransform", parameters: ["inputScale": 2.5])
-            .applyingFilter("CIColorControls", parameters: ["inputSaturation": 0, "inputContrast": 1.4])
+        guard let strip = card.cropping(to: CGRect(x: 0, y: CGFloat(card.height) - height, width: CGFloat(card.width), height: height)),
+              let range = brightnessRange(strip) else { return nil }
+        let gain = min(5, 0.85 / (range.light - range.dark))
+        let bias = 0.05 - range.dark * gain
+        let row = CIVector(x: gain, y: 0, z: 0, w: 0)
+        let image = CIImage(cgImage: strip)
+        let cleared = image.clampedToExtent()
+            .applyingFilter("CIGaussianBlur", parameters: ["inputRadius": 1.5])
+            .cropped(to: image.extent)
+            .applyingFilter("CIColorControls", parameters: ["inputSaturation": 0])
+            .applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": row, "inputGVector": row, "inputBVector": row, "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0)
+            ])
+        return context.createCGImage(cleared, from: cleared.extent)
+    }
+
+    /// Nejtmavší a nejsvětlejší jas pruhu (0–1) bez krajních 3 %, ať ho neurčí odlesk.
+    private static func brightnessRange(_ strip: CGImage) -> (dark: CGFloat, light: CGFloat)? {
+        let width = 160, height = 24
+        var data = [UInt8](repeating: 0, count: width * height)
+        let drawn = data.withUnsafeMutableBytes { buffer -> Bool in
+            guard let small = CGContext(
+                data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: 0
+            ) else { return false }
+            small.interpolationQuality = .medium
+            small.draw(strip, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        data.sort()
+        let light = max(0.15, CGFloat(data[data.count * 97 / 100]) / 255)
+        return (min(light - 0.1, CGFloat(data[data.count * 3 / 100]) / 255), light)
     }
 
     /// Zmenšený obrázek po bodech RGBA pro otisk ilustrace.
