@@ -98,6 +98,7 @@ struct ShoppingListScreen: View {
                 .accessibilityLabel("Zobrazit")
         }
         .padding(.vertical, 6)
+        .kartickySeparatorLeading()
     }
 
     private func row(_ card: CardPrinting, missing: Int, inWishlist: Int?) -> some View {

@@ -38,6 +38,7 @@ struct DeckConflictsScreen: View {
                         .disabled(toWish == 0)
                     }
                     .padding(.vertical, 6)
+                    .kartickySeparatorLeading()
                     .listRowBackground(Color.clear)
                 }
                 ForEach(conflicts) { conflict in

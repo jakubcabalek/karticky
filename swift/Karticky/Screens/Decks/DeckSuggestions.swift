@@ -134,6 +134,7 @@ private struct DeckSuggestionRow: View {
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)
             }
+            .kartickySeparatorLeading()
             Spacer(minLength: 8)
             Menu {
                 Button("Do balíčku", systemImage: "plus") { add(owned ?? pick.card) }

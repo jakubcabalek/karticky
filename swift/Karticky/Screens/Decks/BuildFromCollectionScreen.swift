@@ -121,6 +121,7 @@ struct BuildFromCollectionScreen: View {
             createButton(for: result.id) { model.createDeck(from: result) }
         }
         .padding(.vertical, 6)
+        .kartickySeparatorLeading()
         .accessibilityElement(children: .contain)
     }
 
@@ -141,6 +142,7 @@ struct BuildFromCollectionScreen: View {
             createButton(for: theme.id) { model.createDeck(from: theme) }
         }
         .padding(.vertical, 6)
+        .kartickySeparatorLeading()
     }
 
     /// „Vytvořit návrh“, po vytvoření „Otevřít návrh“ (detail balíčku).
