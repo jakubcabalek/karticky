@@ -58,10 +58,7 @@ struct ScanScreen: View {
                             panel
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    // Nad kamerou bez rozmazaného okraje, obsah končí pod stavovým řádkem.
                     .sharpTopEdge()
-                    .clipped()
                     .defaultScrollAnchor(.bottom)
                 } else {
                     VStack(spacing: 12) {
@@ -296,9 +293,11 @@ struct ScanScreen: View {
 }
 
 private extension View {
-    /// Od iOS 26 systém rozmazává okraj posouvaného obsahu.
+    /// Posouvaný obsah nad kamerou: končí ostře pod stavovým řádkem (od iOS 26 systém okraj rozmazává)
+    /// a pruží, jen když se nevejde.
     @ViewBuilder func sharpTopEdge() -> some View {
-        if #available(iOS 26.0, *) { scrollEdgeEffectHidden(true, for: .top) } else { self }
+        let content = scrollBounceBehavior(.basedOnSize)
+        if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .top).clipped() } else { content.clipped() }
     }
 }
 
