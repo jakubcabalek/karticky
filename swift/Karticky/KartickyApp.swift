@@ -71,6 +71,7 @@ struct KartickyApp: App {
                 Task { await game.saveNow() }
                 if phase == .background { sharedTable.pause() }
                 Task { await stats.saveNow() }
+                Task { await prices.saveNow() }
                 PriceBackgroundRefresh.schedule()
             }
         }

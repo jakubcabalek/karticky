@@ -43,12 +43,17 @@ actor MemoryGameStore: GameStore {
 /// Stav Hry: rozehraná hra, její ukládání a losování, kdo začne.
 @MainActor @Observable
 final class GameModel {
-    private(set) var game: LifeGame
+    /// Hra a změny, které už z její historie vypadly (pro film hry).
+    private(set) var log: GameLog
+    var game: LifeGame { log.game }
+    /// Id dohraných her, ke kterým jde pustit film.
+    private(set) var filmIds: Set<String> = []
     /// Panel, přes který zrovna běží losování „Kdo začne?“.
     private(set) var spotlight: String?
     private(set) var isPicking = false
 
     @ObservationIgnored private let store: GameStore
+    @ObservationIgnored private let logs: GameLogStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored let random: @Sendable () -> Double
     @ObservationIgnored private let pendingSave = SaveDebouncer()
@@ -56,15 +61,16 @@ final class GameModel {
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
     init(
-        store: GameStore, game: LifeGame? = nil,
+        store: GameStore, logs: GameLogStore = MemoryGameLogStore(), game: LifeGame? = nil,
         clock: @escaping @Sendable () -> Date = Date.init,
         random: @escaping @Sendable () -> Double = { Double.random(in: 0..<1) }
     ) {
         self.store = store
+        self.logs = logs
         self.clock = clock
         self.random = random
         isLoaded = game != nil
-        self.game = game ?? LifeGame(players: 4, format: .commander, now: isoString(clock()))
+        log = GameLog(game: game ?? LifeGame(players: 4, format: .commander, now: isoString(clock())))
     }
 
     var now: String { isoString(clock()) }
@@ -73,8 +79,13 @@ final class GameModel {
     /// Načte uloženou hru (jednou, při startu). Žádná uložená = Commander pro 4 hráče.
     func load() async {
         guard !isLoaded else { return }
-        if let saved = await store.load() { game = saved }
+        if let saved = await store.load() {
+            // Průběh se ukládá zvlášť: starší změny z něj, hra sama vždy z hlavního souboru.
+            let earlier = await logs.load(saved.matchId)?.earlier ?? []
+            log = GameLog(game: saved, earlier: earlier)
+        }
         isLoaded = true
+        filmIds.formUnion(await logs.finished())
     }
 
     /// Sdílený stůl (`SharedTable`): dostane každou změnu z tohoto telefonu (před, po).
@@ -85,7 +96,7 @@ final class GameModel {
         update(&next)
         guard next != game else { return }
         let previous = game
-        game = next
+        replace(with: next)
         isLoaded = true
         scheduleSave()
         onLocalChange?(previous, next)
@@ -94,9 +105,24 @@ final class GameModel {
     /// Hra z jiného telefonu u stolu: ukáže se a uloží, zpátky se neposílá.
     func receive(_ shared: LifeGame) {
         guard shared != game else { return }
-        game = shared
+        replace(with: shared)
         isLoaded = true
         scheduleSave()
+    }
+
+    private func replace(with next: LifeGame) {
+        // Nová hra: průběh té dohrané se uloží hned, ne až po zpoždění (to už by ukládalo novou).
+        if next.startedAt != log.game.startedAt, log.game.winner != nil {
+            let finished = log
+            Task { try? await logs.save(finished) }
+        }
+        log.update(to: next)
+        if next.winner != nil { filmIds.insert(next.matchId) } else { filmIds.remove(next.matchId) }
+    }
+
+    /// Film dohrané hry podle id záznamu ve Statistikách.
+    func gameLog(_ matchId: String) async -> GameLog? {
+        matchId == game.matchId ? log : await logs.load(matchId)
     }
 
     private func scheduleSave() {
@@ -107,7 +133,9 @@ final class GameModel {
     func saveNow() async {
         pendingSave.cancel()
         guard isLoaded else { return }
-        try? await store.save(game)
+        let log = log
+        try? await store.save(log.game)
+        if !log.earlier.isEmpty || !log.game.history.isEmpty { try? await logs.save(log) }
     }
 
     // MARK: - Akce
@@ -193,7 +221,7 @@ final class GameModel {
 
 extension GameModel {
     static func live() -> GameModel {
-        GameModel(store: FileGameStore())
+        GameModel(store: FileGameStore(), logs: FileGameLogStore())
     }
 
     #if DEBUG
