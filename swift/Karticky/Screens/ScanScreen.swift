@@ -94,12 +94,6 @@ struct ScanScreen: View {
         }
     }
 
-    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
-    private func close(opening deckId: String?) {
-        dismiss()
-        if let deckId { links.openDeck(deckId) }
-    }
-
     // MARK: - Hlavička a cíl
 
     private var header: some View {
@@ -299,6 +293,12 @@ struct ScanScreen: View {
 }
 
 extension ScanScreen {
+    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
+    private func close(opening deckId: String?) {
+        dismiss()
+        if let deckId { links.openDeck(deckId) }
+    }
+
     // MARK: - Panel dole
 
     private var panel: some View {
