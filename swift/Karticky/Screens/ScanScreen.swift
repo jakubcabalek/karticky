@@ -59,6 +59,9 @@ struct ScanScreen: View {
                         }
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    // Nad kamerou bez rozmazaného okraje, obsah končí pod stavovým řádkem.
+                    .scrollEdgeEffectHidden(true, for: .top)
+                    .clipped()
                     .defaultScrollAnchor(.bottom)
                 } else {
                     VStack(spacing: 12) {
