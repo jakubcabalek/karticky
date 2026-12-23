@@ -16,9 +16,13 @@ struct RecordMatchSheet: View {
 
     @State private var date: Date
 
-    /// `date` je výchozí čas hry; snímky obrazovek posílají pevný, ať nezávisí na hodinách.
-    init(date: Date = Date()) {
+    /// Nejpozdější čas, který jde vybrat (`nil` = teď). Výběr data podle něj počítá šířku.
+    private let latest: Date?
+
+    /// `date` je výchozí čas hry; snímky obrazovek posílají oba časy pevné, ať nezávisí na hodinách.
+    init(date: Date = Date(), latest: Date? = nil) {
         _date = State(initialValue: date)
+        self.latest = latest
     }
     @State private var format: GameFormat = .commander
     @State private var seats: [SeatDraft] = []
@@ -30,7 +34,7 @@ struct RecordMatchSheet: View {
                 ScreenHeader("Zapsat hru", lore: "Jak bitva dopadla", compact: true)
                     .kartickyHeaderRow()
                 Section {
-                    DatePicker("Kdy", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                    DatePicker("Kdy", selection: $date, in: ...(latest ?? Date()), displayedComponents: [.date, .hourAndMinute])
                     Picker("Formát", selection: $format) {
                         ForEach(GameFormat.allCases, id: \.self) { format in
                             Text(verbatim: format.label).tag(format)
