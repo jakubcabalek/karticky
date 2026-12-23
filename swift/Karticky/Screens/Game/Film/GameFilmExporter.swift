@@ -39,9 +39,12 @@ enum GameFilmExporter {
                     guard writer.status == .writing else { throw writer.error ?? Failure.video }
                     try await Task.sleep(for: .milliseconds(5))
                 }
-                let frame = GameFilmFrame(film: film, script: script, seconds: Double(index) / Double(framesPerSecond), winnerCard: winnerCard)
+                let seconds = Double(index) / Double(framesPerSecond)
+                let frame = GameFilmFrame(film: film, script: script, seconds: seconds, winnerCard: winnerCard)
                 let time = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(framesPerSecond))
-                let appended = try autoreleasepool { adaptor.append(try draw(frame, pool: adaptor.pixelBufferPool), withPresentationTime: time) }
+                let appended = try autoreleasepool {
+                    adaptor.append(try draw(frame, pool: adaptor.pixelBufferPool), withPresentationTime: time)
+                }
                 guard appended else { throw writer.error ?? Failure.video }
                 progress(Double(index + 1) / Double(count))
                 // Obrazovka mezi snímky žije (průběh, Zrušit).

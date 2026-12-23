@@ -1,5 +1,6 @@
 import AVFoundation
 import KartickyCore
+import os
 import XCTest
 @testable import Karticky
 
@@ -14,12 +15,16 @@ final class GameFilmTests: XCTestCase {
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
 
-    private func model() -> GameModel {
-        GameModel(store: FileGameStore(directory: directory), logs: FileGameLogStore(directory: directory))
+    private func model(clock: @escaping @Sendable () -> Date = Date.init) -> GameModel {
+        GameModel(store: FileGameStore(directory: directory), logs: FileGameLogStore(directory: directory), clock: clock)
     }
 
     func testWholeGameSurvivesRestart() async throws {
-        let first = model()
+        // Každá změna má vlastní čas jako u stolu; ve smyčce by jich víc padlo do jedné milisekundy a splynuly by.
+        let ticks = OSAllocatedUnfairLock(initialState: 0.0)
+        let first = model {
+            Date(timeIntervalSince1970: 1_796_850_000 + ticks.withLock { $0 += 1; return $0 })
+        }
         await first.load()
         for step in 0..<150 { first.changeLife("p1", by: step.isMultiple(of: 2) ? 1 : -1) }
         await first.saveNow()

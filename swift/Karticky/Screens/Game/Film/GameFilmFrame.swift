@@ -122,7 +122,11 @@ struct GameFilmFrame: View {
                 .frame(width: 30)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: film.title(moment)).font(.cinzelFixed(21)).lineLimit(2).minimumScaleFactor(0.7)
-                Text(verbatim: film.detail(moment)).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                Text(verbatim: film.detail(moment))
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(14)
@@ -221,7 +225,8 @@ struct GameFilmChart: View {
                     style: StrokeStyle(lineWidth: isWinner(seat) ? 5 : 3, lineCap: .round, lineJoin: .round)
                 )
                 let dot = isWinner(seat) ? 7.0 : 5.0
-                context.fill(Path(ellipseIn: CGRect(x: last.x - dot, y: last.y - dot, width: dot * 2, height: dot * 2)), with: .color(color))
+                let dotRect = CGRect(x: last.x - dot, y: last.y - dot, width: dot * 2, height: dot * 2)
+                context.fill(Path(ellipseIn: dotRect), with: .color(color))
             }
             if let focus, let seat = film.seat(focus.playerId) {
                 let center = place(focus.time, film.point(at: focus.time).life[seat])
