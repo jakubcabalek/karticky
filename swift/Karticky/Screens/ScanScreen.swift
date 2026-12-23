@@ -82,7 +82,8 @@ struct ScanScreen: View {
         .sensoryFeedback(.success, trigger: scan.batch.items.count) { old, new in new > old }
         .onAppear { scan.model = model }
         .environment(\.cardZoomChanged, { isZoomed in scan.paused = isZoomed })
-        .task(id: scan.batch.items.count) { await confirmLastCard() }
+        .onChange(of: scan.batch.items.count) { old, new in if new > old { confirmLastCard() } }
+        .task(id: confirmedId) { await hideConfirmation() }
         .confirmationDialog("Rozdělané skenování", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Nechat na později") { dismiss() }
             Button("Zahodit naskenované karty", role: .destructive) {
@@ -212,16 +213,6 @@ struct ScanScreen: View {
         }
     }
 
-    /// Potvrzení poslední karty přes rámeček na 1,8 s, se zvukem. Další karta ho nahradí.
-    private func confirmLastCard() async {
-        guard let item = scan.batch.items.last, item.id != confirmedId, scan.waitingForChoice == nil else { return }
-        AudioServicesPlaySystemSound(1057)
-        withAnimation(.spring(duration: 0.25)) { confirmedId = item.id }
-        try? await Task.sleep(for: .milliseconds(1800))
-        guard !Task.isCancelled, confirmedId == item.id else { return }
-        withAnimation(.easeOut(duration: 0.3)) { confirmedId = nil }
-    }
-
     private func targetButton(_ title: LocalizedStringKey, systemImage: String, _ target: ScanTarget) -> some View {
         Button {
             scan.setTarget(target)
@@ -302,6 +293,21 @@ private extension View {
 }
 
 extension ScanScreen {
+    /// Potvrzení právě přidané karty přes rámeček na 1,8 s, se zvukem. Další karta ho nahradí.
+    /// Při návratu k rozdělané dávce se neukazuje.
+    private func confirmLastCard() {
+        guard let item = scan.batch.items.last, item.id != confirmedId, scan.waitingForChoice == nil else { return }
+        AudioServicesPlaySystemSound(1057)
+        withAnimation(.spring(duration: 0.25)) { confirmedId = item.id }
+    }
+
+    private func hideConfirmation() async {
+        guard confirmedId != nil else { return }
+        try? await Task.sleep(for: .milliseconds(1800))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.3)) { confirmedId = nil }
+    }
+
     /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
     private func close(opening deckId: String?) {
         dismiss()
