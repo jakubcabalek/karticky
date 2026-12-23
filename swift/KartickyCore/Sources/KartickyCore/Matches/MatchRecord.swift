@@ -103,9 +103,11 @@ public struct MatchRecord: Hashable, Sendable, Codable, Identifiable {
     public var updatedAt: String
     /// Smazaná hra zůstává jako značka, ať ji synchronizace nevrátí.
     public var deletedAt: String?
+    /// Kurzy a tipy před hrou (nil = hrálo se bez nich).
+    public var odds: GameOdds?
 
     public init(id: String, playedAt: String, endedAt: String? = nil, format: String? = nil, seats: [MatchSeat],
-                recordedBy: String? = nil, note: String? = nil, updatedAt: String, deletedAt: String? = nil) {
+                recordedBy: String? = nil, note: String? = nil, updatedAt: String, deletedAt: String? = nil, odds: GameOdds? = nil) {
         self.id = id
         self.playedAt = playedAt
         self.endedAt = endedAt
@@ -115,6 +117,7 @@ public struct MatchRecord: Hashable, Sendable, Codable, Identifiable {
         self.note = note
         self.updatedAt = updatedAt
         self.deletedAt = deletedAt
+        self.odds = odds
     }
 
     public var isDeleted: Bool { deletedAt != nil }
@@ -171,7 +174,7 @@ public extension LifeGame {
                     wentFirst: firstPlayer == player.id
                 )
             },
-            recordedBy: recordedBy, updatedAt: endedAt
+            recordedBy: recordedBy, updatedAt: endedAt, odds: odds
         )
     }
 }

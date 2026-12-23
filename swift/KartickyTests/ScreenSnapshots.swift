@@ -87,6 +87,9 @@ final class ScreenSnapshots: XCTestCase {
     func testWishlistEmpty() { verify(model: .preview(Library())) { tabbed(.collection) { CollectionScreen(path: [.wishlist]) } } }
     func testGameHub() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.preview()) } } }
     func testGameHubFresh() { verify { tabbed(.game) { GameHubScreen().environment(GameModel.previewFresh()) } } }
+    func testTableOdds() {
+        verify { tabbed(.game) { NavigationStack { TableOddsScreen(odds: .preview()) {} }.environment(GameModel.previewFresh()) } }
+    }
     func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
     func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
@@ -100,6 +103,20 @@ final class ScreenSnapshots: XCTestCase {
                 panel(players[2], page: .life)
                 panel(players[2], page: .commander(CommanderDamageSource(playerId: "p1")))
                 panel(players[1], page: .counter(.poison))
+            }
+            .padding(8)
+            .background(Color.black)
+            .environment(model)
+        }
+    }
+    /// Žetony v úzkém panelu čtyř hráčů a v širokém: popisek počítadla se nesmí zmáčknout do sloupce.
+    func testGamePlayerTray() {
+        let model = GameModel.preview()
+        let player = model.game.players[2]
+        verify {
+            VStack(alignment: .leading, spacing: 8) {
+                PlayerTray(player: player, showsTax: true) {}.frame(width: 190)
+                PlayerTray(player: player, showsTax: true) {}
             }
             .padding(8)
             .background(Color.black)

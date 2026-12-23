@@ -151,6 +151,7 @@ struct PartyScreen: View {
             Ornament("Kamarádi")
         } footer: {
             Text("Ve Hře pak u panelu vybereš kamaráda a jeho balíček. Výsledek se mu při synchronizaci objeví v jeho statistikách.")
+                + Text(" Telefony si vymění i karty v balíčcích, aby šly spočítat kurzy stolu.")
         }
     }
 

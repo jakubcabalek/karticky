@@ -161,18 +161,49 @@ struct StepperRow: View {
     let change: (Int) -> Void
 
     var body: some View {
+        // V úzkém panelu (čtyři hráči) by na popisek vedle tlačítek zbylo pár bodů, proto jde nad ně.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                caption
+                Spacer(minLength: 4)
+                stepper
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                caption.padding(.top, 6)
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    stepper
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, 10)
+        .padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(title): \(value)"))
+        .accessibilityValue(Text(verbatim: detail ?? ""))
+        .accessibilityAdjustableAction { direction in change(direction == .increment ? 1 : -1) }
+    }
+
+    private var caption: some View {
         HStack(spacing: 8) {
             if let swatch {
                 Circle().fill(swatch).frame(width: 10, height: 10)
                     .overlay(Circle().strokeBorder(.white.opacity(0.6), lineWidth: 1))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(verbatim: title).font(.subheadline.weight(.semibold))
                 if let detail {
                     Text(verbatim: detail).font(.caption2).foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white.opacity(0.65))
                 }
             }
-            Spacer(minLength: 4)
+            .lineLimit(1)
+        }
+    }
+
+    private var stepper: some View {
+        HStack(spacing: 8) {
             stepButton("minus", delta: -1).disabled(value == 0).opacity(value == 0 ? 0.35 : 1)
             Text(verbatim: "\(value)")
                 .font(.cinzelFixed(20))
@@ -183,13 +214,6 @@ struct StepperRow: View {
                 .foregroundStyle(alarm ? Color(hex: 0xFF8A70) : .white)
             stepButton("plus", delta: 1)
         }
-        .padding(.leading, 10)
-        .padding(.vertical, 2)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.08)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(title): \(value)"))
-        .accessibilityValue(Text(verbatim: detail ?? ""))
-        .accessibilityAdjustableAction { direction in change(direction == .increment ? 1 : -1) }
     }
 
     private func stepButton(_ symbol: String, delta: Int) -> some View {
