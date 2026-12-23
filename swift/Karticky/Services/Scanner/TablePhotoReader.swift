@@ -38,6 +38,8 @@ enum TablePhotoReader {
         var tileRows = 2
         /// Na kolik pixelů výšky se srovnaná karta zvětší před čtením textu.
         var readHeight: CGFloat = 1000
+        /// U kusu karty (ilustrace, textové pole) hledat v okolí obrys celé karty.
+        var refineParts = true
         /// Hledat karty zastrčené pod kartou (vykukující proužek se jménem za kratší hranou).
         var tucked = true
         /// Jak dlouhý proužek za hranou karty se čte (část délky karty).
@@ -67,9 +69,19 @@ enum TablePhotoReader {
         }
         let context = CIContext()
         let found = quads(in: image, settings: settings)
-        let distinct = distinctRectangles(found.map(\.bounds)).map { found[$0] }
-        let rectangles = distinct.map(\.bounds)
         let aspect = image.extent.height > 0 ? image.extent.width / image.extent.height : 1
+        var distinct = distinctRectangles(found.map(\.bounds)).map { found[$0] }
+        // Kus karty (jen ilustrace nebo textové pole): v okolí hledat obrys celé karty znovu.
+        let parts = cardParts(distinct.map(\.bounds), imageAspect: aspect)
+        if settings.refineParts {
+            for index in parts.partial.sorted() {
+                if let whole = refine(distinct[index], typicalLong: parts.typicalLong, in: image, aspect: aspect, settings: settings) {
+                    distinct[index] = whole
+                }
+            }
+            distinct = distinctRectangles(distinct.map(\.bounds)).map { distinct[$0] }
+        }
+        let rectangles = distinct.map(\.bounds)
         let spots = tableSpots(rectangles, imageAspect: aspect)
         var cards = spots.compactMap { spot -> Card? in
             guard let card = straighten(image, distinct[spot.index], height: settings.readHeight, context: context) else { return nil }
@@ -177,6 +189,30 @@ enum TablePhotoReader {
     }
 
     /// Obdélníky s poměrem karty na celé fotce i ve výřezech, přepočtené na souřadnice celé fotky.
+    /// Celá karta kolem kusu `part`: obdélník v okolí (čtverec 1,4 × delší strana karty) se středem
+    /// kusu uvnitř a velikostí běžné karty; `nil`, když se žádný nenajde.
+    static func refine(_ part: Quad, typicalLong: Double, in image: CIImage, aspect: Double, settings: Settings) -> Quad? {
+        let bounds = part.bounds
+        let centerX: Double = bounds.x + bounds.width / 2
+        let centerY: Double = bounds.y + bounds.height / 2
+        let side: Double = typicalLong * 1.4
+        let width: Double = min(1, side / aspect)
+        let height: Double = min(1, side)
+        let left: Double = min(max(0, centerX - width / 2), 1 - width)
+        let bottom: Double = min(max(0, centerY - height / 2), 1 - height)
+        let region = CGRect(x: left, y: bottom, width: width, height: height)
+        var local = settings
+        local.minimumSize = 0.4
+        func long(_ rectangle: PhotoRectangle) -> Double { max(rectangle.width * aspect, rectangle.height) }
+        return detect(in: image, region: region, settings: local).filter { quad in
+            let candidate = quad.bounds
+            let ratio = long(candidate) / max(typicalLong, 0.0001)
+            return ratio > 0.8 && ratio < 1.3
+                && centerX > candidate.x && centerX < candidate.x + candidate.width
+                && centerY > candidate.y && centerY < candidate.y + candidate.height
+        }.max { $0.confidence < $1.confidence }
+    }
+
     static func quads(in image: CIImage, settings: Settings) -> [Quad] {
         var result = detect(in: image, region: CGRect(x: 0, y: 0, width: 1, height: 1), settings: settings)
         guard settings.tileColumns > 0, settings.tileRows > 0 else { return result }

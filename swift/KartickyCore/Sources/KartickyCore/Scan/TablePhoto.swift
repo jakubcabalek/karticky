@@ -21,10 +21,21 @@ public func tableSpots(_ rectangles: [PhotoRectangle], imageAspect: Double) -> [
     let areas = rectangles.map(\.area).sorted()
     let typicalArea = areas.isEmpty ? 0 : areas[areas.count / 2]
     let sized = rectangles.indices.filter { rectangles[$0].area <= max(typicalArea * 6, 0.08) }
-    let kept = cardRectangles(sized.map { rectangles[$0] }).map { sized[$0] }
+    let sizedParts = cardParts(sized.map { rectangles[$0] }, imageAspect: imageAspect)
+    let parts = TableCardParts(
+        typicalLong: sizedParts.typicalLong,
+        partial: Set(sizedParts.partial.map { sized[$0] }), fragments: Set(sizedParts.fragments.map { sized[$0] })
+    )
+    let whole = sized.filter { !parts.fragments.contains($0) }
+    let kept = cardRectangles(whole.map { rectangles[$0] }).map { whole[$0] }
     guard !kept.isEmpty else { return [] }
     func middle(_ index: Int) -> Double { rectangles[index].y + rectangles[index].height / 2 }
-    func tapped(_ index: Int) -> Bool { rectangles[index].width * imageAspect > rectangles[index].height }
+    func tapped(_ index: Int) -> Bool {
+        let landscape = rectangles[index].width * imageAspect > rectangles[index].height
+        // Jen kus karty (ilustrace, textové pole) je natočený napříč kartou: ilustrace netapnuté karty
+        // je na šířku, tapnuté na výšku.
+        return parts.partial.contains(index) ? !landscape : landscape
+    }
     // Kratší strana karty ve výškových jednotkách: měřítko pro „mezera mezi řadami“.
     func shortSide(_ index: Int) -> Double {
         min(rectangles[index].width * imageAspect, rectangles[index].height)
@@ -52,6 +63,28 @@ public func tableSpots(_ rectangles: [PhotoRectangle], imageAspect: Double) -> [
     return spots.sorted { lhs, rhs in
         lhs.seat != rhs.seat ? lhs.seat < rhs.seat : rectangles[lhs.index].x < rectangles[rhs.index].x
     }
+}
+
+/// Velikost karty na fotce a obdélníky, které nejsou celá karta. Delší strana karty (v pixelových
+/// poměrech) se bere ze čtvrtiny největších obdélníků; obdélník s delší stranou pod 72 % je jen kus
+/// karty (ilustrace nebo textové pole, Vision obrys celé karty přehlédl), pod 45 % drobek.
+public struct TableCardParts: Sendable, Hashable {
+    public var typicalLong: Double
+    public var partial: Set<Int>
+    public var fragments: Set<Int>
+}
+
+public func cardParts(_ rectangles: [PhotoRectangle], imageAspect: Double) -> TableCardParts {
+    func long(_ rectangle: PhotoRectangle) -> Double { max(rectangle.width * imageAspect, rectangle.height) }
+    let longs = rectangles.map(long).sorted()
+    guard !longs.isEmpty else { return TableCardParts(typicalLong: 0, partial: [], fragments: []) }
+    let typical = longs[min(longs.count - 1, longs.count * 3 / 4)]
+    var partial = Set<Int>(), fragments = Set<Int>()
+    for (index, rectangle) in rectangles.enumerated() {
+        let ratio = long(rectangle) / typical
+        if ratio < 0.45 { fragments.insert(index) } else if ratio < 0.72 { partial.insert(index) }
+    }
+    return TableCardParts(typicalLong: typical, partial: partial, fragments: fragments)
 }
 
 /// Obdélníky nalezené vícekrát (celá fotka i výřezy): ze skoro stejných (překryv ≥ 70 % plochy
