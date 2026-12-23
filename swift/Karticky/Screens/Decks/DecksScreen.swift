@@ -45,14 +45,17 @@ extension DeckFormat {
 /// Nahoře jen jedno hlavní tlačítko („+“) a erb; Statistiky her a Draft jsou v záložce Hra.
 struct DecksScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var path: [String]
+    @Environment(\.appLinks) private var links
+    @Environment(\.tabReselected) private var tabReselected
+    @State private var scroll = ScrollPosition(edge: .top)
+    @State private var path: [DeckRoute]
     @State private var creating = false
     @State private var deleting: Deck?
     /// Balíček, který se má otevřít zvenku (draft ze záložky Hra); po otevření se vynuluje.
     @Binding private var openDeck: String?
 
     init(path: [String] = [], openDeck: Binding<String?> = .constant(nil)) {
-        _path = State(initialValue: path)
+        _path = State(initialValue: path.map { .deck($0) })
         _openDeck = openDeck
     }
 
@@ -60,18 +63,22 @@ struct DecksScreen: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader("Balíčky", lore: "Tvoje armády do bitvy") {
-                        Button { creating = true } label: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 18, weight: .bold))
-                                .frame(width: 44, height: 44)
+                    ScreenHeader("Balíčky") {
+                        if !model.library.decks.isEmpty {
+                            Button { creating = true } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 18, weight: .bold))
+                                    .frame(width: 44, height: 44)
+                            }
+                            .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
+                            .accessibilityLabel("Nový balíček")
                         }
-                        .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 0))
-                        .accessibilityLabel("Nový balíček")
                         ProfileButton()
                     }
                     DeckOverviewLinks()
-                    if model.library.decks.isEmpty {
+                    if !model.isLoaded {
+                        LibraryStatusView(failed: model.loadFailed) { await model.load() }
+                    } else if model.library.decks.isEmpty {
                         ContentUnavailableView {
                             Label("Žádné balíčky", systemImage: "rectangle.stack")
                         } description: {
@@ -79,6 +86,8 @@ struct DecksScreen: View {
                         } actions: {
                             Button("Nový balíček") { creating = true }
                                 .buttonStyle(.gold)
+                            Button("Naskenovat balíček", systemImage: "viewfinder") { links.scan() }
+                                .frame(minHeight: 44)
                         }
                         .foregroundStyle(Color.kartickyLore)
                         .padding(.top, 24)
@@ -89,7 +98,7 @@ struct DecksScreen: View {
                             Ornament(verbatim: "\(kind == .physical ? "Mám doma" : "Online návrhy") · \(decks.count)")
                                 .padding(.top, 4)
                             ForEach(decks) { deck in
-                                NavigationLink(value: deck.id) {
+                                NavigationLink(value: DeckRoute.deck(deck.id)) {
                                     DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
                                 }
                                 .buttonStyle(.plain)
@@ -109,19 +118,31 @@ struct DecksScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($scroll)
+            .onChange(of: tabReselected) {
+                if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
+                path = []
+            }
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { id in
-                DeckDetailScreen(deckId: id) { path.append($0) }
+            .navigationDestination(for: DeckRoute.self) { route in
+                switch route {
+                case .deck(let id):
+                    // Vlastní identita: skok z balíčku do balíčku jinak nechá odrolování a záložku předchozího.
+                    DeckDetailScreen(deckId: id) { path.append(.deck($0)) }.id(id)
+                case .shopping: ShoppingListScreen()
+                case .conflicts: DeckConflictsScreen()
+                case .build: BuildFromCollectionScreen()
+                }
             }
             // `task(id:)` běží i při prvním zobrazení záložky (onChange by první hodnotu minul).
             .task(id: openDeck) {
                 guard let id = openDeck else { return }
-                path = [id]
+                path = [.deck(id)]
                 openDeck = nil
             }
             .sheet(isPresented: $creating) {
-                DeckImportSheet(mode: .new) { id in path.append(id) }
+                DeckImportSheet(mode: .new) { id in path.append(.deck(id)) }
             }
             .confirmationDialog(
                 Text(verbatim: "Smazat „\(deleting?.name ?? "")“?"),

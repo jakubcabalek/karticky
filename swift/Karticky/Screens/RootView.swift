@@ -34,6 +34,8 @@ struct RootView: View {
     @State private var keyboardVisible = false
     /// Balíček, který mají Balíčky otevřít (draft ze záložky Hra ho právě uložil).
     @State private var deckToOpen: String?
+    /// Kolikrát uživatel ťukl na záložku, na které už byl (`tabReselected`).
+    @State private var reselected: [AppTab: Int] = [:]
 
     init(tab: AppTab = .collection, scanning: Bool = false) {
         _tab = State(initialValue: tab)
@@ -43,21 +45,16 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab(AppTab.collection.title, systemImage: AppTab.collection.systemImage, value: AppTab.collection) {
-                CollectionScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
+                CollectionScreen().inTab(.collection, reselected)
             }
             Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
-                DecksScreen(openDeck: $deckToOpen).toolbar(.hidden, for: .tabBar).appTabBarClearance()
+                DecksScreen(openDeck: $deckToOpen).inTab(.decks, reselected)
             }
             Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
-                GameHubScreen { id in
-                    deckToOpen = id
-                    tab = .decks
-                }
-                .toolbar(.hidden, for: .tabBar)
-                .appTabBarClearance()
+                GameHubScreen().inTab(.game, reselected)
             }
             Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
-                SearchScreen().toolbar(.hidden, for: .tabBar).appTabBarClearance()
+                SearchScreen().inTab(.search, reselected)
             }
         }
         // Lišta leží přes obsah. `safeAreaInset` na TabView se do záložek nepropíše (každá má
@@ -66,17 +63,49 @@ struct RootView: View {
         .overlay(alignment: .bottom) {
             // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
             if !keyboardVisible {
-                AppTabBar(selection: $tab) { scanning = true }
+                AppTabBar(selection: selection) { scanning = true }
                     .ignoresSafeArea(.keyboard, edges: .bottom)
                     .transition(.opacity)
             }
         }
         .trackingKeyboard($keyboardVisible)
         .tint(.kartickyAccent)
+        .environment(\.appLinks, links)
         .fullScreenCover(isPresented: $scanning) {
             ScanScreen()
         }
         .sensoryFeedback(.selection, trigger: tab)
+    }
+
+    /// Ťuknutí na vybranou záložku ji vrátí na začátek (jako systémová lišta).
+    private var selection: Binding<AppTab> {
+        Binding(get: { tab }, set: { item in
+            if item == tab { reselected[item, default: 0] += 1 }
+            tab = item
+        })
+    }
+
+    private var links: AppLinks {
+        AppLinks(
+            openDeck: { id in
+                deckToOpen = id
+                tab = .decks
+            },
+            search: {
+                reselected[.search, default: 0] += 1
+                tab = .search
+            },
+            scan: { scanning = true }
+        )
+    }
+}
+
+private extension View {
+    /// Společné nastavení obrazovky v záložce: bez systémové lišty, s místem pro naši.
+    func inTab(_ tab: AppTab, _ reselected: [AppTab: Int]) -> some View {
+        toolbar(.hidden, for: .tabBar)
+            .appTabBarClearance()
+            .environment(\.tabReselected, reselected[tab] ?? 0)
     }
 }
 

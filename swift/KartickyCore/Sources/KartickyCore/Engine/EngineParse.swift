@@ -1315,7 +1315,7 @@ extension EngineCard {
         hasStatics = !anthems.isEmpty || scaling != nil || attach != nil || namedScaling != nil || !combatRules.isEmpty
         isEngine = !anthems.isEmpty || !watches.isEmpty || [TriggerEvent.creatureEnters, .artifactEnters, .enchantmentEnters, .cast].contains { triggers[$0] != nil }
         let abilities = triggers.count + watches.count + activated.count + (chapters.isEmpty ? 0 : 1)
-        value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands) + (combatKeywords.pingMaxPower == nil ? 0 : 2)
+        value = 0.8 * Double(abilities) + Double(mana.count) + (anthems.isEmpty ? 0 : 2) + Double(extraLands) + (combatKeywords.isEmpty ? 0 : 2)
     }
 
     /// Zkrácené jméno legendy (CR 201.5c): část před „ the “ nebo „ of “ („Daxos of Meletis“ → „daxos“). Část před čárkou
@@ -2232,6 +2232,12 @@ extension EngineCard {
             guard !anthem.keywords.isEmpty else { return nil }
             anthem.tappedOnly = word == "tapped"
             anthem.untappedOnly = word == "untapped"
+            return anthem
+        }
+        if word == "attacking" || word == "colorless" {
+            guard onlyKeywords(keywords) else { return nil }
+            anthem.attackingOnly = word == "attacking"
+            anthem.colorlessOnly = word == "colorless"
             return anthem
         }
         if ["attacking", "blocking", "enchanted", "equipped"].contains(word) { return nil }

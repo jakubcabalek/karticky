@@ -1671,6 +1671,7 @@ extension EngineGame {
 
     func combat(_ seat: Int) {
         queuePartyCombat(seat)
+        applyCombatDoubling()
         crewVehicles(seat)
         resolveStack()
         guard !finished, players[seat].alive else { return }
@@ -1866,6 +1867,7 @@ extension EngineGame {
             battlefield[index].blocked = false
             if !battlefield[index].has(.vigilance) { battlefield[index].tapped = true }
         }
+        refreshStatics()
         note(seat, "útočí: " + assignment.map { entry in
             "\(battlefield.first { $0.id == entry.id }.map { cards[$0.card].name } ?? "?") na \(names[entry.defender])"
         }.joined(separator: ", "))
@@ -2017,6 +2019,7 @@ extension EngineGame {
             battlefield[index].blockedBy = []
             battlefield[index].blocked = false
         }
+        refreshStatics()
     }
 
     /// CR 702.2c, 702.19b: započítá se označené zranění; zbývající smrtelné zranění může deathtouch snížit na 1.

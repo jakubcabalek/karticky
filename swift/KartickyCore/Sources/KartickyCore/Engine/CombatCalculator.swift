@@ -121,6 +121,8 @@ public final class CombatCalculator {
     public let board: CombatBoard
     /// Karty na stole, kterým engine nerozumí celé: u nich výsledek nemusí sedět.
     public let unsupported: [String]
+    /// Z toho věty, které můžou změnit výsledek boje: tyhle je potřeba uživateli přiznat.
+    public let combatGaps: [CombatGap]
     /// Bytosti, jejichž síla a odolnost závisí na věcech mimo zadaný stůl.
     let guessedStats: [CardPrinting]
     let base: EngineGame
@@ -149,6 +151,7 @@ public final class CombatCalculator {
             game.players[seat].library = Array(repeating: game.cards.count - 1, count: 60)
         }
         var unsupported: [String] = []
+        var combatGaps: [CombatGap] = []
         // Nejdřív to, co na ničem neleží, pak aury a vybavení (potřebují hostitele).
         let ordered = board.pieces.filter { $0.attachedTo == nil } + board.pieces.filter { $0.attachedTo != nil }
         var commanderSlots: [Int: Int] = [:]
@@ -156,7 +159,11 @@ public final class CombatCalculator {
         var pieceOf: [Int: Int] = [:]
         for piece in ordered {
             let model = EngineCard(piece.card)
-            if model.support != .full, !unsupported.contains(model.name) { unsupported.append(model.name) }
+            if model.support != .full, !unsupported.contains(model.name) {
+                unsupported.append(model.name)
+                let sentences = model.combatUnread
+                if !sentences.isEmpty { combatGaps.append(CombatGap(card: model.name, sentences: sentences)) }
+            }
             game.cards.append(model)
             var slot: Int?
             if piece.commander {
@@ -201,6 +208,7 @@ public final class CombatCalculator {
         base = game
         guessedStats = guessed
         self.unsupported = unsupported
+        self.combatGaps = combatGaps
         self.permanentOf = permanentOf
         self.pieceOf = pieceOf
     }
