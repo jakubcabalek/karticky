@@ -58,10 +58,11 @@ struct HandPhotoButton: View {
     private func read(_ data: Data) async {
         reading = true
         defer { reading = false }
-        let frames = await Task.detached(priority: .userInitiated) { CardImageReader.cards(inPhoto: data) }.value
+        let artwork = await ArtIndexStore.shared.load()
+        let frames = await Task.detached(priority: .userInitiated) { CardImageReader.cards(inPhoto: data, index: artwork) }.value
         var cards: [CardPrinting] = []
         for frame in frames {
-            let result = await identifyScan(lines: frame.lines, lookup: .scryfall)
+            let result = await identifyScan(lines: frame.lines, art: frame.art, lookup: .scryfall)
             if result.status != .notFound, let printing = result.printing { cards.append(printing) }
         }
         done(cards, max(frames.count, 1) - cards.count)

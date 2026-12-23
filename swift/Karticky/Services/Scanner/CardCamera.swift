@@ -1,19 +1,13 @@
 import AVFoundation
 import CoreImage
+import KartickyCore
 import SwiftUI
 import UIKit
 import Vision
 
-/// Co kamera přečetla z jednoho snímku: řádky textu karty shora dolů. Prázdné = karta v záběru není.
-struct CameraFrame: Sendable {
-    var lines: [String]
-    /// Karta byla nalezena jako obdélník (jinak se četl střed záběru).
-    var cardFound: Bool
-}
-
 /// Živá kamera přes celou obrazovku (převzato z `modules/card-scanner/ios/CardLiveScannerView`):
-/// několikrát za vteřinu najde v záběru obdélník karty, srovná ho a přečte text ve všech
-/// latinkových jazycích karet (it, de, fr, es, pt, en). Fotit se nic nemusí.
+/// několikrát za vteřinu najde v záběru kartu, srovná ji, pozná ilustraci a přečte jméno, typ a řádek
+/// s číslem (`CardImageReader`). Fotit se nic nemusí.
 struct CardCamera: UIViewRepresentable {
     var isActive: Bool
     var torch: Bool
@@ -59,6 +53,8 @@ final class CardCameraView: UIView {
         reader.onFrame = { [weak self] frame in
             Task { @MainActor in self?.onFrame?(frame) }
         }
+        let reader = reader
+        Task.detached(priority: .userInitiated) { reader.setIndex(await ArtIndexStore.shared.load()) }
     }
 
     @available(*, unavailable)
@@ -76,6 +72,8 @@ final class CardCameraView: UIView {
             reader.stop()
             return
         }
+        // V testech kamera není; odpověď „nepovoleno“ by podle načasování změnila snímky obrazovek.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
             Task { @MainActor in
                 guard let self else { return }
@@ -116,12 +114,17 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
     var onTorchUnavailable: (@Sendable () -> Void)?
     private let ciContext = CIContext()
     private var configured = false
-    private var busy = false
     private var lastFrame = Date.distantPast
     private var device: AVCaptureDevice?
+    /// Index ilustrací; než se načte (nebo když není), čte se jen text.
+    private var index: ArtIndex?
 
-    /// Snímků za vteřinu, které se čtou (OCR je pomalé, víc nepomůže).
-    private let interval: TimeInterval = 0.25
+    /// Nejkratší odstup čtených snímků, ať telefon zbytečně nehřeje.
+    private let interval: TimeInterval = 0.15
+
+    func setIndex(_ index: ArtIndex?) {
+        queue.async { self.index = index }
+    }
 
     func start() {
         sessionQueue.async {
@@ -175,7 +178,6 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         guard !configured else { return }
         configured = true
         session.beginConfiguration()
-        session.sessionPreset = .hd1920x1080
         guard
             let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
             let input = try? AVCaptureDeviceInput(device: device),
@@ -186,15 +188,18 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         }
         self.device = device
         session.addInput(input)
+        // Řádek s číslem má na kartě výšku asi 1 mm: ve Full HD je to 8 bodů, ve 4K dvakrát tolik.
+        session.sessionPreset = session.canSetSessionPreset(.hd4K3840x2160) ? .hd4K3840x2160 : .hd1920x1080
         if (try? device.lockForConfiguration()) != nil {
             if device.isFocusModeSupported(.continuousAutoFocus) { device.focusMode = .continuousAutoFocus }
             // Karta je kousek od objektivu: ostřit hlavně na blízko.
             if device.isAutoFocusRangeRestrictionSupported { device.autoFocusRangeRestriction = .near }
+            device.videoZoomFactor = Self.zoom(for: device)
             device.unlockForConfiguration()
         }
         let output = AVCaptureVideoDataOutput()
         output.alwaysDiscardsLateVideoFrames = true
-        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+        output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
         output.setSampleBufferDelegate(self, queue: queue)
         if session.canAddOutput(output) { session.addOutput(output) }
         if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
@@ -204,39 +209,29 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         session.commitConfiguration()
     }
 
+    /// Přiblížení, při kterém karta vyplní rámeček na nejkratší vzdálenost, na kterou objektiv zaostří.
+    /// Novější telefony ostří až od 20–24 cm; bez přiblížení člověk kartu přisune blíž a text je rozmazaný.
+    private static func zoom(for device: AVCaptureDevice) -> CGFloat {
+        let minimum = Double(device.minimumFocusDistance) // mm, neznámá = −1
+        let view = Double(device.activeFormat.videoFieldOfView) * .pi / 180
+        guard minimum > 0, view > 0 else { return 1 }
+        // Karta (88 mm) má zabrat asi 45 % delší strany snímku.
+        let distance = 88 / 0.45 / (2 * tan(view / 2))
+        return min(CGFloat(max(1, minimum / distance)), 2.5, device.maxAvailableVideoZoomFactor)
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard !busy, Date().timeIntervalSince(lastFrame) >= interval,
-              let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer)
-        else { return }
-        busy = true
+        guard Date().timeIntervalSince(lastFrame) >= interval, let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         lastFrame = Date()
-        defer { busy = false }
 
         let frame = CIImage(cvPixelBuffer: pixelBuffer)
-        if let card = straightenedCard(frame) {
-            onFrame?(CameraFrame(lines: Self.readLines(card, region: nil), cardFound: true))
+        if let card = CardImageReader.findCard(in: frame).flatMap({ CardImageReader.straighten(frame, $0, context: ciContext) }) {
+            onFrame?(CardImageReader.read(card, index: index, context: ciContext))
         } else {
             // Bez obdélníku (karta v obalu, odlesk): přečte se střed záběru, kde je rámeček.
             let region = CGRect(x: 0.15, y: 0.2, width: 0.7, height: 0.6)
             guard let image = ciContext.createCGImage(frame, from: frame.extent) else { return }
-            onFrame?(CameraFrame(lines: Self.readLines(image, region: region), cardFound: false))
+            onFrame?(CameraFrame(lines: CardImageReader.readLines(image, region: region), cardFound: false))
         }
-    }
-
-    private func straightenedCard(_ frame: CIImage) -> CGImage? {
-        let rectangles = VNDetectRectanglesRequest()
-        rectangles.minimumAspectRatio = 0.6 // karta 63 × 88 mm ≈ 0,72
-        rectangles.maximumAspectRatio = 0.85
-        rectangles.minimumSize = 0.3
-        rectangles.minimumConfidence = 0.6
-        rectangles.quadratureTolerance = 25
-        rectangles.maximumObservations = 1
-        try? VNImageRequestHandler(ciImage: frame, options: [:]).perform([rectangles])
-        guard let card = rectangles.results?.first else { return nil }
-        return CardImageReader.straighten(frame, card, context: ciContext)
-    }
-
-    private static func readLines(_ image: CGImage, region: CGRect?) -> [String] {
-        CardImageReader.readLines(image, region: region)
     }
 }

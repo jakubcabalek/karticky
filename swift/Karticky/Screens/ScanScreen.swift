@@ -6,11 +6,14 @@ import SwiftUI
 /// Skenování balíčku (docs/redesign/Skenovat.dc.html): živá kamera přes celou obrazovku,
 /// karty se přikládají jedna po druhé a ukládají samy do zvoleného cíle. Cíl jde vybrat pro celou
 /// dávku (Nový balíček, existující balíček, Sbírka, Chci) nebo „Vybrat u každé karty“.
-/// Poslední karta jde hned upravit (foil, jiná edice nebo jazyk, jiný cíl, vrátit).
+/// Další karta jde položit rovnou na předchozí, vyndávat se nemusí nic.
+/// Poslední karta jde hned upravit (počet kusů, foil, jiná edice nebo jazyk, jiná karta, vrátit), starší
+/// po ťuknutí v pásu naskenovaných karet.
 /// Rychlý režim („Rychle, bez zastavení“): každá karta se hned zapíše do knihovny, nic se neptá
 /// a přes rámeček se na chvíli ukáže potvrzení, co se přečetlo a kam to šlo.
 struct ScanScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appLinks) private var links
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scan: ScanController
@@ -55,7 +58,7 @@ struct ScanScreen: View {
                             panel
                         }
                     }
-                    .scrollBounceBehavior(.basedOnSize)
+                    .sharpTopEdge()
                     .defaultScrollAnchor(.bottom)
                 } else {
                     VStack(spacing: 12) {
@@ -70,7 +73,7 @@ struct ScanScreen: View {
             .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { shortScreen = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $reviewing) {
-                DeckScannedScreen(scan: scan) { dismiss() }
+                DeckScannedScreen(scan: scan, onSaved: close)
             }
         }
         // Kamera je vždy tmavá; sdílené části (řádek karty, tlačítka) berou barvy z prostředí.
@@ -79,7 +82,8 @@ struct ScanScreen: View {
         .sensoryFeedback(.success, trigger: scan.batch.items.count) { old, new in new > old }
         .onAppear { scan.model = model }
         .environment(\.cardZoomChanged, { isZoomed in scan.paused = isZoomed })
-        .task(id: scan.batch.items.count) { await confirmLastCard() }
+        .onChange(of: scan.batch.items.count) { old, new in if new > old { confirmLastCard() } }
+        .task(id: confirmedId) { await hideConfirmation() }
         .confirmationDialog("Rozdělané skenování", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Nechat na později") { dismiss() }
             Button("Zahodit naskenované karty", role: .destructive) {
@@ -209,16 +213,6 @@ struct ScanScreen: View {
         }
     }
 
-    /// Potvrzení poslední karty přes rámeček na 1,8 s, se zvukem. Další karta ho nahradí.
-    private func confirmLastCard() async {
-        guard let item = scan.batch.items.last, item.id != confirmedId, scan.waitingForChoice == nil else { return }
-        AudioServicesPlaySystemSound(1057)
-        withAnimation(.spring(duration: 0.25)) { confirmedId = item.id }
-        try? await Task.sleep(for: .milliseconds(1800))
-        guard !Task.isCancelled, confirmedId == item.id else { return }
-        withAnimation(.easeOut(duration: 0.3)) { confirmedId = nil }
-    }
-
     private func targetButton(_ title: LocalizedStringKey, systemImage: String, _ target: ScanTarget) -> some View {
         Button {
             scan.setTarget(target)
@@ -289,7 +283,37 @@ struct ScanScreen: View {
 
 }
 
+private extension View {
+    /// Posouvaný obsah nad kamerou: končí ostře pod stavovým řádkem (od iOS 26 systém okraj rozmazává)
+    /// a pruží, jen když se nevejde.
+    @ViewBuilder func sharpTopEdge() -> some View {
+        let content = scrollBounceBehavior(.basedOnSize)
+        if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .top).clipped() } else { content.clipped() }
+    }
+}
+
 extension ScanScreen {
+    /// Potvrzení právě přidané karty přes rámeček na 1,8 s, se zvukem. Další karta ho nahradí.
+    /// Při návratu k rozdělané dávce se neukazuje.
+    private func confirmLastCard() {
+        guard let item = scan.batch.items.last, item.id != confirmedId, scan.waitingForChoice == nil else { return }
+        AudioServicesPlaySystemSound(1057)
+        withAnimation(.spring(duration: 0.25)) { confirmedId = item.id }
+    }
+
+    private func hideConfirmation() async {
+        guard confirmedId != nil else { return }
+        try? await Task.sleep(for: .milliseconds(1800))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeOut(duration: 0.3)) { confirmedId = nil }
+    }
+
+    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
+    private func close(opening deckId: String?) {
+        dismiss()
+        if let deckId { links.openDeck(deckId) }
+    }
+
     // MARK: - Panel dole
 
     private var panel: some View {
@@ -297,12 +321,17 @@ extension ScanScreen {
             if let waiting = scan.waitingForChoice {
                 ChoosePanel(item: waiting, decks: model.library.decks) { destination in
                     scan.choose(destination, for: waiting.id)
+                } onReplace: {
+                    scan.replace(waiting.id, with: $0)
+                } onLoadAlternatives: {
+                    try await scan.loadAlternatives(waiting.id)
                 } onDiscard: {
                     scan.remove(waiting.id)
                 }
             } else if let item = scan.lastItem {
                 LastCardPanel(
                     item: item, destination: item.destination.map(destinationTitle),
+                    onQuantity: { scan.setQuantity($0, for: item.id) },
                     onFoil: { scan.toggleFoil(item.id) }, onReplace: { scan.replace(item.id, with: $0) },
                     onLoadAlternatives: { try await scan.loadAlternatives(item.id) },
                     onUndo: { scan.remove(item.id) }
@@ -332,24 +361,47 @@ extension ScanScreen {
         .padding(.bottom, 8)
     }
 
+    /// Naskenované karty od poslední; ťuknutím se karta ukáže v panelu a jde opravit.
     private var recentStrip: some View {
-        let recent = Array(scan.batch.items.suffix(5).reversed())
-        let more = scan.batch.items.count - recent.count
-        return HStack(spacing: 8) {
-            ForEach(recent) { item in
-                CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
-                    .frame(width: 40)
-                    .overlay(alignment: .bottomTrailing) { LanguageBadge(item.card.lang).offset(x: 4, y: 4) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 8) {
+                ForEach(scan.batch.items.reversed()) { item in
+                    let selected = item.id == scan.lastItemId
+                    Button { scan.select(item.id) } label: {
+                        CardImage(url: item.card.imageSmall, name: item.card.printedName ?? item.card.name)
+                            .frame(width: 40)
+                            .overlay(alignment: .bottomTrailing) { LanguageBadge(item.card.lang).offset(x: 4, y: 4) }
+                            .overlay(alignment: .topTrailing) { stripBadge(item) }
+                            .opacity(selected ? 1 : 0.6)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.card.printedName ?? item.card.name)
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                    .accessibilityHint("Ukáže kartu, ať jde opravit.")
+                }
             }
-            if more > 0 {
-                Text("+ \(more) dalších")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color.white.opacity(0.68))
-            }
-            Spacer(minLength: 0)
+            .padding(.vertical, 5)
+            .padding(.trailing, 6)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Posledních \(recent.count) karet")
+        .frame(height: 68)
+        .scrollClipDisabled()
+    }
+
+    /// Víc kusů, nebo vykřičník u karty ke kontrole.
+    @ViewBuilder private func stripBadge(_ item: ScanItem) -> some View {
+        if item.checkReason != nil {
+            Image(systemName: "exclamationmark.circle.fill")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(.black, Color(hex: 0xF0B85A))
+                .font(.footnote)
+                .offset(x: 4, y: -4)
+        } else if item.quantity > 1 {
+            Text(verbatim: "\(item.quantity)×")
+                .font(.caption2.weight(.bold))
+                .padding(.horizontal, 4)
+                .background(Capsule().fill(.black.opacity(0.8)))
+                .offset(x: 4, y: -4)
+        }
     }
 
     private var footer: some View {
@@ -358,7 +410,7 @@ extension ScanScreen {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
         return layout {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Naskenováno: \(scan.batch.cardCount) karet")
+                Text(verbatim: "Naskenováno: " + cardCount(scan.batch.cardCount))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.white)
                 Text(footerDetail)
@@ -368,14 +420,14 @@ extension ScanScreen {
             Spacer(minLength: 0)
             Button(scan.batch.target.isQuick || scan.batch.items(for: .newDeck).isEmpty ? "Hotovo" : "Hotovo, uložit balíček") {
                 if scan.batch.target.isQuick {
-                    scan.finishQuick()
-                    dismiss()
+                    close(opening: scan.finishQuick())
                 } else {
                     reviewing = true
                 }
             }
             .buttonStyle(.gold)
-            .disabled(scan.waitingForChoice != nil)
+            // Poslední přečtená karta se ještě dohledává: až pak je dávka celá.
+            .disabled(scan.waitingForChoice != nil || scan.isIdentifying)
         }
     }
 
@@ -398,6 +450,7 @@ extension ScanScreen {
 private struct LastCardPanel: View {
     let item: ScanItem
     let destination: String?
+    let onQuantity: (Int) -> Void
     let onFoil: () -> Void
     let onReplace: (CardPrinting) -> Void
     let onLoadAlternatives: @MainActor () async throws -> Int
@@ -407,19 +460,27 @@ private struct LastCardPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScannedCardRow(item: item)
-            HStack {
+            // Velké písmo: cíl nad počtem kusů, vedle sebe by se lámal po písmenech.
+            let row = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            row {
                 if let destination {
                     Label("Přidáno: \(destination)", systemImage: "checkmark.circle.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Color.kartickyPositive)
                 }
-                Spacer()
-                if let price = entryPrice(
-                    CardEntry(key: item.id, card: item.card, quantity: 1, finish: item.finish, addedAt: nil), .eur
-                ) {
-                    Text(formatPrice(price, .eur))
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color.white)
+                HStack {
+                    Spacer(minLength: 0)
+                    ScanQuantity(quantity: item.quantity, onChange: onQuantity)
+                    if let price = entryPrice(
+                        CardEntry(key: item.id, card: item.card, quantity: 1, finish: item.finish, addedAt: nil), .eur
+                    ) {
+                        Text(formatPrice(price, .eur))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Color.white)
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
             }
             let layout = typeSize.isAccessibilitySize
@@ -442,6 +503,8 @@ private struct ChoosePanel: View {
     let item: ScanItem
     let decks: [Deck]
     let onChoose: (ScanDestination) -> Void
+    let onReplace: (CardPrinting) -> Void
+    let onLoadAlternatives: @MainActor () async throws -> Int
     let onDiscard: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -470,9 +533,15 @@ private struct ChoosePanel: View {
                 .disabled(decks.isEmpty)
             }
             .buttonStyle(ScanChipStyle(wide: true))
-            Button("Zahodit", systemImage: "xmark", role: .destructive, action: onDiscard)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.68))
+            let actions = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            actions {
+                AlternativesMenu(item: item, onReplace: onReplace, onLoad: onLoadAlternatives)
+                Spacer(minLength: 0)
+                Button("Zahodit", systemImage: "xmark", role: .destructive, action: onDiscard)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Color.white.opacity(0.68))
+            }
         }
     }
 }

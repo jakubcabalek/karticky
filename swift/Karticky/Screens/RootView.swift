@@ -72,7 +72,8 @@ struct RootView: View {
         .tint(.kartickyAccent)
         .environment(\.appLinks, links)
         .fullScreenCover(isPresented: $scanning) {
-            ScanScreen()
+            // Vložená obrazovka prostředí záložek nezdědí, odkazy dostane zvlášť.
+            ScanScreen().environment(\.appLinks, links)
         }
         .sensoryFeedback(.selection, trigger: tab)
     }

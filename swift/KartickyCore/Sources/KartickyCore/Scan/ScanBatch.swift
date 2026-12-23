@@ -47,11 +47,14 @@ public struct ScanItem: Codable, Hashable, Sendable, Identifiable {
     /// Stejná karta v jiných edicích a jazycích.
     public var alternatives: [CardPrinting]
     public var scannedAt: String
+    /// Edice je jen odhad: karta sedí na víc tisků stejně. `nil` = ne (volitelné kvůli starším dávkám).
+    public var editionGuessed: Bool?
 
     public init(
         id: String, card: CardPrinting, finish: Finish = .nonfoil, quantity: Int = 1, destination: ScanDestination?,
-        checkReason: String? = nil, alternatives: [CardPrinting] = [], scannedAt: String
+        checkReason: String? = nil, alternatives: [CardPrinting] = [], scannedAt: String, editionGuessed: Bool? = nil
     ) {
+        self.editionGuessed = editionGuessed
         self.id = id
         self.card = card
         self.finish = finish
@@ -84,7 +87,8 @@ public struct ScanBatch: Codable, Hashable, Sendable {
         let item = ScanItem(
             id: id, card: card, finish: foil ? .foil : .nonfoil, destination: target.destination,
             checkReason: result.status == .found ? nil : (result.reason ?? "Nejistý sken"),
-            alternatives: result.alternatives, scannedAt: now
+            alternatives: result.alternatives, scannedAt: now,
+            editionGuessed: result.editionGuessed ? true : nil
         )
         items.append(item)
         return item
@@ -99,13 +103,16 @@ public struct ScanBatch: Codable, Hashable, Sendable {
         items.removeAll { $0.id == id }
     }
 
-    /// Vymění kartu za jinou edici nebo jazyk; tím je zkontrolovaná.
+    /// Vymění kartu za jinou edici, jazyk nebo úplně jinou kartu; tím je zkontrolovaná.
     public mutating func replace(_ id: String, with card: CardPrinting) {
         update(id) { item in
             let old = item.card
-            item.alternatives = [old] + item.alternatives.filter { $0.id != card.id && $0.id != old.id }
+            // Tisky té špatně přečtené karty u jiné karty nemají co dělat.
+            let same = old.oracleId == nil || card.oracleId == nil || old.oracleId == card.oracleId
+            item.alternatives = same ? [old] + item.alternatives.filter { $0.id != card.id && $0.id != old.id } : []
             item.card = card
             item.checkReason = nil
+            item.editionGuessed = nil
         }
     }
 
@@ -133,15 +140,6 @@ public struct ScanBatch: Codable, Hashable, Sendable {
 
     /// Obvyklé jazyky dávky (pro karty, u kterých jazyk nejde poznat), nejčastější první.
     public var preferredLanguages: [String] { languages.map(\.lang) }
-
-    /// Stejná karta znovu během pár vteřin = tentýž kus přečtený dvakrát (jednou z řádku,
-    /// jednou ze jména), ne druhý kus.
-    public func isRepeat(_ card: CardPrinting, at now: Date, within seconds: TimeInterval = 2.5) -> Bool {
-        guard let last = items.last, last.card.id == card.id,
-              let time = parseISODateWithFraction(last.scannedAt)
-        else { return false }
-        return now.timeIntervalSince(time) < seconds
-    }
 }
 
 /// Navržený velitel: jediná legendární bytost, jejíž barvy pokryjí barvy celého balíčku.

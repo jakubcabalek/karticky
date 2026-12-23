@@ -142,81 +142,6 @@ private func lookup(
     #expect(result.status == .uncertain)
 }
 
-// MARK: - Živá kamera
-
-@Test func liveScanNeedsRepeatedFrames() {
-    var state = LiveScanState()
-    let name = recogniseFrame(lines: ["Fulmine R", "Istantaneo"])
-    #expect(name.strength == .medium)
-    var accepted = 0
-    for second in [0.0, 0.3, 0.6, 0.9] {
-        let step = liveStep(state, key: name.key, strength: name.strength, now: second)
-        state = step.state
-        if step.accept { accepted += 1 }
-    }
-    #expect(accepted == 1)
-    // Kolísání OCR o písmeno je pořád stejná karta.
-    #expect(!liveStep(state, key: "name:fulmlne", strength: .medium, now: 1.2).accept)
-    // Karta zmizela a vrátila se: druhý kus.
-    state = liveStep(state, key: nil, strength: .low, now: 3).state
-    for second in [3.3, 3.6] { state = liveStep(state, key: name.key, strength: .medium, now: second).state }
-    #expect(liveStep(state, key: name.key, strength: .medium, now: 3.9).accept)
-    // Řádek se sběratelským číslem stačí dvakrát.
-    let line = recogniseFrame(lines: ["0123 R", "MH3 • DE"])
-    #expect(line.key == "line:mh3:123:de")
-    var lineState = LiveScanState()
-    lineState = liveStep(lineState, key: line.key, strength: .high, now: 0).state
-    #expect(liveStep(lineState, key: line.key, strength: .high, now: 0.3).accept)
-}
-
-/// Jeden snímek kamery: klíč z textu (nebo nic) a jestli je v rámečku vidět obdélník karty.
-private func frames(_ state: inout LiveScanState, _ steps: [(TimeInterval, String?, Bool)]) -> Int {
-    var accepted = 0
-    for (now, key, cardInFrame) in steps {
-        let strength: ScanStrength = key == nil ? .low : (key?.hasPrefix("line:") == true ? .high : .medium)
-        let step = liveStep(state, key: key, strength: strength, now: now, cardInFrame: cardInFrame)
-        state = step.state
-        accepted += step.accept ? 1 : 0
-    }
-    return accepted
-}
-
-@Test func cardLeftInFrameIsReadOnce() {
-    // Gray Merchant of Asphodel (UNF 75) leží v rámečku 8 s a trochu se hýbe: OCR čte střídavě
-    // řádek se sběratelským číslem a jméno, občas nic (odlesk) nebo jen obdélník karty.
-    let line = "line:unf:75:en"
-    let name = "name:gray merchant of asphodel"
-    var state = LiveScanState()
-    var steps: [(TimeInterval, String?, Bool)] = []
-    for tick in 0..<80 {
-        let now = Double(tick) / 10
-        let key: String? = switch tick % 7 {
-        case 0, 1, 4: line
-        case 2, 5: name
-        case 3: "name:gray rnerchant of asph0del"
-        default: nil
-        }
-        steps.append((now, key, tick % 7 != 6 || tick % 3 != 0))
-    }
-    // Výpadek OCR na 1,2 s (karta pořád v rámečku, ale nic nejde přečíst ani poznat obdélník).
-    steps += (0..<12).map { (8 + Double($0) / 10, nil, false) }
-    steps += [(9.3, name, true), (9.4, line, true), (9.5, line, true)]
-    #expect(frames(&state, steps) == 1)
-    #expect(state.waitingForRemoval)
-}
-
-@Test func secondCopyAfterRemovalIsReadAgain() {
-    let line = "line:unf:75:en"
-    var state = LiveScanState()
-    #expect(frames(&state, [(0, line, true), (0.1, line, true), (0.2, line, true), (2, line, true)]) == 1)
-    // Karta je pryč: prázdný rámeček 1,6 s odemkne skener.
-    #expect(frames(&state, (0..<17).map { (2.1 + Double($0) / 10, nil, false) }) == 0)
-    #expect(!state.waitingForRemoval)
-    // Druhý kus stejného tisku se zapíše jako další kus.
-    #expect(frames(&state, [(4, line, true), (4.1, line, true)]) == 1)
-    #expect(state.waitingForRemoval)
-}
-
 @Test func otherPrintingReplacesSavedCopyWithoutAddingOne() {
     let unf = card("gm-unf", "Gray Merchant of Asphodel", set: "unf", number: "75", oracle: "gm")
     let ths = card("gm-ths", "Gray Merchant of Asphodel", set: "ths", number: "89", oracle: "gm")
@@ -432,6 +357,19 @@ private func printing(
     #expect(old.printing?.id == "4ed")
     #expect(old.foil == false)
     #expect(old.alternatives.map(\.id).contains("new"))
+}
+
+/// Promo z Ultimate Masters má na kartě „UMA“, na Scryfallu je to edice „puma“.
+@Test func promoWithoutPrefixIsFoundByNumber() async {
+    let printings = [
+        printing("uma", set: "uma", number: "188", artist: "A", released: "2018-12-07"),
+        printing("puma", set: "puma", number: "U19", artist: "A", released: "2018-12-07"),
+    ]
+    let byName = lookup(names: ["blitzschlag": printings])
+    let promo = await identifyScan(lines: ["Blitzschlag", "Spontanzauber", "U19 M", "UMA • EN"], lookup: byName)
+    #expect(promo.printing?.id == "puma")
+    let regular = await identifyScan(lines: ["Blitzschlag", "Spontanzauber", "188/254 M", "UMA • EN"], lookup: byName)
+    #expect(regular.printing?.id == "uma")
 }
 
 @Test func foilFromStarAndFromBatchSwitch() async {

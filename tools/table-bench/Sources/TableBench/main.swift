@@ -9,12 +9,6 @@ import KartickyCore
 //   swift run -c release TableBench ~/karticky-table-bench/scenes [--json report.json]
 //       [--min-size 0.03] [--confidence 0.5] [--quadrature 30]
 
-/// Stub pro `CardImageReader.cards(inPhoto:)` (v aplikaci je v CardCamera.swift, jen pro iOS).
-struct CameraFrame: Sendable {
-    var lines: [String]
-    var cardFound: Bool
-}
-
 struct Truth: Decodable {
     struct Card: Decodable {
         var name: String
