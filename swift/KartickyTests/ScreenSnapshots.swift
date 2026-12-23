@@ -159,7 +159,7 @@ final class ScreenSnapshots: XCTestCase {
     func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
     func testDeckScanned() {
         verify {
-            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {} }
+            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) { _ in } }
         }
     }
     func testBoosterEmpty() { verify { BoosterOpeningScreen(booster: .preview(cards: 0), usesCamera: false) } }

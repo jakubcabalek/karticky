@@ -13,6 +13,7 @@ import SwiftUI
 /// a přes rámeček se na chvíli ukáže potvrzení, co se přečetlo a kam to šlo.
 struct ScanScreen: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appLinks) private var links
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scan: ScanController
@@ -72,7 +73,7 @@ struct ScanScreen: View {
             .onGeometryChange(for: Bool.self) { $0.size.height < 720 } action: { shortScreen = $0 }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $reviewing) {
-                DeckScannedScreen(scan: scan) { dismiss() }
+                DeckScannedScreen(scan: scan, onSaved: close)
             }
         }
         // Kamera je vždy tmavá; sdílené části (řádek karty, tlačítka) berou barvy z prostředí.
@@ -91,6 +92,12 @@ struct ScanScreen: View {
         } message: {
             Text("Naskenované karty zůstanou uložené, dokud je neuložíš nebo nezahodíš.")
         }
+    }
+
+    /// Uloženo: skener se zavře a nový balíček se rovnou otevře v Balíčcích.
+    private func close(opening deckId: String?) {
+        dismiss()
+        if let deckId { links.openDeck(deckId) }
     }
 
     // MARK: - Hlavička a cíl
@@ -398,8 +405,7 @@ extension ScanScreen {
             Spacer(minLength: 0)
             Button(scan.batch.target.isQuick || scan.batch.items(for: .newDeck).isEmpty ? "Hotovo" : "Hotovo, uložit balíček") {
                 if scan.batch.target.isQuick {
-                    scan.finishQuick()
-                    dismiss()
+                    close(opening: scan.finishQuick())
                 } else {
                     reviewing = true
                 }

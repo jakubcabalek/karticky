@@ -18,3 +18,22 @@ public func copiesInDeck(_ deck: Deck, _ card: CardPrinting) -> Int {
         $0.card.name.lowercased() == name || ($0.card.oracleId != nil && $0.card.oracleId == card.oracleId)
     })
 }
+
+/// Balíček už má plný počet kusů: další by ho udělal nelegálním.
+public func deckIsFull(_ deck: Deck, for card: CardPrinting) -> Bool {
+    deckCopyLimit(deck.deckFormat, card).map { copiesInDeck(deck, card) >= $0 } ?? false
+}
+
+/// Karta může být velitelem: legendární tvor, Background, nebo to o sobě říká.
+public func canBeCommander(_ card: CardPrinting) -> Bool {
+    let front = card.typeLine.components(separatedBy: " // ")[0]
+    return (front.contains("Legendary") && front.contains("Creature"))
+        || (card.oracleText ?? "").localizedCaseInsensitiveContains("can be your commander")
+        || front.contains("Background")
+}
+
+/// Kam karta v balíčku patří, když se neřekne jinak: do Commanderu bez velitele jde
+/// legendární tvor jako velitel, jinak vždy do hlavního balíčku.
+public func defaultBoard(_ deck: Deck, for card: CardPrinting) -> DeckBoard {
+    deck.deckFormat == .commander && deck.commander.isEmpty && canBeCommander(card) ? .commander : .main
+}

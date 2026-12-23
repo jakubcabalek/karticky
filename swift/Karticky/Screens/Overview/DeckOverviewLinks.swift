@@ -2,14 +2,17 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Přehledy přes všechny balíčky pod titulkem Balíčků, jako jeden řádek kapslí (posouvá se do strany),
-/// ať balíčky začínají hned pod ním: „Co koupit“ (co chybí na všechny balíčky), „Kolize“ (karta
-/// ve víc balíčcích, než kolik máš kusů) a „Postavit ze sbírky“. Každá kapsle jen, když je co ukázat.
+/// Kam se dá z Balíčků jít. Všechno přes jednu cestu, takže ťuknutí na záložku vrátí na seznam.
+enum DeckRoute: Hashable {
+    case deck(String)
+    case shopping, conflicts, build
+}
+
+/// Přehledy přes všechny balíčky pod titulkem Balíčků, vedle sebe a bez posouvání: „Co koupit“
+/// (co chybí na všechny balíčky), „Kolize“ (karta ve víc balíčcích, než kolik máš kusů)
+/// a „Postavit ze sbírky“. Každý jen, když je co ukázat.
 struct DeckOverviewLinks: View {
     @Environment(AppModel.self) private var model
-    @State private var showsConflicts = false
-    @State private var showsShopping = false
-    @State private var showsBuild = false
 
     var body: some View {
         let shopping = model.shoppingList
@@ -17,49 +20,31 @@ struct DeckOverviewLinks: View {
         // Bez obsahu nic (ani prázdný řádek, ten by v Balíčcích přidal mezeru).
         let canBuild = !model.library.collection.isEmpty
         if !shopping.items.isEmpty || !conflicts.isEmpty || canBuild {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    if !shopping.items.isEmpty {
-                        chip(
-                            "Co koupit", count: shopping.totalMissing, systemImage: "cart", tint: Color.kartickyPrice
-                        ) { showsShopping = true }
-                        .accessibilityLabel(Text(verbatim: "Co koupit: na všechny balíčky chybí \(cardsWord(shopping.totalMissing))"))
+            ShortcutBar {
+                if !shopping.items.isEmpty {
+                    NavigationLink(value: DeckRoute.shopping) {
+                        ShortcutLabel(title: "Co koupit", systemImage: "cart", count: shopping.totalMissing, tint: .kartickyPrice)
                     }
-                    if !conflicts.isEmpty {
-                        chip(
-                            "Kolize", count: conflicts.count, systemImage: "arrow.triangle.branch", tint: Color.kartickyWarning
-                        ) { showsConflicts = true }
-                        .accessibilityLabel(
-                            Text(verbatim: "Kolize mezi balíčky: \(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů")
+                    .accessibilityLabel(Text(verbatim: "Co koupit: na všechny balíčky chybí \(cardsWord(shopping.totalMissing))"))
+                }
+                if !conflicts.isEmpty {
+                    NavigationLink(value: DeckRoute.conflicts) {
+                        ShortcutLabel(
+                            title: "Kolize", systemImage: "arrow.triangle.branch", count: conflicts.count, tint: .kartickyWarning
                         )
                     }
-                    if canBuild {
-                        chip(
-                            "Postavit ze sbírky", count: nil, systemImage: "square.stack.3d.down.right", tint: Color.kartickyAccent
-                        ) { showsBuild = true }
-                        .accessibilityLabel(Text(verbatim: "Co poskládám ze sbírky"))
+                    .accessibilityLabel(
+                        Text(verbatim: "Kolize mezi balíčky: \(cardsWord(conflicts.count)) ve víc balíčcích, než máš kusů")
+                    )
+                }
+                if canBuild {
+                    NavigationLink(value: DeckRoute.build) {
+                        ShortcutLabel(title: "Postavit ze sbírky", systemImage: "square.stack.3d.down.right")
                     }
+                    .accessibilityLabel(Text(verbatim: "Co poskládám ze sbírky"))
                 }
             }
-            .scrollClipDisabled()
-            .navigationDestination(isPresented: $showsConflicts) { DeckConflictsScreen() }
-            .navigationDestination(isPresented: $showsShopping) { ShoppingListScreen() }
-            .navigationDestination(isPresented: $showsBuild) { BuildFromCollectionScreen() }
+            .buttonStyle(.plain)
         }
-    }
-
-    private func chip(
-        _ title: LocalizedStringKey, count: Int?, systemImage: String, tint: Color, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            KartickyChip(Text(title), leading: {
-                Image(systemName: systemImage).foregroundStyle(tint).accessibilityHidden(true)
-            }, badge: {
-                if let count {
-                    Text(verbatim: "\(count)").monospacedDigit().foregroundStyle(tint)
-                }
-            })
-        }
-        .buttonStyle(.plain)
     }
 }

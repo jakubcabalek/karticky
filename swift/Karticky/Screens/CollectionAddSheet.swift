@@ -68,7 +68,13 @@ struct CollectionAddSheet: View {
         case .searching where results.isEmpty:
             ProgressView("Hledám…").frame(maxWidth: .infinity).listRowBackground(Color.clear)
         case .failed(let message):
-            ContentUnavailableView("Hledání se nepovedlo", systemImage: "wifi.exclamationmark", description: Text(message))
+            ContentUnavailableView {
+                Label("Hledání se nepovedlo", systemImage: "wifi.exclamationmark")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Zkusit znovu") { Task { await search() } }.buttonStyle(.gold)
+            }
                 .listRowBackground(Color.clear)
         case .done where results.isEmpty:
             ContentUnavailableView.search(text: query).listRowBackground(Color.clear)

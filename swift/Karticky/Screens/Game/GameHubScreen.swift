@@ -10,13 +10,19 @@ import SwiftUI
 struct GameHubScreen: View {
     @Environment(GameModel.self) private var model
     @Environment(StatsModel.self) private var stats
-    /// Draft uložil balíček: přepne na Balíčky a otevře ho.
-    var openDeck: (String) -> Void = { _ in }
+    @Environment(\.appLinks) private var links
+    @Environment(\.tabReselected) private var tabReselected
 
+    @State private var path: [Route] = []
+    @State private var scroll = ScrollPosition(edge: .top)
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
     @State private var openingBooster = false
+
+    private enum Route: Hashable {
+        case combat, win, interaction, rules, stats
+    }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
     enum CounterStart: String, Identifiable {
@@ -25,35 +31,35 @@ struct GameHubScreen: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScreenHeader("Hra", lore: "U stolu s přáteli") { ProfileButton() }
+                    ScreenHeader("Hra") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
-                    NavigationLink { CombatCalculatorScreen() } label: {
+                    NavigationLink(value: Route.combat) {
                         HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { WinFinderScreen() } label: {
+                    NavigationLink(value: Route.win) {
                         HubRowLabel("Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy")
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { CardInteractionScreen() } label: {
+                    NavigationLink(value: Route.interaction) {
                         HubRowLabel(
                             "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově", systemImage: "arrow.left.arrow.right"
                         )
                     }
                     .buttonStyle(.plain)
-                    NavigationLink { RulesScreen() } label: {
+                    NavigationLink(value: Route.rules) {
                         HubRowLabel("Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed")
                     }
                     .buttonStyle(.plain)
                     Ornament("Kronika a trénink").padding(.top, 4)
-                    NavigationLink { StatsScreen() } label: {
+                    NavigationLink(value: Route.stats) {
                         HubRowLabel("Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill")
                     }
                     .buttonStyle(.plain)
@@ -67,14 +73,28 @@ struct GameHubScreen: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
+            .scrollPosition($scroll)
             .kartickyScreenBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .combat: CombatCalculatorScreen()
+                case .win: WinFinderScreen()
+                case .interaction: CardInteractionScreen()
+                case .rules: RulesScreen()
+                case .stats: StatsScreen()
+                }
+            }
+            .onChange(of: tabReselected) {
+                if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
+                path = []
+            }
         }
         .fullScreenCover(item: $counter) { start in
             LifeScreen(opensSetup: start == .setup) { counter = nil }
         }
         .fullScreenCover(isPresented: $drafting) {
-            DraftScreen(onSaved: openDeck)
+            DraftScreen(onSaved: links.openDeck)
         }
         .fullScreenCover(isPresented: $openingBooster) { BoosterOpeningScreen() }
         .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
