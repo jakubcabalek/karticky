@@ -30,7 +30,13 @@ struct RecordMatchSheet: View {
                 ScreenHeader("Zapsat hru", lore: "Jak bitva dopadla", compact: true)
                     .kartickyHeaderRow()
                 Section {
-                    DatePicker("Kdy", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                    // Výběr data si drží šířku podle dneška, i když ukazuje jiný den. Zarovnaný doprava stojí
+                    // vždy na stejném místě, i s velkým písmem, kdy je pod popiskem.
+                    LabeledContent("Kdy") {
+                        DatePicker("Kdy", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                            .labelsHidden()
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                     Picker("Formát", selection: $format) {
                         ForEach(GameFormat.allCases, id: \.self) { format in
                             Text(verbatim: format.label).tag(format)
