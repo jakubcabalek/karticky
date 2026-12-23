@@ -121,12 +121,11 @@ struct GameHubHero: View {
                     Button { open(.setup) } label: {
                         Text(inProgress ? "Nová hra" : "Nastavit")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.kartickyAccent)
+                            .foregroundStyle(Color.kartickyHeading)
                             .padding(.horizontal, 16)
                             // Pod sebou (velké písmo) stejně široké jako Hrát/Pokračovat.
                             .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 48)
-                            .background(Capsule().fill(Color.kartickyChip))
-                            .overlay(Capsule().strokeBorder(Color.kartickyGoldLine))
+                            .background(Capsule().fill(Color.kartickySurfaceRaised))
                             .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)

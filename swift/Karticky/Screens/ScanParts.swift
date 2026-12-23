@@ -134,6 +134,8 @@ struct ScanQuantity: View {
             Text(verbatim: "\(quantity)×")
                 .font(.subheadline.weight(.bold).monospacedDigit())
                 .foregroundStyle(Color.kartickyHeading)
+                .lineLimit(1)
+                .fixedSize()
                 .frame(minWidth: 28)
                 .accessibilityLabel("Počet kusů: \(quantity)")
             button("Přidat kus", "plus") { onChange(quantity + 1) }

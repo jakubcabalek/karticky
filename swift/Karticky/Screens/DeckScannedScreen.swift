@@ -72,7 +72,9 @@ struct DeckScannedScreen: View {
 
     private var summary: String {
         let price = formatPrice(batch.value(.eur), .eur)
-        return String(localized: "\(batch.cardCount) karet ve \(batch.languages.count) jazycích, hodnota \(price)")
+        let count = batch.languages.count
+        let languages = count == 1 ? "v 1 jazyce" : (count < 5 ? "ve" : "v") + " \(count) jazycích"
+        return "\(cardCount(batch.cardCount)) \(languages), hodnota \(price)"
     }
 
     private var suggestedName: String {
@@ -145,22 +147,28 @@ struct DeckScannedScreen: View {
 
     // MARK: - Kontrola
 
+    @ViewBuilder private func checkActions(_ item: ScanItem) -> some View {
+        Button("Ano", systemImage: "checkmark") { scan.confirm(item.id) }
+            .buttonStyle(ScanChipStyle(selected: true))
+        AlternativesMenu(
+            item: item,
+            onReplace: { scan.replace(item.id, with: $0) },
+            onLoad: { try await scan.loadAlternatives(item.id) }
+        )
+        Button("Vyřadit", systemImage: "trash") { scan.remove(item.id) }
+            .buttonStyle(ScanChipStyle())
+    }
+
     private var checkSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Ornament(verbatim: String(localized: "Zkontroluj \(batch.toCheck.count) karet"))
+            Ornament(verbatim: "Zkontroluj \(batch.toCheck.count) " + czechPlural(batch.toCheck.count, "kartu", "karty", "karet"))
             ForEach(batch.toCheck) { item in
                 VStack(alignment: .leading, spacing: 8) {
                     ScannedCardRow(item: item)
-                    HStack(spacing: 8) {
-                        Button("Ano", systemImage: "checkmark") { scan.confirm(item.id) }
-                            .buttonStyle(ScanChipStyle(selected: true))
-                        AlternativesMenu(
-                            item: item,
-                            onReplace: { scan.replace(item.id, with: $0) },
-                            onLoad: { try await scan.loadAlternatives(item.id) }
-                        )
-                        Button("Vyřadit", systemImage: "trash") { scan.remove(item.id) }
-                            .buttonStyle(ScanChipStyle())
+                    // Na úzkém displeji nebo s velkým písmem pod sebou, jinak se „Jiná edice“ zkrátí.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { checkActions(item) }
+                        VStack(alignment: .leading, spacing: 8) { checkActions(item) }
                     }
                 }
                 .padding(14)

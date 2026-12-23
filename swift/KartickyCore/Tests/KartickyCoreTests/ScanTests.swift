@@ -359,6 +359,19 @@ private func printing(
     #expect(old.alternatives.map(\.id).contains("new"))
 }
 
+/// Promo z Ultimate Masters má na kartě „UMA“, na Scryfallu je to edice „puma“.
+@Test func promoWithoutPrefixIsFoundByNumber() async {
+    let printings = [
+        printing("uma", set: "uma", number: "188", artist: "A", released: "2018-12-07"),
+        printing("puma", set: "puma", number: "U19", artist: "A", released: "2018-12-07"),
+    ]
+    let byName = lookup(names: ["blitzschlag": printings])
+    let promo = await identifyScan(lines: ["Blitzschlag", "Spontanzauber", "U19 M", "UMA • EN"], lookup: byName)
+    #expect(promo.printing?.id == "puma")
+    let regular = await identifyScan(lines: ["Blitzschlag", "Spontanzauber", "188/254 M", "UMA • EN"], lookup: byName)
+    #expect(regular.printing?.id == "uma")
+}
+
 @Test func foilFromStarAndFromBatchSwitch() async {
     let foilOnly = printing("f", set: "sld", number: "1", artist: "A", released: "2023-01-01", finishes: ["foil"])
     #expect(scannedFoil(foilOnly, ScanClues(footer: "")) == true)
