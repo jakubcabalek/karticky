@@ -364,7 +364,7 @@ myriad (kopie útočí na ostatní soupeře, `Permanent.exileAtEndOfCombat`), af
 
 ## Hraní v reakci: držené odstranění (CR 116.3, 506.4)
 
-`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje nebo vrací bytost (bez X), se ve vlastním tahu
+`EngineInstantSpeed.swift`: instant s jediným režimem, který ničí, zraňuje jen bytost nebo vrací bytost (bez X; zranění „any target“ se nedrží, burn ho posílá do hráče), se ve vlastním tahu
 nesesílá (`plan`) a `reserve` mu nechá manu. Obránce ho zahraje po vyhlášení útoku na útočníka (`respondToAttack`,
 `removalFocus` omezí cíle na bytosti útočící na něj), jinak na konci soupeřova tahu (`respondAtEndOfTurn` v `endTurn`).
 Kalkulačka boje se zadanými bloky (`scriptedBlocks`) odpovědi nehraje.

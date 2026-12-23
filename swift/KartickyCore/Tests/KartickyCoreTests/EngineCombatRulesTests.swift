@@ -297,6 +297,8 @@ private func enchant(_ game: EngineGame, _ aura: CardPrinting, on host: Permanen
     let shock = EngineCard(card("Zap", "Instant", "{R}", text: "Zap deals 3 damage to target creature."))
     #expect(game.heldForResponse(shock))
     #expect(!game.heldForResponse(EngineCard(card("Rot", "Sorcery", "{1}{B}", text: "Destroy target creature."))))
+    // Burn do libovolného cíle se nedrží: jinak ho Mono-Red Burn nikdy nepošle do hráče (regrese z forge-bench).
+    #expect(!game.heldForResponse(EngineCard(card("Shock", "Instant", "{R}", text: "Shock deals 2 damage to any target."))))
     // Obránce (hráč 1) má v ruce Zap a horu; útočník (hráč 0) útočí medvědem 3/3, další bytost 4/4 doma.
     let mountain = card("Mountain", "Basic Land — Mountain", text: "({T}: Add {R}.)")
     put(game, mountain, seat: 1)

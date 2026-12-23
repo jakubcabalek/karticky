@@ -10,7 +10,8 @@ extension EngineGame {
         return effects.contains { effect in
             switch effect {
             case .destroy(let filter, _, _), .bounce(let filter): filter.types.contains(.creature)
-            case .damage(_, .creature), .damage(_, .any): true
+            // Zranění, které smí i do hráče (Shock, Lightning Strike), se nedrží: burn ho potřebuje posílat do obličeje.
+            case .damage(_, .creature): true
             default: false
             }
         }
