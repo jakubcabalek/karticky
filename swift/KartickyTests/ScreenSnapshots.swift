@@ -120,9 +120,9 @@ final class ScreenSnapshots: XCTestCase {
             }
             .padding(8)
             .background(Color.black)
-            .environment(model)
-            // Stejný strop písma jako v počítadle (LifeScreen).
+            // Stejný strop velikosti písma jako LifeScreen.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .environment(model)
         }
     }
     private func panel(_ player: LifePlayer, page: PanelPage) -> PlayerPanel {
