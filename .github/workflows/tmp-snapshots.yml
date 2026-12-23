@@ -9,60 +9,50 @@ jobs:
   diff:
     runs-on: xcode-27
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        days: ['12', '11.8', '1', '0']
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: 8ef47db58cc78e537caa7e577509682e206e7b41
+          fetch-depth: 0
+          filter: blob:none
+          ref: ${{ github.event.pull_request.head.sha }}
           sparse-checkout: |
             /swift/
           sparse-checkout-cone-mode: false
       - run: brew install --quiet xcodegen
       - name: Testy
         run: |
+          sudo systemsetup -setusingnetworktime off || true
           printf '#!/bin/sh\nexit 0\n' > swift/Config/SwiftLint.sh
-          sed -i '' 's/addingTimeInterval(12 \* 86_400)/addingTimeInterval(${{ matrix.days }} * 86_400)/' swift/KartickyTests/ScreenSnapshots.swift
-          grep -n 'latest: played' swift/KartickyTests/ScreenSnapshots.swift
-          cd swift && xcodegen generate --quiet
+          F=swift/Karticky/Screens/Stats/RecordMatchSheet.swift
+          SNAP=swift/KartickyTests/__Snapshots__/ScreenSnapshots
+          cp $F "$RUNNER_TEMP/new.swift"
+          (cd swift && xcodegen generate --quiet)
           xcrun simctl create "Karticky CI" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-2
-          only=()
-          for t in RecordMatch; do only+=("-only-testing:KartickyTests/ScreenSnapshots/test$t"); done
-          xcodebuild test -project Karticky.xcodeproj -scheme Karticky -destination "platform=iOS Simulator,OS=27.2,name=Karticky CI" -resultBundlePath "$RUNNER_TEMP/r.xcresult" "${only[@]}" -quiet > "$RUNNER_TEMP/app.log" 2>&1 || true
-          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/r.xcresult" > "$RUNNER_TEMP/s.json"
-          python3 - "$RUNNER_TEMP/s.json" <<'PY'
-          import json, sys
-          d = json.load(open(sys.argv[1]))
-          print("SOUHRN", d.get("passedTests"), d.get("failedTests"))
-          for f in d.get("testFailures", []):
-              print("FAIL", f.get("testName"), " | ".join(l.strip() for l in f.get("failureText", "").splitlines() if "less than" in l))
-          PY
-          grep -iE "precision|size" "$RUNNER_TEMP/app.log" | sort | uniq -c | head -80
-      - name: Obrázky
-        if: always()
-        run: |
-          mkdir -p "$RUNNER_TEMP/a" && xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/a" > /dev/null
-          cd "$RUNNER_TEMP/a"
-          python3 - <<'PY'
-          import base64, json, os, subprocess
-          seen = {}
-          for t in json.load(open("manifest.json")):
-              name = t["testIdentifier"].split("/")[-1]
-              for a in t["attachments"]:
-                  kind = a["suggestedHumanReadableName"].split("_")[0]
-                  seen[(name, kind)] = seen.get((name, kind), 0) + 1
-                  if seen[(name, kind)] > 1 or kind.startswith("Complete"): continue
-                  if os.path.exists("o.jpg"): os.remove("o.jpg")
-                  print(a, subprocess.run(["file", a["exportedFileName"]], capture_output=True, text=True).stdout)
-                  subprocess.run(["sips", "-Z", "1300", "-s", "format", "jpeg", "-s", "formatOptions", "60", a["exportedFileName"], "--out", "o.jpg"], capture_output=True)
-                  if not os.path.exists("o.jpg"): continue
-                  data = base64.b64encode(open("o.jpg", "rb").read()).decode()
-                  print("IMG-BEGIN", name, kind)
-                  for i in range(0, len(data), 4000): print("B64", data[i:i+4000])
-          print("POCTY", seen)
+          X=(-project swift/Karticky.xcodeproj -scheme Karticky -destination "platform=iOS Simulator,OS=27.2,name=Karticky CI" -quiet)
+          build() { xcodebuild build-for-testing "${X[@]}" > "$RUNNER_TEMP/b.log" 2>&1 || { grep error: "$RUNNER_TEMP/b.log" | head; exit 1; }; }
+          run() {
+            rm -rf "$RUNNER_TEMP/r.xcresult"
+            xcodebuild test-without-building "${X[@]}" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -only-testing:KartickyTests/ScreenSnapshots/testRecordMatch > "$RUNNER_TEMP/a.log" 2>&1 || true
+            echo "SOUHRN $1 ($(date))"
+            xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/r.xcresult" | grep -oE '"result" : "[A-Za-z]+"|Snapshot [^ ]+ [a-z ]+|match 0[.0-9]+' | sort | uniq -c
+          }
+          past() { sudo date -v-2d >/dev/null; }
+          back() { sudo date -v+2d >/dev/null; }
+          git show 23246bac391adce6ccae2a2496d21539ffdb09cb:$F > $F
+          build; run "stare dnes"; past; run "stare 21. 12."; back
+          cp "$RUNNER_TEMP/new.swift" $F
+          build; run "nove dnes"
+          TEST_RUNNER_KARTICKY_RECORD_SNAPSHOTS=1 run "nahrat"
+          past; run "nove 21. 12. proti dnesni nahravce"; back
+          git status --short swift/KartickyTests
+          python3 - $SNAP/testRecordMatch.*.png <<'PY'
+          import base64, sys
+          for p in sys.argv[1:]:
+              data = base64.b64encode(open(p, "rb").read()).decode()
+              print("IMG-BEGIN", p.split("/")[-1])
+              for i in range(0, len(data), 4000): print("B64", data[i:i+4000])
+          print("IMG-END")
           PY

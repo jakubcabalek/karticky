@@ -154,10 +154,7 @@ final class ScreenSnapshots: XCTestCase {
     func testStatsBreakdowns() {
         verify { ScrollView { StatsBreakdowns(playerKey: "id:kuba", matches: StatsModel.preview().data.matches).padding(20) } }
     }
-    func testRecordMatch() {
-        let played = Date(timeIntervalSince1970: 1_796_800_000)
-        verify { RecordMatchSheet(date: played, latest: played.addingTimeInterval(12 * 86_400)) }
-    }
+    func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
 
     // MARK: - Ceny
 
