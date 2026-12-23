@@ -16,6 +16,14 @@ struct CombatKeywords: Hashable, Sendable {
     /// Cavalcade of Calamity: tvůj útočník se silou nejvýš `pingMaxPower` dá obránci `pingDamage` zranění.
     var pingMaxPower: Int?
     var pingDamage = 0
+    /// Shared Animosity: útočník +1/+0 za každého dalšího útočníka se společným typem bytosti.
+    var sharedAnimosity = false
+    /// Duelist's Heritage: při tvém útoku dostane nejlepší útočník double strike.
+    var heritage = false
+    /// Unnatural Growth: na začátku každého boje se síla a odolnost tvých bytostí zdvojnásobí.
+    var doublesAtCombat = false
+    /// Martial Impetus: když útočí očarovaná bytost, ostatní útočníci +1/+1.
+    var impetusBonus = 0
 
     var isEmpty: Bool { self == CombatKeywords() }
 }
@@ -23,6 +31,7 @@ struct CombatKeywords: Hashable, Sendable {
 enum CombatKeywordPatterns {
     static let word = Rx(#"(?:^|, )(battle cry|melee|mentor|training|dethrone|myriad)(?=$|,| \()"#)
     static let ping = Rx(#"^whenever a creature you control with power (\d+) or less attacks, ~ deals (\d+) damage to the player or planeswalker that creature is attacking\.$"#)
+    static let lieutenant = Rx(#"^lieutenant — as long as you control your commander, ~ gets \+(\d+)/\+(\d+) and other creatures you control get \+(\d+)/\+(\d+)(?: and have ([a-z ]+))?\.$"#)
     static let afflict = Rx(#"(?:^|, )afflict (\d+)"#)
 }
 
@@ -31,6 +40,31 @@ extension EngineCard {
     /// `true` = celý odstavec je přečtený (Cavalcade of Calamity); klíčová slova řádku dočte zbytek parseru.
     @discardableResult
     mutating func readCombatKeywords(_ text: String) -> Bool {
+        switch text {
+        case "whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.":
+            combatKeywords.sharedAnimosity = true
+            return true
+        case "whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.",
+             "whenever one or more creatures attack, have target attacking creature gain double strike until end of turn.":
+            combatKeywords.heritage = true
+            return true
+        case "at the beginning of each combat, double the power and toughness of each creature you control until end of turn.":
+            combatKeywords.doublesAtCombat = true
+            return true
+        case "whenever enchanted creature attacks, each other creature that's attacking one of your opponents gets +1/+1 until end of turn.":
+            combatKeywords.impetusBonus = 1
+            return true
+        default: break
+        }
+        if let match = CombatKeywordPatterns.lieutenant.first(text) {
+            var own = Anthem(power: Int(match[1]) ?? 0, toughness: Int(match[2]) ?? 0)
+            own.selfOnly = true
+            own.needsCommander = true
+            var team = Anthem(power: Int(match[3]) ?? 0, toughness: Int(match[4]) ?? 0, keywords: Abilities.parse(match[5]), othersOnly: true)
+            team.needsCommander = true
+            anthems += [own, team]
+            return true
+        }
         if let match = CombatKeywordPatterns.ping.first(text) {
             combatKeywords.pingMaxPower = Int(match[1])
             combatKeywords.pingDamage = Int(match[2]) ?? 1
@@ -57,6 +91,7 @@ extension EngineCard {
 extension EngineGame {
     /// Spouštěče klíčových slov po vyhlášení útoku (myriad vytvoří útočící kopie).
     func applyAttackKeywords(_ seat: Int, _ assignment: [(id: Int, defender: Int)]) {
+        applyTeamAttackBonuses(seat, assignment)
         // Cavalcade of Calamity: každý slabý útočník dá obránci zranění (planeswalkera zjednodušeně taky hráči).
         for pinger in battlefield where pinger.controller == seat && !pinger.abilitiesLost {
             let keywords = cards[pinger.card].combatKeywords
@@ -119,6 +154,42 @@ extension EngineGame {
         }
     }
 
+    /// Shared Animosity, Duelist's Heritage a Martial Impetus: bonusy útočníkům podle stolu.
+    private func applyTeamAttackBonuses(_ seat: Int, _ assignment: [(id: Int, defender: Int)]) {
+        let attackers = assignment.compactMap { entry in battlefield.first { $0.id == entry.id } }
+        for source in battlefield where !source.abilitiesLost {
+            let keywords = cards[source.card].combatKeywords
+            if keywords.sharedAnimosity && source.controller == seat {
+                for attacker in attackers {
+                    let types = cards[attacker.card].subtypes
+                    let kin = attackers.filter { $0.id != attacker.id && cards[$0.card].subtypes.contains(where: types.contains) }.count
+                    if kin > 0, let index = index(of: attacker.id) { battlefield[index].tempPower += kin }
+                }
+            }
+            if keywords.heritage && source.controller == seat,
+               let best = attackers.filter({ !$0.has(.doubleStrike) }).max(by: { $0.power < $1.power }), let index = index(of: best.id) {
+                battlefield[index].tempKeywords.insert(.doubleStrike)
+            }
+            if keywords.impetusBonus > 0, let host = source.attachedTo, attackers.contains(where: { $0.id == host }) {
+                for attacker in attackers where attacker.id != host && attacker.attacking != source.controller {
+                    guard let index = index(of: attacker.id) else { continue }
+                    battlefield[index].tempPower += keywords.impetusBonus
+                    battlefield[index].tempToughness += keywords.impetusBonus
+                }
+            }
+        }
+    }
+
+    /// Unnatural Growth: na začátku boje (i soupeřova) zdvojnásobí sílu a odolnost bytostí svého hráče.
+    func applyCombatDoubling() {
+        for source in battlefield where cards[source.card].combatKeywords.doublesAtCombat && !source.abilitiesLost {
+            for index in battlefield.indices where battlefield[index].controller == source.controller && battlefield[index].isCreature {
+                battlefield[index].tempPower += max(0, battlefield[index].power)
+                battlefield[index].tempToughness += max(0, battlefield[index].toughness)
+            }
+        }
+    }
+
     /// Afflict: zablokovaný útočník vezme obránci životy.
     func applyAfflict() {
         for attacker in battlefield where attacker.attacking != nil && !attacker.blockedBy.isEmpty {
@@ -133,4 +204,26 @@ extension EngineGame {
         let leaving = battlefield.filter(\.exileAtEndOfCombat).map(\.id)
         for id in leaving { remove(id, to: .nowhere) }
     }
+}
+
+// MARK: - Co z boje engine nepřečetl
+
+/// Karta na stole s větami, které engine nečte a které můžou změnit výsledek boje.
+public struct CombatGap: Sendable, Hashable {
+    public let card: String
+    public let sentences: [String]
+}
+
+private let combatWords = Rx(
+    #"(gets? [+-]\d|get [+-]x|power|toughness|first strike|double strike|deathtouch|trample|lifelink|indestructible|menace|flying|vigilance|reach|hexproof|protection|can't attack|can't block|can't be blocked|attacks|blocks|blocked|blocking|attacking|combat|damage|prevent|regenerate|-1/-1|\+1/\+1 counter)"#
+)
+
+/// Mění věta výsledek boje (síla a odolnost, schopnosti, omezení, bojové spouštěče, zranění)?
+func isCombatSentence(_ sentence: String) -> Bool {
+    combatWords.matches(sentence)
+}
+
+extension EngineCard {
+    /// Nepřečtené věty, které můžou změnit výsledek boje.
+    var combatUnread: [String] { unread.filter(isCombatSentence) }
 }
