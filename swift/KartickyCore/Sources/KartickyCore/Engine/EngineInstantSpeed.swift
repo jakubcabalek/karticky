@@ -66,6 +66,7 @@ extension EngineGame {
         for defender in opponents(of: attacker) where battlefield.contains(where: { $0.attacking == defender }) {
             castHeldRemoval(defender, attackersOn: defender)
             castHeldFlash(defender, why: "jako blokaře")
+            crewVehicles(defender, forBlock: true)
         }
     }
 

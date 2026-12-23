@@ -730,6 +730,7 @@ final class EngineGame {
         }
         if step <= .combat, going() {
             trigger(.beginCombat, of: seat)
+            returnCombatPhoenixes(seat)
             resolveStack()
             if going() { combat(seat) }
         }
@@ -1544,6 +1545,9 @@ final class EngineGame {
             let source = cards[permanent.card]
             if permanent.controller != seat {
                 if let effects = source.triggers[.opponentCasts] { push(effects, controller: permanent.controller, source: permanent.id) }
+                for watch in source.castWatches where watch.anyPlayer && watch.filter.matches(model) {
+                    push(watch.effects, controller: permanent.controller, source: permanent.id)
+                }
                 continue
             }
             for watch in source.castWatches where watch.filter.matches(model) {

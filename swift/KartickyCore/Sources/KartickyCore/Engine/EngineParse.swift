@@ -437,6 +437,15 @@ private func oneSided(_ text: String) -> Bool {
 
 /// Efekty z jedné věty nebo odstavce (malými písmeny, jméno karty jako „~“).
 func parseEffects(_ text: String) -> [Effect] {
+    switch text {
+    case "~ deals damage to target creature equal to the total number of instant and sorcery cards you own in exile and in your graveyard.":
+        return [.damage(.count(.graveyard(creaturesOnly: false, spellsOnly: true, all: false)), .creature(PermFilter(types: .creature)))]
+    case "you may tap or untap target permanent, then you may tap or untap another target permanent.", "tap or untap target permanent, then tap or untap another target permanent.":
+        return [.tapDown(2, stun: false)]
+    case "~ deals x damage divided as you choose among up to two target creatures and/or planeswalkers. if x is 6 or more, ~ deals twice x damage divided as you choose among them instead.":
+        return [.damage(.x, .creature(PermFilter(types: [.creature, .planeswalker])))]
+    default: break
+    }
     if text == "choose odd or even. exile each creature with mana value of the chosen quality." { return [.exileByParity] }
     if ["copy it. you may choose new targets for the copy.", "copy it. choose new targets for the copy.", "copy it."].contains(text) { return [.copySpell(1, own: true)] }
     if let themed = themeEffects(text) { return themed }
@@ -1372,6 +1381,7 @@ extension EngineCard {
         var text = paragraph
         if readCombatKeywords(paragraph) { return true }
         if readVehicle(paragraph) { return true }
+        if readForgeCards(paragraph) { return true }
         if let result = readStage1(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage2(&text, paragraph: paragraph, bullets: bullets) { return result }
         if let result = readStage3(&text, paragraph: paragraph, bullets: bullets) { return result }

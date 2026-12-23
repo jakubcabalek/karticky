@@ -22,6 +22,10 @@ extension EngineCard {
             anthems.append(anthem)
             return true
         }
+        if text == "you may remove a loyalty counter from a planeswalker you control rather than pay ~'s crew cost." {
+            crewByLoyalty = true
+            return true
+        }
         if let match = VehiclePatterns.crew.first(text) { crew = Int(match[1]) }
         return false
     }
@@ -29,16 +33,27 @@ extension EngineCard {
 
 extension EngineGame {
     /// Před útokem: osadí vozidla, která útočit smí, bytostmi, které by stejně neútočily (nové, nejslabší).
-    func crewVehicles(_ seat: Int) {
+    /// `forBlock`: obránce před blokováním osadí vozidlo, které je lepší blokař než bytosti, které ho osadí.
+    func crewVehicles(_ seat: Int, forBlock: Bool = false) {
         let vehicles = battlefield.filter {
-            $0.controller == seat && !$0.isCreature && !$0.tapped && !$0.sick && cards[$0.card].crew != nil && !$0.abilitiesLost
+            $0.controller == seat && !$0.isCreature && !$0.tapped && (forBlock || !$0.sick) && cards[$0.card].crew != nil && !$0.abilitiesLost
         }.sorted { $0.basePower > $1.basePower }
         for vehicle in vehicles {
             guard let need = cards[vehicle.card].crew else { continue }
+            // Heart of Kiran: místo crew stačí sundat věrnost z vlastního planeswalkera (nechá ho naživu).
+            if cards[vehicle.card].crewByLoyalty,
+               let walker = battlefield.first(where: { $0.controller == seat && $0.types.contains(.planeswalker) && $0.loyalty >= 2 }),
+               let index = index(of: walker.id) {
+                battlefield[index].loyalty -= 1
+                animate(vehicle.id, power: vehicle.basePower, toughness: vehicle.baseToughness, keywords: [])
+                note(seat, "osadí \(cards[vehicle.card].name) věrností \(cards[walker.card].name)")
+                continue
+            }
             let crewable = battlefield.filter { $0.controller == seat && $0.isCreature && !$0.tapped && !$0.pacified }
                 .sorted { lhs, rhs in
+                    if forBlock { return threat(lhs) < threat(rhs) }
                     // Nové bytosti napřed (útočit stejně nesmí), pak nejslabší.
-                    lhs.canAct != rhs.canAct ? !lhs.canAct : lhs.power < rhs.power
+                    return lhs.canAct != rhs.canAct ? !lhs.canAct : lhs.power < rhs.power
                 }
             var team: [Permanent] = []
             var total = 0
@@ -47,8 +62,14 @@ extension EngineGame {
                 total += creature.power
             }
             guard total >= need else { continue }
-            let lostPower = team.filter(\.canAct).reduce(0) { $0 + $1.power }
-            guard vehicle.basePower > lostPower else { continue }
+            if forBlock {
+                // Blokař: vozidlo musí být větší než všichni, kdo ho osadí dohromady.
+                let given = team.reduce(0) { $0 + $1.power + $1.toughness }
+                guard vehicle.basePower + vehicle.baseToughness > given else { continue }
+            } else {
+                let lostPower = team.filter(\.canAct).reduce(0) { $0 + $1.power }
+                guard vehicle.basePower > lostPower else { continue }
+            }
             for member in team {
                 guard let index = index(of: member.id) else { continue }
                 battlefield[index].tapped = true

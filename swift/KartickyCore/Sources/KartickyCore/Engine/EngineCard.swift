@@ -780,6 +780,8 @@ struct SpellFilter: Hashable, Sendable {
 struct CastWatch: Hashable, Sendable {
     var filter: SpellFilter
     var effects: [Effect]
+    /// „Whenever a player casts …“ (Niv-Mizzet, Parun): spustí i kouzlo soupeře.
+    var anyPlayer = false
 }
 
 /// Obecný spouštěč „whenever [a / another / one or more] [druh] [you control / an opponent controls] [enters / dies / attacks / becomes tapped]“.
@@ -810,6 +812,8 @@ enum SelfReduction: Hashable, Sendable {
     case fixed(Int, Count, atLeast: Int)
     /// Sleva o počet.
     case counted(Count)
+    /// Pevná sleva za obecné podmínky (Into the Story).
+    case conditional(Int, ActivationLimit)
 }
 
 
@@ -1168,6 +1172,10 @@ struct EngineCard: Sendable {
     /// Crew N (vozidla) a bonus vozidlu, které bytost osadí (Veteran Motorist).
     var crew: Int?
     var crewBonus: (power: Int, toughness: Int)?
+    /// Heart of Kiran: crew jde zaplatit věrností planeswalkera.
+    var crewByLoyalty = false
+    /// Arclight Phoenix: vrátí se na začátku boje po tolika instantech a sorcery v tahu.
+    var combatReturnSpells: Int?
     /// Cycling: náklad, za který jde kartu z ruky odhodit a líznout si (landcycling: místo líznutí země z knihovny).
     var cycling: EngineCost?
     /// Channel (CR 207.2c, slovo schopnosti): aktivované schopnosti karty v ruce s nákladem „discard ~“.

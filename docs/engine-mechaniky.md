@@ -384,3 +384,10 @@ Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zah
 - Vozidla (CR 702.122): `EngineCard.crew`, `crewVehicles` před útokem osadí vozidlo bytostmi, které by neútočily
   (nové napřed, pak nejslabší), když je vozidlo silnější než ztracení útočníci. Veteran Motorist (`crewBonus`),
   Depala („each Vehicle … as long as it's a creature“). Crew za věrnost (Heart of Kiran) a blokování vozidlem zatím ne.
+- Blokování vozidlem: obránce před blokováním osadí vozidlo (`crewVehicles(forBlock:)`), když je větší než bytosti, které ho osadí.
+  Heart of Kiran: crew za věrnost planeswalkera (`crewByLoyalty`, jen když mu zbydou aspoň dvě).
+- Arclight Phoenix: `combatReturnSpells`, návrat z hřbitova na začátku boje (`returnCombatPhoenixes`).
+- Niv-Mizzet, Parun: `CastWatch.anyPlayer` („whenever a player casts …“).
+- Into the Story: `SelfReduction.conditional`. Vantress Gargoyle: „defending player has …“ jako „an opponent has …“.
+- Beacon Bolt (počítá jen hřbitov, exil engine nesleduje), Hidden Strings (`.tapDown(2)`), Shatterskull Smashing
+  (X zranění jedné bytosti nebo planeswalkerovi, bez dělení a zdvojení).
