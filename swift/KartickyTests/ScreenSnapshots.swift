@@ -187,7 +187,11 @@ final class ScreenSnapshots: XCTestCase {
         verify { ScrollView { StatsBreakdowns(playerKey: "id:kuba", matches: StatsModel.preview().data.matches).padding(20) } }
     }
     func testRecordMatch() { verify { RecordMatchSheet(date: Date(timeIntervalSince1970: 1_796_800_000)) } }
+}
 
+// Druhá půlka snímků je v rozšíření ve stejném souboru: SwiftLint hlídá délku těla typu (250 řádků)
+// a složka referenčních snímků se jmenuje podle souboru, takže testy nejdou přesunout jinam.
+extension ScreenSnapshots {
     // MARK: - Ceny
 
     func testCollectionWithValue() async {
