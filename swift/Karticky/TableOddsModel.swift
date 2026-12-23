@@ -10,7 +10,7 @@ final class TableOddsModel {
     static let targetGames = 200
     /// Od tolika her se čísla ukazují a ukládají.
     static let minimumGames = 20
-    private static let batch = 10
+    private nonisolated static let batch = 10
     /// Na pomalém telefonu simulace skončí dřív, když už má aspoň polovinu her.
     private static let timeLimit: Duration = .seconds(60)
 
@@ -170,7 +170,7 @@ extension TableOddsModel {
         var game = LifeGame(players: 4, format: .commander, names: ["Eva", "Tomáš", "Kuba", "Bára"], now: "2026-12-09T20:00:00.000Z")
         let decks = [
             MatchDeck(id: "e1", name: "Edgar Markov", colors: ["W", "B", "R"]), MatchDeck(id: "t1", name: "Draci", colors: ["R"]),
-            MatchDeck(id: "atraxa", name: "Atraxa superfriends", colors: ["W", "U", "B", "G"]), MatchDeck(name: "Elfové od Báry"),
+            MatchDeck(id: "atraxa", name: "Atraxa superfriends", colors: ["W", "U", "B", "G"]), MatchDeck(name: "Elfové od Báry")
         ]
         for (index, deck) in decks.enumerated() { game.players[index].deck = deck }
         return TableOddsModel(

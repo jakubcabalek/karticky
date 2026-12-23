@@ -12,7 +12,6 @@ struct TableOddsScreen: View {
     @Environment(GameModel.self) private var model
     @Environment(StatsModel.self) private var stats
     @Environment(AppModel.self) private var library
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var editing: EditedSeat?
     @State private var confirmsStart = false
 
