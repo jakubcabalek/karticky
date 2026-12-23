@@ -1,6 +1,8 @@
 # Skripty karet pro engine
 
-Engine čte Oracle text obecnou gramatikou (`swift/KartickyCore/Sources/KartickyCore/Engine/EngineParse.swift`).
+Engine čte Oracle text obecnou gramatikou (`swift/KartickyCore/Sources/KartickyCore/Engine/`: efekty `EngineParse.swift`, vzory
+`EngineParsePatterns.swift`, cíle `EngineParseFilters.swift`, odstavce karty `EngineCardParagraphs*.swift`, spouštěče
+a posílení `EngineCardAbilities.swift`, cena a podmínky aktivace `EngineParseActivation.swift`).
 Věty, které nepřečte, se dají přepsat ručně v `swift/KartickyCore/Sources/KartickyCore/Resources/CardScripts/*.json`.
 
 ## Formát
