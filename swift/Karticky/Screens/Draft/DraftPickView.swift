@@ -111,7 +111,7 @@ struct DraftPickView: View {
                         Label("Rada", systemImage: "lightbulb.fill")
                             .font(.caption2.weight(.bold))
                             .labelStyle(.titleAndIcon)
-                            .foregroundStyle(Color(hex: 0x241708))
+                            .foregroundStyle(Color.kartickyOnAccent)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Capsule().fill(Color.kartickyAccent))

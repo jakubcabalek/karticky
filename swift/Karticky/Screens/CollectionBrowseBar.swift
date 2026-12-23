@@ -169,7 +169,7 @@ struct KartickySearchField: View {
         }
         .padding(.leading, 12)
         .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(light: 0xFBF4E3, dark: 0x221D19)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kartickySurfaceRaised))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
         .searchFieldDone(focused: $focused)
     }

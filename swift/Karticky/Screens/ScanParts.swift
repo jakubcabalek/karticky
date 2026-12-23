@@ -27,7 +27,7 @@ struct ScanConfirmation: View {
                 .foregroundStyle(.white, sure ? green : Color(hex: 0xD08A12))
             Text(status)
                 .font(.title3.weight(.bold))
-                .foregroundStyle(sure ? Color(hex: 0x6FCF8E) : Color(hex: 0xF0B85A))
+                .foregroundStyle(sure ? Color(hex: 0x4ED68A) : Color(hex: 0xF0B85A))
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
             CardImage(url: item.card.imageNormal ?? item.card.imageSmall, name: item.card.printedName ?? item.card.name)
@@ -40,15 +40,15 @@ struct ScanConfirmation: View {
             }
             Text(edition)
                 .font(.footnote)
-                .foregroundStyle(Color(hex: 0xD8C49C))
+                .foregroundStyle(Color.white.opacity(0.68))
                 .lineLimit(1)
             if let destination {
                 Text("→ \(destination)")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color(hex: 0x6FCF8E))
+                    .foregroundStyle(Color(hex: 0x4ED68A))
             }
         }
-        .foregroundStyle(Color(hex: 0xF3E6C8))
+        .foregroundStyle(Color.white)
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.black.opacity(0.72)))
         .accessibilityElement(children: .combine)
@@ -267,15 +267,15 @@ struct ScanChipStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .lineLimit(1)
-            .foregroundStyle(selected ? Color(hex: 0x241708) : Color.kartickyHeading)
+            .foregroundStyle(selected ? Color.kartickyOnAccent : Color.kartickyHeading)
             .padding(.horizontal, 12)
             .frame(maxWidth: wide ? .infinity : nil, minHeight: 44)
             .background {
                 Capsule().fill(selected ? AnyShapeStyle(LinearGradient(
-                    colors: [Color(hex: 0xEBC57E), Color(hex: 0xB9873C)], startPoint: .top, endPoint: .bottom
+                    colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
                 )) : AnyShapeStyle(Color.kartickyChip))
             }
-            .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.3), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

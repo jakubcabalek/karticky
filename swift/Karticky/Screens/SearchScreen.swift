@@ -93,7 +93,7 @@ struct SearchScreen: View {
         }
         .padding(.leading, 12)
         .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(light: 0xFBF4E3, dark: 0x221D19)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kartickySurfaceRaised))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
         .searchFieldDone(focused: $focused)
     }
@@ -438,7 +438,7 @@ struct SearchRow: View {
                         .foregroundStyle(Color.kartickyPositive)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(Color(hex: 0x6FCF8E, opacity: 0.14)))
+                        .background(Capsule().fill(Color(hex: 0x4ED68A, opacity: 0.14)))
                 }
             }
         }

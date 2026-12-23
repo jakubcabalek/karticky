@@ -47,7 +47,7 @@ struct LifeScreen: View {
             }
         }
         .padding(6)
-        .background(Color(hex: 0x0D0A08).ignoresSafeArea())
+        .background(Color(hex: 0x050608).ignoresSafeArea())
         .overlay { centerControls }
         .overlay(alignment: .center) {
             if game.winner != nil {
@@ -65,9 +65,9 @@ struct LifeScreen: View {
                     .font(.footnote.weight(.semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Capsule().fill(Color(hex: 0x120D09, opacity: 0.9)))
-                    .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
-                    .foregroundStyle(Color(hex: 0xF3EEE7))
+                    .background(Capsule().fill(Color(hex: 0x101217, opacity: 0.9)))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                    .foregroundStyle(Color.white)
                     .offset(y: 104)
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
@@ -159,9 +159,13 @@ struct LifeScreen: View {
                 Button {
                     withAnimation(.snappy) { controlsOpen = true }
                 } label: {
-                    ScanGem(size: 44).overlay {
-                        Image(systemName: "sparkles").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color(hex: 0x241708))
-                    }
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(Color.kartickyOnAccent)
+                        .frame(width: 46, height: 46)
+                        .background { GoldFill(cornerRadius: 23) }
+                        .overlay(Circle().strokeBorder(Color(hex: 0x050608), lineWidth: 3).padding(-3))
+                        .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ovládání hry")
@@ -260,12 +264,12 @@ struct GameControls: View {
         .padding(5)
         .background {
             Capsule()
-                .fill(Color(hex: 0x120D09, opacity: 0.88))
+                .fill(Color(hex: 0x101217, opacity: 0.88))
                 .background(.ultraThinMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(Color(hex: 0xD9A653, opacity: 0.55), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
                 .shadow(color: .black.opacity(0.5), radius: 15, y: 10)
         }
-        .foregroundStyle(Color(hex: 0xF3EEE7))
+        .foregroundStyle(Color.white)
         .environment(\.colorScheme, .dark)
     }
 

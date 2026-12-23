@@ -49,7 +49,7 @@ struct DeckScannedScreen: View {
                             Text("Ať víš, co máš").font(.footnote).foregroundStyle(Color.kartickyMuted)
                         }
                     }
-                    .tint(Color(hex: 0xC9923F))
+                    .tint(Color.kartickyAccent)
                 }
                 Button(deckItems.isEmpty ? "Uložit" : "Uložit balíček") { save() }
                     .buttonStyle(.gold)
