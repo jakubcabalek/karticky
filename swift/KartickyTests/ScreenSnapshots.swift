@@ -141,8 +141,8 @@ final class ScreenSnapshots: XCTestCase {
             NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) {} }
         }
     }
-    func testBoosterEmpty() { verify { BoosterOpeningScreen(booster: .preview(cards: 0)) } }
-    func testBoosterScanning() { verify { BoosterOpeningScreen(booster: .preview(cards: 3)) } }
+    func testBoosterEmpty() { verify { BoosterOpeningScreen(booster: .preview(cards: 0), usesCamera: false) } }
+    func testBoosterScanning() { verify { BoosterOpeningScreen(booster: .preview(cards: 3), usesCamera: false) } }
     func testBoosterHit() {
         let booster = BoosterOpeningModel.preview(cards: 4)
         let item = booster.scan.batch.items[3]

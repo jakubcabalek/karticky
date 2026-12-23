@@ -22,7 +22,11 @@ struct BoosterOpeningScreen: View {
     /// Souhrn se u jednoho boosteru sám otevře jen jednou; pak už jen tlačítkem.
     @State private var openedSummary: Bool
 
-    init(booster: BoosterOpeningModel = BoosterOpeningModel(), showsSummary: Bool = false) {
+    /// Snímky obrazovky kameru nezapínají: jestli ji simulátor povolí, se stroj od stroje liší.
+    private let usesCamera: Bool
+
+    init(booster: BoosterOpeningModel = BoosterOpeningModel(), showsSummary: Bool = false, usesCamera: Bool = true) {
+        self.usesCamera = usesCamera
         _booster = State(initialValue: booster)
         _showsSummary = State(initialValue: showsSummary)
         _revealed = State(initialValue: Set(booster.scan.batch.items.map(\.id)))
@@ -124,7 +128,7 @@ struct BoosterOpeningScreen: View {
     private var camera: some View {
         ZStack {
             CardCamera(
-                isActive: !scan.cameraDenied, torch: torch,
+                isActive: usesCamera && !scan.cameraDenied, torch: torch,
                 onFrame: { scan.handle($0) }, onDenied: { scan.cameraWasDenied() },
                 onTorchUnavailable: {
                     torch = false
