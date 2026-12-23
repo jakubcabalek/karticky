@@ -23,7 +23,7 @@ final class AppModel {
 
     @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private let clock: @Sendable () -> Date
-    @ObservationIgnored private var pendingSave: Task<Void, Never>?
+    @ObservationIgnored private let pendingSave = SaveDebouncer()
     /// Poslední rozběhnutý zápis. Zápisy jdou za sebou, starší nikdy nepřepíše novější.
     @ObservationIgnored private var lastWrite: Task<Void, Never>?
     /// Knihovna se od posledního zápisu změnila.
@@ -106,20 +106,13 @@ final class AppModel {
     }
 
     private func scheduleSave() {
-        pendingSave?.cancel()
-        let delay = saveDelay
-        pendingSave = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled else { return }
-            await self?.saveNow()
-        }
+        pendingSave.schedule(after: saveDelay) { [weak self] in await self?.saveNow() }
     }
 
     /// Okamžitý zápis (aplikace jde do pozadí). Nenačtená knihovna se nikdy neukládá:
     /// prázdná výchozí by přepsala uložená data.
     func saveNow() async {
-        pendingSave?.cancel()
-        pendingSave = nil
+        pendingSave.cancel()
         guard isLoaded, isDirty else {
             // Nic nového; počká se jen na zápis, který už běží.
             await lastWrite?.value
