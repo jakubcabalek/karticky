@@ -147,8 +147,12 @@ private func collectorNumber(_ line: String, strict: Bool = false) -> String? {
 public func printingClueScore(_ card: CardPrinting, _ clues: ScanClues, illustration: String? = nil) -> Int {
     var score = 0
     if let illustration, card.illustrationId == illustration { score += 4 }
-    if let number = clues.number, card.collectorNumber.lowercased() == number.lowercased() { score += 3 }
-    if let set = clues.set, card.set == set { score += 3 }
+    let sameNumber = (clues.number ?? clues.collectorLine?.number).map { card.collectorNumber.lowercased() == $0.lowercased() } ?? false
+    if sameNumber { score += 3 }
+    if let set = clues.set {
+        // Promo má na kartě kód své edice bez „p“ („UMA“ u puma/U19), rozliší ho až číslo.
+        if card.set == set { score += 3 } else if sameNumber, card.set == "p" + set { score += 1 }
+    }
     if let artist = card.artist {
         // Příjmení (poslední slovo jména), ať nevadí „Illus.“ nebo zkomolené křestní jméno.
         // Stejné křestní jméno („Christopher Rush“ a „Christopher Moeller“) tak nic nerozhodne.
