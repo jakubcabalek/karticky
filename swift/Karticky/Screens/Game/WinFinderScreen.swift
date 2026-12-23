@@ -89,7 +89,7 @@ struct WinFinderScreen: View {
             ForEach(board.hand) { item in
                 HStack(spacing: 12) {
                     CombatCardLabel(card: item.card, detail: item.card.typeLine)
-                    if let cost = item.card.manaCost { ManaDots(cost: cost, size: 14) }
+                    if !item.card.manaCost.isEmpty { ManaDots(cost: item.card.manaCost, size: 14) }
                     Button("Odebrat z ruky", systemImage: "minus.circle") { board.hand.removeAll { $0.id == item.id } }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
@@ -309,7 +309,7 @@ extension WinBoard {
         var board = sample
         board.table.players[1].life = 9
         board.table.pieces[1].card = board.table.pieces[0].card
-        board.table.pieces[1].card.name = "Storm Drake"
+        board.table.pieces[1].card.json["name"] = .string("Storm Drake")
         board.hand.removeLast()
         return board
     }

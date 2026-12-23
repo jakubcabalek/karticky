@@ -216,7 +216,7 @@ private struct WinReplySteps: View {
                 WinStepRow(number: plan.steps.count + index + 1, step: step)
             }
         } else {
-            Text("Takhle blokovat nejde.").font(.body).foregroundStyle(Color.kartickyDanger)
+            Text("Takhle blokovat nejde.").font(.body).foregroundStyle(Color.kartickyWarning)
         }
     }
 }
@@ -282,7 +282,7 @@ struct WinWalkthrough: View {
             big(Text(verbatim: step.text))
         case .blocks where plan.commonReply == nil:
             WinBlockPicker(plan: plan, blocks: $blocks)
-            if impossible { Text("Takhle blokovat nejde.").foregroundStyle(Color.kartickyDanger) }
+            if impossible { Text("Takhle blokovat nejde.").foregroundStyle(Color.kartickyWarning) }
         case .blocks:
             big(Text("Teď soupeř blokuje"))
             Text("Ať zablokuje jakkoli, pokračuješ stejně.").foregroundStyle(Color.kartickyLore)
