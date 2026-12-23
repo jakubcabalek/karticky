@@ -1,0 +1,58 @@
+name: TMP rozdíly snímků
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/tmp-snapshots.yml']
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: |
+            /swift/
+          sparse-checkout-cone-mode: false
+      - run: brew install --quiet xcodegen
+      - name: Testy
+        run: |
+          sudo systemsetup -setusingnetworktime off || true
+          printf '#!/bin/sh\nexit 0\n' > swift/Config/SwiftLint.sh
+          F=swift/Karticky/Screens/Stats/RecordMatchSheet.swift
+          SNAP=swift/KartickyTests/__Snapshots__/ScreenSnapshots
+          cp $F "$RUNNER_TEMP/new.swift"
+          (cd swift && xcodegen generate --quiet)
+          xcrun simctl create "Karticky CI" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-2
+          X=(-project swift/Karticky.xcodeproj -scheme Karticky -destination "platform=iOS Simulator,OS=27.2,name=Karticky CI" -quiet)
+          build() { xcodebuild build-for-testing "${X[@]}" > "$RUNNER_TEMP/b.log" 2>&1 || { grep error: "$RUNNER_TEMP/b.log" | head; exit 1; }; }
+          run() {
+            rm -rf "$RUNNER_TEMP/r.xcresult"
+            xcodebuild test-without-building "${X[@]}" -resultBundlePath "$RUNNER_TEMP/r.xcresult" -only-testing:KartickyTests/ScreenSnapshots/testRecordMatch > "$RUNNER_TEMP/a.log" 2>&1 || true
+            echo "SOUHRN $1 ($(date))"
+            xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/r.xcresult" | grep -oE '"result" : "[A-Za-z]+"|Snapshot [^ ]+ [a-z ]+|match 0[.0-9]+' | sort | uniq -c
+          }
+          past() { sudo date -v-2d >/dev/null; }
+          back() { sudo date -v+2d >/dev/null; }
+          git show a923c52c91f6c7e3ae336fa972a79dfe7592242a:$F > $F
+          build; run "stare dnes"; past; run "stare 21. 12."; back
+          cp "$RUNNER_TEMP/new.swift" $F
+          build; run "nove dnes"
+          TEST_RUNNER_KARTICKY_RECORD_SNAPSHOTS=1 run "nahrat"
+          past; run "nove 21. 12. proti dnesni nahravce"; back
+          git status --short swift/KartickyTests
+          python3 - $SNAP/testRecordMatch.*.png <<'PY'
+          import base64, sys
+          for p in sys.argv[1:]:
+              data = base64.b64encode(open(p, "rb").read()).decode()
+              print("IMG-BEGIN", p.split("/")[-1])
+              for i in range(0, len(data), 4000): print("B64", data[i:i+4000])
+          print("IMG-END")
+          PY
