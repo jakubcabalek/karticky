@@ -155,7 +155,7 @@ public struct GildedPanelModifier: ViewModifier {
                     .overlay {
                         if double {
                             shape.fill(LinearGradient(
-                                colors: [Color(hex: 0xFF7A33, opacity: dark ? 0.16 : 0.10), Color(hex: 0xFF7A33, opacity: 0)],
+                                colors: [Color(hex: 0xFF7A33, opacity: dark ? 0.11 : 0.08), Color(hex: 0xFF7A33, opacity: 0)],
                                 startPoint: .topTrailing, endPoint: .bottomLeading
                             ))
                         }
