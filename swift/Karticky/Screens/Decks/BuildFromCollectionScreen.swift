@@ -163,7 +163,7 @@ struct BuildFromCollectionScreen: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            .tint(Color.kartickyAccent)
+            .tint(Color.kartickyHeading)
         } else {
             Button {
                 created[key] = create()

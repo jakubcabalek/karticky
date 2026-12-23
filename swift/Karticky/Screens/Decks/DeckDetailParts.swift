@@ -188,7 +188,7 @@ struct DeckCardLayoutMenu: View {
                 .font(.subheadline.weight(.semibold))
             }
             .buttonStyle(.bordered)
-            .tint(Color.kartickyAccent)
+            .tint(Color.kartickyHeading)
             .accessibilityLabel(Text("Zobrazení karet"))
             .accessibilityValue(Text(layout.title))
         }

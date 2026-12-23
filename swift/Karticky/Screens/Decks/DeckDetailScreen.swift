@@ -148,7 +148,7 @@ struct DeckDetailScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .tint(Color.kartickyHeading)
         .accessibilityHint("Karty, které se hodí k tomu, co v balíčku už máš, podle EDHREC")
     }
 
@@ -289,7 +289,7 @@ extension DeckDetailScreen {
             .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .tint(Color.kartickyHeading)
         .accessibilityLabel("Doporučení k veliteli")
         .accessibilityHint("Karty, které hráči s tímhle velitelem hrají nejčastěji, podle EDHREC")
     }
