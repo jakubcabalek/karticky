@@ -14,7 +14,7 @@ struct CombatCalculatorScreen: View {
     @State private var adding: Int?
     @State private var editing: Int?
     @State private var results: [CombatOutcome] = []
-    @State private var unsupported: [String] = []
+    @State private var gaps: [CombatGap] = []
     @State private var computing = false
     @State private var nextId = 1
     /// Souhrn posledního čtení fotky stolu.
@@ -98,11 +98,20 @@ struct CombatCalculatorScreen: View {
             if computing {
                 ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
             }
-            if !unsupported.isEmpty {
+            if !gaps.isEmpty {
                 Section {
-                    Text("Tyhle karty engine nezná celé, výsledek u nich nemusí sedět: \(unsupported.joined(separator: ", "))")
-                        .font(.footnote)
-                        .foregroundStyle(Color.kartickyMuted)
+                    ForEach(gaps, id: \.self) { gap in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(gap.card).font(.footnote.weight(.semibold))
+                            ForEach(gap.sentences, id: \.self) { sentence in
+                                Text(sentence).font(.footnote).foregroundStyle(Color.kartickyMuted)
+                            }
+                        }
+                    }
+                } header: {
+                    Text("S tímhle výpočet nepočítá")
+                } footer: {
+                    Text("Bojový text těchhle karet engine nečte, výsledek u nich nemusí sedět.")
                 }
                 .kartickyRow()
             }
@@ -226,15 +235,15 @@ struct CombatCalculatorScreen: View {
         let defender = 1 - attackerSeat
         let chosen = attackers.sorted().map { CombatAttack(piece: $0, defender: defender) }
         let mode = mode
-        let found = await Task.detached(priority: .userInitiated) { () -> ([CombatOutcome], [String]) in
+        let found = await Task.detached(priority: .userInitiated) { () -> ([CombatOutcome], [CombatGap]) in
             let calculator = CombatCalculator(board: table)
             let outcomes = mode == .attack && chosen.isEmpty
                 ? calculator.bestAttacks()
                 : calculator.bestBlocks(against: chosen)
-            return (outcomes, calculator.unsupported)
+            return (outcomes, calculator.combatGaps)
         }.value
         results = found.0
-        unsupported = found.1
+        gaps = found.1
     }
 }
 
