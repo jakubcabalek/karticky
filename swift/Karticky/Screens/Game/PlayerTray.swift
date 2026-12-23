@@ -34,8 +34,6 @@ struct PlayerTray: View {
         }
         .foregroundStyle(.white)
         .background(Color.black.opacity(0.55))
-        // Panel má pevnou velikost: největší písma by v něm lámala i „Hotovo“ po slabikách.
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private var header: some View {

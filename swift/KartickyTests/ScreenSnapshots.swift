@@ -120,6 +120,8 @@ final class ScreenSnapshots: XCTestCase {
             }
             .padding(8)
             .background(Color.black)
+            // Stejný strop velikosti písma jako LifeScreen.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             .environment(model)
         }
     }
