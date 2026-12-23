@@ -20,7 +20,7 @@ struct GameHubScreen: View {
     @State private var drafting = false
 
     private enum Route: Hashable {
-        case combat, interaction, rules, stats
+        case combat, win, interaction, rules, stats
     }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
@@ -41,6 +41,10 @@ struct GameHubScreen: View {
                     }
                     NavigationLink(value: Route.combat) {
                         HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink(value: Route.win) {
+                        HubRowLabel("Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy")
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: Route.interaction) {
@@ -71,6 +75,7 @@ struct GameHubScreen: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .combat: CombatCalculatorScreen()
+                case .win: WinFinderScreen()
                 case .interaction: CardInteractionScreen()
                 case .rules: RulesScreen()
                 case .stats: StatsScreen()

@@ -9,6 +9,9 @@ struct StatsScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: StatsSheet?
     @State private var deleting: MatchRecord?
+    /// Průběhy her pro film (v některých náhledech chybí).
+    @Environment(GameModel.self) private var game: GameModel?
+    @State private var film: OpenFilm?
 
     enum StatsSheet: Identifiable {
         case record, party
@@ -217,14 +220,20 @@ struct StatsScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Ornament(verbatim: String(localized: "Odehrané hry · \(stats.matches.count)"))
                     ForEach(stats.matches.prefix(50)) { match in
-                        MatchRow(match: match, me: stats.profile.playerKey)
+                        let hasFilm = game?.filmIds.contains(match.id) == true
+                        MatchRow(match: match, me: stats.profile.playerKey, playFilm: hasFilm ? { openFilm(match) } : nil)
                             .contextMenu {
                                 Button("Smazat hru", systemImage: "trash", role: .destructive) { deleting = match }
                             }
                     }
                 }
+                .fullScreenCover(item: $film) { GameFilmScreen(film: $0.film) }
             }
         }
+    }
+
+    private func openFilm(_ match: MatchRecord) {
+        Task { film = OpenFilm(await game?.gameLog(match.id)) }
     }
 }
 
