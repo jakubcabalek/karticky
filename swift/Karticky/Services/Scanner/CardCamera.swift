@@ -72,6 +72,8 @@ final class CardCameraView: UIView {
             reader.stop()
             return
         }
+        // V testech kamera není; odpověď „nepovoleno“ by podle načasování změnila snímky obrazovek.
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return }
         AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
             Task { @MainActor in
                 guard let self else { return }
