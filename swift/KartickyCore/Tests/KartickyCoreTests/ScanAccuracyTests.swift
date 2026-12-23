@@ -97,6 +97,13 @@ func otherTextIsNotCollectorLine(lines: [String]) {
     #expect(german.printing?.id == "rush-de")
     #expect(german.method == .artwork)
     #expect(german.status == .found)
+    // Jedno písmeno azbuky z rozmazaného textu nepřebije německý typový řádek.
+    let russian = card("rush-ru", "Lightning Bolt", set: "4ed", number: "208", oracle: "b", lang: "ru", illustration: "rush")
+    let blurry = await identifyScan(
+        lines: ["Spontanzauber", "VICтOR ADAME"], art: ArtMatch(id: "rush", confidence: high), lookup: lookup(cards + [russian])
+    )
+    #expect(blurry.printing?.lang == "de")
+
     // Jazyk na kartě nejde poznat: karta ke kontrole.
     let unknown = await identifyScan(lines: [], art: ArtMatch(id: "rush", confidence: high), lookup: lookup(cards))
     #expect(unknown.printing?.id == "rush")
