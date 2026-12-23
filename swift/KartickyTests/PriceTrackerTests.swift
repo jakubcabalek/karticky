@@ -71,6 +71,34 @@ struct PriceTrackerTests {
         #expect(tracker.history.snapshots.count == 1)
     }
 
+    @Test func libraryChangesAreWrittenOnceAndAtLatestInBackground() async {
+        let model = AppModel(store: MemoryLibraryStore(), library: Library())
+        model.add(card(2), to: .collection)
+        let store = MemoryPriceStore()
+        let tracker = PriceTracker(
+            store: store,
+            dependencies: .init(
+                fetchRates: { ExchangeRates(date: "2026-12-09", eur: 25, usd: 21) }, fetchCards: { _ in [] },
+                fetchShopPrices: { ShopPrices(name: $0, shops: []) }, notify: { _, _ in }
+            )
+        )
+        tracker.saveDelay = .seconds(60)
+        await tracker.refresh(model)
+        let saved = await store.saves
+        for quantity in 2...5 {
+            model.setQuantity("bolt:nonfoil", in: .collection, to: quantity)
+            tracker.libraryChanged(model.library)
+        }
+        // Graf je aktuální hned, soubor čeká na odklad.
+        #expect(tracker.history.snapshots.last?.cards == 5)
+        #expect(await store.saves == saved)
+        await tracker.saveNow()
+        #expect(await store.saves == saved + 1)
+        #expect(await store.prices.history == tracker.history)
+        await tracker.saveNow()
+        #expect(await store.saves == saved + 1)
+    }
+
     @Test func priceDisplayKeepsSourceCurrencyUnlessCrownsAreOn() {
         let rates = ExchangeRates(date: "2026-12-09", eur: 25, usd: 20)
         let euro = PriceDisplay()
