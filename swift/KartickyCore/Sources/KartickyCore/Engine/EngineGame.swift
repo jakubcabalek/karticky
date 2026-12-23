@@ -426,6 +426,8 @@ final class EngineGame {
     private(set) var turnCount = 0
     /// Právě se vyhodnocují efekty (cíl se vybírá doopravdy, ne jen pro odhad): platí se ward.
     var resolvingEffects = 0
+    /// Zanoření při oceňování blikání (`etbValue`).
+    var flickerDepth = 0
     /// Barvy kouzla nebo zdroje schopnosti, které se právě vyhodnocuje (ochrana před barvou, `EngineProtection`).
     var resolvingColors: ManaMask = 0
     /// Hráči si před důležitými rozhodnutími (co seslat, kým a na koho útočit) zkusmo dohrají
@@ -475,6 +477,8 @@ final class EngineGame {
             cards += deck.cards
             var player = EnginePlayer()
             player.life = life
+            // Dvě políčka (velitel a partner) na každého hráče; výchozích 8 stačí jen pro čtyři.
+            player.commanderDamage = [Int](repeating: 0, count: 2 * max(4, decks.count))
             player.commanders = deck.commanders.map { $0 + offset }
             player.commanderColorCount = deck.identity.count
             player.inCommandZone = deck.commanders.map { _ in true }
@@ -1277,6 +1281,8 @@ final class EngineGame {
                     if anthem.selfOnly && index != source { continue }
                     if anthem.flyingOnly && !battlefield[index].keywords.contains(.flying) { continue }
                     if anthem.tokensOnly && !battlefield[index].isToken { continue }
+                    if anthem.attackingOnly && battlefield[index].attacking == nil { continue }
+                    if anthem.colorlessOnly && cards[battlefield[index].card].colors & ManaBit.anyColor != 0 { continue }
                     if let kind = anthem.kind, !matches(kind, battlefield[index]) { continue }
                     if anthem.countersOnly && battlefield[index].counters <= 0 { continue }
                     if var subtype = anthem.subtype {

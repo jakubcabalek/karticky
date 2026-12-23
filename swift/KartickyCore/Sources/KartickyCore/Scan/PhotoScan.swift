@@ -20,10 +20,10 @@ public struct PhotoRectangle: Hashable, Sendable {
         self.confidence = confidence
     }
 
-    var area: Double { width * height }
+    public var area: Double { width * height }
 
     /// Kolik plochy tohohle obdélníku leží v `other` (0–1).
-    func overlap(in other: PhotoRectangle) -> Double {
+    public func overlap(in other: PhotoRectangle) -> Double {
         let left = max(x, other.x), right = min(x + width, other.x + other.width)
         let bottom = max(y, other.y), top = min(y + height, other.y + other.height)
         guard right > left, top > bottom, area > 0 else { return 0 }

@@ -1,0 +1,1 @@
+../../../../swift/Karticky/Services/Scanner/CardImageReader.swift

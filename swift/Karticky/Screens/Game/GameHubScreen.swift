@@ -18,9 +18,11 @@ struct GameHubScreen: View {
     @State private var counter: CounterStart?
     @State private var showsDice = false
     @State private var drafting = false
+    /// Kurzy stolu: drží se tady, ať je zavření obrazovky nezahodí.
+    @State private var odds = TableOddsModel()
 
     private enum Route: Hashable {
-        case combat, win, interaction, rules, stats
+        case odds, photo, combat, win, interaction, rules, stats
     }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
@@ -36,11 +38,22 @@ struct GameHubScreen: View {
                     ScreenHeader("Hra") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
+                    NavigationLink(value: Route.odds) {
+                        HubRowLabel(
+                            "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
+                            systemImage: "chart.line.uptrend.xyaxis"
+                        )
+                    }
+                    .buttonStyle(.plain)
                     HubRow("Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice") {
                         showsDice = true
                     }
+                    NavigationLink(value: Route.photo) {
+                        HubRowLabel("Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder")
+                    }
+                    .buttonStyle(.plain)
                     NavigationLink(value: Route.combat) {
-                        HubRowLabel("Spočítat boj", detail: "Kdo s kým blokuje a jak to dopadne", systemImage: "bolt.shield")
+                        HubRowLabel("Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield")
                     }
                     .buttonStyle(.plain)
                     NavigationLink(value: Route.win) {
@@ -74,6 +87,12 @@ struct GameHubScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
+                case .odds:
+                    TableOddsScreen(odds: odds) {
+                        path = []
+                        counter = .play
+                    }
+                case .photo: CombatCalculatorScreen(opensCamera: true)
                 case .combat: CombatCalculatorScreen()
                 case .win: WinFinderScreen()
                 case .interaction: CardInteractionScreen()
