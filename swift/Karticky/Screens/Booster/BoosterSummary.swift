@@ -65,7 +65,7 @@ struct BoosterSummary: View {
                     comparisonState
                 }
                 if let size = booster.size, count < size {
-                    Text("Naskenováno \(count) z \(size) karet, zbytek se do součtu nepočítá.")
+                    Text("Do plného boosteru chybí \(size - count) \(czechPlural(size - count, "karta", "karty", "karet")).")
                         .font(.footnote)
                         .foregroundStyle(Color.kartickyWarning)
                 }

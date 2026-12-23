@@ -192,11 +192,11 @@ struct BoosterOpeningScreen: View {
         .padding(.top, 8)
     }
 
-    /// „Karta 5 ze 14“; dokud není jasné, který booster to je, jen „Karta 5“.
+    /// „Karta 5 / 14“; dokud není jasné, který booster to je, jen „Karta 5“.
     private var progress: String {
         let count = scan.batch.cardCount
         guard let size = booster.size, size >= count else { return String(localized: "Karta \(count)") }
-        return String(localized: "Karta \(count) z \(size)")
+        return String(localized: "Karta \(count) / \(size)")
     }
 
     private var frame: some View {
