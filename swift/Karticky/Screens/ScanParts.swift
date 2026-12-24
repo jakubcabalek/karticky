@@ -355,7 +355,7 @@ private struct PrintingRow: View {
     }
 }
 
-/// Tmavá kapsle se zlatým okrajem (Foil, Jiná edice, Vrátit, volba cíle).
+/// Tmavá kapsle (Upravit, Vrátit, Sedí).
 struct ScanChipStyle: ButtonStyle {
     var selected = false
     var wide = false

@@ -305,7 +305,8 @@ private func lookup(
     var batch = ScanBatch(target: .quick(.deck("d")), startedAt: "t")
     batch.alsoToCollection = true
     let elf = ScanIdentification(status: .found, method: .name, printing: card("e", "Llanowar Elves"))
-    let item = try #require(batch.add(elf, id: "1", now: "t"))
+    let added = batch.add(elf, id: "1", now: "t")
+    let item = try #require(added)
     #expect(item.alsoToCollection == true)
     library = applyScanItem(library, item, now: "t")
     #expect(library.collection.map(\.quantity) == [1])
@@ -316,7 +317,9 @@ private func lookup(
 
     // Do Sbírky samotné se karta nezapíše dvakrát.
     batch.target = .quick(.collection)
-    #expect(batch.add(elf, id: "2", now: "t")?.alsoToCollection == nil)
+    let toCollection = batch.add(elf, id: "2", now: "t")
+    #expect(toCollection?.destination == .collection)
+    #expect(toCollection?.alsoToCollection == nil)
 }
 
 // MARK: - Edice a foil

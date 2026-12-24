@@ -162,10 +162,7 @@ final class ScreenSnapshots: XCTestCase {
         }
         return plan
     }
-    func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) } }
-    func testScanQuick() {
-        verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample(target: .quick(.collection)))) }
-    }
+    func testScan() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample())) } }
     func testScanConfirmation() {
         let item = ScanBatch.sample(target: .quick(.collection)).items[0]
         verify {
@@ -174,12 +171,12 @@ final class ScreenSnapshots: XCTestCase {
                 .background(Color(hex: 0x1A1712))
         }
     }
-    func testScanChoose() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sampleAsking)) } }
-    func testScanEmpty() { verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: ScanBatch(startedAt: "t"))) } }
-    func testDeckScanned() {
-        verify {
-            NavigationStack { DeckScannedScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample)) { _ in } }
-        }
+    func testScanEmpty() {
+        let batch = ScanBatch(target: .quick(.collection), startedAt: "t")
+        verify { ScanScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: batch)) }
+    }
+    func testScanList() {
+        verify { ScanListScreen(scan: ScanController(store: MemoryScanBatchStore(), batch: .sample()), purpose: .all) {} }
     }
     func testBoosterEmpty() { verify { BoosterOpeningScreen(booster: .preview(cards: 0), usesCamera: false) } }
     func testBoosterScanning() { verify { BoosterOpeningScreen(booster: .preview(cards: 3), usesCamera: false) } }

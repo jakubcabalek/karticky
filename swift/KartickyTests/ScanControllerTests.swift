@@ -182,4 +182,92 @@ final class ScanControllerTests: XCTestCase {
         } catch {}
         XCTAssertTrue(offline.loadingAlternatives.isEmpty)
     }
+
+    // MARK: - Nový balíček, přesun a odchod
+
+    private func newDeckController(_ clock: TestClock) -> (ScanController, AppModel) {
+        let (scan, model) = controller(clock)
+        scan.setTarget(.quick(.newDeck))
+        return (scan, model)
+    }
+
+    func testNewDeckCardsGoToCollectionTooAndDeckIsKeptForLater() async throws {
+        let clock = TestClock()
+        let (scan, model) = newDeckController(clock)
+        await show(scan, clock, [lineFrame, lineFrame, boltFrame, boltFrame])
+        let deck = try XCTUnwrap(model.library.decks.first)
+        XCTAssertEqual(scan.batch.newDeckId, deck.id)
+        XCTAssertEqual(deck.main.count, 2)
+        XCTAssertEqual(copies(model), 2)
+        // Návrat ke skeneru: pokračuje se ve stejném balíčku.
+        scan.startQuick(into: model)
+        XCTAssertEqual(scan.batch.target, .quick(.deck(deck.id)))
+        XCTAssertEqual(scan.batch.items.count, 2)
+
+        XCTAssertEqual(scan.finishQuick(), deck.id)
+        XCTAssertTrue(scan.batch.items.isEmpty)
+        XCTAssertEqual(scan.batch.target, .quick(.newDeck))
+        XCTAssertEqual(model.library.decks.count, 1)
+    }
+
+    func testUndoingEveryCardRemovesNewDeck() async throws {
+        let clock = TestClock()
+        let (scan, model) = newDeckController(clock)
+        await show(scan, clock, [lineFrame, lineFrame])
+        scan.remove(try XCTUnwrap(scan.lastItem).id)
+        XCTAssertEqual(copies(model), 0)
+        XCTAssertNil(scan.finishQuick())
+        XCTAssertTrue(model.library.decks.isEmpty)
+    }
+
+    func testMovingSavedCard() async throws {
+        let clock = TestClock()
+        let (scan, model) = newDeckController(clock)
+        await show(scan, clock, [lineFrame, lineFrame])
+        let id = try XCTUnwrap(scan.lastItem).id
+        scan.move(id, to: .wishlist)
+        XCTAssertEqual(model.library.wishlist.map(\.card.id), ["gray-unf"])
+        XCTAssertEqual(copies(model), 0)
+        XCTAssertEqual(model.library.decks.first?.main, [])
+        scan.move(id, to: .collection)
+        XCTAssertTrue(model.library.wishlist.isEmpty)
+        XCTAssertEqual(copies(model), 1)
+    }
+
+    func testDeletedDeckFallsBackToCollection() {
+        let model = AppModel(store: MemoryLibraryStore(), library: Library())
+        let scan = ScanController(
+            store: MemoryScanBatchStore(), batch: ScanBatch(target: .quick(.deck("smazany")), startedAt: "t")
+        )
+        scan.startQuick(into: model)
+        XCTAssertEqual(scan.batch.target, .quick(.collection))
+    }
+
+    /// Dávka ze starší verze: nic se neztratí ani nezapíše bez zeptání, pak se skener přepne na ukládání hned.
+    func testUnsavedCardsFromOlderVersion() {
+        let model = AppModel(store: MemoryLibraryStore(), library: Library())
+        var batch = ScanBatch(target: .ask, startedAt: "t")
+        _ = batch.add(ScanIdentification(status: .found, method: .name, printing: unf), id: "1", now: "t")
+        _ = batch.add(ScanIdentification(status: .found, method: .name, printing: bolt), id: "2", now: "t")
+        batch.update("2") { $0.destination = .newDeck }
+        let scan = ScanController(store: MemoryScanBatchStore(), batch: batch)
+        scan.startQuick(into: model)
+        XCTAssertTrue(scan.hasUnsavedCards)
+        XCTAssertEqual(copies(model), 0)
+
+        XCTAssertNotNil(scan.saveUnsavedCards(into: model))
+        XCTAssertEqual(model.library.decks.first?.main.map(\.card.id), ["bolt-m10"])
+        XCTAssertEqual(copies(model), 2)
+        scan.startQuick(into: model)
+        XCTAssertFalse(scan.hasUnsavedCards)
+        XCTAssertEqual(scan.batch.target, .quick(.collection))
+    }
+
+    func testSavedText() {
+        let one = ScanItem(id: "1", card: bolt, destination: .collection, scannedAt: "t")
+        let more = ScanItem(id: "2", card: unf, quantity: 4, destination: .wishlist, scannedAt: "t")
+        XCTAssertEqual(scanSavedText([one], decks: []), "1 karta uložena do Sbírky")
+        XCTAssertEqual(scanSavedText([more], decks: []), "4 karty uloženy do Chci")
+        XCTAssertEqual(scanSavedText([one, more], decks: []), "5 karet uloženo")
+    }
 }
