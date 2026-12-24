@@ -398,5 +398,8 @@ Bytosti s flash (`heldFlash`) se ve vlastním tahu nesesílají: obránce je zah
   a pro bezbarvé bytosti (Forsaken Monument, `colorlessOnly`). Lieutenant s bonusem sobě i ostatním (Thunderfoot Baloth).
 - Shared Animosity, Duelist's Heritage, Martial Impetus (`applyTeamAttackBonuses`) a Unnatural Growth
   (`applyCombatDoubling` na začátku každého boje).
+- Síla podle počtu barev mezi tvými permanenty (Faeburrow Elder, `Count.colorsAmongPermanents`) a podle zemí
+  na bojišti i ve hřbitově (Multani, `landsAndLandCardsInGraveyard`). Shalai dává hexproof ostatním bytostem (hráč
+  a planeswalkeři se pomíjí), Heroic Intervention je `.pumpTeam` s hexproof a nezničitelností.
 - `CombatCalculator.combatGaps`: karty na stole s nepřečtenými větami, které můžou změnit boj (`isCombatSentence`:
   síla a odolnost, bojové schopnosti, omezení, útok a blok, zranění, prevence, žetony). Spočítat boj je má uživateli přiznat.

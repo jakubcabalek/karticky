@@ -65,7 +65,8 @@ struct TablePhotoButton: View {
     private func read(_ data: Data) async {
         reading = true
         defer { reading = false }
-        let photo = await Task.detached(priority: .userInitiated) { TablePhotoReader.read(data) }.value
+        let artwork = await ArtIndexStore.shared.load()
+        let photo = await Task.detached(priority: .userInitiated) { TablePhotoReader.read(data, index: artwork) }.value
         var found: [(card: TablePhotoCardMatch, printing: CardPrinting)] = []
         var missed = 0
         for card in photo.cards {
@@ -111,13 +112,13 @@ struct TablePhotoButton: View {
         done(tablePhotoSummary(mine: mine, theirs: pieces.count - mine, missed: missed))
     }
 
-    /// Karta podle textu; když se nenajde, zkusí text karty otočené vzhůru nohama.
+    /// Karta podle ilustrace a textu; když se nenajde, zkusí text karty otočené vzhůru nohama.
     private func identify(_ card: TablePhotoReader.Card) async -> CardPrinting? {
-        for lines in [card.lines, card.flipped] where !lines.isEmpty {
-            let result = await identifyScan(lines: lines, lookup: .scryfall)
-            if result.status != .notFound, let printing = result.printing { return printing }
-        }
-        return nil
+        let first = await identifyScan(lines: card.lines, art: card.art, lookup: .scryfall)
+        if first.status != .notFound, let printing = first.printing { return printing }
+        guard !card.flipped.isEmpty else { return nil }
+        let turned = await identifyScan(lines: card.flipped, lookup: .scryfall)
+        return turned.status != .notFound ? turned.printing : nil
     }
 }
 

@@ -7,7 +7,10 @@ import KartickyCore
 // hledání na Scryfallu se neměří). Výsledek po scénách, celkem a po štítcích (tapnuté, šikmo …).
 //
 //   swift run -c release TableBench ~/karticky-table-bench/scenes [--json report.json]
-//       [--min-size 0.03] [--confidence 0.5] [--quadrature 30]
+//       [--min-size 0.03] [--confidence 0.5] [--quadrature 30] [--art scan-index-v1.bin]
+//
+// S `--art` se karty určují i podle ilustrace jako v aplikaci; jméno k id ze Scryfallu se jednou stáhne
+// a uloží do art-names.json ve složce se scénami. Karta se počítá jako určená textem nebo ilustrací.
 
 struct Truth: Decodable {
     struct Card: Decodable {
@@ -75,9 +78,10 @@ struct Box: Codable {
     var rect: [Double]
     var lines: [String]
     var flipped: [String]
+    var art: String?
 }
 func box(_ c: TablePhotoReader.Card, _ r: PhotoRectangle) -> Box {
-    Box(name: nil, truthTapped: nil, tapped: c.tapped, tuckedUnder: c.tuckedUnder, under: nil, named: nil, rect: [r.x, r.y, r.width, r.height], lines: c.lines, flipped: c.flipped)
+    Box(name: nil, truthTapped: nil, tapped: c.tapped, tuckedUnder: c.tuckedUnder, under: nil, named: nil, rect: [r.x, r.y, r.width, r.height], lines: c.lines, flipped: c.flipped, art: c.art?.id)
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
@@ -98,6 +102,9 @@ if let value = option("--tiles").flatMap(Int.init) {
     settings.tileRows = value == 0 ? 0 : max(1, value - 1)
 }
 let reportPath = option("--json")
+let artIndex = option("--art").flatMap { path in
+    (try? Data(contentsOf: URL(fileURLWithPath: (path as NSString).expandingTildeInPath), options: .mappedIfSafe)).flatMap(ArtIndex.init)
+}
 guard let folder = arguments.first else {
     print("Použití: TableBench <složka se scénami> [--json report.json] [--min-size 0.03] [--confidence 0.5] [--quadrature 30]")
     exit(2)
@@ -108,6 +115,27 @@ let scenes = try FileManager.default.contentsOfDirectory(at: directory, includin
     .filter { $0.pathExtension == "jpg" }
     .sorted { $0.lastPathComponent < $1.lastPathComponent }
 
+// Jméno karty k id ilustrace (Scryfall), uložené vedle scén.
+let artNamesURL = directory.appendingPathComponent("art-names.json")
+var artNames = (try? JSONDecoder().decode([String: String].self, from: Data(contentsOf: artNamesURL))) ?? [:]
+func artName(_ id: String) -> String? {
+    if let name = artNames[id] { return name }
+    guard let url = URL(string: "https://api.scryfall.com/cards/\(id)") else { return nil }
+    var request = URLRequest(url: url)
+    request.setValue("KartickyTableBench/1.0", forHTTPHeaderField: "User-Agent")
+    request.setValue("application/json", forHTTPHeaderField: "Accept")
+    let done = DispatchSemaphore(value: 0)
+    var name: String?
+    URLSession.shared.dataTask(with: request) { data, _, _ in
+        name = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }?["name"] as? String
+        done.signal()
+    }.resume()
+    done.wait()
+    Thread.sleep(forTimeInterval: 0.1)
+    if let name { artNames[id] = name }
+    return name
+}
+var artNamed = 0
 var total = Tally()
 var byTag: [String: Tally] = [:]
 var reports: [SceneReport] = []
@@ -117,7 +145,7 @@ for scene in scenes {
     guard let truth = try? JSONDecoder().decode(Truth.self, from: Data(contentsOf: truthURL)),
           let data = try? Data(contentsOf: scene) else { continue }
     let start = Date()
-    let result = TablePhotoReader.read(data, settings: settings)
+    let result = TablePhotoReader.read(data, index: artIndex, settings: settings)
     let seconds = Date().timeIntervalSince(start)
 
     // Párování: každá pravdivá karta dostane nejbližší nalezený obdélník (střed blíž než
@@ -151,7 +179,13 @@ for scene in scenes {
         if found.tapped == card.tapped { tally.tapped += 1 } else { report.wrongTapped.append(card.name) }
         let names = cardNameCandidates(found.lines) + cardNameCandidates(found.flipped)
         let wanted = [card.name, card.printed ?? card.name]
-        let similarity = names.flatMap { name in wanted.map { nameSimilarity(name, $0) } }.max() ?? 0
+        let textSimilarity = names.flatMap { name in wanted.map { nameSimilarity(name, $0) } }.max() ?? 0
+        // Ilustrace: celé jméno (u dvoustranných „A // B“ stačí přední strana).
+        let byArt = found.art.flatMap { artName($0.id) }.map { name in
+            name == card.name || name.hasPrefix(card.name + " // ")
+        } ?? false
+        if byArt, textSimilarity < 0.75 { artNamed += 1 }
+        let similarity = byArt ? 1 : textSimilarity
         var b = box(found, result.rectangles[found.index])
         b.name = card.name; b.truthTapped = card.tapped; b.under = card.under; b.named = similarity >= 0.75
         report.boxes.append(b)
@@ -176,6 +210,10 @@ for scene in scenes {
 
 print("")
 print(total.line("CELKEM"))
+if artIndex != nil {
+    print("z toho jen podle ilustrace: \(artNamed)")
+    try? JSONEncoder().encode(artNames).write(to: artNamesURL)
+}
 for tag in byTag.keys.sorted() { print(byTag[tag]!.line(tag)) }
 let seconds = reports.map(\.seconds)
 if !seconds.isEmpty {

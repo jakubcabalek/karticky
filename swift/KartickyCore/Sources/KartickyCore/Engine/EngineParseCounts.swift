@@ -41,6 +41,8 @@ func countPhrase(_ phrase: String) -> Count? {
     case "artifacts you control", "artifact you control": return .artifacts
     case "enchantments you control", "enchantment you control": return .enchantments
     case "your life total": return .life
+    case "color among permanents you control": return .colorsAmongPermanents
+    case "land you control and each land card in your graveyard": return .landsAndLandCardsInGraveyard
     case "land cards in your graveyard", "land card in your graveyard": return .landCardsInGraveyard
     case "auras you control", "aura you control": return .auras
     case "cards in your opponents' graveyards", "card in your opponents' graveyards": return .opponentGraveyards
