@@ -19,7 +19,7 @@ Věty, které nepřečte, se dají přepsat ručně v `swift/KartickyCore/Source
   Nejjednodušší je vzít ho z `docs/karty-fronta.tsv` (sloupec `veta`).
 - Řádky jsou věty v angličtině ve tvaru, který gramatika umí (např. `whenever a creature you control dies, draw a card.`,
   `{2}, sacrifice another creature: draw two cards.`). Když gramatika akci nezná, doplň ji v `EngineParse.swift` /
-  `EngineGame.swift` (nové primitivum) a napiš na ni test.
+  `EngineEffects.swift` (nové primitivum) a napiš na ni test.
 - Jen přesné definice, žádné přibližnosti (Jakub, 11. 12. 2026). Když engine akci nemá, doplň ji do enginu s testem.
 - Prázdný seznam `[]` jen u věty, která na hru opravdu nemá vliv.
 - Význam karty rozhoduj z Oracle textu a `docs/pravidla/` (jsi judge). Když máš podezření, že výklad může být špatně, zeptej se Jakuba.
