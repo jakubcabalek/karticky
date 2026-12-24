@@ -186,32 +186,45 @@ struct ScanFooter: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        // Velké písmo: pod sebou, jinak se text i tlačítko zkrátí na „Hot…“.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-        layout {
-            Button(action: onList) {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: cardCount(batch.cardCount))
-                            .font(.headline)
-                            .foregroundStyle(Color.white)
-                        detail.font(.footnote)
-                    }
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(Color.white.opacity(0.5))
-                }
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+        // Velké písmo: jen počet (co zkontrolovat ukáže Hotovo), ať zbyde místo na rámeček.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                listButton
+                Spacer(minLength: 0)
+                doneButton
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Ukáže všechny naskenované karty.")
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Button("Hotovo", action: onDone)
-                .buttonStyle(.gold)
-                .disabled(isBusy)
+            VStack(alignment: .leading, spacing: 10) {
+                listButton
+                doneButton
+            }
         }
+    }
+
+    private var doneButton: some View {
+        Button("Hotovo", action: onDone)
+            .buttonStyle(.gold)
+            .fixedSize()
+            .disabled(isBusy)
+    }
+
+    private var listButton: some View {
+        Button(action: onList) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: cardCount(batch.cardCount))
+                        .font(.headline)
+                        .foregroundStyle(Color.white)
+                    if !typeSize.isAccessibilitySize { detail.font(.footnote) }
+                }
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(Color.white.opacity(0.5))
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Ukáže všechny naskenované karty.")
     }
 
     private var detail: some View {

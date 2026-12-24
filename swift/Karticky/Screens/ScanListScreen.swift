@@ -84,6 +84,10 @@ struct ScanListScreen: View {
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     destination(item)
+                    HStack(spacing: 8) { actions(item) }
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    destination(item)
                     actions(item)
                 }
             }
@@ -100,6 +104,7 @@ struct ScanListScreen: View {
         if item.checkReason != nil {
             Button("Sedí", systemImage: "checkmark") { withAnimation { scan.confirm(item.id) } }
                 .buttonStyle(ScanChipStyle())
+                .fixedSize()
         }
         undo(item)
             .labelStyle(.iconOnly)
