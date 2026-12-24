@@ -12,7 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         version: [pred, po]
-        case: [testGrid, testList]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -32,5 +31,5 @@ jobs:
           cd "${{ matrix.version }}/swift" && xcodegen generate --quiet
           xcrun simctl create mereni "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-2
           xcodebuild test -project Karticky.xcodeproj -scheme Karticky -destination "platform=iOS Simulator,OS=27.2,name=mereni" \
-            -only-testing:"KartickyTests/CardMemoryMeasure/${{ matrix.case }}" KARTICKY_SKIP_LINT=YES -quiet >log.txt 2>&1 || { grep -E "error:|failed" log.txt | sort -u | head -40; exit 1; }
+            -only-testing:"KartickyTests/CardMemoryMeasure" KARTICKY_SKIP_LINT=YES -quiet >log.txt 2>&1 || { grep -E "error:|failed" log.txt | sort -u | head -40; exit 1; }
           echo "VYSLEDEK ${{ matrix.version }}: $(cat /tmp/karticky-memory.txt)"

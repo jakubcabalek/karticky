@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import UIKit
+@testable import Karticky
 @testable import KartickyUI
 
 @Test func manaSymbolsParseScryfallCost() {
