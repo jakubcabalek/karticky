@@ -80,6 +80,23 @@ struct NoticeBar: View {
     }
 }
 
+// MARK: - Přidaná karta
+
+extension AppLinks {
+    /// „Přidáno do Sbírky: Sol Ring“, *Otevřít* vede na ten řádek (Sbírka) nebo na seznam Chci.
+    @MainActor func added(_ card: CardPrinting, to list: LibraryList, finish: Finish = .nonfoil) {
+        let name = card.printedName ?? card.name
+        let links = self
+        switch list {
+        case .collection:
+            let route = CollectionRoute.entry(entryKey(card.id, finish))
+            notify(AppNotice(String(localized: "Přidáno do Sbírky: \(name)"), action: .open { links.openCollection(route) }))
+        case .wishlist:
+            notify(AppNotice(String(localized: "Přidáno do Chci: \(name)"), action: .open { links.openCollection(.wishlist) }))
+        }
+    }
+}
+
 // MARK: - Mazání s možností vrátit
 
 extension AppModel {

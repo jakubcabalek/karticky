@@ -14,7 +14,6 @@ struct BoosterOpeningScreen: View {
     @State private var booster: BoosterOpeningModel
     @State private var showsSummary: Bool
     @State private var torch = false
-    @State private var confirmClose = false
     /// Trefa, která se právě odhaluje přes celou obrazovku.
     @State private var hit: ScanItem?
     /// Karty, které už se jednou odhalily (oprava karty je znovu neodhaluje).
@@ -39,7 +38,7 @@ struct BoosterOpeningScreen: View {
     var body: some View {
         ZStack {
             if showsSummary {
-                BoosterSummary(booster: booster) { showsSummary = false } onSave: { save() }
+                BoosterSummary(booster: booster) { showsSummary = false } onSave: { save() } onDiscard: { discard() }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
                 camera
@@ -64,15 +63,6 @@ struct BoosterOpeningScreen: View {
         }
         .onChange(of: scan.batch.items) { cardsChanged() }
         .task(id: booster.isComplete && !scan.isIdentifying && hit == nil) { await openSummaryWhenComplete() }
-        .confirmationDialog("Rozdělaný booster", isPresented: $confirmClose, titleVisibility: .visible) {
-            Button("Nechat na později") { dismiss() }
-            Button("Zahodit karty", role: .destructive) {
-                booster.discard()
-                dismiss()
-            }
-        } message: {
-            Text("Karty ještě nejsou ve Sbírce. Otevírání můžeš kdykoli dokončit.")
-        }
     }
 
     // MARK: - Průběh
@@ -112,10 +102,20 @@ struct BoosterOpeningScreen: View {
 
     private func save() {
         let count = booster.save(into: model)
+        startOver()
+        scan.showHint("Uloženo do Sbírky: \(count) \(czechPlural(count, "karta", "karty", "karet")). Můžeš otevřít další booster.")
+    }
+
+    private func discard() {
+        booster.discard()
+        startOver()
+        scan.showHint("Karty jsou zahozené. Můžeš otevřít další booster.")
+    }
+
+    private func startOver() {
         revealed = []
         openedSummary = false
         withAnimation(.spring(duration: 0.45)) { showsSummary = false }
-        scan.showHint("Uloženo: \(count) \(czechPlural(count, "karta", "karty", "karet")). Můžeš otevřít další booster.")
     }
 
     /// Karta (v jakékoli edici) je v seznamu Chci.
@@ -171,9 +171,8 @@ struct BoosterOpeningScreen: View {
     private var header: some View {
         VStack(spacing: 10) {
             HStack {
-                BoosterRoundButton("Zavřít", systemImage: "xmark") {
-                    if scan.batch.items.isEmpty { dismiss() } else { confirmClose = true }
-                }
+                // Karty zůstanou uložené, Hra pak nabídne „Pokračovat v boosteru“.
+                BoosterRoundButton("Zavřít", systemImage: "xmark") { dismiss() }
                 Spacer()
                 VStack(spacing: 2) {
                     Text("Otevírání boosteru")

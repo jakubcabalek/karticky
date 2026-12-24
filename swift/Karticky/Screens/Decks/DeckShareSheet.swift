@@ -7,6 +7,7 @@ struct DeckShareSheet: View {
     let deck: Deck
     @Environment(\.dismiss) private var dismiss
     @State private var image: UIImage?
+    @State private var copied = false
 
     var body: some View {
         NavigationStack {
@@ -32,7 +33,7 @@ struct DeckShareSheet: View {
             .kartickyScreenBackground()
             .kartickyNavigationTitle("Sdílet balíček")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Hotovo") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
         }
         .task { image = await render() }
@@ -53,6 +54,15 @@ struct DeckShareSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            Button {
+                UIPasteboard.general.string = deckToText(deck)
+                copied = true
+            } label: {
+                Label(copied ? "Zkopírováno" : "Zkopírovat seznam", systemImage: copied ? "checkmark" : "doc.on.doc")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .sensoryFeedback(.success, trigger: copied)
         }
     }
 

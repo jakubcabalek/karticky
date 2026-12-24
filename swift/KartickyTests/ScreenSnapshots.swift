@@ -9,6 +9,16 @@ import XCTest
 @MainActor
 final class ScreenSnapshots: XCTestCase {
     func testCollection() { verify { tabbed(.collection) { CollectionScreen() } } }
+    func testNotice() {
+        verify {
+            VStack(spacing: 12) {
+                NoticeBar(notice: AppNotice("12 karet uloženo do Sbírky", action: .open {})) {}
+                NoticeBar(notice: AppNotice("Smazáno ze Sbírky: Counterspell", systemImage: "trash", action: .undo {})) {}
+            }
+            .frame(maxHeight: .infinity)
+            .kartickyScreenBackground()
+        }
+    }
     func testCollectionFiltered() {
         let filters = CollectionFilters(types: [.creature, .artifact], finish: .nonfoil, maxPrice: 20)
         verify { tabbed(.collection) { CollectionScreen(filters: filters) } }

@@ -19,10 +19,16 @@ struct WinFinderScreen: View {
     @State private var missed: Bool?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(board: WinBoard? = nil) {
-        let start = board ?? WinBoard(
-            table: CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
-        )
+    /// Zadaný stůl drží rozcestník Hry, takže přežije návrat zpátky.
+    @Binding private var saved: WinBoard?
+
+    private static let emptyBoard = WinBoard(
+        table: CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
+    )
+
+    init(board: WinBoard? = nil, saved: Binding<WinBoard?> = .constant(nil)) {
+        _saved = saved
+        let start = board ?? saved.wrappedValue ?? Self.emptyBoard
         _board = State(initialValue: start)
         _nextId = State(initialValue: ((start.table.pieces.map(\.id) + start.hand.map(\.id)).max() ?? 0) + 1)
     }
@@ -50,6 +56,11 @@ struct WinFinderScreen: View {
             search?.cancel()
             search = nil
             missed = nil
+            saved = board
+        }
+        .clearTableButton(isEmpty: board == Self.emptyBoard) {
+            board = Self.emptyBoard
+            (tableNote, handNote) = (nil, nil)
         }
         .onDisappear {
             guard plan == nil else { return }

@@ -9,6 +9,7 @@ import SwiftUI
 /// Pravidla a „Jak se potkají dvě karty“ jsou v záložce Hra; Hledat hledá jen karty.
 struct SearchScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appLinks) private var links
     @Environment(\.priceDisplay) private var priceDisplay
     @State private var query: String
     @State private var filter: CollectionFilter
@@ -255,10 +256,12 @@ struct SearchScreen: View {
         Button("Do sbírky", systemImage: "square.grid.2x2") {
             model.add(entry.card, to: .collection, finish: entry.finish)
             added += 1
+            links.added(entry.card, to: .collection, finish: entry.finish)
         }
         Button(wished ? "Už je v Chci" : "Do Chci", systemImage: wished ? "star.fill" : "star") {
             model.add(entry.card, to: .wishlist)
             added += 1
+            links.added(entry.card, to: .wishlist)
         }
         .disabled(wished)
         Menu("Do balíčku", systemImage: "rectangle.portrait.on.rectangle.portrait") {

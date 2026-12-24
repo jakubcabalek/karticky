@@ -32,7 +32,7 @@ struct CollectionEntrySection: View {
     @State private var showsPrintings = false
     @State private var changed = 0
     @State private var newBinderFor: CardEntry?
-    @State private var confirmingRemove = false
+    @Environment(\.appLinks) private var links
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -64,7 +64,10 @@ struct CollectionEntrySection: View {
                         Menu {
                             EntryOrganizeMenu(entry: entry) { newBinderFor = $0 }
                             Divider()
-                            Button("Smazat ze sbírky", systemImage: "trash", role: .destructive) { confirmingRemove = true }
+                            Button("Smazat ze sbírky", systemImage: "trash", role: .destructive) {
+                                dismiss()
+                                model.removeWithUndo(entry, from: .collection, links: links)
+                            }
                         } label: {
                             Image(systemName: "ellipsis")
                                 .font(.body.weight(.bold))
@@ -80,15 +83,6 @@ struct CollectionEntrySection: View {
             }
             .sensoryFeedback(.success, trigger: changed)
             .newBinderAlert($newBinderFor)
-            .confirmationDialog("Smazat kartu ze sbírky?", isPresented: $confirmingRemove, titleVisibility: .visible) {
-                Button("Smazat \(entry.quantity)×", role: .destructive) {
-                    let removed = key
-                    dismiss()
-                    model.remove(removed, from: .collection)
-                }
-            } message: {
-                Text("V balíčcích karta zůstane.")
-            }
             .sheet(isPresented: $showsPrintings) {
                 NavigationStack {
                     PrintingPickerScreen(card: entry.card, current: entry) { card, finish in
@@ -97,7 +91,7 @@ struct CollectionEntrySection: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Zavřít") { showsPrintings = false }
+                            Button("Zrušit") { showsPrintings = false }
                         }
                     }
                 }
