@@ -38,6 +38,16 @@ struct RulesScreen: View {
         ScreenHeader("Pravidla", lore: "Encyklopedie Magicu česky", compact: true)
             .kartickyHeaderRow()
         Section {
+            NavigationLink {
+                CardInteractionScreen()
+            } label: {
+                Label("Jak se potkají dvě karty", systemImage: "arrow.left.arrow.right")
+            }
+            .kartickyRow()
+        } header: {
+            Ornament("U stolu")
+        }
+        Section {
             ForEach(RulesCategory.allCases, id: \.self) { category in
                 NavigationLink {
                     RulesCategoryScreen(category: category, reference: reference)

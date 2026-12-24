@@ -24,7 +24,7 @@ struct DraftScreen: View {
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         // Rozehraný draft se uloží, příště půjde pokračovat.
-                        Button("Zavřít") {
+                        Button("Zavřít", systemImage: "xmark") {
                             model.saveNow()
                             dismiss()
                         }
@@ -142,6 +142,7 @@ struct DraftResumeRow: View {
     let saved: DraftModel.Saved
     let resume: () -> Void
     let discard: () -> Void
+    @State private var confirming = false
 
     private var progress: Text {
         let draft = saved.draft
@@ -172,8 +173,13 @@ struct DraftResumeRow: View {
     @ViewBuilder private var buttons: some View {
         Button("Pokračovat", systemImage: "play.fill", action: resume)
             .buttonStyle(.gold)
-        Button("Zahodit", systemImage: "trash", role: .destructive, action: discard)
+        Button("Zahodit", systemImage: "trash", role: .destructive) { confirming = true }
             .buttonStyle(.borderless)
+            .confirmationDialog("Zahodit rozehraný draft?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Zahodit draft", role: .destructive, action: discard)
+            } message: {
+                Text("Vybrané karty zmizí a nejde to vrátit.")
+            }
     }
 }
 

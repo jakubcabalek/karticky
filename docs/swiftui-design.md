@@ -41,19 +41,26 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
 - **Erb vpravo nahoře je na všech čtyřech záložkách** (`ProfileButton`) a otevírá Nastavení.
 - **Nejvýš jedno hlavní tlačítko (`.gold`) na obrazovku**, ta nejčastější věc (Balíčky: „+“, detail karty: přidat do sbírky). Ostatní jsou tichá (`.kartickyQuiet`), stejně tak tlačítko, které se opakuje v každém řádku. Další funkce nejsou ikony bez popisku.
 - **Rozcestník je jeden panel** (`HubPanel`) s řádky `HubRow` / `HubRowLabel` a vláskovou linkou, ne řada samostatných karet. Řádky mají `IconTile` v různých barvách.
-- **Sbírka:** „+“ v hlavičce, Hodnota pokladu, zkratky *Chci · Šanony · Edice · Výměna · Import*, pak hned hledání, řazení, filtry a karty. Prázdná sbírka nabízí jen Skenovat, Vyhledat a Importovat.
+- **Sbírka:** „+“ v hlavičce, Hodnota pokladu, zkratky *Chci · Šanony · Edice · Výměna* (import, export a záloha jsou v Nastavení), pak hned hledání, řazení, filtry a karty. Prázdná sbírka nabízí jen Skenovat, Vyhledat a Importovat.
 - **Balíčky:** zkratky *Co koupit · Kolize · Postavit ze sbírky* (jen když je co ukázat), pak balíčky.
-- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Vyfotit boj, Spočítat boj, Najdi výhru, Kdo dneska vyhraje?, Kostky a mince, Jak se potkají dvě karty, Pravidla a encyklopedie), **Kronika a trénink** (Statistiky her, Otevřít booster, Draft). Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
+- **Hra** je rozcestník (`GameHubScreen`): panel počítadla životů (*Pokračovat* v rozehrané hře se stavem hráčů, nebo *Hrát*; vedle *Nová hra / Nastavit*), **U stolu** (Vyfotit boj, i s ručním zadáním; Najdi výhru; Kostky a mince; Pravidla, i se střetem dvou karet), **Před hrou a po hře** (Kdo dneska vyhraje?, Statistiky her, Otevřít booster, Draft). Rozdělaný booster nebo draft změní svůj řádek na *Pokračovat*. Počítadlo se otevírá přes celou obrazovku a křížek vrací sem.
 - **Hledat** hledá jen karty. „+“ u výsledku ji přidá do Sbírky, Chci nebo balíčku bez otevření; bez dotazu jsou vidět poslední hledání.
 - **Každá funkce má jedno místo.** Co je na obrazovce, není znovu v nabídce „…“ (výjimka: podržení karty je zkratka k tomu, co má její detail).
 - **Karta vede dál:** z detailu jde „Do balíčku“, ťuknutí na balíček v „V balíčcích“ ho otevře (`appLinks`). Totéž ze Sbírky, Hledat i balíčku.
 - **Ťuknutí na záložku, na které už jsi,** ji vrátí na začátek (v Hledat otevře klávesnici).
+- **Ukládání a odchod jsou všude stejné** (24. 12. 2026, „blbě se tam orientuje, odchází, ukládá“):
+  - Obrazovka přes celý displej má vlevo nahoře křížek *Zavřít*. Zavření nic nezahodí a na nic se neptá, rozdělané jde dokončit tam, odkud se otevřela. Zahodit je samostatná akce uvnitř.
+  - List, který ukládá průběžně nebo jen něco ukazuje, má vpravo nahoře *Hotovo*.
+  - Formulář, který se ukládá najednou, a výběr karty mají vlevo *Zrušit* (formulář vpravo *Uložit*). Rozepsaný formulář nejde zavřít stažením dolů.
+  - Zadané u stolu (boj, výhra) a výměna přežijí návrat zpátky, dokud aplikace běží; maže je *Vyčistit*.
+  - Tlačítko, které ukládá, říká co a kam. Po uložení mimo dohled to potvrdí hlášení nad lištou (`appLinks.notify`, `AppNotice`) s *Otevřít*.
+  - Ptáme se jen na to, co nejde vrátit. Smazaná karta se neptá, hlášení nabízí *Vrátit*.
 - **Stavy:** prázdná obrazovka vždy nabízí další krok, chyba *Zkusit znovu* a řekne, co se nepovedlo. Dokud se knihovna nenačte, netvrdíme, že je prázdná (`LibraryStatusView`).
 
 ## Obrazovky
 
 - **Sbírka:** titulek, karta „Hodnota pokladu“ (Kč, změna za týden, graf 30 dní), Seznamy jako kapsle (Vše, šanony, Na výměnu, Chci s odznakem „3 zlevnily“, Bulk), mřížka karet po 3 (jméno, počet a foil, cena v Kč).
-- **Detail karty:** záře v barvě karty, karta s leskem, jméno v jazyce karty + „česky …“, mana, typ, edice, jazyk, „Máš 2× · foil“. Tlačítka *Do sbírky* / *Chci* / *Do balíčku*. **Text karty** s přepínačem Česky / jazyk karty, nadpis **Co dělá** s vysvětlením lidskou řečí. **Kde ji koupit:** e-shopy v Kč se skladem, nejlevnější zvýrazněná. Patička „Data o kartách: Scryfall · překlad strojový, může být nepřesný“.
+- **Detail karty** (pod kartou přepínač *Jak funguje* / *Verze a ceny*): záře v barvě karty, karta s leskem, jméno v jazyce karty + „česky …“, mana, typ, edice, jazyk, „Máš 2× · foil“. Tlačítka *Do sbírky* / *Chci* / *Do balíčku*. **Text karty** s přepínačem Česky / jazyk karty, nadpis **Co dělá** s vysvětlením lidskou řečí. **Kde ji koupit:** e-shopy v Kč se skladem, nejlevnější zvýrazněná. Patička „Data o kartách: Scryfall · překlad strojový, může být nepřesný“.
 - **Skenování balíčku:** celá obrazovka kamera, bílé rohy rámečku, nad kartou štítek „jméno · edice · jazyk“. Nahoře Zavřít, *Ukládat do: Nový balíček ▾*, světlo. Dole tmavý skleněný panel: poslední karta (jméno v jazyce karty, edice, cena, „Přidáno do balíčku“), Foil / Jiná edice / Vrátit, pás posledních karet se štítky jazyka (DE, JA, IT…), průběh „Balíček: 64 karet“ s hodnotou a počtem ke kontrole, *Hotovo, uložit balíček*.
 - **Balíček naskenován:** titulek („100 karet ve 4 jazycích, hodnota …“), název, velitel (navržený), kapsle jazyků s počty, žlutý panel „Zkontroluj N karet“ (Ano / Jiná), přepínač „Přidat karty i do sbírky“, velké *Uložit balíček*.
 - **Balíček:** hlavička v přechodu barev velitele s jeho kartou, dlaždice (99/100 karet, průměr many, „7 chybí · 1 340 Kč · do Chci“), křivka many (Swift Charts, sloupce v barvě jiskry), typy karet.

@@ -165,10 +165,6 @@ struct DeckDetailScreen: View {
         ToolbarItem(placement: .primaryAction) {
             Menu("Další", systemImage: "ellipsis") {
                 Button("Vložit seznam karet", systemImage: "doc.on.clipboard") { sheet = .paste }
-                Button("Zkopírovat seznam", systemImage: "doc.on.doc") {
-                    UIPasteboard.general.string = deckToText(deck)
-                    copies += 1
-                }
                 Button("Sdílet balíček", systemImage: "square.and.arrow.up") { sheet = .share }
                 Divider()
                 if deck.kind == .online {

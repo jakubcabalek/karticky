@@ -3,8 +3,8 @@ import KartickyUI
 import SwiftUI
 
 /// Záložka Hra: rozcestník všeho, co se děje u stolu. Nahoře počítadlo životů (pokračovat
-/// v rozehrané hře, nebo začít novou), pod ním pomůcky u stolu (kostky, výpočet boje, střet dvou karet,
-/// pravidla) a kronika s tréninkem (statistiky her, draft). Počítadlo se otevře přes celou
+/// v rozehrané hře, nebo začít novou), pod ním čtyři pomůcky u stolu (boj, výhra, kostky, pravidla)
+/// a čtyři věci mimo hru (kurzy, statistiky her, booster, draft). Počítadlo se otevře přes celou
 /// obrazovku; dřív ho záložka ukazovala rovnou a Statistiky s Draftem byly schované za ikonami
 /// v Balíčcích, Pravidla v Hledání.
 struct GameHubScreen: View {
@@ -21,9 +21,15 @@ struct GameHubScreen: View {
     @State private var openingBooster = false
     /// Kurzy stolu: drží se tady, ať je zavření obrazovky nezahodí.
     @State private var odds = TableOddsModel()
+    /// Stůl zadaný ve výpočtu boje a v Najdi výhru, ze stejného důvodu.
+    @State private var combatTable: CombatBoard?
+    @State private var winTable: WinBoard?
+    /// Rozdělaný draft a booster: řádek pak nabízí pokračování.
+    @State private var draftWaits = false
+    @State private var boosterCards = 0
 
     private enum Route: Hashable {
-        case odds, photo, combat, win, interaction, rules, stats
+        case odds, combat, win, rules, stats
     }
 
     /// Jak se počítadlo otevře: rovnou na panely, nebo s Nastavením hry (nová hra).
@@ -40,16 +46,10 @@ struct GameHubScreen: View {
                     GameHubHero(game: model.game) { counter = $0 }
                     Ornament("U stolu").padding(.top, 4)
                     HubPanel {
-                        NavigationLink(value: Route.photo) {
-                            HubRowLabel(
-                                "Vyfotit boj", detail: "Vyfoť stůl a uvidíš, jak boj dopadne", systemImage: "camera.viewfinder",
-                                tint: .kartickyAccent
-                            )
-                        }
                         NavigationLink(value: Route.combat) {
                             HubRowLabel(
-                                "Spočítat boj", detail: "Stůl zadáš ručně: kdo s kým blokuje", systemImage: "bolt.shield",
-                                tint: ManaColor.red.color
+                                "Vyfotit boj", detail: "Jak boj dopadne: vyfoť stůl, nebo ho zadej ručně",
+                                systemImage: "camera.viewfinder", tint: .kartickyAccent
                             )
                         }
                         NavigationLink(value: Route.win) {
@@ -58,31 +58,25 @@ struct GameHubScreen: View {
                                 tint: .kartickyWarning
                             )
                         }
+                        HubRow(
+                            "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
+                            tint: ManaColor.blue.color
+                        ) { showsDice = true }
+                        NavigationLink(value: Route.rules) {
+                            HubRowLabel(
+                                "Pravidla", detail: "Pojmy česky a jak se potkají dvě karty", systemImage: "book.closed",
+                                tint: ManaColor.black.color
+                            )
+                        }
+                    }
+                    Ornament("Před hrou a po hře").padding(.top, 4)
+                    HubPanel {
                         NavigationLink(value: Route.odds) {
                             HubRowLabel(
                                 "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
                                 systemImage: "chart.line.uptrend.xyaxis", tint: .kartickyPositive
                             )
                         }
-                        HubRow(
-                            "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
-                            tint: ManaColor.blue.color
-                        ) { showsDice = true }
-                        NavigationLink(value: Route.interaction) {
-                            HubRowLabel(
-                                "Jak se potkají dvě karty", detail: "Tvoje karta proti soupeřově",
-                                systemImage: "arrow.left.arrow.right", tint: ManaColor.green.color
-                            )
-                        }
-                        NavigationLink(value: Route.rules) {
-                            HubRowLabel(
-                                "Pravidla a encyklopedie", detail: "Schopnosti, pojmy a pravidla česky", systemImage: "book.closed",
-                                tint: ManaColor.black.color
-                            )
-                        }
-                    }
-                    Ornament("Kronika a trénink").padding(.top, 4)
-                    HubPanel {
                         NavigationLink(value: Route.stats) {
                             HubRowLabel(
                                 "Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill",
@@ -90,12 +84,13 @@ struct GameHubScreen: View {
                             )
                         }
                         HubRow(
-                            "Otevřít booster", detail: "Ukazuj karty a uvidíš svoje štěstí", systemImage: "sparkles",
-                            tint: .kartickyWarning
+                            boosterCards > 0 ? "Pokračovat v boosteru" : "Otevřít booster", detail: boosterDetail,
+                            systemImage: "sparkles", tint: .kartickyWarning
                         ) { openingBooster = true }
                         HubRow(
-                            "Draft", detail: "Ty a sedm botů, tři boostery", systemImage: "square.stack.3d.up.fill",
-                            tint: ManaColor.green.color
+                            draftWaits ? "Pokračovat v draftu" : "Draft",
+                            detail: draftWaits ? "Rozehraný draft čeká, kde jsi skončil" : "Ty a sedm botů, tři boostery",
+                            systemImage: "square.stack.3d.up.fill", tint: ManaColor.green.color
                         ) { drafting = true }
                     }
                 }
@@ -112,10 +107,8 @@ struct GameHubScreen: View {
                         path = []
                         counter = .play
                     }
-                case .photo: CombatCalculatorScreen(opensCamera: true)
-                case .combat: CombatCalculatorScreen()
-                case .win: WinFinderScreen()
-                case .interaction: CardInteractionScreen()
+                case .combat: CombatCalculatorScreen(saved: $combatTable, opensCamera: true)
+                case .win: WinFinderScreen(saved: $winTable)
                 case .rules: RulesScreen()
                 case .stats: StatsScreen()
                 }
@@ -133,6 +126,17 @@ struct GameHubScreen: View {
         }
         .fullScreenCover(isPresented: $openingBooster) { BoosterOpeningScreen() }
         .sheet(isPresented: $showsDice) { DiceSheet(random: model.random) }
+        // Při otevření záložky a po každém zavření draftu nebo boosteru.
+        .task(id: drafting || openingBooster) {
+            guard !drafting, !openingBooster else { return }
+            draftWaits = FileManager.default.fileExists(atPath: JSONFileStore<DraftModel.Saved>.draft.url.path)
+            boosterCards = FileScanBatchStore(fileName: FileScanBatchStore.boosterFileName).load()?.cardCount ?? 0
+        }
+    }
+
+    private var boosterDetail: LocalizedStringKey {
+        guard boosterCards > 0 else { return "Ukazuj karty a uvidíš svoje štěstí" }
+        return "Čeká na uložení do Sbírky: \(cardsWord(boosterCards))"
     }
 
     /// „9 her · 33 % výher“, bez her nápověda, odkud se berou.

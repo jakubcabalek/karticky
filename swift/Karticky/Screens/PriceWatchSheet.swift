@@ -94,6 +94,8 @@ struct PriceWatchSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Rozepsaná cena nezmizí omylem stažením listu, jen přes Zrušit.
+        .interactiveDismissDisabled(text != (entry.targetPrice.map { targetFieldText($0, rates) } ?? ""))
         .onAppear {
             // Pole se předvyplní v korunách až s kurzem z prostředí (init ho ještě nezná).
             if let target = entry.targetPrice { text = targetFieldText(target, rates) }

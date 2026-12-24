@@ -7,7 +7,8 @@ import SwiftUI
 /// „Jak karta funguje“ (druh každé schopnosti a kdy funguje, AbilityGuide) a „Co karta umí“:
 /// česká vysvětlení klíčových slov z offline slovníku (keywords.ts → Keywords.swift).
 /// Žádná placená služba; text bere ze Scryfallu. Pod tím upřesnění pravidel (rulings).
-/// Pod textem „Všechny verze“, „Z jakých boosterů padá“ a „Levnější alternativy“ (`CardInsightsSections`).
+/// Přepínač pod kartou: „Jak funguje“ (text, vysvětlení, rulings) a „Verze a ceny“ (všechny verze,
+/// z jakých boosterů padá, levnější alternativy; `CardInsightsSections`), ať není všechno pod sebou.
 /// Karta mimo Sbírku (z Hledat, balíčku, doporučení) má pod jménem tlačítka Do sbírky a Chci.
 /// „Do balíčku“ je vždy: vybere balíček a karta v něm hned je.
 struct CardDetailScreen: View {
@@ -21,6 +22,11 @@ struct CardDetailScreen: View {
     @State private var zoomed = false
     @State private var keyword: KeywordExplanation?
     @State private var addedCount = 0
+    @State private var tab = Tab.rules
+    @Environment(\.appLinks) private var links
+
+    /// Co je pod kartou: jak funguje, nebo kde a za kolik ji sehnat.
+    private enum Tab { case rules, versions }
 
     var body: some View {
         ScrollView {
@@ -41,11 +47,17 @@ struct CardDetailScreen: View {
                 }
                 AddToDeckButton(card: card, finish: ownedKey.map { $0.wrappedValue.hasSuffix(":foil") } == true ? .foil : .nonfoil)
                 CardDeckUsageSection(card: card)
-                rulesPanel
-                CardInsightsSections(card: card)
-                howItWorks
-                explanations
-                rulingsSection
+                KartickySegmented(selection: $tab, options: [(.rules, "Jak funguje"), (.versions, "Verze a ceny")])
+                    .accessibilityLabel("Část detailu")
+                switch tab {
+                case .rules:
+                    rulesPanel
+                    howItWorks
+                    explanations
+                    rulingsSection
+                case .versions:
+                    CardInsightsSections(card: card)
+                }
                 Text("Data o kartách: Scryfall")
                     .font(.footnote)
                     .foregroundStyle(Color.kartickyMuted)
@@ -100,6 +112,7 @@ struct CardDetailScreen: View {
             Button {
                 model.add(card, to: .collection)
                 addedCount += 1
+                links.added(card, to: .collection)
             } label: {
                 Label("Do sbírky", systemImage: "plus")
                     .frame(maxWidth: .infinity)
@@ -109,6 +122,7 @@ struct CardDetailScreen: View {
                 if !wished {
                     model.add(card, to: .wishlist)
                     addedCount += 1
+                    links.added(card, to: .wishlist)
                 }
             } label: {
                 Label(wished ? "V Chci" : "Chci", systemImage: wished ? "star.fill" : "star")
