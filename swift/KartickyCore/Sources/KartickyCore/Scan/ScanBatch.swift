@@ -1,9 +1,9 @@
 import Foundation
 
 // Dávka skenování: karty přikládané jedna po druhé. Každá karta má svůj cíl (balíček, sbírka,
-// Chci), výchozí je cíl dávky; v režimu „Zeptat se“ (výchozí u nové dávky) si cíl vybere
-// uživatel u každé karty hned po naskenování.
-// Dávka se ukládá na disk (přežije zavření aplikace) a do knihovny se zapíše při „Hotovo“.
+// Chci), výchozí je cíl dávky. Skener karet zapisuje každou kartu do knihovny hned (`quick`),
+// otevírání boosteru až na konci (`always`).
+// Dávka se ukládá na disk, takže přežije zavření aplikace.
 
 /// Kam naskenovaná karta půjde.
 public enum ScanDestination: Codable, Hashable, Sendable {
@@ -13,10 +13,17 @@ public enum ScanDestination: Codable, Hashable, Sendable {
     case deck(String)
     case collection
     case wishlist
+
+    public var isDeck: Bool {
+        switch self {
+        case .newDeck, .deck: true
+        case .collection, .wishlist: false
+        }
+    }
 }
 
-/// Výchozí cíl dávky: rovnou někam (s kontrolou na konci), rychle bez zastavení (každá karta
-/// se hned zapíše do knihovny, ScanQuick.swift), nebo se zeptat u každé karty.
+/// Výchozí cíl dávky: `quick` každou kartu hned zapíše do knihovny (ScanQuick.swift), `always` až na
+/// konci. `ask` (ptát se u každé karty) už skener nenabízí, zůstává kvůli dávkám ze starší verze.
 public enum ScanTarget: Codable, Hashable, Sendable {
     case always(ScanDestination)
     case quick(ScanDestination)
@@ -49,12 +56,16 @@ public struct ScanItem: Codable, Hashable, Sendable, Identifiable {
     public var scannedAt: String
     /// Edice je jen odhad: karta sedí na víc tisků stejně. `nil` = ne (volitelné kvůli starším dávkám).
     public var editionGuessed: Bool?
+    /// Karta z balíčku se zapsala i do sbírky (rychlý režim). `nil` = ne.
+    public var alsoToCollection: Bool?
 
     public init(
         id: String, card: CardPrinting, finish: Finish = .nonfoil, quantity: Int = 1, destination: ScanDestination?,
-        checkReason: String? = nil, alternatives: [CardPrinting] = [], scannedAt: String, editionGuessed: Bool? = nil
+        checkReason: String? = nil, alternatives: [CardPrinting] = [], scannedAt: String, editionGuessed: Bool? = nil,
+        alsoToCollection: Bool? = nil
     ) {
         self.editionGuessed = editionGuessed
+        self.alsoToCollection = alsoToCollection
         self.id = id
         self.card = card
         self.finish = finish
@@ -73,11 +84,17 @@ public struct ScanBatch: Codable, Hashable, Sendable {
     /// „Skenuju foily“: karta, u které foil nejde poznat, se uloží jako foil. `nil` = vypnuto
     /// (volitelné, ať jdou načíst dávky uložené starší verzí).
     public var scanningFoils: Bool?
+    /// Karty do balíčku zapisovat i do sbírky. `nil` = ne.
+    public var alsoToCollection: Bool?
+    /// Balíček, který založil rychlý sken; dokud skenování neskončí, patří k téhle dávce.
+    public var newDeckId: String?
 
     public init(target: ScanTarget = .ask, items: [ScanItem] = [], startedAt: String) {
         self.target = target
         self.items = items
         self.startedAt = startedAt
+        // Nový balíček je z karet, které máš doma, takže patří i do sbírky.
+        alsoToCollection = target.destination == .newDeck ? true : nil
     }
 
     /// Přidá rozpoznanou kartu s cílem dávky.
@@ -88,7 +105,8 @@ public struct ScanBatch: Codable, Hashable, Sendable {
             id: id, card: card, finish: foil ? .foil : .nonfoil, destination: target.destination,
             checkReason: result.status == .found ? nil : (result.reason ?? "Nejistý sken"),
             alternatives: result.alternatives, scannedAt: now,
-            editionGuessed: result.editionGuessed ? true : nil
+            editionGuessed: result.editionGuessed ? true : nil,
+            alsoToCollection: target.isQuick && target.destination?.isDeck == true ? alsoToCollection : nil
         )
         items.append(item)
         return item
