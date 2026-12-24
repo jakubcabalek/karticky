@@ -254,7 +254,33 @@ extension EngineGame {
             assignment = chooseAttack(seat, heuristic: assignment, ready: ready, extra: soloOption)
         }
         if pilot != nil { assignment = pilotAttack(seat, ai: assignment, ready: ready, lethal: lethal != nil) }
-        attack(seat, assignment)
+        let walkers = lethal == nil && alone == nil ? planeswalkerAttacks(assignment) : [:]
+        attack(seat, assignment, planeswalkers: walkers)
+    }
+
+    /// Část útočníků přesměrovat na soupeřovy planeswalkery, když je jde sundat malou částí útoku
+    /// (planeswalker by jinak každý tah přidával hodnotu). Bere nejmenší útočníky, kteří na věrnost stačí.
+    func planeswalkerAttacks(_ assignment: [(id: Int, defender: Int)]) -> [Int: Int] {
+        var result: [Int: Int] = [:]
+        let total = assignment.compactMap { entry in battlefield.first { $0.id == entry.id } }.map(attackPower).reduce(0, +)
+        let walkers = battlefield.filter { walker in
+            walker.types.contains(.planeswalker) && !walker.isCreature && walker.loyalty > 0
+                && assignment.contains { $0.defender == walker.controller }
+        }.sorted { threat($0) > threat($1) }
+        for walker in walkers {
+            let attackers = assignment.filter { $0.defender == walker.controller && result[$0.id] == nil }
+                .compactMap { entry in battlefield.first { $0.id == entry.id } }
+                .sorted { attackPower($0) < attackPower($1) }
+            var chosen: [Int] = []
+            var power = 0
+            for attacker in attackers where power < walker.loyalty {
+                chosen.append(attacker.id)
+                power += attackPower(attacker)
+            }
+            guard power >= walker.loyalty, power <= max(4, total / 2) else { continue }
+            for id in chosen { result[id] = walker.id }
+        }
+        return result
     }
 
     /// Kandidáti na útok mimo odhad: žádný útok, jen bezpečné útoky a všichni na hlavního soupeře.
