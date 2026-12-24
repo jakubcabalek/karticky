@@ -531,7 +531,7 @@ final class PilotSession {
     }
 }
 
-// MARK: - Rozhodnutí hráčů (volá AI v EngineAI.swift a EngineGame.swift)
+// MARK: - Rozhodnutí hráčů (volá AI v EngineAI*.swift, boj v EngineCombat*.swift a EngineGame.swift)
 
 extension EngineGame {
     private func scoreText(_ value: Double) -> String { String(format: "%.1f", value) }
@@ -610,7 +610,7 @@ extension EngineGame {
         battlefield.filter { $0.controller == seat && !$0.mana.isEmpty }.count
     }
 
-    /// Proč pilot kouzlo, na které má manu, teď nehraje (pravidla z `plan` v EngineAI.swift).
+    /// Proč pilot kouzlo, na které má manu, teď nehraje (pravidla z `plan` v EngineAIMainPhase.swift).
     private func whyNotPlanned(_ seat: Int, card: Int, available: Int) -> String {
         let model = cards[card]
         if model.support == .none { return "Engine kartě nerozumí, pilot ji nehraje." }
