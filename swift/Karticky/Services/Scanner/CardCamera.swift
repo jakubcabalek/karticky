@@ -104,15 +104,17 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
     let session = AVCaptureSession()
     var onFrame: (@Sendable (CameraFrame) -> Void)?
 
-    /// Snímky a jejich čtení (OCR trvá stovky ms, fronta je skoro pořád obsazená).
-    private let queue = DispatchQueue(label: "karticky.camera")
+    /// Snímky a jejich čtení (OCR trvá stovky ms, fronta je skoro pořád obsazená, proto se dočasné
+    /// obrázky uvolňují po každém snímku).
+    private let queue = DispatchQueue(label: "karticky.camera", autoreleaseFrequency: .workItem)
     /// Spuštění kamery a svítilna zvlášť, ať ťuknutí na svítilnu nečeká za čtením snímků.
     private let sessionQueue = DispatchQueue(label: "karticky.camera.session")
     /// Co chce uživatel: svítilna se zapne, jakmile kamera běží, i když ťukl dřív.
     private var wantsTorch = false
     /// Svítilnu nejde zapnout (zařízení ji nemá, je přehřáté, kamera neběží).
     var onTorchUnavailable: (@Sendable () -> Void)?
-    private let ciContext = CIContext()
+    /// Každý snímek je jiný, mezivýsledky se nemají kde znovu použít.
+    private let ciContext = CIContext(options: [.cacheIntermediates: false])
     private var configured = false
     private var lastFrame = Date.distantPast
     private var device: AVCaptureDevice?
@@ -230,8 +232,8 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         } else {
             // Bez obdélníku (karta v obalu, odlesk): přečte se střed záběru, kde je rámeček.
             let region = CGRect(x: 0.15, y: 0.2, width: 0.7, height: 0.6)
-            guard let image = ciContext.createCGImage(frame, from: frame.extent) else { return }
-            onFrame?(CameraFrame(lines: CardImageReader.readLines(image, region: region), cardFound: false))
+            // Čte se rovnou ze snímku kamery; kopie 4K snímku by měla 33 MB.
+            onFrame?(CameraFrame(lines: CardImageReader.readLines(pixelBuffer, region: region), cardFound: false))
         }
     }
 }

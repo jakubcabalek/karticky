@@ -73,7 +73,8 @@ final class PriceTracker {
             let ids = libraryCardIds(model.library)
             if !ids.isEmpty {
                 do {
-                    let cards = try await dependencies.fetchCards(ids)
+                    let fetched = try await dependencies.fetchCards(ids)
+                    let cards = await Task.detached { sharingRepeatedData(fetched) }.value
                     let before = model.library.wishlist
                     model.applyFreshCards(cards)
                     let alerts = newPriceAlerts(before: before, after: model.library.wishlist)

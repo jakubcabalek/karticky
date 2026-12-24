@@ -3,12 +3,12 @@ import KartickyCore
 import Observation
 
 /// Verze karty a levnější alternativy ze Scryfallu (přes sdílený `ScryfallClient`, odstup 100 ms).
-/// Výsledky drží v paměti po dobu běhu aplikace: ceny se mění jednou denně.
+/// Výsledky posledních karet drží v paměti: ceny se mění jednou denně.
 actor CardInsightsService {
     static let shared = CardInsightsService()
 
-    private var versionsCache: [String: [CardVersion]] = [:]
-    private var candidatesCache: [String: [CardVersion]] = [:]
+    private var versionsCache = RecentValues<[CardVersion]>(limit: 20)
+    private var candidatesCache = RecentValues<[CardVersion]>(limit: 20)
 
     /// Všechny tisky karty (i promo a digitální, kvůli jménům z Universes Within), nejnovější první.
     func versions(of card: CardPrinting) async throws -> [CardVersion] {
@@ -111,8 +111,7 @@ final class BoosterOddsModel {
     }
 
     private nonisolated static func decode(_ file: URL) -> BoosterOddsIndex? {
-        guard let packed = try? Data(contentsOf: file),
-              let raw = try? (packed as NSData).decompressed(using: .zlib) as Data else { return nil }
+        guard let raw = InflatedFile.read(file) else { return nil }
         return BoosterOddsIndex(data: raw)
     }
 }

@@ -44,7 +44,7 @@ public struct BoosterChance: Hashable, Sendable, Identifiable {
     public var boosterLabel: String { BoosterOdds.label(booster) }
 }
 
-/// Index šancí: drží rozbalený text a polohu řádku každé karty, karta se čte až při dotazu.
+/// Index šancí: drží rozbalený soubor (namapovaný z disku) a začátky řádků, karta se čte až při dotazu.
 public struct BoosterOddsIndex: Sendable {
     private let file: KeyedLinesFile
 
@@ -56,7 +56,7 @@ public struct BoosterOddsIndex: Sendable {
         self.file = file
     }
 
-    public var cardCount: Int { file.keys.count }
+    public var cardCount: Int { file.count }
 
     /// Všechny boostery, ze kterých karta padá: nejnovější edice první, v edici od nejvyšší šance.
     public func chances(oracleId: String) -> [BoosterChance] {
@@ -82,15 +82,18 @@ public struct BoosterOddsIndex: Sendable {
 }
 
 /// Soubor z workflow „Booster odds“: řádek hlavičky s edicemi a pak „klíč<TAB>JSON“. Řádky se
-/// rozeberou až při dotazu.
+/// rozeberou až při dotazu. Klíče zůstávají v souboru, v paměti je jen začátek každého řádku
+/// (4 bajty) seřazený podle klíče, takže se hledá půlením.
 struct KeyedLinesFile: Sendable {
     let sets: [String: (name: String, released: String)]
     private let text: Data
-    private let lines: [String: Range<Int>]
+    /// Začátky řádků podle klíče; stejný klíč víckrát: v pořadí ze souboru, platí poslední.
+    private let starts: [UInt32]
+
+    private static let newline = UInt8(ascii: "\n"), tab = UInt8(ascii: "\t")
 
     init?(data: Data) {
-        let newline = UInt8(ascii: "\n"), tab = UInt8(ascii: "\t")
-        guard let headerEnd = data.firstIndex(of: newline),
+        guard data.count <= Int(UInt32.max), let headerEnd = data.firstIndex(of: Self.newline),
               let header = try? JSONValue.parse(data[data.startIndex..<headerEnd]),
               header["version"]?.numberValue == 1 else { return nil }
         var sets: [String: (name: String, released: String)] = [:]
@@ -98,30 +101,60 @@ struct KeyedLinesFile: Sendable {
             let parts = value.arrayValue ?? []
             sets[code] = (parts.first?.stringValue ?? code, parts.dropFirst().first?.stringValue ?? "")
         }
-        var lines: [String: Range<Int>] = [:]
-        data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+        self.sets = sets
+        text = data
+        starts = data.withUnsafeBytes { bytes in
+            var starts: [UInt32] = []
+            var sorted = true
             var start = headerEnd + 1 - data.startIndex
-            let count = bytes.count
-            while start < count {
+            while start < bytes.count {
                 var end = start
-                while end < count, bytes[end] != newline { end += 1 }
-                var split = start
-                while split < end, bytes[split] != tab { split += 1 }
-                if split < end, let key = String(bytes: bytes[start..<split], encoding: .utf8) {
-                    lines[key] = (split + 1)..<end
+                var hasKey = false
+                while end < bytes.count, bytes[end] != Self.newline {
+                    if bytes[end] == Self.tab { hasKey = true }
+                    end += 1
+                }
+                if hasKey {
+                    if let last = starts.last, Self.key(bytes, start).lexicographicallyPrecedes(Self.key(bytes, Int(last))) { sorted = false }
+                    starts.append(UInt32(start))
                 }
                 start = end + 1
             }
+            // Workflow soubor řadí; pro jistotu se neseřazený seřadí tady.
+            guard !sorted else { return starts }
+            return starts.sorted { lhs, rhs in
+                let left = Self.key(bytes, Int(lhs)), right = Self.key(bytes, Int(rhs))
+                return left.elementsEqual(right) ? lhs < rhs : left.lexicographicallyPrecedes(right)
+            }
         }
-        self.sets = sets
-        self.text = data
-        self.lines = lines
     }
 
-    var keys: Dictionary<String, Range<Int>>.Keys { lines.keys }
+    var count: Int { starts.count }
+
+    /// Klíč řádku, který začíná na `start` (řádek tabulátor má).
+    private static func key(_ bytes: UnsafeRawBufferPointer, _ start: Int) -> Slice<UnsafeRawBufferPointer> {
+        var end = start
+        while bytes[end] != tab { end += 1 }
+        return bytes[start..<end]
+    }
 
     func value(_ key: String) -> JSONValue? {
-        guard let range = lines[key] else { return nil }
+        let wanted = Array(key.utf8)
+        let range = text.withUnsafeBytes { bytes -> Range<Int>? in
+            // První řádek s větším klíčem; hledaný je těsně před ním.
+            var low = 0, high = starts.count
+            while low < high {
+                let middle = (low + high) / 2
+                if wanted.lexicographicallyPrecedes(Self.key(bytes, Int(starts[middle]))) { high = middle } else { low = middle + 1 }
+            }
+            guard low > 0 else { return nil }
+            let found = Self.key(bytes, Int(starts[low - 1]))
+            guard found.elementsEqual(wanted) else { return nil }
+            var end = found.endIndex + 1
+            while end < bytes.count, bytes[end] != Self.newline { end += 1 }
+            return (found.endIndex + 1)..<end
+        }
+        guard let range else { return nil }
         return try? JSONValue.parse(text[(text.startIndex + range.lowerBound)..<(text.startIndex + range.upperBound)])
     }
 }

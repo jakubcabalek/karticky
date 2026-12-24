@@ -7,7 +7,7 @@ extension Library {
     /// Uložená data → knihovna. Neplatný JSON vyhodí chybu (soubor je poškozený);
     /// platný JSON s nečekaným obsahem opraví `normalizeLibrary`, jako v TypeScriptu.
     public static func decode(_ data: Data) throws -> Library {
-        normalizeLibrary(try JSONValue.parse(data))
+        normalizeLibrary(try JSONValue.parse(data)).sharingRepeatedData()
     }
 
     /// Knihovna → bajty souboru (kompaktní JSON se seřazenými klíči).
