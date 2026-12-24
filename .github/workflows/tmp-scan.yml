@@ -43,3 +43,4 @@ jobs:
       - name: Výsledek testů
         if: always()
         run: test ! -e "$RUNNER_TEMP/failed"
+# běh 2
