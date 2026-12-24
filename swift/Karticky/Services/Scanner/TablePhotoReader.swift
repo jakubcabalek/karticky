@@ -116,16 +116,19 @@ enum TablePhotoReader {
         return Result(cards: cards, rectangles: allRectangles, aspect: aspect)
     }
 
-    /// Celá karta: s indexem ilustrace a text jako skener (ilustrace pozná i otočenou kartu, text vzhůru
-    /// nohama je pak potřeba jen bez ní), bez indexu text v obou otočeních.
+    /// Celá karta: s jistou shodou ilustrace text jako skener (ilustrace pozná i otočenou kartu),
+    /// jinak text v obou otočeních.
     private static func readCard(_ card: CGImage, at spot: TableSpot, index: ArtIndex?, context: CIContext) -> Card {
-        guard let index else {
-            let (lines, flipped) = readBothWays(card, context: context)
-            return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
+        // Index vrátí nejbližší ilustraci vždycky; slabá shoda bývá na stole špatně (i otočení),
+        // proto se jí neřídí a čte se text v obou otočeních.
+        if let index {
+            let frame = CardImageReader.read(card, index: index, context: context)
+            if let art = frame.art, art.confidence > .low {
+                return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: frame.lines, flipped: [], art: art)
+            }
         }
-        let frame = CardImageReader.read(card, index: index, context: context)
-        let flipped = frame.art == nil ? readFlipped(card, context: context) : []
-        return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: frame.lines, flipped: flipped, art: frame.art)
+        let (lines, flipped) = readBothWays(card, context: context)
+        return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
     }
 
     /// Text karty tak, jak je, a otočené vzhůru nohama.
