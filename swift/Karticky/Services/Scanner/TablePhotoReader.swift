@@ -15,6 +15,8 @@ enum TablePhotoReader {
         var tapped: Bool
         var lines: [String]
         var flipped: [String]
+        /// Ilustrace nalezená v indexu (určí kartu i bez čitelného textu; vzhůru nohama už je text otočený).
+        var art: ArtMatch?
         /// Vykukující karta zastrčená pod jinou (aura, vybavení): index obdélníku té karty.
         var tuckedUnder: Int?
     }
@@ -63,7 +65,8 @@ enum TablePhotoReader {
         }
     }
 
-    static func read(_ data: Data, settings: Settings = Settings()) -> Result {
+    /// `index`: index ilustrací; bez něj se karty určují jen z textu.
+    static func read(_ data: Data, index: ArtIndex? = nil, settings: Settings = Settings()) -> Result {
         guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else {
             return Result(cards: [], rectangles: [], aspect: 1)
         }
@@ -85,8 +88,7 @@ enum TablePhotoReader {
         let spots = tableSpots(rectangles, imageAspect: aspect)
         var cards = spots.compactMap { spot -> Card? in
             guard let card = straighten(image, distinct[spot.index], height: settings.readHeight, context: context) else { return nil }
-            let (lines, flipped) = readBothWays(card, context: context)
-            return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
+            return readCard(card, at: spot, index: index, context: context)
         }
         var allRectangles = rectangles
         if settings.tucked {
@@ -114,12 +116,29 @@ enum TablePhotoReader {
         return Result(cards: cards, rectangles: allRectangles, aspect: aspect)
     }
 
+    /// Celá karta: s jistou shodou ilustrace text jako skener (ilustrace pozná i otočenou kartu),
+    /// jinak text v obou otočeních.
+    private static func readCard(_ card: CGImage, at spot: TableSpot, index: ArtIndex?, context: CIContext) -> Card {
+        // Index vrátí nejbližší ilustraci vždycky; slabá shoda bývá na stole špatně (i otočení),
+        // proto se jí neřídí a čte se text v obou otočeních.
+        if let index {
+            let frame = CardImageReader.read(card, index: index, context: context)
+            if let art = frame.art, art.confidence > .low {
+                return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: frame.lines, flipped: [], art: art)
+            }
+        }
+        let (lines, flipped) = readBothWays(card, context: context)
+        return Card(index: spot.index, seat: spot.seat, tapped: spot.tapped, lines: lines, flipped: flipped)
+    }
+
     /// Text karty tak, jak je, a otočené vzhůru nohama.
     private static func readBothWays(_ card: CGImage, context: CIContext) -> (lines: [String], flipped: [String]) {
-        let lines = CardImageReader.readLines(card, region: nil)
+        (CardImageReader.readLines(card, region: nil), readFlipped(card, context: context))
+    }
+
+    private static func readFlipped(_ card: CGImage, context: CIContext) -> [String] {
         let turned = CIImage(cgImage: card).oriented(.down)
-        let flipped = context.createCGImage(turned, from: turned.extent).map { CardImageReader.readLines($0, region: nil) } ?? []
-        return (lines, flipped)
+        return context.createCGImage(turned, from: turned.extent).map { CardImageReader.readLines($0, region: nil) } ?? []
     }
 
     /// Hrana karty a k ní protější body.
