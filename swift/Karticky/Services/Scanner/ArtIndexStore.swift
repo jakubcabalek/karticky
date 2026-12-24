@@ -1,7 +1,7 @@
 import Foundation
 import KartickyCore
 
-/// Index ilustrací pro sken (`ArtIndex`, ~5 MB). Je přibalený v aplikaci (`scripts/testflight.sh`);
+/// Index ilustrací pro sken (`ArtIndex`, ~5 MB, čte se přímo z disku). Je přibalený v aplikaci (`scripts/testflight.sh`);
 /// kvůli novým edicím se jednou týdně stáhne čerstvý z releasu `scan-index` do Caches. Bez indexu
 /// skener čte jen text.
 actor ArtIndexStore {
@@ -42,8 +42,9 @@ actor ArtIndexStore {
               response.httpStatus == 200, let fresh = ArtIndex(data)
         else { return nil }
         try? data.write(to: file, options: .atomic)
-        index = fresh
-        return fresh
+        // Ze souboru, ať stažená data nezůstanou v paměti.
+        index = Self.read(file) ?? fresh
+        return index
     }
 
     private static func read(_ url: URL) -> ArtIndex? {

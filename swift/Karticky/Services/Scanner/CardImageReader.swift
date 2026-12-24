@@ -168,8 +168,17 @@ enum CardImageReader {
 
     /// Text karty po řádcích shora dolů. Bez opravy slov: jména karet nejsou ve slovníku.
     static func readLines(_ image: CGImage, region: CGRect?) -> [String] {
+        readLines(VNImageRequestHandler(cgImage: image, options: [:]), region: region)
+    }
+
+    /// Totéž rovnou ze snímku kamery, bez převodu na obrázek.
+    static func readLines(_ frame: CVPixelBuffer, region: CGRect?) -> [String] {
+        readLines(VNImageRequestHandler(cvPixelBuffer: frame, options: [:]), region: region)
+    }
+
+    private static func readLines(_ handler: VNImageRequestHandler, region: CGRect?) -> [String] {
         let request = textRequest(minimumHeight: 0.015, region: region)
-        try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        try? handler.perform([request])
         return lines(request)
     }
 
@@ -213,9 +222,12 @@ enum CardImageReader {
             )
         }
         let frames = cardRectangles(boxes).compactMap { box -> CameraFrame? in
-            guard let card = straighten(image, observations[box], context: context) else { return nil }
-            let frame = read(card, index: index, context: context)
-            return frame.lines.isEmpty && frame.art?.confidence != .high ? nil : frame
+            // Obrázky jedné karty se uvolní dřív, než přijde další (na fotce jich bývá i třicet).
+            autoreleasepool {
+                guard let card = straighten(image, observations[box], context: context) else { return nil }
+                let frame = read(card, index: index, context: context)
+                return frame.lines.isEmpty && frame.art?.confidence != .high ? nil : frame
+            }
         }
         if !frames.isEmpty { return frames }
         guard let whole = context.createCGImage(image, from: image.extent) else { return [] }

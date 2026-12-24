@@ -135,33 +135,37 @@ public struct ArtMatch: Hashable, Sendable {
 
 /// Index otisků všech ilustrací. Formát „KSI1“: počet (u32), slov na otisk (u16), rezerva (u16),
 /// otisky (64 B), id Scryfallu (16 B) a strany (1 B).
+/// Čte se přímo ze souboru: `Data` namapovaná z disku (`.mappedIfSafe`) nezabírá paměť aplikace,
+/// systém ji může kdykoli uvolnit a načíst znovu.
 public struct ArtIndex: Sendable {
     public static let fileName = "scan-index-v1.bin"
     public let count: Int
-    private let hashes: [UInt64]
-    private let ids: [UInt8]
+    private let file: Data
+    private static let header = 12
+    /// Kde v souboru začínají id.
+    private var idsStart: Int { Self.header + count * hashWords * 8 }
 
     /// `nil`, když soubor není index nebo má jiný formát.
     public init?(_ file: Data) {
-        let bytes = [UInt8](file)
-        let header = 12
-        guard bytes.count >= header, Array(bytes[0..<4]) == Array("KSI1".utf8) else { return nil }
-        let count = (0..<4).reduce(0) { $0 | Int(bytes[4 + $1]) << (8 * $1) }
-        guard Int(bytes[8]) | Int(bytes[9]) << 8 == 16, bytes.count == header + count * 81 else { return nil }
+        let start = [UInt8](file.prefix(Self.header))
+        guard start.count == Self.header, Array(start[0..<4]) == Array("KSI1".utf8) else { return nil }
+        let count = (0..<4).reduce(0) { $0 | Int(start[4 + $1]) << (8 * $1) }
+        guard Int(start[8]) | Int(start[9]) << 8 == 16, file.count == Self.header + count * 81 else { return nil }
         self.count = count
-        hashes = bytes.withUnsafeBytes { raw in
-            (0..<count * hashWords).map { UInt64(littleEndian: raw.loadUnaligned(fromByteOffset: header + $0 * 8, as: UInt64.self)) }
-        }
-        ids = Array(bytes[(header + count * 64)..<(header + count * 80)])
+        self.file = file
     }
 
     init(_ entries: [(id: String, hash: ArtHash)]) {
         count = entries.count
-        hashes = entries.flatMap(\.hash)
-        ids = entries.flatMap { entry -> [UInt8] in
+        var bytes = Array("KSI1".utf8)
+        bytes += (0..<4).map { UInt8(truncatingIfNeeded: entries.count >> (8 * $0)) } + [16, 0, 0, 0]
+        for word in entries.flatMap(\.hash) { bytes += (0..<8).map { UInt8(truncatingIfNeeded: word >> UInt64(8 * $0)) } }
+        for entry in entries {
             let hex = Array(entry.id.filter { $0 != "-" })
-            return stride(from: 0, to: 32, by: 2).map { UInt8(String(hex[$0...($0 + 1)]), radix: 16) ?? 0 }
+            bytes += stride(from: 0, to: 32, by: 2).map { UInt8(String(hex[$0...($0 + 1)]), radix: 16) ?? 0 }
         }
+        bytes += [UInt8](repeating: 0, count: entries.count)
+        file = Data(bytes)
     }
 
     /// Nejbližší ilustrace ke srovnané kartě; když na výšku nic nesedí, zkusí ji i vzhůru nohama.
@@ -180,22 +184,23 @@ public struct ArtIndex: Sendable {
         guard count > 0, !queries.isEmpty else { return nil }
         let flat = queries.flatMap { $0 }
         var first = (index: -1, distance: hashBits + 1), second = (index: -1, distance: hashBits + 1)
-        hashes.withUnsafeBufferPointer { stored in
+        file.withUnsafeBytes { stored in
             flat.withUnsafeBufferPointer { wanted in
                 for entry in 0..<count {
-                    let base = entry * hashWords
+                    let base = Self.header + entry * hashWords * 8
                     var closest = hashBits
                     var query = 0
                     while query < wanted.count {
                         var distance = 0
                         for word in 0..<hashWords {
-                            distance += (stored[base + word] ^ wanted[query + word]).nonzeroBitCount
+                            let bits = UInt64(littleEndian: stored.loadUnaligned(fromByteOffset: base + word * 8, as: UInt64.self))
+                            distance += (bits ^ wanted[query + word]).nonzeroBitCount
                         }
                         if distance < closest { closest = distance }
                         query += hashWords
                     }
                     guard closest < second.distance else { continue }
-                    if first.index >= 0, sameId(first.index, entry) {
+                    if first.index >= 0, sameId(first.index, entry, in: stored) {
                         // Druhá strana téže karty není soupeř.
                         if closest < first.distance { first = (entry, closest) }
                     } else if closest < first.distance {
@@ -213,12 +218,13 @@ public struct ArtIndex: Sendable {
         return ArtMatch(id: id(first.index), confidence: confidence, distance: first.distance)
     }
 
-    private func sameId(_ lhs: Int, _ rhs: Int) -> Bool {
-        (0..<16).allSatisfy { ids[lhs * 16 + $0] == ids[rhs * 16 + $0] }
+    private func sameId(_ lhs: Int, _ rhs: Int, in stored: UnsafeRawBufferPointer) -> Bool {
+        (0..<16).allSatisfy { stored[idsStart + lhs * 16 + $0] == stored[idsStart + rhs * 16 + $0] }
     }
 
     func id(_ entry: Int) -> String {
-        let hex = ids[(entry * 16)..<(entry * 16 + 16)].map { byte in
+        let start = file.startIndex + idsStart + entry * 16
+        let hex = file[start..<(start + 16)].map { byte in
             let text = String(byte, radix: 16)
             return text.count == 1 ? "0" + text : text
         }.joined()

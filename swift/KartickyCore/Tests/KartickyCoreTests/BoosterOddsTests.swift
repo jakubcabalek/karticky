@@ -70,3 +70,17 @@ private func index() throws -> BoosterOddsIndex {
     #expect(BoosterOdds.highlight(chances, today: "2022-01-10")?.id == "THB/draft")
     #expect(BoosterOdds.highlight([], today: "2026-01-10") == nil)
 }
+
+@Test func keyedLinesFindEveryKeyInAnyOrder() throws {
+    let header = #"{"version":1,"sets":{}}"#
+    let sorted = try #require(KeyedLinesFile(data: Data("\(header)\na\t1\nab\t2\nb\t3\nč\t4".utf8)))
+    #expect(sorted.count == 4)
+    #expect(["a", "ab", "b", "č"].map { sorted.value($0)?.numberValue } == [1, 2, 3, 4])
+    #expect(["", "0", "aa", "abc", "z", "ž"].allSatisfy { sorted.value($0) == nil })
+
+    // Neseřazený soubor, řádek bez tabulátoru, prázdný řádek a stejný klíč dvakrát (platí poslední).
+    let mixed = try #require(KeyedLinesFile(data: Data("\(header)\nz\t1\nrozbitý\n\na\t2\nz\t3\nm\t4\n".utf8)))
+    #expect(mixed.count == 4)
+    #expect(["a", "m", "z", "rozbitý"].map { mixed.value($0)?.numberValue } == [2, 4, 3, nil])
+    #expect(try #require(KeyedLinesFile(data: Data("\(header)\n".utf8))).value("a") == nil)
+}

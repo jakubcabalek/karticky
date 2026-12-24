@@ -49,8 +49,7 @@ actor BoosterData {
             cache.store(data)
         }
         // Když se stažení nepovede, použije se starší soubor.
-        guard let packed = try? Data(contentsOf: file),
-              let raw = try? (packed as NSData).decompressed(using: .zlib) as Data else { return nil }
+        guard let raw = InflatedFile.read(file) else { return nil }
         return BoosterPackIndex(data: raw)
     }
 
