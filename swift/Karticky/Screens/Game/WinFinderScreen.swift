@@ -60,8 +60,7 @@ struct WinFinderScreen: View {
         }
         .clearTableButton(isEmpty: board == Self.emptyBoard) {
             board = Self.emptyBoard
-            tableNote = nil
-            handNote = nil
+            (tableNote, handNote) = (nil, nil)
         }
         .onDisappear {
             guard plan == nil else { return }
