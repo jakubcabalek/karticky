@@ -1839,6 +1839,11 @@ final class EngineGame {
         case .hand: return players[seat].hand.count
         case .creatures: return mine(\.isCreature)
         case .attackingCreatures: return mine { $0.isCreature && $0.attacking != nil }
+        case .colorsAmongPermanents:
+            let hues = battlefield.filter { $0.controller == seat }.reduce(ManaMask(0)) { $0 | cards[$1.card].colors }
+            return (hues & ManaBit.anyColor).nonzeroBitCount
+        case .landsAndLandCardsInGraveyard:
+            return mine { $0.types.contains(.land) } + players[seat].graveyard.filter { cards[$0].isLand }.count
         case .party: return partySize(seat)
         case .artifacts: return mine { $0.types.contains(.artifact) }
         case .enchantments: return mine { $0.types.contains(.enchantment) }

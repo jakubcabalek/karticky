@@ -54,6 +54,11 @@ extension EngineCard {
         case "whenever enchanted creature attacks, each other creature that's attacking one of your opponents gets +1/+1 until end of turn.":
             combatKeywords.impetusBonus = 1
             return true
+        case "you, planeswalkers you control, and other creatures you control have hexproof.":
+            // Shalai: pro boj a cílené odstranění je podstatný hexproof ostatních bytostí; hráč a planeswalkeři se
+            // v enginu cílí jen spálením, to tahle aproximace pomíjí.
+            anthems.append(Anthem(keywords: .hexproof, othersOnly: true))
+            return true
         default: break
         }
         if let match = CombatKeywordPatterns.lieutenant.first(text) {
