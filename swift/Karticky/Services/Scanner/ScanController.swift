@@ -279,38 +279,6 @@ final class ScanController {
 
     // MARK: - Rychlý režim
 
-    /// Karty ze starší verze, které se měly uložit až na konci: skener se na ně jednou zeptá.
-    var hasUnsavedCards: Bool { !batch.target.isQuick && !batch.items.isEmpty }
-
-    /// Připraví skener karet nad načtenou knihovnou: každá karta se zapíše hned po přečtení.
-    func startQuick(into model: AppModel) {
-        self.model = model
-        guard !hasUnsavedCards else { return }
-        if !batch.target.isQuick { resetTarget(batch.target.destination ?? .collection) }
-        let decks = Set(model.library.decks.map(\.id))
-        // Balíček mezitím někdo smazal: karty by se zapisovaly nikam.
-        if let created = batch.newDeckId, !decks.contains(created) { batch.newDeckId = nil }
-        if case .quick(.deck(let id)) = batch.target, !decks.contains(id) {
-            discard()
-            resetTarget(.collection)
-        }
-    }
-
-    private func resetTarget(_ destination: ScanDestination) {
-        batch = ScanBatch(target: .quick(destination), startedAt: batch.startedAt)
-    }
-
-    /// Uloží karty ze starší verze (`hasUnsavedCards`) tam, kam měly jít; nevybrané do Sbírky.
-    /// Vrátí id nového balíčku, pokud nějaký vznikl.
-    func saveUnsavedCards(into model: AppModel) -> String? {
-        for item in batch.waiting { batch.update(item.id) { $0.destination = .collection } }
-        let deckItems = batch.items(for: .newDeck)
-        let commander = suggestedCommander(deckItems)
-        let name = commander.map { $0.card.printedName ?? $0.card.name } ?? quickScanDeckName
-        let deckId = finish(into: model, deckName: name, commanderItemId: commander?.id, alsoToCollection: !deckItems.isEmpty)
-        return deckItems.isEmpty ? nil : deckId
-    }
-
     /// Založený balíček dostane velitele a jméno; když v něm žádná karta nezůstala, zmizí.
     private func finishNewDeck() -> String? {
         guard let deckId = batch.newDeckId, let model,
@@ -345,6 +313,42 @@ final class ScanController {
         guard let model, let item = batch.items.first(where: { $0.id == id }) else { return }
         let now = now
         model.change { $0 = unapplyScanItem($0, item, now: now) }
+    }
+}
+
+// MARK: - Začátek skenování
+
+extension ScanController {
+    /// Karty ze starší verze, které se měly uložit až na konci: skener se na ně jednou zeptá.
+    var hasUnsavedCards: Bool { !batch.target.isQuick && !batch.items.isEmpty }
+
+    /// Připraví skener karet nad načtenou knihovnou: každá karta se zapíše hned po přečtení.
+    func startQuick(into model: AppModel) {
+        self.model = model
+        guard !hasUnsavedCards else { return }
+        if !batch.target.isQuick { resetTarget(batch.target.destination ?? .collection) }
+        let decks = Set(model.library.decks.map(\.id))
+        // Balíček mezitím někdo smazal: karty by se zapisovaly nikam.
+        if let created = batch.newDeckId, !decks.contains(created) { batch.newDeckId = nil }
+        if case .quick(.deck(let id)) = batch.target, !decks.contains(id) {
+            discard()
+            resetTarget(.collection)
+        }
+    }
+
+    private func resetTarget(_ destination: ScanDestination) {
+        batch = ScanBatch(target: .quick(destination), startedAt: batch.startedAt)
+    }
+
+    /// Uloží karty ze starší verze (`hasUnsavedCards`) tam, kam měly jít; nevybrané do Sbírky.
+    /// Vrátí id nového balíčku, pokud nějaký vznikl.
+    func saveUnsavedCards(into model: AppModel) -> String? {
+        for item in batch.waiting { batch.update(item.id) { $0.destination = .collection } }
+        let deckItems = batch.items(for: .newDeck)
+        let commander = suggestedCommander(deckItems)
+        let name = commander.map { $0.card.printedName ?? $0.card.name } ?? quickScanDeckName
+        let deckId = finish(into: model, deckName: name, commanderItemId: commander?.id, alsoToCollection: !deckItems.isEmpty)
+        return deckItems.isEmpty ? nil : deckId
     }
 }
 
