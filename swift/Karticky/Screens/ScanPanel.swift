@@ -106,22 +106,30 @@ struct LastScannedCard: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.kartickyPositive)
             }
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-            layout {
-                ScanQuantity(quantity: item.quantity) { scan.setQuantity($0, for: item.id) }
-                ScanItemMenu(item: item, scan: scan, decks: decks) {
-                    Label("Upravit", systemImage: "slider.horizontal.3")
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) { actions }
+            } else {
+                // Úzký displej: tlačítka bez ikon, ať se nezkrátí jejich text.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { actions }
+                    HStack(spacing: 8) { actions }.labelStyle(.titleOnly)
                 }
-                .buttonStyle(ScanChipStyle())
-                Button("Vrátit", systemImage: "arrow.uturn.backward") {
-                    let name = item.card.printedName ?? item.card.name
-                    scan.remove(item.id)
-                    scan.showHint(String(localized: "Vráceno: \(name)"))
-                }
-                .buttonStyle(ScanChipStyle())
             }
         }
+    }
+
+    @ViewBuilder private var actions: some View {
+        ScanQuantity(quantity: item.quantity) { scan.setQuantity($0, for: item.id) }
+        ScanItemMenu(item: item, scan: scan, decks: decks) {
+            Label("Upravit", systemImage: "slider.horizontal.3")
+        }
+        .buttonStyle(ScanChipStyle())
+        Button("Vrátit", systemImage: "arrow.uturn.backward") {
+            let name = item.card.printedName ?? item.card.name
+            scan.remove(item.id)
+            scan.showHint(String(localized: "Vráceno: \(name)"))
+        }
+        .buttonStyle(ScanChipStyle())
     }
 }
 

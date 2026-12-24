@@ -59,7 +59,7 @@ struct ScanListScreen: View {
     private var subtitle: LocalizedStringKey {
         let count = cardCount(scan.batch.cardCount)
         let price = formatPrice(scan.batch.value(.eur), .eur)
-        return "\(count), hodnota \(price). Všechny už jsou uložené."
+        return "\(count), hodnota \(price), vše uložené"
     }
 
     private func row(_ item: ScanItem) -> some View {
@@ -89,6 +89,7 @@ struct ScanListScreen: View {
             }
         }
         .buttonStyle(.borderless)
+        .labelStyle(TightLabelStyle())
         .padding(.vertical, 6)
         .kartickyRow()
         .swipeActions { undo(item) }
@@ -115,6 +116,16 @@ struct ScanListScreen: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Color.kartickyPositive)
                 .lineLimit(1)
+        }
+    }
+}
+
+/// Seznam dává popiskům s ikonou široký sloupec pro ikonu; v tlačítkách a poznámkách řádku se pak text ořízne.
+private struct TightLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            configuration.title
         }
     }
 }

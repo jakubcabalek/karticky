@@ -30,24 +30,11 @@ struct ScanScreen: View {
     var body: some View {
         ZStack {
             camera
-            if typeSize.isAccessibilitySize {
-                // Velké písmo se na výšku nevejde: hlavička a panel se posouvají, kamera zůstává za nimi.
-                ScrollView {
-                    VStack(spacing: 12) {
-                        header
-                        messages
-                        panel
-                    }
-                }
-                .sharpTopEdge()
-                .defaultScrollAnchor(.bottom)
-            } else {
-                VStack(spacing: 12) {
-                    header
-                    frame
-                    Spacer(minLength: 0)
-                    panel
-                }
+            VStack(spacing: 12) {
+                header
+                frame
+                Spacer(minLength: 0)
+                panel
             }
         }
         .background(Color(hex: 0x050608))
@@ -195,7 +182,13 @@ struct ScanScreen: View {
     private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let item = scan.lastItem {
-                LastScannedCard(item: item, scan: scan, decks: model.library.decks)
+                if typeSize.isAccessibilitySize {
+                    // Velké písmo se na výšku nevejde: karta se posouvá, rámeček i Hotovo zůstávají vidět.
+                    ScrollView { LastScannedCard(item: item, scan: scan, decks: model.library.decks) }
+                        .frame(height: 170)
+                } else {
+                    LastScannedCard(item: item, scan: scan, decks: model.library.decks)
+                }
                 Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
                 ScanFooter(batch: scan.batch, isBusy: scan.isIdentifying || photos != nil) {
                     list = .all
@@ -305,15 +298,6 @@ extension ScanScreen {
         try? await Task.sleep(for: .milliseconds(1800))
         guard !Task.isCancelled else { return }
         withAnimation(.easeOut(duration: 0.3)) { confirmedId = nil }
-    }
-}
-
-private extension View {
-    /// Posouvaný obsah nad kamerou: končí ostře pod stavovým řádkem (od iOS 26 systém okraj rozmazává)
-    /// a pruží, jen když se nevejde.
-    @ViewBuilder func sharpTopEdge() -> some View {
-        let content = scrollBounceBehavior(.basedOnSize)
-        if #available(iOS 26.0, *) { content.scrollEdgeEffectHidden(true, for: .top).clipped() } else { content.clipped() }
     }
 }
 
