@@ -71,11 +71,6 @@ public struct CardImage: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
             if width > 0 { size = CardImageSize(pixelWidth: width * displayScale) }
         }
-        .onAppear {
-            if image == nil, let url { image = CardImageCache.shared.cachedImage(for: url) }
-        }
-        // Mřížka si pamatuje stav i odscrollovaných buněk: obrázek se pustí, ať ho drží jen cache s limitem.
-        .onDisappear { image = nil }
         .task(id: Request(url: url, size: size)) { await load() }
     }
 
