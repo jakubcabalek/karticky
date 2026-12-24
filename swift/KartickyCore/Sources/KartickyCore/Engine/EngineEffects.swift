@@ -178,8 +178,14 @@ extension EngineGame {
             case .creature(let filter):
                 if let id = bestKill(controller, filter: filter, damage: damage) { dealDamage(id, damage, from: from) }
             case .any:
+                let walker = bestPlaneswalkerKill(controller, damage: damage)
+                let creatureThreat = battlefield.filter { $0.controller != controller && $0.isCreature }
+                    .filter { $0.toughness - $0.damage <= damage }.map(threat).max() ?? 0
                 if let seat = opponents(of: controller).first(where: { players[$0].life <= damage }) {
                     damagePlayer(seat, damage, from: from)
+                } else if let walker, walker.value >= creatureThreat {
+                    payWard(controller, walker.id)
+                    dealDamage(walker.id, damage, from: from)
                 } else if let id = bestKill(controller, filter: .creature, damage: damage, minimumThreat: 2.5) {
                     dealDamage(id, damage, from: from)
                 } else if let seat = preferredOpponent(controller) {

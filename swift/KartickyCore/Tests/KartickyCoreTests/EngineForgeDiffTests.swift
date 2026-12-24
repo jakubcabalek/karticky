@@ -163,3 +163,21 @@ private func creature(_ name: String, _ cost: String, _ text: String = "", _ pow
     let gargoyle = EngineCard(creature("Gargoyle", "{1}{U}", "Flying\nThis creature can't attack unless defending player has seven or more cards in their graveyard.", 5, 4))
     #expect(gargoyle.attackUnless != nil)
 }
+
+@Test func burnAndAttackersGoAfterPlaneswalkers() {
+    let game = table()
+    let walker = put(game, card("Pyro Walker", "Legendary Planeswalker — Chandra", "{1}{R}{R}", text: "[0]: Create two 1/1 red Elemental creature tokens."), seat: 1)
+    let index = game.index(of: walker.id)!
+    game.battlefield[index].loyalty = 3
+    // Zranění „any target“ sundá planeswalkera, když soupeř nemá hrozivější bytost.
+    game.apply([.damage(.fixed(3), .any)], controller: 0, source: nil, x: 0)
+    game.checkState()
+    #expect(game.index(of: walker.id) == nil)
+
+    let second = put(game, card("Pyro Walker", "Legendary Planeswalker — Chandra", "{1}{R}{R}", text: "[0]: Create two 1/1 red Elemental creature tokens."), seat: 1)
+    game.battlefield[game.index(of: second.id)!].loyalty = 2
+    let small = put(game, creature("Small", "{R}", "", 2, 1))
+    let big = put(game, creature("Big", "{3}{R}", "", 5, 5))
+    let redirect = game.planeswalkerAttacks([(small.id, 1), (big.id, 1)])
+    #expect(redirect[small.id] == second.id && redirect[big.id] == nil)
+}

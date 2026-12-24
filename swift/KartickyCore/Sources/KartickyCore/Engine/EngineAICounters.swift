@@ -94,6 +94,9 @@ extension EngineGame {
     /// drží se na bomby, kombinace, plošné ničení a velitele, ne na první kouzlo, na které je mana.
     func counterThreshold(_ seat: Int, caster: Int) -> Double {
         var threshold = 6.5
+        // Duel: soupeř je jen jeden a kontrolní balíček s 60 kartami má protikouzel hodně, šetřit je na bombu
+        // znamená nechat projít planeswalkery a vytěžování karet a hru nedohrát (Azorius proti Dimiru).
+        if players.count == 2 { threshold -= 2 }
         // Víc protikouzel v ruce: jedno si může dovolit utratit dřív.
         let counters = players[seat].hand.filter { cards[$0].counter != nil }.count
         threshold -= 1.0 * Double(min(2, max(0, counters - 1)))

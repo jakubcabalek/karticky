@@ -266,7 +266,9 @@ private func put(_ game: EngineGame, _ printing: CardPrinting, seat: Int) -> Int
     let after = game.players.map(\.hand.count)
     #expect(after[2] == before[2])
     #expect(after[1] == before[1] + 1)
-    #expect(after.reduce(0, +) == before.reduce(0, +) + 1)
+    let totalAfter: Int = after.reduce(0, +)
+    let totalBefore: Int = before.reduce(0, +)
+    #expect(totalAfter == totalBefore + 1)
 }
 
 @Test func tokensPerOpponentAndGraveyardStatics() {

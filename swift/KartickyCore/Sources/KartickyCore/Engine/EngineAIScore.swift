@@ -66,6 +66,8 @@ extension EngineGame {
                 case .any:
                     if lethal {
                         value = 200
+                    } else if let walker = bestPlaneswalkerKill(seat, damage: damage) {
+                        value = 50 + walker.value
                     } else if let id = bestKill(seat, filter: .creature, damage: damage, minimumThreat: Self.removalThreshold),
                               let victim = battlefield.first(where: { $0.id == id }) {
                         value = 50 + threat(victim)

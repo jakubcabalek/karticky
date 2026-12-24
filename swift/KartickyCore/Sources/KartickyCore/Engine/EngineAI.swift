@@ -184,6 +184,19 @@ extension EngineGame {
         return chosen
     }
 
+    /// Soupeřův planeswalker, kterého zranění sundá („any target“ míří i na planeswalkery, CR 115.4).
+    /// Planeswalker přidává hodnotu každý tah, proto má k hrozbě příplatek.
+    func bestPlaneswalkerKill(_ seat: Int, damage: Int) -> (id: Int, value: Double)? {
+        var best: (id: Int, value: Double)?
+        for permanent in battlefield
+        where permanent.controller != seat && permanent.types.contains(.planeswalker) && !permanent.isCreature
+            && permanent.loyalty <= damage && targetable(permanent, by: seat) {
+            let value = threat(permanent) + 2
+            if best == nil || value > best!.value { best = (permanent.id, value) }
+        }
+        return best
+    }
+
     /// Hodnota bytostí hráče na stole (pro rozhodnutí o plošném ničení).
     /// Extinction Event: parita, která soupeři vezme o nejvíc víc než mně.
     func bestParity(_ seat: Int) -> (parity: Int, gain: Double) {
