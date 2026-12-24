@@ -284,6 +284,8 @@ final class ScanController {
         guard let deckId = batch.newDeckId, let model,
               let deck = model.library.decks.first(where: { $0.id == deckId }) else { return nil }
         batch.newDeckId = nil
+        // Další sken do nového balíčku založí zase nový balíček.
+        if batch.target == .quick(.deck(deckId)) { batch.target = .quick(.newDeck) }
         guard !deckEntries(deck).isEmpty else {
             model.deleteDeck(deckId)
             return nil

@@ -141,13 +141,16 @@ final class ScanControllerTests: XCTestCase {
         let first = try XCTUnwrap(scan.batch.items.first).id
         scan.setQuantity(4, for: first)
         XCTAssertEqual(copies(model), 5)
-        scan.select(first)
-        XCTAssertEqual(scan.lastItem?.card.id, "gray-unf")
+        // Opravuje se starší karta, ne ta poslední.
+        XCTAssertNotEqual(scan.lastItem?.id, first)
+        XCTAssertEqual(scan.batch.items.first?.card.id, "gray-unf")
         // Úplně jiná karta: tisky té původní se už nenabízejí.
         scan.replace(first, with: bolt)
         XCTAssertEqual(model.library.collection.map(\.quantity), [5])
-        XCTAssertEqual(scan.lastItem?.alternatives, [])
-        XCTAssertEqual(scan.lastItem?.quantity, 4)
+        let fixed = try XCTUnwrap(scan.batch.items.first { $0.id == first })
+        XCTAssertEqual(fixed.card.id, "bolt-m10")
+        XCTAssertEqual(fixed.alternatives, [])
+        XCTAssertEqual(fixed.quantity, 4)
     }
 
     func testOtherPrintingLoadsAndReplacesSavedCopy() async throws {
