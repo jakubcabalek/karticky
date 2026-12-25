@@ -33,7 +33,7 @@ struct SharedTableSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
             .onAppear {
-                if table.role == .off { table.startBrowsing(game: model, name: stats.myName) }
+                if table.role == .off { table.startBrowsing(game: model, name: stats.sharedName) }
             }
             .onDisappear { table.stopBrowsingIfIdle() }
             .confirmationDialog(
@@ -41,7 +41,7 @@ struct SharedTableSheet: View {
                 isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } }),
                 titleVisibility: .visible, presenting: joining
             ) { nearby in
-                Button("Připojit") { table.join(nearby, game: model, name: stats.myName) }
+                Button("Připojit") { table.join(nearby, game: model, name: stats.sharedName) }
             } message: { _ in
                 Text("Rozehraná hra na tomhle telefonu se nahradí hrou ze stolu.")
             }
@@ -65,7 +65,7 @@ struct SharedTableSheet: View {
     private var hostSection: some View {
         Section {
             Button {
-                table.hostTable(game: model, name: stats.myName)
+                table.hostTable(game: model, name: stats.sharedName)
             } label: {
                 Label("Založit stůl", systemImage: "person.3.fill")
                     .font(.headline)

@@ -65,6 +65,7 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
 - **Naskenované karty** (`ScanListScreen`): list se všemi kartami, nejisté nahoře (*Sedí*), změny platí hned. Hotovo ve skeneru ho samo ukáže, když je co zkontrolovat.
 - **Balíček:** hlavička v přechodu barev velitele s jeho kartou, dlaždice (99/100 karet, průměr many, „7 chybí · 1 340 Kč · do Chci“), křivka many (Swift Charts, sloupce v barvě jiskry), typy karet.
 - **Hra:** 2–6 panelů v přechodech barev many se světlou hranou (hráč na tahu ji má silnější), horní řada otočená, životy v titulkovém písmu, štítky jed a velitel, uprostřed tmavá kapsle (Zpět, kostka, *Kdo začne?*, Ukončit).
+- **Nastavení hry** (`GameSetupSheet`, 25. 12. 2026): nahoře *Hráči u stolu*, jeden řádek na hráče (barva panelu, jméno, „To jsi ty“ a balíček), pod nimi *Nová hra*. Ťuknutí otevře stránku hráče (`PlayerSetupScreen`): *Kdo to je* (Já / spárovaný kamarád / Někdo jiný, každý s vysvětlením), *S čím hraje*, *Vzhled panelu*. Telefon bez vyplněného jména se ostatním hlásí svým názvem, nikdy „Já“.
 - **Hledat:** titulek, pole hledání (jména ve všech jazycích), filtry jako kapsle (barvy, typ, cena v Kč, edice), sekce „Ve sbírce“ (s „máš N×“) a „Všechny karty“ (+ do Chci).
 
 ## Komponenty (`KartickyUI`)

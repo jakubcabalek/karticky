@@ -49,7 +49,7 @@ final class NearbyParty: NearbyLinkOwner {
         let session = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
         session.delegate = link
         let advertiser = MCNearbyServiceAdvertiser(
-            peer: me, discoveryInfo: ["id": stats.profile.id, "name": String(stats.myName.prefix(40))], serviceType: Self.serviceType
+            peer: me, discoveryInfo: ["id": stats.profile.id, "name": String(stats.sharedName.prefix(40))], serviceType: Self.serviceType
         )
         advertiser.delegate = link
         let browser = MCNearbyServiceBrowser(peer: me, serviceType: Self.serviceType)
@@ -84,7 +84,7 @@ final class NearbyParty: NearbyLinkOwner {
     func connect(_ id: String) {
         guard let session, let browser, let peer = peerIDs[id], let stats else { return }
         setState(id, .connecting)
-        let context = try? JSONEncoder().encode(PlayerProfile(id: stats.profile.id, name: stats.myName))
+        let context = try? JSONEncoder().encode(PlayerProfile(id: stats.profile.id, name: stats.sharedName))
         browser.invitePeer(peer, to: session, withContext: context, timeout: 30)
     }
 
@@ -100,7 +100,7 @@ final class NearbyParty: NearbyLinkOwner {
     func found(_ peer: MCPeerID, info: [String: String]?) {
         guard let id = info?["id"], id != stats?.profile.id else { return }
         peerIDs[id] = peer
-        let name = info?["name"] ?? ""
+        let name = Friend.displayName(info?["name"] ?? "")
         if let index = peers.firstIndex(where: { $0.id == id }) {
             peers[index].name = name
         } else {
@@ -127,7 +127,7 @@ final class NearbyParty: NearbyLinkOwner {
             setState(profile.id, .connecting)
         } else {
             invitation?.respond.call(false, nil)
-            invitation = Invitation(id: profile.id, name: profile.name, respond: handler)
+            invitation = Invitation(id: profile.id, name: Friend.displayName(profile.name), respond: handler)
         }
     }
 
@@ -155,7 +155,7 @@ final class NearbyParty: NearbyLinkOwner {
               packet.profile.id == peer.displayName else { return }
         let changed = stats.receive(packet)
         if let index = peers.firstIndex(where: { $0.id == packet.profile.id }) {
-            peers[index].name = packet.profile.name
+            peers[index].name = Friend.displayName(packet.profile.name)
             peers[index].state = .synced(changed)
         }
     }

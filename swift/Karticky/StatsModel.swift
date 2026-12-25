@@ -1,6 +1,7 @@
 import Foundation
 import KartickyCore
 import Observation
+import UIKit
 
 /// Co se ukládá pro statistiky: já, odehrané hry a spárovaní kamarádi.
 struct StatsData: Codable, Hashable, Sendable {
@@ -70,6 +71,9 @@ final class StatsModel {
     var matches: [MatchRecord] { data.matches.filter { !$0.isDeleted } }
     /// Jméno pro panely a statistiky; dokud ho nezadám, „Já“.
     var myName: String { data.profile.name.isEmpty ? String(localized: "Já") : data.profile.name }
+
+    /// Jméno pro ostatní telefony. „Já“ by u kamaráda znamenalo jeho samotného, bez jména proto posílám název telefonu.
+    var sharedName: String { data.profile.name.isEmpty ? UIDevice.current.name : data.profile.name }
 
     var myStats: PlayerStats { PlayerStats(playerKey: profile.playerKey, name: myName, matches: data.matches) }
 
@@ -146,8 +150,19 @@ final class StatsModel {
 
     /// Co pošlu kamarádovi: moje jméno, balíčky (i s kartami, pro kurzy stolu) a hry, kde hrál i on.
     func packet(for friendKey: String, decks: [Deck]) -> SyncPacket {
-        SyncPacket(from: PlayerProfile(id: profile.id, name: myName), decks: decks.map(MatchDeck.init(deck:)),
+        SyncPacket(from: PlayerProfile(id: profile.id, name: sharedName), decks: decks.map(MatchDeck.init(deck:)),
                    matches: data.matches, to: friendKey, lists: decks.filter(isSimulable).map(DeckList.init))
+    }
+}
+
+extension Friend {
+    /// Jméno kamaráda na obrazovce. Starší verze posílaly „Já“, když jméno nebylo vyplněné;
+    /// v nabídce hráčů pak stálo dvakrát „Já“ a nešlo poznat, kdo je kdo.
+    var displayName: String { Self.displayName(profile.name) }
+
+    static func displayName(_ name: String) -> String {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ["", "já"].contains(trimmed.lowercased()) ? String(localized: "Kamarád beze jména") : trimmed
     }
 }
 

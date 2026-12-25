@@ -179,16 +179,20 @@ final class GameModel {
         let names = game.players.map(\.name)
         let colors = game.players.map(\.color)
         let now = now
-        let seats = game.players.map { ($0.profileId, $0.deck) }
+        let seats = game.players
         change {
             $0 = LifeGame(
                 players: players, startingLife: startingLife, commander: commander, format: format,
                 names: names, colors: colors, now: now
             )
-            // Kdo kde sedí a s jakým balíčkem hraje zůstane (pro statistiky).
+            // Kdo kde sedí, s jakým balíčkem hraje a jeho velitel na panelu zůstane.
             for (index, seat) in seats.enumerated() where index < $0.players.count {
-                $0.players[index].profileId = seat.0
-                $0.players[index].deck = seat.1
+                $0.players[index].profileId = seat.profileId
+                $0.players[index].deck = seat.deck
+                $0.players[index].partner = seat.partner
+                $0.players[index].commanderName = seat.commanderName
+                $0.players[index].commanderImage = seat.commanderImage
+                $0.players[index].infect = seat.infect
             }
         }
     }
