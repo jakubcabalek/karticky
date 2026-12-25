@@ -139,7 +139,11 @@ final class ScreenSnapshots: XCTestCase {
         PlayerPanel(player: player, status: PanelStatus(), trayOpen: false, changeLife: { _ in }, toggleTray: {}, page: page)
     }
     func testGameSetup() { verify { GameSetupSheet().environment(GameModel.preview()).environment(StatsModel.preview()) } }
-    func testSearch() { verify { tabbed(.search) { SearchScreen() } } }
+    func testSearch() {
+        // Poslední hledání zůstávají v simulátoru po ručním zkoušení aplikace.
+        UserDefaults.standard.removeObject(forKey: "recentSearches")
+        verify { tabbed(.search) { SearchScreen() } }
+    }
     func testSearchResults() { verify { tabbed(.search) { SearchScreen(query: "a") } } }
     func testRules() { verify { NavigationStack { RulesScreen() } } }
     func testCardInteraction() {
