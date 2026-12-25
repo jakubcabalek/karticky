@@ -8,9 +8,11 @@ struct BoosterSummary: View {
     let booster: BoosterOpeningModel
     let onBack: () -> Void
     let onSave: () -> Void
+    let onDiscard: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.priceDisplay) private var priceDisplay
     @State private var expanded: String?
+    @State private var confirmingDiscard = false
 
     private var display: PriceDisplay { priceDisplay ?? PriceDisplay() }
     private var items: [ScanItem] {
@@ -34,6 +36,13 @@ struct BoosterSummary: View {
                     .buttonStyle(.gold)
                     .frame(maxWidth: .infinity)
                     .disabled(items.isEmpty || booster.scan.isIdentifying)
+                Button("Zahodit karty", role: .destructive) { confirmingDiscard = true }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .confirmationDialog("Zahodit karty z boosteru?", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                        Button("Zahodit karty", role: .destructive, action: onDiscard)
+                    } message: {
+                        Text("Do Sbírky se neuloží a nejde to vrátit.")
+                    }
                 Text(sources)
                     .font(.caption)
                     .foregroundStyle(Color.kartickyMuted)
@@ -160,6 +169,6 @@ private struct LuckBar: View {
 
 #if DEBUG
 #Preview("Souhrn") {
-    BoosterSummary(booster: .preview(cards: 4)) {} onSave: {}.environment(AppModel.preview())
+    BoosterSummary(booster: .preview(cards: 4)) {} onSave: {} onDiscard: {}.environment(AppModel.preview())
 }
 #endif

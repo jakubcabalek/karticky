@@ -71,11 +71,14 @@ struct WishlistScreen: View {
         .buttonStyle(.plain)
         .kartickyRow()
         .swipeActions(edge: .trailing) {
-            Button("Smazat", systemImage: "trash", role: .destructive) { model.remove(entry.key, from: .wishlist) }
+            Button("Smazat", systemImage: "trash", role: .destructive) { model.removeWithUndo(entry, from: .wishlist, links: links) }
         }
         .swipeActions(edge: .leading) {
-            Button("Mám ji", systemImage: "checkmark") { model.markAcquired(entry.key) }
-                .tint(Color.kartickyPositive)
+            Button("Mám ji", systemImage: "checkmark") {
+                model.markAcquired(entry.key)
+                links.added(entry.card, to: .collection, finish: entry.finish)
+            }
+            .tint(Color.kartickyPositive)
         }
     }
 }

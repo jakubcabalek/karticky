@@ -34,6 +34,10 @@ struct RootView: View {
     @State private var keyboardVisible = false
     /// Balíček, který mají Balíčky otevřít (draft ze záložky Hra ho právě uložil).
     @State private var deckToOpen: String?
+    /// Místo ve Sbírce, které má Sbírka otevřít (prázdný seznam = její začátek).
+    @State private var collectionToOpen: [CollectionRoute]?
+    /// Co se právě uložilo a kam.
+    @State private var notice: AppNotice?
     /// Kolikrát uživatel ťukl na záložku, na které už byl (`tabReselected`).
     @State private var reselected: [AppTab: Int] = [:]
 
@@ -45,7 +49,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab(AppTab.collection.title, systemImage: AppTab.collection.systemImage, value: AppTab.collection) {
-                CollectionScreen().inTab(.collection, reselected)
+                CollectionScreen(openPath: $collectionToOpen).inTab(.collection, reselected)
             }
             Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
                 DecksScreen(openDeck: $deckToOpen).inTab(.decks, reselected)
@@ -61,12 +65,26 @@ struct RootView: View {
         // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
         // si proto drží každá záložka sama (`appTabBarClearance`).
         .overlay(alignment: .bottom) {
-            // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
-            if !keyboardVisible {
-                AppTabBar(selection: selection) { scanning = true }
-                    .ignoresSafeArea(.keyboard, edges: .bottom)
-                    .transition(.opacity)
+            VStack(spacing: 0) {
+                if let notice {
+                    NoticeBar(notice: notice) { show(nil) }
+                        .id(notice.id)
+                        .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
+                if !keyboardVisible {
+                    AppTabBar(selection: selection) { scanning = true }
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
+                        .transition(.opacity)
+                }
             }
+        }
+        .task(id: notice?.id) {
+            guard let notice else { return }
+            AccessibilityNotification.Announcement(notice.text).post()
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { show(nil) }
         }
         .trackingKeyboard($keyboardVisible)
         .tint(.kartickyAccent)
@@ -86,17 +104,26 @@ struct RootView: View {
         })
     }
 
+    private func show(_ notice: AppNotice?) {
+        withAnimation(.snappy(duration: 0.3)) { self.notice = notice }
+    }
+
     private var links: AppLinks {
         AppLinks(
             openDeck: { id in
                 deckToOpen = id
                 tab = .decks
             },
+            openCollection: { route in
+                collectionToOpen = route.map { [$0] } ?? []
+                tab = .collection
+            },
             search: {
                 reselected[.search, default: 0] += 1
                 tab = .search
             },
-            scan: { scanning = true }
+            scan: { scanning = true },
+            notify: { show($0) }
         )
     }
 }

@@ -141,7 +141,8 @@ struct DeckImportSheet: View {
                     }
                 }
             }
-            .interactiveDismissDisabled(working)
+            // Rozepsaný balíček nezmizí omylem stažením listu, jen přes Zrušit.
+            .interactiveDismissDisabled(working || (!done && !(name + text).isEmpty))
             .fileImporter(isPresented: $pickingFile, allowedContentTypes: Self.fileTypes) { result in
                 switch result {
                 case .success(let url): load(url)

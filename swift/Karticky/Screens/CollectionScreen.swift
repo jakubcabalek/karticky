@@ -3,7 +3,7 @@ import KartickyUI
 import SwiftUI
 
 /// Sbírka (docs/redesign/Main.dc.html): titulek s „+“, karta „Hodnota pokladu“, řádek zkratek
-/// (Chci se slevami, Šanony, Edice, Výměna, Import; všechny vidět najednou) a hned pod ním
+/// (Chci se slevami, Šanony, Edice, Výměna; všechny vidět najednou; import a export jsou v Nastavení) a hned pod ním
 /// karty. Seznam „Chci“ je dřívější Wishlist.
 /// Nad kartami hledání ve sbírce s Řazením a Filtry (CollectionBrowseBar.swift); „+“
 /// hledá online v celém Scryfallu (CollectionAddSheet.swift). Ťuknutí na kartu otevře její detail.
@@ -20,8 +20,16 @@ struct CollectionScreen: View {
     @State private var query: String
     @State private var filters: CollectionFilters
     @AppStorage("collectionSort") private var sort = CollectionSort.newest
+    /// Rozdělaná výměna: drží se tady, ať ji návrat zpátky nezahodí.
+    @State private var trade = Trade()
+    /// Místo, které se má otevřít zvenku („Otevřít“ v hlášení); po otevření se vynuluje.
+    @Binding private var openPath: [CollectionRoute]?
 
-    init(path: [CollectionRoute] = [], query: String = "", filters: CollectionFilters = CollectionFilters()) {
+    init(
+        path: [CollectionRoute] = [], query: String = "", filters: CollectionFilters = CollectionFilters(),
+        openPath: Binding<[CollectionRoute]?> = .constant(nil)
+    ) {
+        _openPath = openPath
         _path = State(initialValue: path)
         _query = State(initialValue: query)
         _filters = State(initialValue: filters)
@@ -79,7 +87,7 @@ struct CollectionScreen: View {
                 case .binder(let name): BinderDetailScreen(binder: name)
                 case .sets: SetsScreen()
                 case .set(let code): SetDetailScreen(code: code)
-                case .trade: TradeScreen()
+                case .trade: TradeScreen(trade: $trade)
                 case .importExport: ImportExportScreen()
                 case .value: CollectionValueScreen()
                 case .card(let card): CardDetailScreen(card: card)
@@ -87,6 +95,12 @@ struct CollectionScreen: View {
                 }
             }
             .newBinderAlert($newBinderFor)
+            // `task(id:)` běží i při prvním zobrazení záložky (onChange by první hodnotu minul).
+            .task(id: openPath) {
+                guard let target = openPath else { return }
+                path = target
+                openPath = nil
+            }
         }
     }
 
@@ -118,7 +132,7 @@ struct CollectionScreen: View {
         .padding(.top, 24)
     }
 
-    // MARK: - Zkratky (Chci, šanony, edice, výměna, import a export)
+    // MARK: - Zkratky (Chci, šanony, edice, výměna)
 
     /// „Chci“ je první a nese odznak se slevami.
     private var shortcuts: some View {
@@ -135,8 +149,6 @@ struct CollectionScreen: View {
             shortcut(.binders, "Šanony", "books.vertical")
             shortcut(.sets, "Edice", "square.stack.3d.up")
             shortcut(.trade, "Výměna", "arrow.left.arrow.right")
-            shortcut(.importExport, "Import", "square.and.arrow.up.on.square")
-                .accessibilityLabel("Import a export")
         }
         .buttonStyle(.plain)
     }
@@ -208,7 +220,7 @@ struct CollectionScreen: View {
         }
         .disabled(entry.quantity <= 1)
         Button("Smazat ze sbírky", systemImage: "trash", role: .destructive) {
-            model.remove(entry.key, from: .collection)
+            model.removeWithUndo(entry, from: .collection, links: links)
         }
     }
 }

@@ -8,13 +8,22 @@ import SwiftUI
 struct TradeScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var trade = Trade()
+    @Environment(\.appLinks) private var links
+    /// Rozdělaná výměna patří Sbírce, takže přežije návrat zpátky.
+    @Binding var trade: Trade
     @State private var adding: TradeSide?
-    @State private var cashText = ""
+    @State private var cashText: String
     @State private var confirming = false
+    @State private var confirmingClear = false
     @FocusState private var cashFocused: Bool
 
     private static let confirmRow = "confirm"
+
+    init(trade: Binding<Trade>) {
+        _trade = trade
+        let cash = trade.wrappedValue.cash
+        _cashText = State(initialValue: cash == 0 ? "" : formatNumber(cash))
+    }
 
     var body: some View {
         let balance = tradeBalance(trade, .eur)
@@ -70,11 +79,16 @@ struct TradeScreen: View {
         .kartickyNavigationTitle("Výměna")
         .toolbar {
             if !trade.mine.isEmpty || !trade.theirs.isEmpty {
-                Button("Vyčistit") {
-                    trade = Trade()
-                    cashText = ""
-                }
+                Button("Vyčistit") { confirmingClear = true }
             }
+        }
+        .confirmationDialog("Zahodit rozdělanou výměnu?", isPresented: $confirmingClear, titleVisibility: .visible) {
+            Button("Zahodit výměnu", role: .destructive) {
+                trade = Trade()
+                cashText = ""
+            }
+        } message: {
+            Text("Sbírka se nezmění.")
         }
         .sheet(item: $adding) { side in
             NavigationStack {
@@ -93,10 +107,16 @@ struct TradeScreen: View {
         }
         .confirmationDialog("Uložit výměnu?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Uložit") {
-                model.complete(trade, binder: String(localized: "Z výměny"))
+                let binder = String(localized: "Z výměny")
+                let received = !trade.theirs.isEmpty
+                model.complete(trade, binder: binder)
                 trade = Trade()
                 cashText = ""
                 dismiss()
+                links.notify(AppNotice(
+                    String(localized: "Výměna je zapsaná ve Sbírce"),
+                    action: received ? .open { [links] in links.openCollection(.binder(binder)) } : nil
+                ))
             }
         } message: {
             Text("Karty, které dáváš, se odečtou ze sbírky. Nové karty přibudou do šanonu „Z výměny“.")
@@ -214,7 +234,7 @@ struct PickFromCollection: View {
         .searchable(text: $query, prompt: "Hledat ve sbírce")
         .scrollDismissesKeyboard(.interactively)
         .kartickyNavigationTitle("Dávám")
-        .toolbar { Button("Hotovo") { dismiss() } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Zrušit") { dismiss() } } }
     }
 
     private func rows(_ entries: [CardEntry]) -> some View {
@@ -271,10 +291,10 @@ struct PickFromScryfall: View {
             results = (try? await ScryfallClient.shared.search(query, unique: .cards, multilingual: true)) ?? []
         }
         .kartickyNavigationTitle("Dostávám")
-        .toolbar { Button("Zavřít") { dismiss() } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Zrušit") { dismiss() } } }
     }
 }
 
 #if DEBUG
-#Preview("Výměna") { NavigationStack { TradeScreen() }.environment(AppModel.preview()) }
+#Preview("Výměna") { NavigationStack { TradeScreen(trade: .constant(Trade())) }.environment(AppModel.preview()) }
 #endif

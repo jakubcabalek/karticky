@@ -1,8 +1,14 @@
 import Foundation
 import KartickyCore
 import KartickyUI
+import os
 import Testing
 @testable import Karticky
+
+@MainActor
+private final class ShownNotice {
+    var notice: AppNotice?
+}
 
 @MainActor
 struct AppModelTests {
@@ -27,6 +33,32 @@ struct AppModelTests {
 
         await model.saveNow()
         #expect(await store.library == model.library)
+    }
+
+    /// „Vrátit“ v hlášení vrátí řádek i s tím, co na něm bylo, a synchronizace ho podruhé nesmaže.
+    @Test func removedCardComesBack() async throws {
+        let time = OSAllocatedUnfairLock(initialState: Date(timeIntervalSince1970: 1_794_916_800))
+        let model = AppModel(store: MemoryLibraryStore(), library: Library(), clock: {
+            time.withLock { now in
+                now += 1
+                return now
+            }
+        })
+        model.add(card, to: .collection, quantity: 3)
+        model.update(.collection) { entries in entries.map { var entry = $0; entry.extra["binder"] = .string("Rare"); return entry } }
+        let entry = try #require(model.library.collection.first)
+
+        let shown = ShownNotice()
+        var links = AppLinks()
+        links.notify = { shown.notice = $0 }
+        model.removeWithUndo(entry, from: .collection, links: links)
+        #expect(model.library.collection.isEmpty)
+        let afterRemoval = model.library
+
+        try #require(shown.notice?.action).run()
+        #expect(model.library.collection.map(\.quantity) == [3])
+        #expect(model.library.collection[0].extra["binder"] == .string("Rare"))
+        #expect(mergeLibraries(model.library, afterRemoval).collection.map(\.key) == ["bolt:nonfoil"])
     }
 
     @Test func wishlistTargetAndAcquire() {

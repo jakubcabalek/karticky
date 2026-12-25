@@ -34,9 +34,16 @@ struct CombatCalculatorScreen: View {
     /// Z rozcestníku „Vyfotit boj“: hned otevřít fotoaparát.
     private let opensCamera: Bool
 
-    init(board: CombatBoard? = nil, opensCamera: Bool = false) {
-        self.opensCamera = opensCamera
-        let start = board ?? CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
+    /// Zadaný stůl drží rozcestník Hry, takže přežije návrat zpátky.
+    @Binding private var saved: CombatBoard?
+
+    private static let emptyBoard = CombatBoard(players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 40)], pieces: [])
+
+    init(saved: Binding<CombatBoard?> = .constant(nil), opensCamera: Bool = false) {
+        _saved = saved
+        let start = saved.wrappedValue ?? Self.emptyBoard
+        // Rozpracovaný stůl se jen ukáže; fotoaparát se sám otevírá, když ještě není co ukázat.
+        self.opensCamera = opensCamera && start.pieces.isEmpty
         _board = State(initialValue: start)
         _nextId = State(initialValue: (start.pieces.map(\.id).max() ?? 0) + 1)
     }
@@ -136,7 +143,16 @@ struct CombatCalculatorScreen: View {
             attackers = []
             results = []
         }
-        .onChange(of: board) { results = [] }
+        .onChange(of: board) {
+            results = []
+            saved = board
+        }
+        .clearTableButton(isEmpty: board == Self.emptyBoard) {
+            board = Self.emptyBoard
+            attackers = []
+            gaps = []
+            photoNote = nil
+        }
         .sheet(item: Binding(get: { adding.map { IntItem(value: $0) } }, set: { adding = $0?.value })) { item in
             InteractionCardPicker(title: item.value == 0 ? "Tvoje karta" : "Soupeřova karta") { card in
                 add(card, to: item.value)
@@ -422,13 +438,13 @@ extension CombatBoard.Piece {
 #if DEBUG
 #Preview("Spočítat boj") {
     NavigationStack {
-        CombatCalculatorScreen(board: CombatBoard(
+        CombatCalculatorScreen(saved: .constant(CombatBoard(
             players: [.init(name: "Ty", life: 40), .init(name: "Soupeř", life: 12)],
             pieces: [
                 .init(id: 1, card: .interactionSample("Darksteel Colossus"), controller: 0),
                 .init(id: 2, card: .interactionSample("Darksteel Colossus"), controller: 1, tapped: true)
             ]
-        ))
+        )))
     }
     .environment(AppModel.preview())
     .tint(.kartickyAccent)

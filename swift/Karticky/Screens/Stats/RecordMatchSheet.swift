@@ -23,6 +23,8 @@ struct RecordMatchSheet: View {
     @State private var format: GameFormat = .commander
     @State private var seats: [SeatDraft] = []
     @State private var winner: UUID?
+    /// Jména po otevření: podle nich se pozná, jestli je zápis rozepsaný.
+    @State private var initialNames: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -86,6 +88,8 @@ struct RecordMatchSheet: View {
                 }
             }
             .onAppear(perform: prepare)
+            // Rozepsaná hra nezmizí omylem stažením listu, jen přes Zrušit.
+            .interactiveDismissDisabled(winner != nil || seats.map(\.name) != initialNames)
         }
     }
 
@@ -104,6 +108,7 @@ struct RecordMatchSheet: View {
             other.profileId = friend.id
         }
         seats = [me, other]
+        initialNames = seats.map(\.name)
     }
 
     private func remove(_ id: UUID) {

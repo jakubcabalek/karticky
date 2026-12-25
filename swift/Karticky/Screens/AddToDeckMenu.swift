@@ -17,6 +17,10 @@ struct AddToDeckItems: View {
             Button {
                 model.addToDeck(card, deckId: deck.id, board: defaultBoard(deck, for: card), finish: finish)
                 onAdded()
+                let links = links
+                links.notify(AppNotice(
+                    String(localized: "Přidáno do balíčku \(deck.name)"), action: .open { links.openDeck(deck.id) }
+                ))
             } label: {
                 if full {
                     Label(deck.name, systemImage: "checkmark")
