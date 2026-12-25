@@ -8,7 +8,7 @@ import Foundation
 /// Výchozí jméno balíčku vzniklého rychlým skenem; na konci se přejmenuje podle velitele.
 public let quickScanDeckName = "Naskenovaný balíček"
 
-/// Zapíše jednu kartu do jejího cíle (sbírka, Chci, existující balíček). Nový balíček musí
+/// Zapíše jednu kartu do jejího cíle (sbírka, Chci, existující balíček a s ním případně i sbírka). Nový balíček musí
 /// mít karta už převedený na `.deck(id)` (`createQuickScanDeck`); karta bez cíle nic nezmění.
 public func applyScanItem(_ library: Library, _ item: ScanItem, now: String) -> Library {
     var result = library
@@ -20,6 +20,9 @@ public func applyScanItem(_ library: Library, _ item: ScanItem, now: String) -> 
     case .deck(let deckId)?:
         result = updateDeck(result, deckId, now: now) { deck in
             deck.main = addCard(deck.main, item.card, quantity: item.quantity, finish: item.finish, now: now)
+        }
+        if item.alsoToCollection == true {
+            result.collection = addCard(result.collection, item.card, quantity: item.quantity, finish: item.finish, now: now)
         }
     case .newDeck?, nil:
         break
@@ -48,6 +51,7 @@ public func unapplyScanItem(_ library: Library, _ item: ScanItem, now: String) -
                 deck.commander = without(deck.commander)
             }
         }
+        if item.alsoToCollection == true { result.collection = without(result.collection) }
     case .newDeck?, nil:
         break
     }

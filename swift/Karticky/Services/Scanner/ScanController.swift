@@ -4,9 +4,9 @@ import Observation
 
 /// Stav skenování: živá kamera → přečtená karta (`LiveScanner`) → fronta na dohledání (`identifyScan` +
 /// ScryfallClient) → dávka. Dohledává se na pozadí, kamera mezitím čte další kartu.
-/// Dávka se po každé změně uloží na disk (`karticky-scan-batch-v1.json`), takže přežije zavření
-/// aplikace; do knihovny se zapíše až tlačítkem Hotovo. V rychlém režimu (`ScanTarget.quick`) se každá
-/// karta zapíše do knihovny hned a sken se nikdy nezastaví; uživatel vidí jen potvrzení.
+/// Skener karet zapíše každou kartu do knihovny hned (`ScanTarget.quick`, `startQuick`) a nikdy se nezastaví;
+/// otevírání boosteru až na konci (`always`, `finish`). Dávka se po každé změně uloží na disk
+/// (`karticky-scan-batch-v1.json`), takže přežije zavření aplikace.
 @MainActor @Observable
 final class ScanController {
     private(set) var batch: ScanBatch
@@ -38,8 +38,6 @@ final class ScanController {
     @ObservationIgnored private var hintUntil: Date?
     /// Knihovna pro rychlý režim (zápis hned po naskenování). Nastaví obrazovka skenu.
     @ObservationIgnored weak var model: AppModel?
-    /// Balíček, který založil rychlý sken do nového balíčku (na konci dostane velitele).
-    @ObservationIgnored private(set) var quickDeckId: String?
 
     init(
         lookup: ScanLookup = .scryfall, store: ScanBatchStore = FileScanBatchStore(), batch: ScanBatch? = nil,
@@ -57,17 +55,13 @@ final class ScanController {
     private var now: String { isoString(clock()) }
 
     var lastItem: ScanItem? { batch.items.first { $0.id == lastItemId } }
-    /// V režimu „Zeptat se“ čeká karta na výběr cíle; kamera mezitím další kartu nebere.
-    var waitingForChoice: ScanItem? { batch.waiting.last }
     /// Kamera nic nebere, dokud je karta zvětšená přes celou obrazovku (CardZoom.swift).
     @ObservationIgnored var paused = false
 
     // MARK: - Kamera
 
     func handle(_ frame: CameraFrame) {
-        guard !paused, waitingForChoice == nil else { return }
-        // Když se u každé karty vybírá cíl, čeká se i na dohledání.
-        if batch.target == .ask, isIdentifying { return }
+        guard !paused else { return }
         let sighting = ScanSighting(lines: frame.lines, art: frame.art, cardInFrame: frame.cardFound)
         let read = live.see(sighting, now: clock().timeIntervalSinceReferenceDate)
         if !live.isLocked || read != nil { waitingForRemoval = false }
@@ -150,7 +144,7 @@ final class ScanController {
         save()
     }
 
-    /// Karty přečtené z fotek (PhotoScanButton): každá jde do dávky, i stejná víckrát (na fotce bývá víc kusů).
+    /// Karty přečtené z fotek (PhotoScan): každá jde do dávky, i stejná víckrát (na fotce bývá víc kusů).
     /// Vrátí, kolik se jich přidalo a kolik se nepodařilo najít.
     func addFromPhoto(_ frames: [CameraFrame]) async -> (added: Int, missed: Int) {
         isIdentifying = true
@@ -169,7 +163,8 @@ final class ScanController {
 
     func setTarget(_ target: ScanTarget) {
         batch.target = target
-        // Příští sken začne ve stejném režimu (rychlý do Sbírky, nebo ptát se u každé karty).
+        batch.alsoToCollection = target.destination == .newDeck ? true : nil
+        // Příští sken začne se stejným cílem.
         store.lastTarget = target
         save()
     }
@@ -180,13 +175,21 @@ final class ScanController {
         save()
     }
 
-    func choose(_ destination: ScanDestination, for id: String) {
-        batch.update(id) { $0.destination = destination }
+    /// Karty do balíčku zapisovat i do Sbírky (platí pro další karty).
+    func setAlsoToCollection(_ on: Bool) {
+        batch.alsoToCollection = on ? true : nil
         save()
     }
 
-    /// Ukáže v panelu starší kartu, ať jde opravit.
-    func select(_ id: String) { lastItemId = id }
+    /// Už uložená karta patří jinam: z původního místa zmizí a zapíše se do nového.
+    func move(_ id: String, to destination: ScanDestination) {
+        rewriting(id) { batch in
+            batch.update(id) { item in
+                item.destination = destination
+                if !destination.isDeck { item.alsoToCollection = nil }
+            }
+        }
+    }
 
     /// Víc kusů stejné karty bez skenování každého zvlášť.
     func setQuantity(_ quantity: Int, for id: String) {
@@ -253,20 +256,14 @@ final class ScanController {
     /// Vrátí id balíčku, který rychlý sken založil a má v něm karty.
     @discardableResult
     func finishQuick() -> String? {
-        let created = batch.items.isEmpty ? nil : quickDeckId
-        if let deckId = quickDeckId, let model {
-            let items = batch.items
-            let now = now
-            model.change { $0 = finishQuickScanDeck($0, deckId: deckId, items: items, now: now) }
-        }
+        let created = finishNewDeck()
         discard()
         return created
     }
 
     func discard() {
         // Další rychlý sken do nového balíčku založí zase nový balíček.
-        let target: ScanTarget = quickDeckId.map { batch.target == .quick(.deck($0)) } == true ? .quick(.newDeck) : batch.target
-        quickDeckId = nil
+        let target: ScanTarget = batch.newDeckId.map { batch.target == .quick(.deck($0)) } == true ? .quick(.newDeck) : batch.target
         batch = ScanBatch(target: target, startedAt: now)
         lastItemId = nil
         live = LiveScanner()
@@ -282,13 +279,31 @@ final class ScanController {
 
     // MARK: - Rychlý režim
 
+    /// Založený balíček dostane velitele a jméno; když v něm žádná karta nezůstala, zmizí.
+    private func finishNewDeck() -> String? {
+        guard let deckId = batch.newDeckId, let model,
+              let deck = model.library.decks.first(where: { $0.id == deckId }) else { return nil }
+        batch.newDeckId = nil
+        // Další sken do nového balíčku založí zase nový balíček.
+        if batch.target == .quick(.deck(deckId)) { batch.target = .quick(.newDeck) }
+        guard !deckEntries(deck).isEmpty else {
+            model.deleteDeck(deckId)
+            return nil
+        }
+        let items = batch.items
+        let now = now
+        model.change { $0 = finishQuickScanDeck($0, deckId: deckId, items: items, now: now) }
+        return deckId
+    }
+
     private func writeQuick(_ id: String) {
         guard let model, var item = batch.items.first(where: { $0.id == id }) else { return }
         let now = now
         if item.destination == .newDeck {
+            _ = finishNewDeck()
             let deckId = UUID().uuidString
             model.change { $0 = createQuickScanDeck($0, id: deckId, now: now) }
-            quickDeckId = deckId
+            batch.newDeckId = deckId
             batch.target = .quick(.deck(deckId))
             batch.update(id) { $0.destination = .deck(deckId) }
             item.destination = .deck(deckId)
@@ -300,6 +315,42 @@ final class ScanController {
         guard let model, let item = batch.items.first(where: { $0.id == id }) else { return }
         let now = now
         model.change { $0 = unapplyScanItem($0, item, now: now) }
+    }
+}
+
+// MARK: - Začátek skenování
+
+extension ScanController {
+    /// Karty ze starší verze, které se měly uložit až na konci: skener se na ně jednou zeptá.
+    var hasUnsavedCards: Bool { !batch.target.isQuick && !batch.items.isEmpty }
+
+    /// Připraví skener karet nad načtenou knihovnou: každá karta se zapíše hned po přečtení.
+    func startQuick(into model: AppModel) {
+        self.model = model
+        guard !hasUnsavedCards else { return }
+        if !batch.target.isQuick { resetTarget(batch.target.destination ?? .collection) }
+        let decks = Set(model.library.decks.map(\.id))
+        // Balíček mezitím někdo smazal: karty by se zapisovaly nikam.
+        if let created = batch.newDeckId, !decks.contains(created) { batch.newDeckId = nil }
+        if case .quick(.deck(let id)) = batch.target, !decks.contains(id) {
+            discard()
+            resetTarget(.collection)
+        }
+    }
+
+    private func resetTarget(_ destination: ScanDestination) {
+        batch = ScanBatch(target: .quick(destination), startedAt: batch.startedAt)
+    }
+
+    /// Uloží karty ze starší verze (`hasUnsavedCards`) tam, kam měly jít; nevybrané do Sbírky.
+    /// Vrátí id nového balíčku, pokud nějaký vznikl.
+    func saveUnsavedCards(into model: AppModel) -> String? {
+        for item in batch.waiting { batch.update(item.id) { $0.destination = .collection } }
+        let deckItems = batch.items(for: .newDeck)
+        let commander = suggestedCommander(deckItems)
+        let name = commander.map { $0.card.printedName ?? $0.card.name } ?? quickScanDeckName
+        let deckId = finish(into: model, deckName: name, commanderItemId: commander?.id, alsoToCollection: !deckItems.isEmpty)
+        return deckItems.isEmpty ? nil : deckId
     }
 }
 

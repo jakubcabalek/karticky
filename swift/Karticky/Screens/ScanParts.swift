@@ -355,10 +355,11 @@ private struct PrintingRow: View {
     }
 }
 
-/// Tmavá kapsle se zlatým okrajem (Foil, Jiná edice, Vrátit, volba cíle).
+/// Tmavá kapsle (Upravit, Vrátit, Sedí).
 struct ScanChipStyle: ButtonStyle {
     var selected = false
     var wide = false
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -372,7 +373,7 @@ struct ScanChipStyle: ButtonStyle {
                     colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
                 )) : AnyShapeStyle(Color.kartickyChip))
             }
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.15), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }

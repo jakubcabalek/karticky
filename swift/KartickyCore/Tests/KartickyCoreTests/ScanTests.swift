@@ -297,6 +297,31 @@ private func lookup(
     #expect(library.wishlist.count == 1)
 }
 
+@Test func quickDeckCardGoesToCollectionTooAndBack() throws {
+    #expect(ScanBatch(target: .quick(.newDeck), startedAt: "t").alsoToCollection == true)
+    #expect(ScanBatch(target: .quick(.deck("d")), startedAt: "t").alsoToCollection == nil)
+
+    var library = createQuickScanDeck(emptyLibrary(), id: "d", now: "t")
+    var batch = ScanBatch(target: .quick(.deck("d")), startedAt: "t")
+    batch.alsoToCollection = true
+    let elf = ScanIdentification(status: .found, method: .name, printing: card("e", "Llanowar Elves"))
+    let added = batch.add(elf, id: "1", now: "t")
+    let item = try #require(added)
+    #expect(item.alsoToCollection == true)
+    library = applyScanItem(library, item, now: "t")
+    #expect(library.collection.map(\.quantity) == [1])
+    #expect(library.decks[0].main.map(\.quantity) == [1])
+    library = unapplyScanItem(library, item, now: "t")
+    #expect(library.collection.isEmpty)
+    #expect(library.decks[0].main.isEmpty)
+
+    // Do Sbírky samotné se karta nezapíše dvakrát.
+    batch.target = .quick(.collection)
+    let toCollection = batch.add(elf, id: "2", now: "t")
+    #expect(toCollection?.destination == .collection)
+    #expect(toCollection?.alsoToCollection == nil)
+}
+
 // MARK: - Edice a foil
 
 private func printing(
