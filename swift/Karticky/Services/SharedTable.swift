@@ -10,7 +10,7 @@ import Observation
 /// Žije po celou dobu běhu aplikace (ne jen na obrazovce Hry), takže zavření Hry stůl nerozpojí.
 /// Když aplikace jde do pozadí, spojení se přeruší a po návratu se samo obnoví.
 @MainActor @Observable
-final class SharedTable: NSObject {
+final class SharedTable: NearbyLinkOwner {
     static let serviceType = "karticky-stul"
     private static let deviceIdKey = "karticky-table-device-id"
 
@@ -50,13 +50,15 @@ final class SharedTable: NSObject {
     @ObservationIgnored private weak var game: GameModel?
     @ObservationIgnored private var host: TableHost?
     @ObservationIgnored private var guest: TableGuest?
+    /// Delegát MultipeerConnectivity (drží na objekt jen slabý odkaz).
+    @ObservationIgnored private lazy var link = NearbyLink(owner: self)
     @ObservationIgnored private var session: MCSession?
     @ObservationIgnored private var advertiser: MCNearbyServiceAdvertiser?
     @ObservationIgnored private var browser: MCNearbyServiceBrowser?
     @ObservationIgnored private var peerIDs: [String: MCPeerID] = [:]
     @ObservationIgnored private var isPaused = false
 
-    override init() {
+    init() {
         let defaults = UserDefaults.standard
         if let saved = defaults.string(forKey: Self.deviceIdKey) {
             me = saved
@@ -64,7 +66,6 @@ final class SharedTable: NSObject {
             me = UUID().uuidString
             defaults.set(me, forKey: Self.deviceIdKey)
         }
-        super.init()
     }
 
     // MARK: - Ovládání
@@ -76,7 +77,7 @@ final class SharedTable: NSObject {
         guard !isBrowsing else { return }
         openSession()
         let browser = MCNearbyServiceBrowser(peer: peerID, serviceType: Self.serviceType)
-        browser.delegate = self
+        browser.delegate = link
         browser.startBrowsingForPeers()
         self.browser = browser
         isBrowsing = true
@@ -155,7 +156,7 @@ final class SharedTable: NSObject {
     private func openSession() {
         guard session == nil else { return }
         let session = MCSession(peer: MCPeerID(displayName: me), securityIdentity: nil, encryptionPreference: .required)
-        session.delegate = self
+        session.delegate = link
         self.session = session
     }
 
@@ -166,7 +167,7 @@ final class SharedTable: NSObject {
             discoveryInfo: ["name": String(myName.prefix(40)), "players": "\(game?.game.players.count ?? 0)"],
             serviceType: Self.serviceType
         )
-        advertiser.delegate = self
+        advertiser.delegate = link
         advertiser.startAdvertisingPeer()
         self.advertiser = advertiser
     }
@@ -217,7 +218,7 @@ final class SharedTable: NSObject {
 
     // MARK: - Události
 
-    fileprivate func found(_ peer: MCPeerID, info: [String: String]?) {
+    func found(_ peer: MCPeerID, info: [String: String]?) {
         let id = peer.displayName
         guard id != me else { return }
         peerIDs[id] = peer
@@ -231,12 +232,12 @@ final class SharedTable: NSObject {
         if case let .joining(hostId, _) = role, hostId == id { invite(id) }
     }
 
-    fileprivate func lost(_ peer: MCPeerID) {
+    func lost(_ peer: MCPeerID) {
         let id = peer.displayName
         tables.removeAll { $0.id == id }
     }
 
-    fileprivate func invited(by peer: MCPeerID, context: Data?, handler: InvitationHandler) {
+    func invited(by peer: MCPeerID, context: Data?, handler: InvitationHandler) {
         // Stůl je otevřený pro každého u stolu: přijme se bez potvrzování.
         guard role == .hosting, let session,
               let profile = context.flatMap({ try? JSONDecoder().decode(PlayerProfile.self, from: $0) }),
@@ -248,7 +249,7 @@ final class SharedTable: NSObject {
         handler.call(true, session)
     }
 
-    fileprivate func changed(_ peer: MCPeerID, to state: MCSessionState) {
+    func changed(_ peer: MCPeerID, to state: MCSessionState) {
         let id = peer.displayName
         switch (state, role) {
         case (.connected, .hosting):
@@ -269,7 +270,7 @@ final class SharedTable: NSObject {
         }
     }
 
-    fileprivate func received(_ data: Data, from peer: MCPeerID) {
+    func received(_ data: Data, from peer: MCPeerID) {
         guard let message = TableMessage.decode(data) else { return }
         let id = peer.displayName
         switch (message, role) {
@@ -288,54 +289,4 @@ final class SharedTable: NSObject {
             break
         }
     }
-}
-
-// MARK: - Delegáti (volají se mimo hlavní vlákno)
-
-extension SharedTable: MCNearbyServiceBrowserDelegate {
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.found(peer.value, info: info) }
-    }
-
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.lost(peer.value) }
-    }
-}
-
-extension SharedTable: MCNearbyServiceAdvertiserDelegate {
-    nonisolated func advertiser(
-        _ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?,
-        invitationHandler: @escaping (Bool, MCSession?) -> Void
-    ) {
-        let peer = UncheckedBox(value: peerID)
-        let handler = InvitationHandler(handler: invitationHandler)
-        Task { @MainActor in self.invited(by: peer.value, context: context, handler: handler) }
-    }
-}
-
-extension SharedTable: MCSessionDelegate {
-    nonisolated func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.changed(peer.value, to: state) }
-    }
-
-    nonisolated func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.received(data, from: peer.value) }
-    }
-
-    nonisolated func session(
-        _ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID
-    ) {}
-
-    nonisolated func session(
-        _ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress
-    ) {}
-
-    nonisolated func session(
-        _ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?,
-        withError error: (any Error)?
-    ) {}
 }

@@ -8,13 +8,8 @@ struct CollectionAddSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query: String
-    @State private var results: [CardPrinting] = []
-    @State private var state = SearchState.idle
+    @State private var search = ScryfallSearch()
     @FocusState private var searchFocused: Bool
-
-    enum SearchState: Equatable {
-        case idle, searching, done, failed(String)
-    }
 
     init(query: String = "") {
         _query = State(initialValue: query)
@@ -48,15 +43,16 @@ struct CollectionAddSheet: View {
             .navigationDestination(for: CardPrinting.self) { card in
                 PrintingPickerScreen(card: card)
             }
-            .task(id: query) { await search() }
+            .task(id: query) { await runSearch() }
         }
         // Sheet dědí ze záložky místo pro spodní lištu (appTabBarClearance), ale lištu nemá.
         .contentMargins(.bottom, 0, for: .scrollContent)
     }
 
-    @ViewBuilder private var content: some View {
-        switch state {
-        case .idle:
+    private var content: some View {
+        ScryfallSearchRows(search: search, query: query, progressTitle: "Hledám…", retry: runSearch) { card in
+            NavigationLink(value: card) { row(card) }
+        } idle: {
             ContentUnavailableView(
                 "Najdi kartu", systemImage: "sparkle.magnifyingglass",
                 description: Text(
@@ -65,29 +61,6 @@ struct CollectionAddSheet: View {
             )
             .foregroundStyle(Color.kartickyLore)
             .listRowBackground(Color.clear)
-        case .searching where results.isEmpty:
-            ProgressView("Hledám…").frame(maxWidth: .infinity).listRowBackground(Color.clear)
-        case .failed(let message):
-            ContentUnavailableView {
-                Label("Hledání se nepovedlo", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(message)
-            } actions: {
-                Button("Zkusit znovu") { Task { await search() } }.buttonStyle(.gold)
-            }
-                .listRowBackground(Color.clear)
-        case .done where results.isEmpty:
-            ContentUnavailableView.search(text: query).listRowBackground(Color.clear)
-        default:
-            ForEach(results, id: \.id) { card in
-                NavigationLink(value: card) { row(card) }
-                    .listRowBackground(Color.clear)
-            }
-            Text("Data o kartách: Scryfall")
-                .font(.footnote)
-                .foregroundStyle(Color.kartickyMuted)
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
         }
     }
 
@@ -111,29 +84,7 @@ struct CollectionAddSheet: View {
         .accessibilityHint("Otevře tisky karty")
     }
 
-    private func search() async {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
-            results = []
-            state = .idle
-            return
-        }
-        // Počkat, až se dopíše (Scryfall nechce dotaz na každé písmeno).
-        try? await Task.sleep(for: .milliseconds(350))
-        guard !Task.isCancelled else { return }
-        state = .searching
-        do {
-            let found = try await ScryfallClient.shared.search(text, unique: .cards)
-            guard !Task.isCancelled else { return }
-            results = found
-            state = .done
-        } catch is CancellationError {
-            return
-        } catch {
-            guard !Task.isCancelled else { return }
-            state = .failed(error.localizedDescription)
-        }
-    }
+    private func runSearch() async { await search.run(query) }
 }
 
 /// Tisky jedné karty (všechny edice a jazyky ze Scryfallu). Nahoře jazyk a provedení.
@@ -230,10 +181,7 @@ struct PrintingPickerScreen: View {
                 LazyVGrid(columns: gridColumns, spacing: 20) {
                     ForEach(shown, id: \.id) { printing in tile(printing) }
                 }
-                Text("Data o kartách: Scryfall")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(maxWidth: .infinity)
+                ScryfallCredit()
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)

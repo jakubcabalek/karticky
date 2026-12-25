@@ -125,11 +125,7 @@ private struct DeckSuggestionRow: View {
                 }
                 HStack(spacing: 8) {
                     PriceText(summary.price, showsChange: false)
-                    if owned != nil {
-                        Label("Máš", systemImage: "checkmark.circle.fill").foregroundStyle(Color.kartickyPositive)
-                    } else if wished {
-                        Label("V Chci", systemImage: "star.fill").foregroundStyle(Color.kartickyAccent)
-                    }
+                    OwnershipLabel(owned: owned != nil, wished: wished)
                 }
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)

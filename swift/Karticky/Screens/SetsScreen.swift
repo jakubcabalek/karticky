@@ -146,8 +146,7 @@ struct SetDetailScreen: View {
                 } else {
                     ProgressView("Načítám karty edice…").frame(maxWidth: .infinity).padding(.top, 40)
                 }
-                Text("Data o kartách: Scryfall").font(.footnote).foregroundStyle(Color.kartickyMuted)
-                    .frame(maxWidth: .infinity)
+                ScryfallCredit()
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)

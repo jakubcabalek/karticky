@@ -169,7 +169,7 @@ function versions() {
   const engineFiles = readdirSync(engineDir).filter((name) => name.endsWith('.swift')).sort().map((name) => join(engineDir, name));
   // Rozhodování pilota: EngineAI*.swift, boj (výběr útoku a bloků), dohrávání dopředu a sám pilot.
   const pilotFiles = engineFiles.filter((path) =>
-    /\/(EngineAI\w*|EngineCombat|EngineCombatDamage|EngineLookahead|EnginePilot)\.swift$/.test(path),
+    /\/(EngineAI\w*|EngineCombat|EngineCombatDamage|EngineLookahead|EnginePilot\w*)\.swift$/.test(path),
   );
   const dirty = git('status', '--porcelain', '--', 'swift/KartickyCore') || '';
   return {

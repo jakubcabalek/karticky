@@ -13,6 +13,7 @@ struct CollectionBrowseBar: View {
     let collection: [CardEntry]
     let priceUnit: String
     @State private var showsFilters = false
+    @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -20,7 +21,7 @@ struct CollectionBrowseBar: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         VStack(alignment: .leading, spacing: 10) {
-            KartickySearchField(text: $query, prompt: "Hledat ve sbírce")
+            KartickySearchField(text: $query, prompt: "Hledat ve sbírce", focused: $searchFocused)
             layout {
                 sortMenu
                 filterButton
@@ -141,37 +142,6 @@ extension CollectionSort {
         case .nameAscending: "textformat"
         case .nameDescending: "textformat"
         }
-    }
-}
-
-/// Pole hledání ve stylu Kartiček (pergamen se zlatým okrajem), s křížkem na smazání.
-struct KartickySearchField: View {
-    @Binding var text: String
-    let prompt: LocalizedStringKey
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.kartickyMuted)
-                .accessibilityHidden(true)
-            TextField(prompt, text: $text)
-                .focused($focused)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            if !text.isEmpty {
-                Button("Smazat hledání", systemImage: "xmark.circle.fill") { text = "" }
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .padding(.leading, 12)
-        .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kartickySurfaceRaised))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
-        .searchFieldDone(focused: $focused)
     }
 }
 

@@ -1,4 +1,3 @@
-import Charts
 import KartickyCore
 import KartickyUI
 import SwiftUI
@@ -98,32 +97,6 @@ struct DeckDetailScreen: View {
         }
     }
 
-    /// Jak se s balíčkem hraje (Statistiky): hry, výhry proti průměru u stolu, posledních 10 her.
-    @ViewBuilder
-    private func results(_ deck: Deck) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-        if let result = matchStats.myStats.deck(MatchDeck(deck: deck).key) {
-            VStack(alignment: .leading, spacing: 10) {
-                Ornament("Ve hře")
-                layout {
-                    StatTile(value: Text(verbatim: "\(result.record.games)"), label: Text("odehraných her"))
-                    StatTile(
-                        value: Text(verbatim: percent(result.record.winRate)), label: Text("výher (\(result.record.wins))"),
-                        tint: result.record.performance >= 1 ? .kartickyPositive : .kartickyHeading
-                    )
-                    StatTile(value: Text(verbatim: percent(result.record.expectedRate)), label: Text("průměr u stolu"))
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                WinBar(record: result.record)
-                FormDots(form: result.form)
-                DeckMatchHistory(
-                    playerKey: matchStats.profile.playerKey, deckKey: result.deck.key, matches: matchStats.data.matches
-                )
-            }
-        }
-    }
-
     /// Jeden řádek nad kartami: Doporučení k veliteli z EDHREC (jen balíček s velitelem), Návrhy podle
     /// karet v balíčku (vždy) a zobrazení karet (jen když nějaké jsou).
     private func cardTools(_ deck: Deck) -> some View {
@@ -150,10 +123,7 @@ struct DeckDetailScreen: View {
     }
 
     private var credit: some View {
-        Text("Data o kartách: Scryfall")
-            .font(.footnote)
-            .foregroundStyle(Color.kartickyMuted)
-            .frame(maxWidth: .infinity)
+        ScryfallCredit()
     }
 
     @ToolbarContentBuilder
@@ -309,14 +279,16 @@ extension DeckDetailScreen {
     private func cardsTab(_ deck: Deck, missing: [MissingCard]) -> some View {
         if deck.kind == .physical, !missing.isEmpty { notInCollection(missing) }
         cardTools(deck)
-        cards(deck)
+        DeckCardList(
+            deck: deck, layout: cardsLayout, open: { sheet = .card($0, $1) }, search: { sheet = .search }, paste: { sheet = .paste }
+        )
     }
 
     @ViewBuilder
     private func analysisTab(_ deck: Deck, stats: DeckStats) -> some View {
-        curve(deck, stats: stats)
+        DeckCurvePanel(deck: deck, stats: stats)
         DeckAnalysisPanel(deck: deck)
-        if !stats.types.isEmpty { types(stats) }
+        if !stats.types.isEmpty { DeckTypesPanel(stats: stats) }
     }
 
     @ViewBuilder
@@ -331,7 +303,7 @@ extension DeckDetailScreen {
                 }
             }
         }
-        results(deck)
+        DeckResultsPanel(deck: deck)
         if canSimulate { DeckBracketPanel(deck: deck) }
         if canSimulate, !deck.commander.isEmpty { DeckTunePanel(deck: deck) }
         if canDuel { DeckDuelPanel(deck: deck) }
@@ -359,251 +331,6 @@ enum DeckDetailTab: CaseIterable, Hashable {
         case .analysis: "Rozbor"
         case .play: "Hraní"
         }
-    }
-}
-
-// MARK: - Křivka many a typy
-
-extension DeckDetailScreen {
-
-    private func curve(_ deck: Deck, stats: DeckStats) -> some View {
-        let problems = deckProblems(deck)
-        let labels = ["0", "1", "2", "3", "4", "5", "6", "7+"]
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Křivka many")
-                    .font(.cinzel(17, relativeTo: .headline))
-                    .foregroundStyle(Color.kartickyHeading)
-                Spacer()
-                legality(deck, problems: problems)
-            }
-            Chart(Array(stats.curve.enumerated()), id: \.offset) { item in
-                BarMark(x: .value("Mana", labels[item.offset]), y: .value("Karet", item.element), width: .ratio(0.62))
-                    .foregroundStyle(LinearGradient(
-                        colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
-                    ))
-                    .cornerRadius(4)
-                    .annotation(position: .top, spacing: 3) {
-                        if item.element > 0 {
-                            Text(verbatim: "\(item.element)")
-                                .font(.caption2.weight(.semibold))
-                                .foregroundStyle(Color.kartickyMuted)
-                        }
-                    }
-            }
-            .chartYAxis(.hidden)
-            .chartXAxis {
-                AxisMarks { _ in
-                    AxisValueLabel().foregroundStyle(Color.kartickyMuted)
-                }
-            }
-            .frame(height: 120)
-            .accessibilityLabel("Počet karet podle many")
-            .accessibilityValue(Text(verbatim: zip(labels, stats.curve).map { "\($0): \($1)" }.joined(separator: ", ")))
-            if stats.unknown > 0 {
-                Text("\(stats.unknown) karet nemá hodnotu many (uložené dřív); spočítají se po obnovení cen.")
-                    .font(.caption)
-                    .foregroundStyle(Color.kartickyMuted)
-            }
-            if !problems.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(problems, id: \.self) { problem in
-                        Label(problem, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundStyle(Color.kartickyWarning)
-                    }
-                }
-            }
-        }
-        .padding(16)
-        .gildedPanel()
-    }
-
-    @ViewBuilder
-    private func legality(_ deck: Deck, problems: [String]) -> some View {
-        if deck.deckFormat == .casual {
-            Text("Bez pravidel")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.kartickyMuted)
-        } else if problems.isEmpty {
-            Label { Text("Legální pro \(deck.deckFormat.label)") } icon: { Image(systemName: "checkmark.seal.fill") }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.kartickyPositive)
-        } else {
-            Label { Text("\(problems.count)× nesedí pravidla") } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Color.kartickyWarning)
-        }
-    }
-
-    private func types(_ stats: DeckStats) -> some View {
-        VStack(spacing: 0) {
-            ForEach(stats.types, id: \.type) { item in
-                HStack {
-                    Text(verbatim: deckTypeNames[item.type] ?? item.type)
-                    Spacer()
-                    Text(verbatim: "\(item.count)")
-                        .monospacedDigit()
-                        .foregroundStyle(Color.kartickyPrice)
-                }
-                .font(.body.weight(.medium))
-                .padding(.vertical, 10)
-                if item.type != stats.types.last?.type {
-                    Divider().overlay(Color.kartickyGoldLine.opacity(0.5))
-                }
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 4)
-        .gildedPanel()
-    }
-
-}
-
-// MARK: - Karty
-
-extension DeckDetailScreen {
-
-    @ViewBuilder
-    private func cards(_ deck: Deck) -> some View {
-        if deck.commander.isEmpty && deck.main.isEmpty && deck.sideboard.isEmpty {
-            ContentUnavailableView {
-                Label("Balíček je prázdný", systemImage: "rectangle.portrait.on.rectangle.portrait")
-            } description: {
-                Text(deck.deckFormat == .commander
-                     ? "Začni velitelem: hledej legendární bytost a dej „Jako velitel“."
-                     : "Přidej karty hledáním nebo vlož seznam karet.")
-            } actions: {
-                Button("Přidat kartu") { sheet = .search }.buttonStyle(.gold)
-                Button("Vložit seznam karet") { sheet = .paste }
-            }
-            .foregroundStyle(Color.kartickyLore)
-        } else {
-            if !deck.commander.isEmpty {
-                section(deck.commander.count > 1 ? "Velitelé" : "Velitel", deck.commander, board: .commander)
-            }
-            ForEach(groupedByType(deck.main), id: \.title) { group in
-                section(group.title, group.entries, board: .main)
-            }
-            if !deck.sideboard.isEmpty {
-                section("Sideboard", deck.sideboard, board: .sideboard)
-            }
-        }
-    }
-
-    private func section(_ title: String, _ entries: [CardEntry], board: DeckBoard) -> some View {
-        let count = entries.reduce(0) { $0 + $1.quantity }
-        // Bez Lazy stacků: několik líných seznamů pod sebou uvnitř VStacku ve ScrollView odhaduje
-        // výšku řádků, které ještě nevykreslil, a při posouvání se obsah přepočítal a hodil zpátky
-        // nahoru (hlášeno testerem: „nenechá mě sjet k zemím“). Balíček má nejvýš ~100 karet,
-        // obrázky se načítají až po zobrazení, takže obyčejný VStack/Grid stačí.
-        return VStack(alignment: .leading, spacing: 0) {
-            Ornament(verbatim: "\(title) · \(count)").padding(.vertical, 6)
-            if cardsLayout == .images {
-                // Řady po dvou (při velkém písmu po jedné) ze stejně širokých sloupců jako dřív
-                // v LazyVGridu: `Grid` by sloupce měřil podle obsahu a druhý by přetekl displej.
-                let columns = gridColumns
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(Array(stride(from: 0, to: entries.count, by: columns)), id: \.self) { start in
-                        HStack(alignment: .top, spacing: 14) {
-                            ForEach(entries[start..<min(start + columns, entries.count)]) { entry in
-                                DeckCardTile(entry: entry, owned: owned(entry), isCommander: board == .commander)
-                                    .modifier(actions(entry, board: board))
-                                    .frame(maxWidth: .infinity, alignment: .top)
-                            }
-                            // Poslední neúplná řada: prázdné místo, ať karta nezabere celou šířku.
-                            ForEach(0..<(start + columns - min(start + columns, entries.count)), id: \.self) { _ in
-                                Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
-                            }
-                        }
-                    }
-                }
-                .padding(.vertical, 6)
-            } else {
-                VStack(alignment: .leading, spacing: cardsLayout == .art ? 8 : 0) {
-                    ForEach(entries) { entry in
-                        row(entry, board: board).modifier(actions(entry, board: board))
-                        if cardsLayout == .list, entry.id != entries.last?.id {
-                            Divider().overlay(Color.kartickyGoldLine.opacity(0.4))
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func row(_ entry: CardEntry, board: DeckBoard) -> some View {
-        switch cardsLayout {
-        case .art: DeckCardArtRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
-        case .text: DeckCardTextRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
-        case .list, .images: DeckCardRow(entry: entry, owned: owned(entry), isCommander: board == .commander)
-        }
-    }
-
-    private func actions(_ entry: CardEntry, board: DeckBoard) -> DeckCardActions<some View> {
-        DeckCardActions(open: { sheet = .card(entry, board) }, menu: { menu(entry, board: board) })
-    }
-
-    /// Dva velké obrázky vedle sebe, při velkém písmu jeden.
-    private var gridColumns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
-
-    /// Fyzický balíček máš celý doma, nic v něm nechybí.
-    private func owned(_ entry: CardEntry) -> Int {
-        model.deck(deckId)?.kind == .physical ? entry.quantity : copiesOf(model.library.collection, entry.card)
-    }
-
-    @ViewBuilder
-    private func menu(_ entry: CardEntry, board: DeckBoard) -> some View {
-        if board != .commander {
-            Button("Přidat kus", systemImage: "plus") {
-                model.setDeckQuantity(entry.key, in: board, of: deckId, to: entry.quantity + 1)
-            }
-            Button("Ubrat kus", systemImage: "minus") {
-                model.setDeckQuantity(entry.key, in: board, of: deckId, to: entry.quantity - 1)
-            }
-        }
-        let canLead = entry.card.typeLine.contains("Legendary") || (entry.card.oracleText ?? "").contains("can be your commander")
-        if board != .commander, canLead {
-            Button("Udělat velitelem", systemImage: "crown") {
-                model.moveDeckEntry(entry.key, from: board, to: .commander, of: deckId)
-            }
-        }
-        if board == .main {
-            Button("Do sideboardu", systemImage: "arrow.turn.down.right") {
-                model.moveDeckEntry(entry.key, from: .main, to: .sideboard, of: deckId)
-            }
-        } else {
-            Button("Do balíčku", systemImage: "arrow.turn.up.left") { model.moveDeckEntry(entry.key, from: board, to: .main, of: deckId) }
-        }
-        if copiesOf(model.library.collection, entry.card) < entry.quantity {
-            Button("Do Chci", systemImage: "star") { model.add(entry.card, to: .wishlist, quantity: entry.quantity) }
-        }
-        Divider()
-        Button("Odebrat z balíčku", systemImage: "trash", role: .destructive) {
-            model.setDeckQuantity(entry.key, in: board, of: deckId, to: 0)
-        }
-    }
-
-    /// Karty balíčku po typech v pořadí statistiky; co nemá známý typ, je v „Ostatní“.
-    private func groupedByType(_ entries: [CardEntry]) -> [(title: String, entries: [CardEntry])] {
-        var groups: [String: [CardEntry]] = [:]
-        for entry in entries {
-            let type = deckCardTypes.first { deckTypeMatches(entry, $0) } ?? "Other"
-            groups[type, default: []].append(entry)
-        }
-        return (deckCardTypes + ["Other"]).compactMap { type in
-            guard let items = groups[type] else { return nil }
-            let sorted = items.sorted { ($0.card.cmc ?? 0, $0.card.name) < ($1.card.cmc ?? 0, $1.card.name) }
-            return (deckTypeNames[type] ?? "Ostatní", sorted)
-        }
-    }
-
-    /// Typ pro skupinu: zem jen u čistých zemí (Dryad Arbor je tvor), jinak první typ z pořadí.
-    private func deckTypeMatches(_ entry: CardEntry, _ type: String) -> Bool {
-        let front = entry.card.typeLine.components(separatedBy: " // ")[0]
-        let words = front.split(whereSeparator: { !$0.isLetter }).map(String.init)
-        return words.contains(type)
     }
 }
 

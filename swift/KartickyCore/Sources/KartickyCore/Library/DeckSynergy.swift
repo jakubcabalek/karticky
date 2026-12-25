@@ -249,16 +249,8 @@ public enum Synergy {
     /// Skupiny podle typu (pořadí jako ve statistice balíčku, ostatní na konci); v každé nejdřív
     /// karty ze sbírky, pak podle skóre.
     public static func groups(_ picks: [SynergyPick]) -> [SynergyGroup] {
-        var byType: [String: [SynergyPick]] = [:]
-        for pick in picks {
-            byType[deckShareType(pick.card.typeLine) ?? "", default: []].append(pick)
-        }
-        return (deckCardTypes + [""]).compactMap { type in
-            guard let picks = byType[type] else { return nil }
-            let sorted = picks.enumerated().sorted { lhs, rhs in
-                lhs.element.owned != rhs.element.owned ? lhs.element.owned : lhs.offset < rhs.offset
-            }.map(\.element)
-            return SynergyGroup(title: deckTypeNames[type] ?? "Ostatní", picks: sorted)
+        groupedByCardType(picks, typeLine: \.card.typeLine).map { group in
+            SynergyGroup(title: group.title, picks: group.items.filter(\.owned) + group.items.filter { !$0.owned })
         }
     }
 
