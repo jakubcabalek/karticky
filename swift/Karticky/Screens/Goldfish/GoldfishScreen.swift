@@ -230,12 +230,12 @@ struct GoldfishScreen: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            action("Nová hra", systemImage: "shuffle") { restart() }
-            action("Líznout", systemImage: "plus.rectangle.portrait") {
+            PlayActionButton("Nová hra", systemImage: "shuffle") { restart() }
+            PlayActionButton("Líznout", systemImage: "plus.rectangle.portrait") {
                 withAnimation(.snappy) { game.draw() }
             }
             .disabled(game.library.isEmpty)
-            action("Další tah", systemImage: "forward.frame") {
+            PlayActionButton("Další tah", systemImage: "forward.frame") {
                 withAnimation(.snappy) {
                     game.nextTurn()
                     message = nil
@@ -243,21 +243,7 @@ struct GoldfishScreen: View {
                 played += 1
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
-
-    private func action(_ title: LocalizedStringKey, systemImage: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage).font(.title3)
-                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .playActionBar()
     }
 }
 
@@ -267,7 +253,7 @@ extension Goldfish {
     static func preview() -> Goldfish {
         let deck = Library.sample.decks[0]
         var start = SampleHand(deck)
-        var random = PreviewRandom()
+        var random = SeededRandom(seed: 42)
         start.newHand(using: &random)
         var game = Goldfish(keeping: start, commander: deck.commander)
         for turn in 1...3 {

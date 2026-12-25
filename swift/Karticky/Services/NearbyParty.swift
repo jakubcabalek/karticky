@@ -8,7 +8,7 @@ import Observation
 /// telefony se navzájem uvidí, nový kamarád se spáruje ťuknutím (druhý potvrdí),
 /// se spárovaným kamarádem se hry vymění samy, jakmile jsou oba telefony na Partě.
 @MainActor @Observable
-final class NearbyParty: NSObject {
+final class NearbyParty: NearbyLinkOwner {
     static let serviceType = "karticky-hry"
 
     enum PeerState: Equatable {
@@ -34,6 +34,8 @@ final class NearbyParty: NSObject {
 
     @ObservationIgnored private var stats: StatsModel?
     @ObservationIgnored private var decks: @MainActor () -> [Deck] = { [] }
+    /// Delegát MultipeerConnectivity (drží na objekt jen slabý odkaz).
+    @ObservationIgnored private lazy var link = NearbyLink(owner: self)
     @ObservationIgnored private var session: MCSession?
     @ObservationIgnored private var advertiser: MCNearbyServiceAdvertiser?
     @ObservationIgnored private var browser: MCNearbyServiceBrowser?
@@ -45,13 +47,13 @@ final class NearbyParty: NSObject {
         self.decks = decks
         let me = MCPeerID(displayName: stats.profile.id)
         let session = MCSession(peer: me, securityIdentity: nil, encryptionPreference: .required)
-        session.delegate = self
+        session.delegate = link
         let advertiser = MCNearbyServiceAdvertiser(
             peer: me, discoveryInfo: ["id": stats.profile.id, "name": String(stats.myName.prefix(40))], serviceType: Self.serviceType
         )
-        advertiser.delegate = self
+        advertiser.delegate = link
         let browser = MCNearbyServiceBrowser(peer: me, serviceType: Self.serviceType)
-        browser.delegate = self
+        browser.delegate = link
         self.session = session
         self.advertiser = advertiser
         self.browser = browser
@@ -95,7 +97,7 @@ final class NearbyParty: NSObject {
 
     // MARK: - Události
 
-    fileprivate func found(_ peer: MCPeerID, info: [String: String]?) {
+    func found(_ peer: MCPeerID, info: [String: String]?) {
         guard let id = info?["id"], id != stats?.profile.id else { return }
         peerIDs[id] = peer
         let name = info?["name"] ?? ""
@@ -108,13 +110,13 @@ final class NearbyParty: NSObject {
         if isFriend(id), let me = stats?.profile.id, me < id { connect(id) }
     }
 
-    fileprivate func lost(_ peer: MCPeerID) {
+    func lost(_ peer: MCPeerID) {
         let id = peer.displayName
         peerIDs[id] = nil
         peers.removeAll { $0.id == id && $0.state == .nearby }
     }
 
-    fileprivate func invited(by peer: MCPeerID, context: Data?, handler: InvitationHandler) {
+    func invited(by peer: MCPeerID, context: Data?, handler: InvitationHandler) {
         guard let profile = context.flatMap({ try? JSONDecoder().decode(PlayerProfile.self, from: $0) }),
               profile.id == peer.displayName else {
             handler.call(false, nil)
@@ -129,7 +131,7 @@ final class NearbyParty: NSObject {
         }
     }
 
-    fileprivate func changed(_ peer: MCPeerID, to state: MCSessionState) {
+    func changed(_ peer: MCPeerID, to state: MCSessionState) {
         let id = peer.displayName
         switch state {
         case .connected:
@@ -148,7 +150,7 @@ final class NearbyParty: NSObject {
         }
     }
 
-    fileprivate func received(_ data: Data, from peer: MCPeerID) {
+    func received(_ data: Data, from peer: MCPeerID) {
         guard let stats, let packet = try? JSONDecoder().decode(SyncPacket.self, from: data),
               packet.profile.id == peer.displayName else { return }
         let changed = stats.receive(packet)
@@ -161,65 +163,4 @@ final class NearbyParty: NSObject {
     private func setState(_ id: String, _ state: PeerState) {
         if let index = peers.firstIndex(where: { $0.id == id }) { peers[index].state = state }
     }
-}
-
-// MARK: - Delegáti (volají se mimo hlavní vlákno)
-
-/// Obal pro typy MultipeerConnectivity, které nejsou Sendable; používají se jen na hlavním vlákně.
-struct UncheckedBox<Value>: @unchecked Sendable {
-    let value: Value
-}
-
-/// Odpověď na pozvánku (closure z MultipeerConnectivity).
-struct InvitationHandler: @unchecked Sendable {
-    let handler: (Bool, MCSession?) -> Void
-    func call(_ accept: Bool, _ session: MCSession?) { handler(accept, session) }
-}
-
-extension NearbyParty: MCNearbyServiceBrowserDelegate {
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, foundPeer peerID: MCPeerID, withDiscoveryInfo info: [String: String]?) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.found(peer.value, info: info) }
-    }
-
-    nonisolated func browser(_ browser: MCNearbyServiceBrowser, lostPeer peerID: MCPeerID) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.lost(peer.value) }
-    }
-}
-
-extension NearbyParty: MCNearbyServiceAdvertiserDelegate {
-    nonisolated func advertiser(
-        _ advertiser: MCNearbyServiceAdvertiser, didReceiveInvitationFromPeer peerID: MCPeerID, withContext context: Data?,
-        invitationHandler: @escaping (Bool, MCSession?) -> Void
-    ) {
-        let peer = UncheckedBox(value: peerID)
-        let handler = InvitationHandler(handler: invitationHandler)
-        Task { @MainActor in self.invited(by: peer.value, context: context, handler: handler) }
-    }
-}
-
-extension NearbyParty: MCSessionDelegate {
-    nonisolated func session(_ session: MCSession, peer peerID: MCPeerID, didChange state: MCSessionState) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.changed(peer.value, to: state) }
-    }
-
-    nonisolated func session(_ session: MCSession, didReceive data: Data, fromPeer peerID: MCPeerID) {
-        let peer = UncheckedBox(value: peerID)
-        Task { @MainActor in self.received(data, from: peer.value) }
-    }
-
-    nonisolated func session(
-        _ session: MCSession, didReceive stream: InputStream, withName streamName: String, fromPeer peerID: MCPeerID
-    ) {}
-
-    nonisolated func session(
-        _ session: MCSession, didStartReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, with progress: Progress
-    ) {}
-
-    nonisolated func session(
-        _ session: MCSession, didFinishReceivingResourceWithName resourceName: String, fromPeer peerID: MCPeerID, at localURL: URL?,
-        withError error: (any Error)?
-    ) {}
 }

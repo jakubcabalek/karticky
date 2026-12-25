@@ -282,25 +282,13 @@ extension DraftModel {
 
     /// Model uprostřed draftu (3 výběry za sebou) nebo po něm.
     static func preview(finished: Bool = false) -> DraftModel {
-        var generator = PreviewRandom()
+        var generator = SeededRandom(seed: 42)
         var draft = Draft(pool: previewPool, using: &generator)
         let picks = finished ? 42 : 3
         for _ in 0..<picks where !draft.isFinished {
             draft.take(draft.currentPack[0].id, using: &generator)
         }
         return DraftModel(source: .preview, draft: draft)
-    }
-}
-
-/// Opakovatelná náhoda pro náhledy (stejný booster pokaždé).
-struct PreviewRandom: RandomNumberGenerator {
-    var state: UInt64 = 42
-    mutating func next() -> UInt64 {
-        state &+= 0x9E37_79B9_7F4A_7C15
-        var value = state
-        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
-        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
-        return value ^ (value >> 31)
     }
 }
 #endif

@@ -210,10 +210,7 @@ struct DeckCardDetailSheet: View {
                             HubRowLabel("Všechno o kartě", detail: "Jak funguje, verze, levnější alternativy", systemImage: "info.circle")
                         }
                     }
-                    Text("Data o kartách: Scryfall")
-                        .font(.footnote)
-                        .foregroundStyle(Color.kartickyMuted)
-                        .frame(maxWidth: .infinity)
+                    ScryfallCredit()
                 }
                 .padding(20)
             }

@@ -133,11 +133,7 @@ struct EdhrecSheet: View {
                     if let inclusion = card.inclusion {
                         Text("\(Int((inclusion * 100).rounded())) % balíčků")
                     }
-                    if owned {
-                        Label("Máš", systemImage: "checkmark.circle.fill").foregroundStyle(Color.kartickyPositive)
-                    } else if wished {
-                        Label("V Chci", systemImage: "star.fill").foregroundStyle(Color.kartickyAccent)
-                    }
+                    OwnershipLabel(owned: owned, wished: wished)
                 }
                 .font(.caption)
                 .foregroundStyle(Color.kartickyMuted)

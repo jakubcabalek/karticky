@@ -11,8 +11,7 @@ struct DeckCardSearchSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
-    @State private var results: [CardPrinting] = []
-    @State private var state = SearchState.idle
+    @State private var search = ScryfallSearch()
     @State private var onlyIdentity = true
     @State private var added = 0
     @State private var source = Source.scryfall
@@ -21,10 +20,6 @@ struct DeckCardSearchSheet: View {
     /// Kde hledat: celý Scryfall, nebo jen karty, které už máš ve sbírce (stavba z toho, co máš).
     enum Source: Hashable {
         case scryfall, collection
-    }
-
-    enum SearchState: Equatable {
-        case idle, searching, done, failed(String)
     }
 
     var body: some View {
@@ -56,7 +51,7 @@ struct DeckCardSearchSheet: View {
                     Button("Hotovo") { dismiss() }
                 }
             }
-            .task(id: SearchKey(query: query, onlyIdentity: onlyIdentity, source: source)) { await search() }
+            .task(id: SearchKey(query: query, onlyIdentity: onlyIdentity, source: source)) { await runSearch() }
             .sensoryFeedback(.success, trigger: added)
             .deckSuggestions(suggestions, deckId: deckId)
         }
@@ -108,9 +103,8 @@ struct DeckCardSearchSheet: View {
         }
     }
 
-    @ViewBuilder private var scryfallContent: some View {
-        switch state {
-        case .idle:
+    private var scryfallContent: some View {
+        ScryfallSearchRows(search: search, query: query, retry: runSearch, row: row) {
             // Než začneš psát: „Hodí se k balíčku“ podle karet, které v balíčku už jsou.
             DeckSuggestionsContent(deckId: deckId, suggestions: suggestions, compact: true) {
                 ContentUnavailableView(
@@ -120,28 +114,6 @@ struct DeckCardSearchSheet: View {
                 .foregroundStyle(Color.kartickyLore)
                 .listRowBackground(Color.clear)
             }
-        case .searching where results.isEmpty:
-            ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
-        case .failed(let message):
-            ContentUnavailableView {
-                Label("Hledání se nepovedlo", systemImage: "wifi.exclamationmark")
-            } description: {
-                Text(message)
-            } actions: {
-                Button("Zkusit znovu") { Task { await search() } }.buttonStyle(.gold)
-            }
-                .listRowBackground(Color.clear)
-        case .done where results.isEmpty:
-            ContentUnavailableView.search(text: query).listRowBackground(Color.clear)
-        default:
-            ForEach(results, id: \.id) { card in
-                row(card).listRowBackground(Color.clear)
-            }
-            Text("Data o kartách: Scryfall")
-                .font(.footnote)
-                .foregroundStyle(Color.kartickyMuted)
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
         }
     }
 
@@ -210,28 +182,9 @@ struct DeckCardSearchSheet: View {
         return text
     }
 
-    private func search() async {
+    private func runSearch() async {
         guard source == .scryfall else { return }
-        guard !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            results = []
-            state = .idle
-            return
-        }
-        // Počkat, až se dopíše (Scryfall nechce dotaz na každé písmeno).
-        try? await Task.sleep(for: .milliseconds(350))
-        guard !Task.isCancelled else { return }
-        state = .searching
-        do {
-            let found = try await ScryfallClient.shared.search(scryfallQuery, unique: .cards)
-            guard !Task.isCancelled else { return }
-            results = found
-            state = .done
-        } catch is CancellationError {
-            return
-        } catch {
-            guard !Task.isCancelled else { return }
-            state = .failed(error.localizedDescription)
-        }
+        await search.run(query, query: scryfallQuery)
     }
 }
 

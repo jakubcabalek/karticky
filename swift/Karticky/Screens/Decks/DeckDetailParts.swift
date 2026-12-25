@@ -115,15 +115,8 @@ struct DeckCardRow: View {
                 .font(.body.weight(.semibold))
                 HStack(spacing: 8) {
                     if !card.manaCost.isEmpty { ManaDots(cost: card.manaCost, size: 12) }
-                    if owned < entry.quantity {
-                        Label {
-                            Text(owned == 0 ? "nemáš" : "máš \(owned) z \(entry.quantity)")
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                        }
+                    DeckCardMissing(entry: entry, owned: owned)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.kartickyWarning)
-                    }
                 }
             }
             Spacer(minLength: 8)

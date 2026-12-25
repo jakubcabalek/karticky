@@ -69,7 +69,7 @@ let run = PilotTrainer.run(decks: decks, seed: seed, seat: seat, choices: replay
 ```
 
 Po změně pilota tlačítko „Ověřit proti aktuálnímu pilotovi“ přehraje stav a když pilot volí opravenou akci,
-označí opravu jako promítnutou (s verzí pilota = hash `EngineAI*.swift`, `EngineCombat.swift`, `EngineCombatDamage.swift`, `EngineLookahead.swift`, `EnginePilot.swift`).
+označí opravu jako promítnutou (s verzí pilota = hash `EngineAI*.swift`, `EngineCombat.swift`, `EngineCombatDamage.swift`, `EngineLookahead.swift`, `EnginePilot*.swift`).
 
 ## Ověření celé smyčky
 

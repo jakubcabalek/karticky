@@ -62,10 +62,7 @@ struct CollectionScreen: View {
                         shortcuts
                         cards
                     }
-                    Text("Data o kartách: Scryfall")
-                        .font(.footnote)
-                        .foregroundStyle(Color.kartickyMuted)
-                        .frame(maxWidth: .infinity)
+                    ScryfallCredit()
                         .padding(.top, 8)
                 }
                 .padding(.horizontal, 20)

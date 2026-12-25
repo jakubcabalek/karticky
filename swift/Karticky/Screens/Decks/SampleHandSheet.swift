@@ -117,34 +117,20 @@ struct SampleHandSheet: View {
 
     private var actions: some View {
         HStack(spacing: 10) {
-            action("Nová ruka", systemImage: "shuffle") {
+            PlayActionButton("Nová ruka", systemImage: "shuffle") {
                 withAnimation(.snappy) { game.newHand() }
                 shuffles += 1
             }
-            action("Mulligan", systemImage: "arrow.uturn.backward") {
+            PlayActionButton("Mulligan", systemImage: "arrow.uturn.backward") {
                 withAnimation(.snappy) { game.mulligan() }
                 shuffles += 1
             }
             .disabled(game.mulligans >= 6)
             // Zkušební hra (Screens/Goldfish): s touhle rukou tah po tahu, země, mana a sesílání.
-            action("Hrát", systemImage: "play.fill") { playing = true }
+            PlayActionButton("Hrát", systemImage: "play.fill") { playing = true }
             .disabled(game.stillToBottom > 0)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .background(.bar)
-    }
-
-    private func action(_ title: LocalizedStringKey, systemImage: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage).font(.title3)
-                Text(title).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-        }
-        .buttonStyle(.bordered)
-        .tint(Color.kartickyAccent)
+        .playActionBar()
     }
 
     private var summary: some View {

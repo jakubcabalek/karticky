@@ -43,7 +43,7 @@ struct SearchScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Hledat") { ProfileButton() }
-                    field
+                    KartickySearchField(text: $query, prompt: "Název karty", focused: $focused) { remember() }
                     filters
                     results
                 }
@@ -72,32 +72,7 @@ struct SearchScreen: View {
         }
     }
 
-    // MARK: - Pole a filtry
-
-    private var field: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.kartickyMuted)
-                .accessibilityHidden(true)
-            TextField("Název karty", text: $query)
-                .focused($focused)
-                .submitLabel(.search)
-                .onSubmit { remember() }
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-            if !query.isEmpty {
-                Button("Smazat hledání", systemImage: "xmark.circle.fill") { query = "" }
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-        }
-        .padding(.leading, 12)
-        .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.kartickySurfaceRaised))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.kartickyGoldLine, lineWidth: 1))
-        .searchFieldDone(focused: $focused)
-    }
+    // MARK: - Filtry
 
     /// Foil a pět barev vedle sebe; barvy jen jako symboly, ať je vidět celá řada bez posouvání.
     private var filters: some View {
@@ -193,10 +168,7 @@ struct SearchScreen: View {
             }
             onlineSection(others)
             if owned.isEmpty && wanted.isEmpty && others.isEmpty { nothingFound }
-            Text("Data o kartách: Scryfall")
-                .font(.footnote)
-                .foregroundStyle(Color.kartickyMuted)
-                .frame(maxWidth: .infinity)
+            ScryfallCredit()
                 .padding(.top, 8)
         }
     }

@@ -58,10 +58,7 @@ struct CardDetailScreen: View {
                 case .versions:
                     CardInsightsSections(card: card)
                 }
-                Text("Data o kartách: Scryfall")
-                    .font(.footnote)
-                    .foregroundStyle(Color.kartickyMuted)
-                    .frame(maxWidth: .infinity)
+                ScryfallCredit()
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 24)

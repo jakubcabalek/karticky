@@ -11,14 +11,21 @@ private func entry(_ name: String, _ type: String, set: String = "dom", quantity
 }
 
 @Test func shareTypeTakesFirstStatsTypeOfFrontFace() {
-    #expect(deckShareType("Artifact Creature — Golem") == "Creature")
-    #expect(deckShareType("Land Creature — Forest Dryad") == "Creature")
-    #expect(deckShareType("Legendary Enchantment — Saga") == "Enchantment")
-    #expect(deckShareType("Instant // Sorcery") == "Instant")
-    #expect(deckShareType("Sorcery — Adventure // Creature") == "Sorcery")
-    #expect(deckShareType("Basic Land — Forest") == "Land")
-    #expect(deckShareType("Kindred Instant — Elf") == "Instant")
-    #expect(deckShareType("Conspiracy") == nil)
+    #expect(primaryCardType("Artifact Creature — Golem") == "Creature")
+    #expect(primaryCardType("Land Creature — Forest Dryad") == "Creature")
+    #expect(primaryCardType("Legendary Enchantment — Saga") == "Enchantment")
+    #expect(primaryCardType("Instant // Sorcery") == "Instant")
+    #expect(primaryCardType("Sorcery — Adventure // Creature") == "Sorcery")
+    #expect(primaryCardType("Basic Land — Forest") == "Land")
+    #expect(primaryCardType("Kindred Instant — Elf") == "Instant")
+    #expect(primaryCardType("Conspiracy") == nil)
+}
+
+@Test func cardTypeGroupsKeepInputOrderAndPutUnknownLast() {
+    let types = ["Conspiracy", "Basic Land — Forest", "Creature — Elf", "Artifact Creature — Golem", "Instant"]
+    let groups = groupedByCardType(types, typeLine: \.self)
+    #expect(groups.map(\.title) == ["Tvorové", "Instanty", "Země", "Ostatní"])
+    #expect(groups.first?.items == ["Creature — Elf", "Artifact Creature — Golem"])
 }
 
 @Test func shareSectionsGroupByTypeAndMergePrintings() throws {
