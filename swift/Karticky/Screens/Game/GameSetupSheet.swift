@@ -2,11 +2,11 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
-/// Nastavení hry: nová hra (formát, počet hráčů, životy, pravidlo 21 zranění), jména a barvy
-/// hráčů, den a noc, znovu od začátku a historie změn.
+/// Nastavení hry: nová hra (formát, počet hráčů, životy, pravidlo 21 zranění), přehled
+/// hráčů (`PlayerSetupScreen`), den a noc, znovu od začátku a historie změn.
 struct GameSetupSheet: View {
     @Environment(GameModel.self) private var model
-    @Environment(AppModel.self) private var library
+    @Environment(StatsModel.self) private var stats
     @Environment(\.dismiss) private var dismiss
     /// Sdílený stůl (v náhledech a snímcích chybí, sekce se pak neukáže).
     @Environment(SharedTable.self) private var sharedTable: SharedTable?
@@ -16,9 +16,8 @@ struct GameSetupSheet: View {
     @State private var players = 4
     @State private var life = 40
     @State private var commander = true
-    @State private var names: [String: String] = [:]
-    @FocusState private var focusedName: String?
     @State private var confirmRestart = false
+    @State private var draftLoaded = false
 
     var body: some View {
         NavigationStack {
@@ -26,8 +25,8 @@ struct GameSetupSheet: View {
                 ScreenHeader("Nastavení hry", lore: "Kdo sedí u stolu", compact: true)
                     .kartickyHeaderRow()
                 if let sharedTable { sharedTableSection(sharedTable) }
-                newGameSection
                 playersSection
+                newGameSection
                 tableSection
                 rulesSection
                 historySection
@@ -36,24 +35,24 @@ struct GameSetupSheet: View {
             .kartickyDismissesKeyboard()
             .kartickyNavigationTitle("Nastavení hry")
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { saveNames(); dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
             .sheet(isPresented: $sharing) {
                 if let sharedTable { SharedTableSheet().environment(sharedTable) }
             }
             .onAppear(perform: loadDraft)
-            // Jména se uloží i po stažení listu dolů, nejen přes Hotovo.
-            .onDisappear(perform: saveNames)
         }
     }
 
+    /// Jen poprvé: návrat ze stránky hráče nesmí zahodit rozepsanou novou hru.
     private func loadDraft() {
+        guard !draftLoaded else { return }
+        draftLoaded = true
         let game = model.game
         format = game.format
         players = game.players.count
         life = game.startingLife
         commander = game.commander
-        names = Dictionary(uniqueKeysWithValues: game.players.map { ($0.id, $0.name) })
     }
 
     // MARK: - Nová hra
@@ -73,7 +72,7 @@ struct GameSetupSheet: View {
                 commander = format.commanderDamage
             }
             Stepper(value: $players, in: 1...LifeGame.maxPlayers) {
-                LabeledContent("Hráči", value: "\(players)")
+                LabeledContent("Počet hráčů", value: "\(players)")
             }
             // Brawl začíná na 25 ve dvou, na 30 ve více hráčích.
             .onChange(of: players) { _, players in
@@ -95,7 +94,6 @@ struct GameSetupSheet: View {
         .kartickyRow()
         Section {
             Button {
-                saveNames()
                 model.newGame(players: players, startingLife: life, commander: commander, format: format)
                 dismiss()
             } label: {
@@ -107,146 +105,29 @@ struct GameSetupSheet: View {
         } footer: {
             Text("""
                 Commander 40 životů, Brawl 25 (ve více hráčích 30, bez pravidla 21 zranění), ostatní 20. \
-                Jména, barvy a balíčky hráčů zůstanou.
+                Hráči a jejich balíčky zůstanou.
                 """)
         }
     }
 
     // MARK: - Hráči
 
+    /// Jeden řádek na hráče; jméno, balíček a vzhled panelu se mění na jeho stránce.
     private var playersSection: some View {
         Section {
             ForEach(model.game.players) { player in
-                VStack(alignment: .leading, spacing: 8) {
-                    TextField("Jméno", text: nameBinding(player.id))
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .focused($focusedName, equals: player.id)
-                        .submitLabel(nextPlayer(after: player.id) == nil ? .done : .next)
-                        .onSubmit {
-                            saveNames()
-                            focusedName = nextPlayer(after: player.id)
-                        }
-                    commanderPicker(player)
-                    colorPicker(player)
-                    SeatFields(
-                        profileId: profileBinding(player.id),
-                        name: nameBinding(player.id),
-                        deck: deckBinding(player.id)
-                    )
-                    .font(.subheadline)
+                NavigationLink {
+                    PlayerSetupScreen(playerId: player.id)
+                } label: {
+                    PlayerSetupRow(player: player, isMe: player.profileId == stats.profile.id)
                 }
-                .padding(.vertical, 4)
             }
         } header: {
-            Ornament("Hráči")
+            Ornament("Hráči u stolu")
         } footer: {
-            Text("Vyber, u kterého panelu sedíš ty a s jakým balíčkem hraješ. Na konci hry se výsledek zapíše do Statistik.")
-                + Text(" Velitele nabízím z tvých balíčků a legendární bytosti ze sbírky.")
-                + Text(" Jeho ilustrace je pozadím panelu a barva panelu se řídí jeho barvami.")
+            Text("Ťukni na hráče a nastav, kdo to je a s čím hraje. Výsledek hry se pak zapíše do Statistik.")
         }
         .kartickyRow()
-    }
-
-    /// Kdo sedí u panelu (pro statistiky): mění se hned ve hře.
-    private func profileBinding(_ id: String) -> Binding<String?> {
-        Binding(
-            get: { model.game.player(id)?.profileId },
-            set: { value in model.change { $0.assign(id, profileId: value, deck: $0.player(id)?.deck) } }
-        )
-    }
-
-    /// S jakým balíčkem hráč hraje (pro statistiky).
-    private func deckBinding(_ id: String) -> Binding<MatchDeck?> {
-        Binding(
-            get: { model.game.player(id)?.deck },
-            set: { value in
-                // Můj balíček s velitelem: velitel se rovnou dá na panel (ilustrace a barva).
-                let commander = value?.id.flatMap { deckId in library.library.decks.first { $0.id == deckId } }?.commander.first?.card
-                model.change { game in
-                    game.assign(id, profileId: game.player(id)?.profileId, deck: value)
-                    if let commander {
-                        game.setCommander(
-                            id, name: commander.name, image: commander.imageNormal?.absoluteString,
-                            color: playerColor(forIdentity: commander.colorIdentity)
-                        )
-                    }
-                }
-            }
-        )
-    }
-
-    private func nameBinding(_ id: String) -> Binding<String> {
-        Binding(get: { names[id] ?? "" }, set: { names[id] = $0 })
-    }
-
-    /// Return v jménu skočí na dalšího hráče, u posledního klávesnici zavře.
-    private func nextPlayer(after id: String) -> String? {
-        let ids = model.game.players.map(\.id)
-        guard let index = ids.firstIndex(of: id), index + 1 < ids.count else { return nil }
-        return ids[index + 1]
-    }
-
-    private func saveNames() {
-        model.change { game in
-            for (id, name) in names { game.rename(id, to: name) }
-        }
-    }
-
-    /// Velitelé z balíčků a legendární bytosti ze sbírky, každý jednou.
-    private var commanders: [CardPrinting] {
-        let fromDecks = library.library.decks.flatMap { $0.commander.map(\.card) }
-        let legends = library.library.collection.map(\.card).filter {
-            $0.typeLine.contains("Legendary") && $0.typeLine.contains("Creature")
-        }
-        var seen = Set<String>()
-        return (fromDecks + legends.sorted { $0.name < $1.name }).filter { seen.insert($0.name).inserted }
-    }
-
-    private func commanderPicker(_ player: LifePlayer) -> some View {
-        Menu {
-            Button("Bez velitele") {
-                model.change { $0.setCommander(player.id, name: nil, image: nil, color: nil) }
-            }
-            ForEach(commanders, id: \.name) { card in
-                Button(card.name) {
-                    model.change {
-                        $0.setCommander(
-                            player.id, name: card.name, image: card.imageNormal?.absoluteString,
-                            color: playerColor(forIdentity: card.colorIdentity)
-                        )
-                    }
-                }
-            }
-        } label: {
-            LabeledContent("Velitel") {
-                Text(verbatim: player.commanderName ?? "Vybrat")
-                    .foregroundStyle(player.commanderName == nil ? Color.kartickyMuted : Color.kartickyAccent)
-            }
-        }
-        .disabled(commanders.isEmpty && player.commanderName == nil)
-    }
-
-    private func colorPicker(_ player: LifePlayer) -> some View {
-        HStack(spacing: 10) {
-            ForEach(PlayerColor.allCases, id: \.self) { color in
-                Button {
-                    model.change { $0.rename(player.id, to: player.name, color: color) }
-                } label: {
-                    Circle()
-                        .fill(LinearGradient(colors: color.lifeGradient, startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: 30, height: 30)
-                        .overlay {
-                            Circle().strokeBorder(Color.kartickyAccent, lineWidth: player.color == color ? 3 : 0).padding(-4)
-                        }
-                        .frame(width: 40, height: 40)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: color.label))
-                .accessibilityAddTraits(player.color == color ? .isSelected : [])
-            }
-        }
     }
 
     // MARK: - Stůl

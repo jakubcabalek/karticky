@@ -62,7 +62,7 @@ struct PartyScreen: View {
                 Text("Uvidíte navzájem svoje balíčky a hry, které jste hráli spolu.")
             }
             .confirmationDialog(
-                Text("Odebrat \(removing?.profile.name ?? "")?"),
+                Text("Odebrat \(removing?.displayName ?? "")?"),
                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                 titleVisibility: .visible, presenting: removing
             ) { friend in
@@ -138,7 +138,7 @@ struct PartyScreen: View {
             ForEach(stats.friends) { friend in
                 let together = stats.matches.filter { $0.includes([stats.profile.playerKey, friend.profile.playerKey]) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: friend.profile.name).font(.headline)
+                    Text(verbatim: friend.displayName).font(.headline)
                     Text(verbatim: friendLine(friend, games: together.count))
                         .font(.caption)
                         .foregroundStyle(Color.kartickyMuted)

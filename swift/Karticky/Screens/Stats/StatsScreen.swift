@@ -180,7 +180,7 @@ struct StatsScreen: View {
                                 .foregroundStyle(index == 0 ? Color.kartickyAccent : Color.kartickyMuted)
                                 .frame(width: 30, alignment: .leading)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: row.playerKey == stats.profile.playerKey ? stats.myName : row.name)
+                                Text(verbatim: row.playerKey == stats.profile.playerKey ? stats.myName : Friend.displayName(row.name))
                                     .font(.headline).foregroundStyle(Color.kartickyHeading)
                                 if let deck = row.bestDeck {
                                     Text("Nejlíp: \(deck)").font(.caption).foregroundStyle(Color.kartickyMuted).lineLimit(1)

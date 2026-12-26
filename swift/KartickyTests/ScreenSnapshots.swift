@@ -222,6 +222,12 @@ final class ScreenSnapshots: XCTestCase {
 // Druhá půlka snímků je v rozšíření ve stejném souboru: SwiftLint hlídá délku těla typu (250 řádků)
 // a složka referenčních snímků se jmenuje podle souboru, takže testy nejdou přesunout jinam.
 extension ScreenSnapshots {
+    func testPlayerSetup() {
+        let model = GameModel.preview()
+        model.change { $0.assign("p1", profileId: "kuba", deck: nil) }
+        verify { NavigationStack { PlayerSetupScreen(playerId: "p1") }.environment(model) }
+    }
+
     // MARK: - Ceny
 
     func testCollectionWithValue() async {

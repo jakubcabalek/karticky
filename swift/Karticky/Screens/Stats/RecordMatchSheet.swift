@@ -104,7 +104,7 @@ struct RecordMatchSheet: View {
         me.deck = stats.myStats.decks.first?.deck
         var other = SeatDraft()
         if let friend = stats.friends.first {
-            other.name = friend.profile.name
+            other.name = friend.displayName
             other.profileId = friend.id
         }
         seats = [me, other]

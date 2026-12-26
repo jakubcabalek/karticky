@@ -2,39 +2,91 @@ import KartickyCore
 import KartickyUI
 import SwiftUI
 
+/// Kdo může sedět u panelu: já, spárovaný kamarád, nebo někdo bez Kartiček.
+struct SeatPerson: Identifiable, Hashable {
+    /// nil = někdo bez Kartiček
+    let profileId: String?
+    /// Jméno na panel (nil = napíše se ručně).
+    let name: String?
+    let title: String
+    let detail: String
+    let systemImage: String
+    var id: String { profileId ?? "" }
+}
+
+extension StatsModel {
+    /// Nabídka hráčů. Každý řádek říká i to, kdo to je, ať se dvě stejná jména nepletou.
+    var seatPeople: [SeatPerson] {
+        [SeatPerson(
+            profileId: profile.id, name: myName, title: String(localized: "Já"),
+            detail: profile.name.isEmpty ? String(localized: "Majitel tohoto telefonu") : profile.name, systemImage: "person.fill"
+        )]
+            + friends.map {
+                SeatPerson(
+                    profileId: $0.id, name: $0.displayName, title: $0.displayName,
+                    detail: String(localized: "Spárovaný telefon · balíčky: \($0.decks.count)"), systemImage: "person.2"
+                )
+            }
+            + [SeatPerson(
+                profileId: nil, name: nil, title: String(localized: "Někdo jiný"),
+                detail: String(localized: "Nemá spárované Kartičky"), systemImage: "person"
+            )]
+    }
+
+    /// Kdo sedí u panelu; odebraný kamarád se ukáže jako někdo jiný.
+    func seatPerson(_ profileId: String?) -> SeatPerson {
+        let people = seatPeople
+        return people.first { $0.profileId == profileId } ?? people[people.count - 1]
+    }
+}
+
 /// Kdo u panelu sedí a s jakým balíčkem hraje: já (moje balíčky z knihovny), spárovaný kamarád
-/// (jeho balíčky ze synchronizace), nebo host bez aplikace (balíček jen jménem).
-/// Používá nastavení Hry i ruční zápis hry.
+/// (jeho balíčky ze synchronizace), nebo někdo bez aplikace (balíček jen jménem). Používá ruční zápis hry;
+/// Nastavení hry má na totéž celou stránku (`PlayerSetupScreen`).
 struct SeatFields: View {
     @Binding var profileId: String?
     @Binding var name: String
     @Binding var deck: MatchDeck?
     @Environment(StatsModel.self) private var stats
-    @Environment(AppModel.self) private var model
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var deckName = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Menu {
-                Button { choose(stats.profile.id, name: stats.myName) } label: {
-                    Label(
-                        String(localized: "Já (\(stats.myName))"),
-                        systemImage: profileId == stats.profile.id ? "checkmark" : "person.fill"
-                    )
-                }
-                ForEach(stats.friends) { friend in
-                    Button { choose(friend.id, name: friend.profile.name) } label: {
-                        Label(friend.profile.name, systemImage: profileId == friend.id ? "checkmark" : "person.2")
+                ForEach(stats.seatPeople) { person in
+                    Button { choose(person) } label: {
+                        Label {
+                            Text(verbatim: person.title)
+                            Text(verbatim: person.detail)
+                        } icon: {
+                            Image(systemName: profileId == person.profileId ? "checkmark" : person.systemImage)
+                        }
                     }
                 }
-                Button { choose(nil, name: name) } label: {
-                    Label("Host bez aplikace", systemImage: profileId == nil ? "checkmark" : "person.crop.circle.dashed")
-                }
             } label: {
-                row(title: "Hraje", value: who, systemImage: "person")
+                SeatRow(title: "Kdo to je", value: stats.seatPerson(profileId).title, systemImage: "person")
             }
 
+            SeatDeckFields(profileId: profileId, deck: $deck)
+        }
+    }
+
+    private func choose(_ person: SeatPerson) {
+        if person.profileId != profileId { deck = nil }
+        profileId = person.profileId
+        if let newName = person.name { name = newName }
+    }
+}
+
+/// S jakým balíčkem hráč hraje: výběr z jeho balíčků, nebo jen jméno balíčku.
+struct SeatDeckFields: View {
+    let profileId: String?
+    @Binding var deck: MatchDeck?
+    @Environment(StatsModel.self) private var stats
+    @Environment(AppModel.self) private var model
+    @State private var deckName = ""
+
+    var body: some View {
+        Group {
             Menu {
                 if !decks.isEmpty {
                     ForEach(decks, id: \.key) { option in
@@ -50,9 +102,12 @@ struct SeatFields: View {
                     }
                     Divider()
                 }
-                Button("Bez balíčku") { deck = nil }
+                Button("Bez balíčku") {
+                    deck = nil
+                    deckName = ""
+                }
             } label: {
-                row(
+                SeatRow(
                     title: "Balíček", value: deck?.name ?? String(localized: "nevybráno"),
                     systemImage: "rectangle.portrait.on.rectangle.portrait"
                 )
@@ -66,12 +121,7 @@ struct SeatFields: View {
             }
         }
         .onAppear { deckName = deck?.id == nil ? deck?.name ?? "" : "" }
-    }
-
-    private var who: String {
-        if profileId == stats.profile.id { return String(localized: "Já (\(stats.myName))") }
-        if let friend = stats.friends.first(where: { $0.id == profileId }) { return friend.profile.name }
-        return String(localized: "Host")
+        .onChange(of: profileId) { deckName = "" }
     }
 
     /// Balíčky na výběr: moje z knihovny (fyzické první), nebo kamarádovy ze synchronizace.
@@ -84,12 +134,6 @@ struct SeatFields: View {
         return stats.friends.first { $0.id == profileId }?.decks ?? []
     }
 
-    private func choose(_ id: String?, name newName: String) {
-        if id != profileId { deck = nil }
-        profileId = id
-        if id != nil { name = newName }
-    }
-
     private func applyDeckName() {
         let trimmed = deckName.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
@@ -98,9 +142,17 @@ struct SeatFields: View {
             deck = MatchDeck(name: trimmed)
         }
     }
+}
 
-    private func row(title: LocalizedStringKey, value: String, systemImage: String) -> some View {
-        // Při velkém písmu hodnota pod popiskem, ať se „Hraje“ nelámalo po písmenech.
+/// Řádek s popiskem a vybranou hodnotou, který otevírá nabídku.
+private struct SeatRow: View {
+    let title: LocalizedStringKey
+    let value: String
+    let systemImage: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // Při velkém písmu hodnota pod popiskem, ať se popisek nelámal po písmenech.
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
         return layout {
