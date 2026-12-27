@@ -56,6 +56,10 @@ final class SharedTable: NearbyLinkOwner {
 
     @ObservationIgnored private let me: String
     @ObservationIgnored private var myName = ""
+    /// Profil majitele telefonu (`PlayerProfile.id`): podle něj se pozná „můj“ panel.
+    @ObservationIgnored private var myProfile: String?
+    /// Host si po připojení sám sedne na volné místo (jednou za připojení ke stolu).
+    @ObservationIgnored private var needsSeat = false
     @ObservationIgnored private weak var game: GameModel?
     @ObservationIgnored private var host: TableHost?
     @ObservationIgnored private var guest: TableGuest?
@@ -110,23 +114,30 @@ final class SharedTable: NearbyLinkOwner {
     }
 
     /// Založí stůl s hrou, která je teď na tomhle telefonu.
-    func hostTable(game: GameModel, name: String) {
+    func hostTable(game: GameModel, name: String, profile: String) {
         leave()
         self.game = game
         myName = name
+        myProfile = profile
         host = TableHost(game: game.game)
         role = .hosting
         game.onLocalChange = { [weak self] _, next in self?.hostChanged(to: next) }
+        // Kdo stůl zakládá, sedí u svého panelu; když žádný nemá, u prvního (hráč 1 = vlevo dole).
+        if !game.game.players.contains(where: { $0.profileId == profile }), let first = game.game.players.first {
+            game.change { $0.assign(first.id, profileId: profile, deck: first.deck) }
+        }
         startAdvertising()
         startHeartbeat()
     }
 
     /// Připojí se ke stolu. Hra na tomhle telefonu se nahradí hrou ze stolu.
-    func join(_ table: NearbyTable, game: GameModel, name: String) {
+    func join(_ table: NearbyTable, game: GameModel, name: String, profile: String) {
         // Ze stolu na stůl: nejdřív pryč z toho starého (telefon v okolí se pak najde znovu).
         if role != .off { leave() }
         self.game = game
         myName = name
+        myProfile = profile
+        needsSeat = true
         guest = TableGuest(me: me)
         role = .joining(host: table.id, name: table.name)
         game.onLocalChange = { [weak self] previous, next in self?.guestChanged(from: previous, to: next) }
@@ -315,6 +326,17 @@ final class SharedTable: NearbyLinkOwner {
         send(.edit(edit), to: [peer])
     }
 
+    /// Host po prvním stavu od hostitele: když u stolu ještě nesedí, sedne si na první volný panel,
+    /// ať má na svém telefonu dole sebe. Jde změnit v Sdílet stůl → Kde sedíš.
+    private func takeFreeSeat() {
+        guard needsSeat, let game, let myProfile else { return }
+        needsSeat = false
+        let players = game.game.players
+        guard !players.contains(where: { $0.profileId == myProfile }),
+              let free = players.first(where: { $0.profileId == nil }) else { return }
+        game.change { $0.assign(free.id, profileId: myProfile, deck: free.deck) }
+    }
+
     // MARK: - Události
 
     func found(_ peer: MCPeerID, info: [String: String]?) {
@@ -403,6 +425,7 @@ final class SharedTable: NearbyLinkOwner {
             guest.receive(state)
             self.guest = guest
             if let display = guest.display { game?.receive(display) }
+            takeFreeSeat()
         case let (.ping(revision), .joined(hostId, _)) where hostId == id:
             lastHeard = Date()
             if guest?.needsResync(hostRevision: revision) == true { send(.resync, to: [peer]) }

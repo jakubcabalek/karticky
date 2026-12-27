@@ -43,7 +43,7 @@ struct SharedTableSheet: View {
                 isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } }),
                 titleVisibility: .visible, presenting: joining
             ) { nearby in
-                Button("Připojit") { table.join(nearby, game: model, name: stats.sharedName) }
+                Button("Připojit") { table.join(nearby, game: model, name: stats.sharedName, profile: stats.profile.id) }
             } message: { _ in
                 Text("Rozehraná hra na tomhle telefonu se nahradí hrou ze stolu.")
             }
@@ -67,7 +67,7 @@ struct SharedTableSheet: View {
     private var hostSection: some View {
         Section {
             Button {
-                table.hostTable(game: model, name: stats.sharedName)
+                table.hostTable(game: model, name: stats.sharedName, profile: stats.profile.id)
             } label: {
                 Label("Založit stůl", systemImage: "person.3.fill")
                     .font(.headline)
@@ -163,7 +163,7 @@ struct SharedTableSheet: View {
         } header: {
             Ornament("Kde sedíš")
         } footer: {
-            Text("Tvůj panel bude na tomhle telefonu dole a nic nebude vzhůru nohama. Ostatní u stolu po směru hry nad ním.")
+            Text("Tvůj panel je na tomhle telefonu dole a nic není vzhůru nohama, ostatní po směru hry nad ním. Po připojení si telefon sedne na volné místo sám, tady ho můžeš změnit.")
         }
     }
 
