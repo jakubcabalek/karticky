@@ -183,3 +183,31 @@ private func edited(_ game: LifeGame, _ change: (inout LifeGame) -> Void) -> Lif
     let edit = TableMessage.edit(TableEdit(seq: 2, base: newGame(), game: game))
     #expect(TableMessage.decode(try edit.encoded()) == edit)
 }
+
+@Test func keepAliveMessagesAreTiny() throws {
+    let ping = TableMessage.ping(revision: 1234)
+    let data = try ping.encoded()
+    #expect(TableMessage.decode(data) == ping)
+    #expect(data.count < 64, "ping jde každých 20 s, musí být malý")
+    #expect(TableMessage.decode(try TableMessage.resync.encoded()) == .resync)
+}
+
+@Test func guestAsksForMissedState() {
+    var host = TableHost(game: newGame())
+    var guest = TableGuest(me: "eva")
+    #expect(guest.needsResync(hostRevision: 0), "zatím nic nepřišlo")
+    guest.receive(host.state)
+    #expect(!guest.needsResync(hostRevision: host.state.revision))
+    // Stav se po cestě ztratil (spojení napůl mrtvé), ping ale dorazí.
+    _ = host.change(to: edited(host.game) { $0.changeLife("p1", by: -1, at: t1) })
+    #expect(guest.needsResync(hostRevision: host.state.revision))
+}
+
+@Test func reconnectBacksOff() {
+    #expect(TableTiming.reconnectDelay(attempt: 0) == .seconds(1))
+    #expect(TableTiming.reconnectDelay(attempt: 1) == .seconds(2))
+    #expect(TableTiming.reconnectDelay(attempt: 3) == .seconds(8))
+    #expect(TableTiming.reconnectDelay(attempt: 4) == .seconds(15))
+    #expect(TableTiming.reconnectDelay(attempt: 50) == .seconds(15))
+    #expect(TableTiming.silenceLimit > 3 * 20, "aspoň tři pingy se musí ztratit, než se spojení zahodí")
+}

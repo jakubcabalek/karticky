@@ -9,6 +9,15 @@ import Observation
 ///
 /// Žije po celou dobu běhu aplikace (ne jen na obrazovce Hry), takže zavření Hry stůl nerozpojí.
 /// Když aplikace jde do pozadí, spojení se přeruší a po návratu se samo obnoví.
+///
+/// Dlouhá hra: MultipeerConnectivity spojení občas samo zahodí (nebo ho nechá napůl mrtvé) a
+/// stejného hostitele už sám znovu nenahlásí. Proto hostitel posílá jednou za 20 s malý ping a
+/// host, který hostitele přes minutu neslyšel nebo ztratil spojení, se znovu připojuje sám
+/// (1, 2, 4, 8, pak po 15 s; každý třetí pokus s novým hledáním i spojením).
+///
+/// Baterka: připojený host nehledá (hledání drží rádio vzhůru), hledá se jen při výpadku a na
+/// obrazovce Sdílet stůl. Telefon má po celou dobu stejné `MCPeerID` (uložené), takže se po
+/// výpadku nezakládají duchové a hostitel ho pozná.
 @MainActor @Observable
 final class SharedTable: NearbyLinkOwner {
     static let serviceType = "karticky-stul"
@@ -57,6 +66,17 @@ final class SharedTable: NearbyLinkOwner {
     @ObservationIgnored private var browser: MCNearbyServiceBrowser?
     @ObservationIgnored private var peerIDs: [String: MCPeerID] = [:]
     @ObservationIgnored private var isPaused = false
+    /// Host: znovupřipojování po výpadku. Hostitel i host: ping / hlídání ticha.
+    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private var heartbeatTask: Task<Void, Never>?
+    /// Host: pozvánka k hostiteli právě běží (ať se nezvou dvě najednou).
+    @ObservationIgnored private var inviting = false
+    /// Host: kdy naposledy přišlo cokoli od hostitele.
+    @ObservationIgnored private var lastHeard = Date()
+    /// Hostitel: kdy se naposledy hostům něco poslalo (ping jen když je ticho).
+    @ObservationIgnored private var lastSent = Date()
+    /// Stejná identita telefonu po celou dobu (MultipeerConnectivity doporučuje `MCPeerID` neměnit).
+    @ObservationIgnored private lazy var peerID: MCPeerID = Self.storedPeerID(displayName: me)
 
     init() {
         let defaults = UserDefaults.standard
@@ -86,7 +106,6 @@ final class SharedTable: NearbyLinkOwner {
     /// Obrazovka Sdílet stůl se zavřela: dál se hledá jen při čekání na hostitele.
     func stopBrowsingIfIdle() {
         if case .joining = role { return }
-        if case .joined = role { return }
         stopBrowsing()
     }
 
@@ -99,6 +118,7 @@ final class SharedTable: NearbyLinkOwner {
         role = .hosting
         game.onLocalChange = { [weak self] _, next in self?.hostChanged(to: next) }
         startAdvertising()
+        startHeartbeat()
     }
 
     /// Připojí se ke stolu. Hra na tomhle telefonu se nahradí hrou ze stolu.
@@ -111,12 +131,13 @@ final class SharedTable: NearbyLinkOwner {
         role = .joining(host: table.id, name: table.name)
         game.onLocalChange = { [weak self] previous, next in self?.guestChanged(from: previous, to: next) }
         startBrowsing(game: game, name: name)
-        invite(table.id)
+        startReconnecting()
     }
 
     /// Odpojí se (u hostitele zavře stůl). Hra na telefonu zůstane, jak je.
     func leave() {
         game?.onLocalChange = nil
+        stopTasks()
         tearDown()
         host = nil
         guest = nil
@@ -129,6 +150,7 @@ final class SharedTable: NearbyLinkOwner {
     func pause() {
         guard isActive, !isPaused else { return }
         isPaused = true
+        stopTasks()
         tearDown()
         guests = [:]
         if case let .joined(host, name) = role { role = .joining(host: host, name: name) }
@@ -141,21 +163,37 @@ final class SharedTable: NearbyLinkOwner {
         guard let game else { return }
         switch role {
         case .off: break
-        case .hosting: startAdvertising()
-        case .joining, .joined: startBrowsing(game: game, name: myName)
+        case .hosting:
+            startAdvertising()
+            startHeartbeat()
+        case .joining, .joined:
+            startBrowsing(game: game, name: myName)
+            startReconnecting()
         }
     }
 
     // MARK: - Spojení
 
-    private var peerID: MCPeerID {
-        if let session { return session.myPeerID }
-        return MCPeerID(displayName: me)
+    private static let peerIDKey = "karticky-table-peer-id"
+
+    /// `MCPeerID` uložené v UserDefaults; nové jen při prvním spuštění (nebo když se jméno nehodí).
+    private static func storedPeerID(displayName: String) -> MCPeerID {
+        let defaults = UserDefaults.standard
+        if let data = defaults.data(forKey: peerIDKey),
+           let saved = try? NSKeyedUnarchiver.unarchivedObject(ofClass: MCPeerID.self, from: data),
+           saved.displayName == displayName {
+            return saved
+        }
+        let peer = MCPeerID(displayName: displayName)
+        if let data = try? NSKeyedArchiver.archivedData(withRootObject: peer, requiringSecureCoding: true) {
+            defaults.set(data, forKey: peerIDKey)
+        }
+        return peer
     }
 
     private func openSession() {
         guard session == nil else { return }
-        let session = MCSession(peer: MCPeerID(displayName: me), securityIdentity: nil, encryptionPreference: .required)
+        let session = MCSession(peer: peerID, securityIdentity: nil, encryptionPreference: .required)
         session.delegate = link
         self.session = session
     }
@@ -189,14 +227,75 @@ final class SharedTable: NearbyLinkOwner {
     }
 
     private func invite(_ hostId: String) {
-        guard let session, let browser, let peer = peerIDs[hostId] else { return }
+        guard !inviting, let session, let browser, let peer = peerIDs[hostId] else { return }
         let context = try? JSONEncoder().encode(PlayerProfile(id: me, name: myName))
-        browser.invitePeer(peer, to: session, withContext: context, timeout: 20)
+        inviting = true
+        browser.invitePeer(peer, to: session, withContext: context, timeout: 15)
     }
 
     private func send(_ message: TableMessage, to peers: [MCPeerID]) {
         guard let session, !peers.isEmpty, let data = try? message.encoded() else { return }
         try? session.send(data, toPeers: peers, with: .reliable)
+        lastSent = Date()
+    }
+
+    private func stopTasks() {
+        reconnectTask?.cancel()
+        reconnectTask = nil
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        inviting = false
+    }
+
+    /// Host bez spojení: zkouší to znovu, dokud se nepřipojí nebo neodejde.
+    private func startReconnecting() {
+        heartbeatTask?.cancel()
+        heartbeatTask = nil
+        guard reconnectTask == nil else { return }
+        reconnectTask = Task { [weak self] in
+            var attempt = 0
+            while !Task.isCancelled {
+                guard let self, case let .joining(hostId, _) = self.role, let game = self.game else { break }
+                if attempt > 0, attempt.isMultiple(of: TableTiming.freshStartEvery) {
+                    // Uvízlé spojení: nové hledání i spojení (stejná identita telefonu).
+                    self.tearDown()
+                    self.inviting = false
+                }
+                self.startBrowsing(game: game, name: self.myName)
+                self.invite(hostId)
+                try? await Task.sleep(for: TableTiming.reconnectDelay(attempt: attempt))
+                attempt += 1
+            }
+        }
+    }
+
+    /// Hostitel posílá v tichu ping; host hlídá, jestli hostitele pořád slyší.
+    private func startHeartbeat() {
+        heartbeatTask?.cancel()
+        lastHeard = Date()
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: TableTiming.keepAlive)
+                guard !Task.isCancelled, let self else { break }
+                self.heartbeat()
+            }
+        }
+    }
+
+    private func heartbeat() {
+        switch role {
+        case .hosting:
+            guard let host, let peers = session?.connectedPeers, !peers.isEmpty else { return }
+            if Date().timeIntervalSince(lastSent) >= 15 { send(.ping(revision: host.state.revision), to: peers) }
+        case let .joined(hostId, name):
+            guard Date().timeIntervalSince(lastHeard) > TableTiming.silenceLimit else { return }
+            // Napůl mrtvé spojení: tváří se připojeně, ale nic nechodí. Zahodit a připojit znovu.
+            tearDown()
+            role = .joining(host: hostId, name: name)
+            startReconnecting()
+        default:
+            break
+        }
     }
 
     private func broadcast(_ state: TableState) {
@@ -228,13 +327,15 @@ final class SharedTable: NearbyLinkOwner {
         } else {
             tables.append(table)
         }
-        // Výpadek spojení: hostitel je zase vidět, host se připojí sám.
+        // Výpadek spojení: hostitel je zase vidět, host se připojí hned (nečeká na další pokus).
         if case let .joining(hostId, _) = role, hostId == id { invite(id) }
     }
 
     func lost(_ peer: MCPeerID) {
         let id = peer.displayName
         tables.removeAll { $0.id == id }
+        // Staré MCPeerID hostitele by pozvánka nedoručila; počká se, až ho hledání najde znovu.
+        if case .joining = role, peerIDs[id] === peer { peerIDs[id] = nil }
     }
 
     func invited(by peer: MCPeerID, context: Data?, handler: InvitationHandler) {
@@ -251,6 +352,9 @@ final class SharedTable: NearbyLinkOwner {
 
     func changed(_ peer: MCPeerID, to state: MCSessionState) {
         let id = peer.displayName
+        // Odpojení ze starého (už zahozeného) spojení nebo starého MCPeerID: aktuální spojení
+        // s tímhle telefonem pořád běží, takže se nic neděje.
+        if state == .notConnected, session?.connectedPeers.contains(where: { $0.displayName == id }) == true { return }
         switch (state, role) {
         case (.connected, .hosting):
             peerIDs[id] = peer
@@ -258,13 +362,24 @@ final class SharedTable: NearbyLinkOwner {
             if let host { send(.state(host.state), to: [peer]) }
         case let (.connected, .joining(hostId, name)) where hostId == id:
             peerIDs[id] = peer
+            inviting = false
             role = .joined(host: hostId, name: name)
+            reconnectTask?.cancel()
+            reconnectTask = nil
             guest?.reconnected()
             for edit in guest?.unsent ?? [] { send(.edit(edit), to: [peer]) }
+            // Připojeno: hledání se vypne (šetří baterku), hlídá se jen ticho.
+            stopBrowsing()
+            startHeartbeat()
         case (.notConnected, .hosting):
             guests[id] = nil
+        case let (.notConnected, .joining(hostId, _)) where hostId == id:
+            // Pozvánka nevyšla (hostitel nebyl k zastižení): zkusí se při dalším pokusu.
+            inviting = false
         case let (.notConnected, .joined(hostId, name)) where hostId == id:
+            inviting = false
             role = .joining(host: hostId, name: name)
+            startReconnecting()
         default:
             break
         }
@@ -280,11 +395,17 @@ final class SharedTable: NearbyLinkOwner {
             self.host = host
             game?.receive(state.game)
             broadcast(state)
+        case (.resync, .hosting):
+            if let host { send(.state(host.state), to: [peer]) }
         case let (.state(state), .joined(hostId, _)) where hostId == id:
+            lastHeard = Date()
             guard var guest else { return }
             guest.receive(state)
             self.guest = guest
             if let display = guest.display { game?.receive(display) }
+        case let (.ping(revision), .joined(hostId, _)) where hostId == id:
+            lastHeard = Date()
+            if guest?.needsResync(hostRevision: revision) == true { send(.resync, to: [peer]) }
         default:
             break
         }

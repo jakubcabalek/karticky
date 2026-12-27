@@ -41,10 +41,34 @@ public enum TableMessage: Codable, Hashable, Sendable {
     case state(TableState)
     /// Host → hostitel: změna.
     case edit(TableEdit)
+    /// Hostitel → hosté, jednou za `TableTiming.keepAlive`: „pořád tu jsem, platná verze je N“.
+    /// Pár bajtů; drží spojení při životě a host podle něj pozná, že mu nějaký stav utekl.
+    case ping(revision: Int)
+    /// Host → hostitel: pošli mi celou platnou hru (něco mi uteklo).
+    case resync
 
     public func encoded() throws -> Data { try JSONEncoder().encode(self) }
 
     public static func decode(_ data: Data) -> TableMessage? { try? JSONDecoder().decode(TableMessage.self, from: data) }
+}
+
+// MARK: - Udržení spojení
+
+/// Jak často a jak dlouho: málo zpráv kvůli baterce, ale výpadek se pozná do minuty.
+public enum TableTiming {
+    /// Hostitel pošle ping, když se mezitím nic jiného neposlalo.
+    public static let keepAlive: Duration = .seconds(20)
+    /// Host od hostitele tak dlouho nic neslyšel: spojení je mrtvé, i když tvrdí opak.
+    public static let silenceLimit: TimeInterval = 65
+
+    /// Pauza před dalším pokusem o připojení: 1, 2, 4, 8, pak po 15 s (ať se rádio nezahltí).
+    public static func reconnectDelay(attempt: Int) -> Duration {
+        .seconds(min(15, 1 << min(max(0, attempt), 4)))
+    }
+
+    /// Po kolika neúspěšných pokusech se hledání a spojení založí znovu od začátku
+    /// (MultipeerConnectivity občas uvízne a stejného hostitele už znovu „nenajde“).
+    public static let freshStartEvery = 3
 }
 
 // MARK: - Slučování
@@ -202,6 +226,12 @@ public struct TableGuest: Sendable, Equatable {
     /// Nové spojení s hostitelem (i po výpadku): jeho další stav se vezme, ať má jakékoli číslo verze.
     public mutating func reconnected() {
         confirmed = nil
+    }
+
+    /// Hostitel hlásí verzi `revision`: chybí tomuhle telefonu nějaký stav?
+    public func needsResync(hostRevision: Int) -> Bool {
+        guard let confirmed else { return true }
+        return confirmed.revision < hostRevision
     }
 
     /// Po novém připojení: změny, které hostitel ještě nemá, se pošlou znovu.
