@@ -500,8 +500,9 @@ struct PanelFrame: View {
     }
 }
 
-/// „Konec tahu“ v panelu hráče na tahu: číslo tahu a jak dlouho tah běží. Monarcha dostane
-/// připomínku, že si na začátku závěrečné fáze lízne kartu (pravidlo 724.1).
+/// „Konec tahu“ v panelu hráče na tahu: číslo tahu a jak dlouho tah běží, s časovačem na tah kolik
+/// zbývá (posledních deset sekund a přes čas červeně). Monarcha dostane připomínku, že si na začátku
+/// závěrečné fáze lízne kartu (pravidlo 724.1).
 struct EndTurnButton: View {
     let status: PanelStatus
     /// Čas tahu podle hodin hry (`GameModel.clock`), ne podle TimelineView: náhledy a snapshoty mají pevný čas.
@@ -512,43 +513,56 @@ struct EndTurnButton: View {
         Button(action: action) {
             // Na úzkých panelech (5–6 hráčů, velké písmo) se popisek zkracuje, aby se nikdy neořízl.
             // TimelineView jen překresluje každou sekundu; čas bere z hodin hry.
-            TimelineView(.periodic(from: .now, by: 1)) { _ in
+            TimelineView(.periodic(from: model.game.timerTick, by: 1)) { _ in
+                let remaining = turnRemaining
+                let alarm = remaining.map(TimerTone.isAlarm) ?? false
                 ViewThatFits(in: .horizontal) {
-                    ForEach(Detail.allCases, id: \.self) { detail in
+                    ForEach(labels(remaining: remaining), id: \.self) { label in
                         HStack(spacing: 6) {
-                            Image(systemName: "hourglass")
-                            Text(verbatim: label(now: model.currentDate, detail: detail)).monospacedDigit()
+                            Image(systemName: isPaused ? "pause.fill" : "hourglass")
+                            Text(verbatim: label).monospacedDigit()
                         }
                         .fixedSize()
                     }
                 }
+                .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .foregroundStyle(alarm ? Color.white : Color.kartickyOnAccent)
+                .background(Capsule().fill(LinearGradient(
+                    colors: alarm ? [TimerTone.alarm, TimerTone.alarm] : [.kartickyAccentBright, .kartickyAccentFill],
+                    startPoint: .top, endPoint: .bottom
+                )))
+                .contentShape(Capsule())
             }
-            .font(.caption.weight(.bold))
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 32)
-            .foregroundStyle(Color.kartickyOnAccent)
-            .background(Capsule().fill(LinearGradient(
-                colors: [.kartickyAccentBright, .kartickyAccentFill], startPoint: .top, endPoint: .bottom
-            )))
-            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: status.isMonarch ? "Konec tahu, monarcha si lízne kartu" : "Konec tahu"))
+        .accessibilityValue(Text(verbatim: turnRemaining.map(timerText) ?? ""))
     }
 
-    /// Od nejdelšího popisku po nejkratší: „Tah 3 · 2:00 · Konec tahu“ → bez času → jen „Konec“.
-    private enum Detail: CaseIterable { case full, noTimer, short }
+    /// Zbývající čas tahu; nil bez časovače na tah.
+    private var turnRemaining: TimeInterval? {
+        guard model.game.timer?.mode == .turn else { return nil }
+        return model.game.timerRemaining(at: model.currentDate)
+    }
 
-    private func label(now: Date, detail: Detail) -> String {
+    private var isPaused: Bool { turnRemaining != nil && model.game.timer?.isPaused == true }
+
+    /// Od nejdelšího popisku po nejkratší: „Tah 3 · 2:00 · Konec tahu“ → bez času → jen „Konec“.
+    /// S časovačem zůstává čas i v nejkratším.
+    private func labels(remaining: TimeInterval?) -> [String] {
+        let turn = "Tah \(status.turn ?? 1)"
         let finish = status.isMonarch ? "Konec · lízni kartu" : "Konec tahu"
-        if detail == .short { return status.isMonarch ? "Konec · lízni" : "Konec" }
-        var parts = ["Tah \(status.turn ?? 1)"]
-        if detail == .full, let start = status.turnStartedAt {
-            let seconds = max(0, Int(now.timeIntervalSince(start)))
-            parts.append(String(format: "%d:%02d", seconds / 60, seconds % 60))
+        let short = status.isMonarch ? "Konec · lízni" : "Konec"
+        if let remaining {
+            let time = timerText(remaining)
+            return ["\(turn) · \(time) · \(finish)", "\(time) · \(finish)", "\(time) · \(short)", time]
         }
-        parts.append(finish)
-        return parts.joined(separator: " · ")
+        guard let start = status.turnStartedAt else { return ["\(turn) · \(finish)", short] }
+        let seconds = max(0, Int(model.currentDate.timeIntervalSince(start)))
+        let time = String(format: "%d:%02d", seconds / 60, seconds % 60)
+        return ["\(turn) · \(time) · \(finish)", "\(turn) · \(finish)", short]
     }
 }

@@ -95,6 +95,7 @@ public extension LifeGame {
         result.dayNight = pick(base.dayNight, edited.dayNight, dayNight)
         result.firstPlayer = pick(base.firstPlayer, edited.firstPlayer, firstPlayer)
         result.odds = pick(base.odds, edited.odds, odds)
+        result.timer = mergedTimer(edited, from: base)
         // Tah se bere jako celek (kdo, kolikátý, od kdy): dvakrát „Konec tahu“ zároveň = jeden konec tahu.
         if base.activePlayer != edited.activePlayer || base.turn != edited.turn || base.turnStartedAt != edited.turnStartedAt {
             result.activePlayer = edited.activePlayer
@@ -105,6 +106,20 @@ public extension LifeGame {
             result.players[index] = result.players[index].merging(edited.players[index], from: base.players[index])
         }
         result.history = mergedHistory(base: base.history, edited: edited.history, current: history)
+        return result
+    }
+
+    /// Nastavení a pauza ze změny. Když mezitím někdo jiný ukončil tah a změna ne, hodiny nového
+    /// tahu zůstanou (jinak by je pauza z druhého telefonu vrátila na začátek minulého tahu).
+    private func mergedTimer(_ edited: LifeGame, from base: LifeGame) -> GameTimer? {
+        guard edited.timer != base.timer else { return timer }
+        guard let timer, var result = edited.timer, result.mode == timer.mode,
+              turnStartedAt != base.turnStartedAt, edited.turnStartedAt == base.turnStartedAt,
+              timer.mode == .turn else { return edited.timer }
+        result.since = timer.since
+        result.previousUsed = timer.previousUsed
+        // Pauza zmáčknutá ještě před koncem tahu: nový tah stojí od svého začátku.
+        if let paused = result.pausedAt, let since = timer.since, paused < since { result.pausedAt = since }
         return result
     }
 }

@@ -165,14 +165,17 @@ final class GameModel {
     /// Hráč je na tahu (bez losování); první volba začne počítat tahy.
     func makeActive(_ playerId: String) {
         let now = now
-        change { game in
-            if game.activePlayer == nil {
-                game.startTurns(with: playerId, at: now)
-            } else {
-                game.activePlayer = playerId
-                game.turnStartedAt = now
-            }
-        }
+        change { $0.makeActive(playerId, at: now) }
+    }
+
+    func setTimer(_ mode: GameTimer.Mode?, seconds: Int? = nil) {
+        let now = now
+        change { $0.setTimer(mode, seconds: seconds, at: now) }
+    }
+
+    func toggleTimerPause() {
+        let now = now
+        change { $0.toggleTimerPause(at: now) }
     }
 
     func newGame(players: Int, startingLife: Int, commander: Bool, format: GameFormat?) {
@@ -180,11 +183,13 @@ final class GameModel {
         let colors = game.players.map(\.color)
         let now = now
         let seats = game.players
+        let timer = game.timer?.fresh
         change {
             $0 = LifeGame(
                 players: players, startingLife: startingLife, commander: commander, format: format,
                 names: names, colors: colors, now: now
             )
+            $0.timer = timer
             // Kdo kde sedí, s jakým balíčkem hraje a jeho velitel na panelu zůstane.
             for (index, seat) in seats.enumerated() where index < $0.players.count {
                 $0.players[index].profileId = seat.profileId
@@ -230,7 +235,7 @@ extension GameModel {
 
     #if DEBUG
     /// Model pro náhledy a snapshoty: rozehraná hra se vším, co panel umí ukázat.
-    static func preview(players: Int = 4) -> GameModel {
+    static func preview(players: Int = 4, timer: GameTimer.Mode? = nil) -> GameModel {
         let now = "2026-12-09T20:00:00.000Z"
         var game = LifeGame(players: players, format: .commander, names: ["Kuba", "Eva", "Tomáš", "Bára", "Ondra", "Míša"], now: now)
         game.changeLife("p1", by: -3, at: now)
@@ -238,6 +243,7 @@ extension GameModel {
         game.changeCommanderDamage("p3", from: "p1", by: 7, at: now)
         game.changeCounter("p1", .commanderCasts, by: 1, at: now)
         game.toggleMonarch("p4")
+        game.setTimer(timer, at: now)
         game.startTurns(with: "p1", at: "2026-12-09T20:58:00.000Z")
         return GameModel(
             store: MemoryGameStore(game), game: game,

@@ -6,6 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
+| Claude | `claude/project-thread-s4ljs4` | Časovač do hry: limit na tah nebo na celou hru, pauza, i u sdíleného stolu (`KartickyCore/Life/GameTimer.swift`, testy `GameTimerTests`; `Screens/Game/GameTimerViews.swift`) | PR, čeká na překlad a snímky |
 | Claude | `claude/project-thread-tvk1fz` | Přehlednější hráči v Nastavení hry (`PlayerSetupScreen`), jasné „Já“ a kamarádi (`SeatFields.swift`) | Zkontrolováno na Macu (překlad, testy, snímky), čeká na sloučení |
 
 Úklid 10. 12. 2026: řádky větví, jejichž PR jsou sloučené, jsou pryč (jejich popis je v „Hotovo“ nebo v historii PR).

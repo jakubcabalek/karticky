@@ -27,7 +27,8 @@ public extension LifeGame {
             dayNight: object["dayNight"]?.stringValue.flatMap(DayNight.init(rawValue:)),
             firstPlayer: playerId("firstPlayer"), activePlayer: playerId("activePlayer"),
             turn: object["turn"]?.numberValue.flatMap(intValue), turnStartedAt: object["turnStartedAt"]?.stringValue,
-            odds: object["odds"].flatMap { GameOdds(json: $0, players: players.count) }
+            odds: object["odds"].flatMap { GameOdds(json: $0, players: players.count) },
+            timer: object["timer"].flatMap(GameTimer.init(json:))
         )
     }
 
@@ -46,6 +47,7 @@ public extension LifeGame {
         if let turn { object["turn"] = .number(Double(turn)) }
         if let turnStartedAt { object["turnStartedAt"] = .string(turnStartedAt) }
         if let odds { object["odds"] = odds.json }
+        if let timer { object["timer"] = timer.json }
         return .object(object)
     }
 }

@@ -186,6 +186,8 @@ public struct LifeGame: Hashable, Sendable {
     public var turnStartedAt: String?
     /// Kurzy a tipy z obrazovky „Kdo dneska vyhraje?“ (nil = hra bez kurzů).
     public var odds: GameOdds?
+    /// Časovač na tah nebo na celou hru (nil = bez časovače).
+    public var timer: GameTimer?
 
     /// Daň za velitele má smysl v Commanderu i v Brawlu.
     public var showsCommanderTax: Bool { commander || format == .brawl }
@@ -234,6 +236,7 @@ public extension LifeGame {
         game.turn = nil
         game.turnStartedAt = nil
         game.odds = nil
+        game.timer = timer?.fresh
         game.players = players.map { player in
             var player = player
             player.life = startingLife
@@ -373,6 +376,7 @@ public extension LifeGame {
         activePlayer = playerId
         turn = 1
         turnStartedAt = at
+        timer?.start(at: at)
     }
 
     /// Další hráč po směru hry, který ještě hraje.
@@ -397,6 +401,7 @@ public extension LifeGame {
         activePlayer = next.id
         turn = (turn ?? 1) + 1
         turnStartedAt = at
+        timer?.nextTurn(at: at)
     }
 
     /// Vrátí nejnovější změnu.
@@ -406,6 +411,7 @@ public extension LifeGame {
             history.removeFirst()
             activePlayer = last.playerId
             turn = max(1, (turn ?? 2) - 1)
+            timer?.undoTurn(endedAt: last.at)
             return
         }
         if last.what == LifeChange.concede {

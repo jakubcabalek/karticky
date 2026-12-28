@@ -26,6 +26,7 @@ struct GameSetupSheet: View {
                     .kartickyHeaderRow()
                 if let sharedTable { sharedTableSection(sharedTable) }
                 playersSection
+                GameTimerSection()
                 newGameSection
                 tableSection
                 rulesSection

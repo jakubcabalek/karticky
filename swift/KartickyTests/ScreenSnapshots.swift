@@ -103,6 +103,13 @@ final class ScreenSnapshots: XCTestCase {
     func testGame() { verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) } }
     func testGameTwoPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 2)).environment(StatsModel.preview()) } }
     func testGameSixPlayers() { verify { LifeScreen().environment(GameModel.preview(players: 6)).environment(StatsModel.preview()) } }
+    /// Časovač na tah (zbývá 1:00, čas je i v ovládání) a sbalené ovládání s odpočtem celé hry.
+    func testGameTurnTimer() {
+        verify { LifeScreen().environment(GameModel.preview(timer: .turn)).environment(StatsModel.preview()) }
+    }
+    func testGameTotalTimer() {
+        verify { LifeScreen().environment(GameModel.preview(players: 6, timer: .game)).environment(StatsModel.preview()) }
+    }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
     /// Panel se životy a štítky od velitelů, stránka commander damage (Tomáš dostal 7 od Kuby) a stránka jedu (Eva 3).
     func testGameCommanderDamagePage() {
