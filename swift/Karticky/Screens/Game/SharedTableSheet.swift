@@ -163,7 +163,10 @@ struct SharedTableSheet: View {
         } header: {
             Ornament("Kde sedíš")
         } footer: {
-            Text("Tvůj panel je na tomhle telefonu dole a nic není vzhůru nohama, ostatní po směru hry nad ním. Po připojení si telefon sedne na volné místo sám, tady ho můžeš změnit.")
+            Text("""
+                Tvůj panel je na tomhle telefonu dole a nic není vzhůru nohama, ostatní po směru hry nad ním. \
+                Po připojení si telefon sedne na volné místo sám, tady ho můžeš změnit.
+                """)
         }
     }
 

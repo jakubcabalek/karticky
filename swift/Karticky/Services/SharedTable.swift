@@ -312,9 +312,11 @@ final class SharedTable: NearbyLinkOwner {
     private func broadcast(_ state: TableState) {
         send(.state(state), to: session?.connectedPeers ?? [])
     }
+}
 
-    // MARK: - Změny hry
+// MARK: - Změny hry
 
+extension SharedTable {
     private func hostChanged(to next: LifeGame) {
         guard let state = host?.change(to: next) else { return }
         broadcast(state)
@@ -336,9 +338,11 @@ final class SharedTable: NearbyLinkOwner {
               let free = players.first(where: { $0.profileId == nil }) else { return }
         game.change { $0.assign(free.id, profileId: myProfile, deck: free.deck) }
     }
+}
 
-    // MARK: - Události
+// MARK: - Události
 
+extension SharedTable {
     func found(_ peer: MCPeerID, info: [String: String]?) {
         let id = peer.displayName
         guard id != me else { return }
@@ -374,9 +378,7 @@ final class SharedTable: NearbyLinkOwner {
 
     func changed(_ peer: MCPeerID, to state: MCSessionState) {
         let id = peer.displayName
-        // Odpojení ze starého (už zahozeného) spojení nebo starého MCPeerID: aktuální spojení
-        // s tímhle telefonem pořád běží, takže se nic neděje.
-        if state == .notConnected, session?.connectedPeers.contains(where: { $0.displayName == id }) == true { return }
+        if isStaleDisconnect(state, of: id) { return }
         switch (state, role) {
         case (.connected, .hosting):
             peerIDs[id] = peer
@@ -407,6 +409,22 @@ final class SharedTable: NearbyLinkOwner {
         }
     }
 
+    /// Odpojení ze starého (už zahozeného) spojení nebo starého MCPeerID: aktuální spojení
+    /// s tímhle telefonem pořád běží, takže se nic neděje.
+    private func isStaleDisconnect(_ state: MCSessionState, of id: String) -> Bool {
+        state == .notConnected && session?.connectedPeers.contains { $0.displayName == id } == true
+    }
+
+    /// Host: platná hra od hostitele.
+    private func applyHostState(_ state: TableState) {
+        lastHeard = Date()
+        guard var guest else { return }
+        guest.receive(state)
+        self.guest = guest
+        if let display = guest.display { game?.receive(display) }
+        takeFreeSeat()
+    }
+
     func received(_ data: Data, from peer: MCPeerID) {
         guard let message = TableMessage.decode(data) else { return }
         let id = peer.displayName
@@ -420,12 +438,7 @@ final class SharedTable: NearbyLinkOwner {
         case (.resync, .hosting):
             if let host { send(.state(host.state), to: [peer]) }
         case let (.state(state), .joined(hostId, _)) where hostId == id:
-            lastHeard = Date()
-            guard var guest else { return }
-            guest.receive(state)
-            self.guest = guest
-            if let display = guest.display { game?.receive(display) }
-            takeFreeSeat()
+            applyHostState(state)
         case let (.ping(revision), .joined(hostId, _)) where hostId == id:
             lastHeard = Date()
             if guest?.needsResync(hostRevision: revision) == true { send(.resync, to: [peer]) }

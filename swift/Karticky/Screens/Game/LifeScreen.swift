@@ -38,8 +38,9 @@ struct LifeScreen: View {
         // Sdílený stůl: každý má svůj telefon, takže nic není vzhůru nohama a vlastní panel je dole.
         let personal = sharedTable?.isActive == true
         let mine = game.players.firstIndex { $0.profileId == stats.profile.id } ?? 0
+        let rows = seatRows(game.players.count, upright: personal, first: personal ? mine : 0)
         VStack(spacing: 6) {
-            ForEach(Array(seatRows(game.players.count, upright: personal, first: personal ? mine : 0).enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 6) {
                     ForEach(row, id: \.index) { seat in
                         if seat.index < game.players.count {
