@@ -115,6 +115,10 @@ final class ScreenSnapshots: XCTestCase {
         try chooseLayout(players: 3, summary: "Já dole, vlevo 1, vpravo 1")
         verify { LifeScreen().environment(GameModel.preview(players: 3)).environment(StatsModel.preview()) }
     }
+    func testGameHeadOfTableTotalTimer() throws {
+        try chooseLayout(players: 3, summary: "Já dole, vlevo 1, vpravo 1")
+        verify { LifeScreen().environment(GameModel.preview(players: 3, timer: .game)).environment(StatsModel.preview()) }
+    }
     func testGameTwoPerSide() throws {
         try chooseLayout(players: 4, summary: "Já vlevo, vlevo 1, vpravo 2")
         verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) }

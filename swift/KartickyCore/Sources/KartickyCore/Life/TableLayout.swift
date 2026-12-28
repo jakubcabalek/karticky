@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 // Rozložení stolu: na které straně telefonu kdo sedí. Je to věc jednoho telefonu (jak leží na stole),
@@ -52,6 +55,9 @@ public struct TableLayout: Hashable, Sendable {
     public var players: Int { left + top + right + bottom }
     /// Někdo sedí po straně: ovládání uprostřed by zakrývalo jeho panel.
     public var hasSides: Bool { left + right > 0 }
+    /// Střed displeje leží na horní hraně panelu přes celou šířku (já v čele, ostatní po stranách):
+    /// ovládání uprostřed by zakrývalo jméno v tom panelu.
+    public var centerTouchesBottomPanel: Bool { bottom == 1 && top == 0 && max(left, right) == 1 }
 
     /// Nabídka pro počet hráčů, první je výchozí.
     public static func options(players: Int) -> [TableLayout] {

@@ -50,6 +50,17 @@ struct TableLayoutTests {
         #expect(spots[3].frame.minY < spots[4].frame.minY)
     }
 
+    /// Střed na hraně panelu dole mají jen rozložení „já v čele, ostatní po stranách“; ověřeno na rámečcích.
+    @Test(arguments: 1...6) func centerOnBottomPanelMatchesFrames(players: Int) {
+        let size = CGSize(width: 390, height: 780)
+        for layout in TableLayout.options(players: players) where layout.hasSides {
+            let touches = layout.spots(in: size, spacing: 6).contains {
+                $0.side == .bottom && abs($0.frame.minY - size.height / 2) < 10 && $0.frame.width == size.width
+            }
+            #expect(layout.centerTouchesBottomPanel == touches)
+        }
+    }
+
     @Test func seatingRotatesTableButKeepsTurnOrder() {
         var seatings = TableSeatings()
         #expect((0..<4).map { seatings[4].player(at: $0, me: 2) } == [0, 1, 2, 3])

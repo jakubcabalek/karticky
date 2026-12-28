@@ -71,7 +71,7 @@ struct TableLayoutScreen: View {
             } header: {
                 Ornament("Jak sedíte")
             } footer: {
-                Text("Zvýrazněné místo jsi ty. Rozložení si telefon pamatuje pro každý počet hráčů zvlášť.")
+                Text("Zvýrazněné místo jsi ty, čárka ukazuje, kde kdo sedí. Telefon si pamatuje rozložení pro každý počet hráčů.")
             }
             .kartickyRow()
         }
@@ -151,7 +151,8 @@ struct TableLayoutScreen: View {
     }
 }
 
-/// Obrázek rozložení: plochy hráčů, moje je zvýrazněná.
+/// Obrázek rozložení: plochy hráčů, moje je zvýrazněná. Čárka je u kraje, kde hráč sedí
+/// (bez ní vypadají dva nahoře a dva dole stejně jako dva vlevo a dva vpravo).
 struct TableDiagram: View {
     let layout: TableLayout
     let mySeat: Int
@@ -162,9 +163,33 @@ struct TableDiagram: View {
             ForEach(layout.spots(in: proxy.size, spacing: spacing)) { spot in
                 RoundedRectangle(cornerRadius: spacing * 1.5, style: .continuous)
                     .fill(spot.seat == mySeat ? Color.kartickyAccent : Color.kartickyMuted.opacity(0.35))
+                    .overlay(alignment: spot.side.edge) { edgeMark(spot) }
                     .frame(width: spot.frame.width, height: spot.frame.height)
                     .position(x: spot.frame.midX, y: spot.frame.midY)
             }
+        }
+    }
+}
+
+private extension TableDiagram {
+    func edgeMark(_ spot: TableSeat) -> some View {
+        let sideways = spot.side == .left || spot.side == .right
+        let length = (sideways ? spot.frame.height : spot.frame.width) * 0.45
+        let thickness = max(2, spacing)
+        return Capsule()
+            .fill(spot.seat == mySeat ? Color.kartickyOnAccent : Color.kartickyMuted)
+            .frame(width: sideways ? thickness : length, height: sideways ? length : thickness)
+            .padding(spacing)
+    }
+}
+
+private extension TableSide {
+    var edge: Alignment {
+        switch self {
+        case .bottom: .bottom
+        case .left: .leading
+        case .top: .top
+        case .right: .trailing
         }
     }
 }

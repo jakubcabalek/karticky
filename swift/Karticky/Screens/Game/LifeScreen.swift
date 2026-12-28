@@ -46,7 +46,9 @@ struct LifeScreen: View {
             // Panel patří hráči, ne místu: při změně rozložení se jen přesune.
             ForEach(spots.map { PlacedPlayer(index: seating.player(at: $0.seat, me: mine), spot: $0) }) { placed in
                 if placed.index < game.players.count {
-                    SeatView(angle: personal ? 0 : placed.spot.side.angle) { panel(game.players[placed.index]) }
+                    SeatView(angle: personal ? 0 : placed.spot.side.angle) {
+                        panel(game.players[placed.index], underGem: placed.spot.side == .bottom && seating.layout.centerTouchesBottomPanel)
+                    }
                         .frame(width: placed.spot.frame.width, height: placed.spot.frame.height)
                         .position(x: placed.spot.frame.midX, y: placed.spot.frame.midY)
                 }
@@ -142,7 +144,7 @@ struct LifeScreen: View {
         stats.matches.first { $0.id == model.game.matchId }?.oddsSummary
     }
 
-    private func panel(_ player: LifePlayer) -> some View {
+    private func panel(_ player: LifePlayer, underGem: Bool) -> some View {
         let game = model.game
         return PlayerPanel(
             player: player,
@@ -159,7 +161,8 @@ struct LifeScreen: View {
             ),
             trayOpen: trayPlayer == player.id,
             // Když nikdo nesedí po straně, kapsle uprostřed přesahuje přes vnitřní okraj panelů.
-            trayTopInset: controlsOpen && !coversPanels && game.players.count > 1 ? 24 : 0,
+            trayTopInset: underGem || (controlsOpen && !coversPanels && game.players.count > 1) ? 24 : 0,
+            contentTopInset: underGem ? 16 : 0,
             changeLife: { model.changeLife(player.id, by: $0) },
             toggleTray: {
                 withAnimation(.snappy) { trayPlayer = trayPlayer == player.id ? nil : player.id }
@@ -198,7 +201,7 @@ struct LifeScreen: View {
                             .frame(minHeight: 46)
                             .contentShape(Rectangle())
                             // Podél mezery mezi panely: naležato by zakryl jména hráčů po stranách.
-                            .rotationEffect(.degrees(layout.left > 0 && layout.right > 0 ? 90 : 0))
+                            .rotationEffect(.degrees(layout.left > 0 && layout.right > 0 && !layout.centerTouchesBottomPanel ? 90 : 0))
                     } else {
                         Image(systemName: "sparkles")
                             .font(.system(size: 18, weight: .semibold))

@@ -30,6 +30,8 @@ struct PlayerPanel: View {
     let trayOpen: Bool
     /// Odsazení otevřených žetonů od kapsle uprostřed stolu.
     var trayTopInset: CGFloat = 0
+    /// Odsazení jména a životů, když horní hranu panelu zakrývá drahokam uprostřed stolu.
+    var contentTopInset: CGFloat = 0
     let changeLife: (Int) -> Void
     let toggleTray: () -> Void
     var endTurn: () -> Void = {}
@@ -183,5 +185,6 @@ struct PlayerPanel: View {
         .foregroundStyle(.white)
         .padding(.horizontal, side * 0.14)
         .padding(.vertical, 8)
+        .padding(.top, contentTopInset)
     }
 }
