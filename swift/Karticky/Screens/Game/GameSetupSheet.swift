@@ -10,6 +10,7 @@ struct GameSetupSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// Sdílený stůl (v náhledech a snímcích chybí, sekce se pak neukáže).
     @Environment(SharedTable.self) private var sharedTable: SharedTable?
+    @AppStorage(TableSeatings.storageKey) private var seatings = TableSeatings()
     @State private var sharing = false
 
     @State private var format: GameFormat? = .commander
@@ -121,6 +122,18 @@ struct GameSetupSheet: View {
                     PlayerSetupScreen(playerId: player.id)
                 } label: {
                     PlayerSetupRow(player: player, isMe: player.profileId == stats.profile.id)
+                }
+            }
+            if model.game.players.count > 1 {
+                NavigationLink {
+                    TableLayoutScreen()
+                } label: {
+                    TableLayoutRow(
+                        seating: tableSeating(
+                            seatings, players: model.game.players.count, shared: sharedTable?.isActive == true
+                        ),
+                        me: model.game.myIndex(profileId: stats.profile.id)
+                    )
                 }
             }
         } header: {

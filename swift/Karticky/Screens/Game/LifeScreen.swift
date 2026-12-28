@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 
 /// Hra (docs/redesign/Hra.dc.html): panely 1–6 hráčů v přechodech barev many, rozsazené kolem
-/// stolu (protější řada otočená, u 5–6 hráčů i hráči po stranách), uprostřed zlacená kapsle
+/// stolu podle zvoleného rozložení (`TableLayoutScreen`) a natočené k hráčům, uprostřed zlacená kapsle
 /// (Zpět, kostky, Kdo začne?, nastavení, zavřít). Obrazovka během hry nezhasíná.
 /// Otevírá se přes celou obrazovku ze záložky Hra (`GameHubScreen`).
 struct LifeScreen: View {
@@ -15,6 +15,8 @@ struct LifeScreen: View {
     /// Zavře počítadlo (hra zůstane uložená) a vrátí se na záložku Hra.
     private let onClose: () -> Void
 
+    /// Jak hráči sedí kolem telefonu (Nastavení hry → Rozložení stolu).
+    @AppStorage(TableSeatings.storageKey) private var seatings = TableSeatings()
     @State private var trayPlayer: String?
     @State private var sheet: GameSheet?
     @State private var controlsOpen = true
@@ -37,16 +39,16 @@ struct LifeScreen: View {
         let game = model.game
         // Sdílený stůl: každý má svůj telefon, takže nic není vzhůru nohama a vlastní panel je dole.
         let personal = sharedTable?.isActive == true
-        let mine = game.players.firstIndex { $0.profileId == stats.profile.id } ?? 0
-        let rows = seatRows(game.players.count, upright: personal, first: personal ? mine : 0)
-        VStack(spacing: 6) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 6) {
-                    ForEach(row, id: \.index) { seat in
-                        if seat.index < game.players.count {
-                            SeatView(angle: seat.angle) { panel(game.players[seat.index]) }
-                        }
-                    }
+        let mine = game.myIndex(profileId: stats.profile.id)
+        let seating = tableSeating(seatings, players: game.players.count, shared: personal)
+        GeometryReader { proxy in
+            let spots = seating.layout.spots(in: proxy.size, spacing: 6)
+            // Panel patří hráči, ne místu: při změně rozložení se jen přesune.
+            ForEach(spots.map { PlacedPlayer(index: seating.player(at: $0.seat, me: mine), spot: $0) }) { placed in
+                if placed.index < game.players.count {
+                    SeatView(angle: personal ? 0 : placed.spot.side.angle) { panel(game.players[placed.index]) }
+                        .frame(width: placed.spot.frame.width, height: placed.spot.frame.height)
+                        .position(x: placed.spot.frame.midX, y: placed.spot.frame.midY)
                 }
             }
         }
@@ -102,11 +104,11 @@ struct LifeScreen: View {
         .sensoryFeedback(.selection, trigger: model.spotlight)
         .modifier(TimesUpAlert())
         .onAppear {
-            controlsOpen = game.players.count <= 4
+            controlsOpen = !coversPanels
             UIApplication.shared.isIdleTimerDisabled = true
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-        .onChange(of: game.players.count) { _, count in controlsOpen = count <= 4 }
+        .onChange(of: seating.layout) { controlsOpen = !coversPanels }
         // Nová hra: otevřené žetony z minulé hry se zavřou, panely ukážou životy.
         .onChange(of: game.startedAt) { trayPlayer = nil }
         // Konec hry (zbyl jeden hráč) se zapíše do Statistik; „Zpět“ zápis zase smaže.
@@ -122,12 +124,18 @@ struct LifeScreen: View {
             withAnimation(.snappy) { recorded = false }
         }
         .task(id: controlsOpen) {
-            // U 5–6 hráčů kapsle zakrývá panely po stranách: po chvíli se sbalí zpět do drahokamu.
-            guard controlsOpen, model.game.players.count > 4 else { return }
+            // Kapsle zakrývá panely po stranách: po chvíli se sbalí zpět do drahokamu.
+            guard controlsOpen, coversPanels else { return }
             try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled { withAnimation(.snappy) { controlsOpen = false } }
         }
     }
+
+    /// Rozložení, které je zrovna vidět (podle počtu hráčů).
+    private var layout: TableLayout { seatings[model.game.players.count].layout }
+
+    /// Někdo sedí po straně telefonu, kapsle uprostřed by mu zakrývala panel.
+    private var coversPanels: Bool { layout.hasSides }
 
     /// „Šance vítěze před hrou: 22 %. Správný tip: Tomáš.“ (jen u hry s kurzy)
     private var oddsSummary: String? {
@@ -150,8 +158,8 @@ struct LifeScreen: View {
                 turn: game.activePlayer == player.id ? game.turn : nil
             ),
             trayOpen: trayPlayer == player.id,
-            // U 2–4 hráčů kapsle uprostřed přesahuje přes vnitřní okraj panelů.
-            trayTopInset: controlsOpen && (2...4).contains(game.players.count) ? 24 : 0,
+            // Když nikdo nesedí po straně, kapsle uprostřed přesahuje přes vnitřní okraj panelů.
+            trayTopInset: controlsOpen && !coversPanels && game.players.count > 1 ? 24 : 0,
             changeLife: { model.changeLife(player.id, by: $0) },
             toggleTray: {
                 withAnimation(.snappy) { trayPlayer = trayPlayer == player.id ? nil : player.id }
@@ -189,8 +197,8 @@ struct LifeScreen: View {
                             .background(Capsule().fill(Color(hex: 0x050608)).padding(-3))
                             .frame(minHeight: 46)
                             .contentShape(Rectangle())
-                            // Podél mezery mezi panely: naležato by u 5–6 hráčů zakryl jména hráčů po stranách.
-                            .rotationEffect(.degrees(90))
+                            // Podél mezery mezi panely: naležato by zakryl jména hráčů po stranách.
+                            .rotationEffect(.degrees(layout.left > 0 && layout.right > 0 ? 90 : 0))
                     } else {
                         Image(systemName: "sparkles")
                             .font(.system(size: 18, weight: .semibold))
@@ -211,36 +219,11 @@ struct LifeScreen: View {
 
 // MARK: - Rozesazení
 
-/// Místo u stolu: index hráče a natočení panelu (0 = dole, 180 = naproti, ±90 = po stranách).
-struct Seat: Hashable {
+/// Hráč na svém místě u stolu.
+private struct PlacedPlayer: Identifiable {
     let index: Int
-    let angle: Double
-}
-
-/// Řady panelů od horní. Hráči jdou po směru hodinových ručiček (tahy jdou doleva), hráč 1 vlevo dole.
-/// `upright`: telefon jen pro jednoho hráče (sdílený stůl) – žádný panel se neotáčí a vlevo dole sedí
-/// hráč `first`, ostatní po směru hry od něj.
-func seatRows(_ count: Int, upright: Bool = false, first: Int = 0) -> [[Seat]] {
-    let rows = tableSeatRows(count)
-    guard upright, count > 0 else { return rows }
-    return rows.map { row in row.map { Seat(index: ($0.index + first) % count, angle: 0) } }
-}
-
-private func tableSeatRows(_ count: Int) -> [[Seat]] {
-    switch count {
-    case 1: [[Seat(index: 0, angle: 0)]]
-    case 2: [[Seat(index: 1, angle: 180)], [Seat(index: 0, angle: 0)]]
-    case 3: [[Seat(index: 1, angle: 180)], [Seat(index: 0, angle: 0), Seat(index: 2, angle: 0)]]
-    case 4: [[Seat(index: 1, angle: 180), Seat(index: 2, angle: 180)], [Seat(index: 0, angle: 0), Seat(index: 3, angle: 0)]]
-    case 5:
-        [[Seat(index: 2, angle: 180), Seat(index: 3, angle: 180)],
-         [Seat(index: 1, angle: 90), Seat(index: 4, angle: -90)],
-         [Seat(index: 0, angle: 0)]]
-    default:
-        [[Seat(index: 2, angle: 180), Seat(index: 3, angle: 180)],
-         [Seat(index: 1, angle: 90), Seat(index: 4, angle: -90)],
-         [Seat(index: 0, angle: 0), Seat(index: 5, angle: 0)]]
-    }
+    let spot: TableSeat
+    var id: Int { index }
 }
 
 /// Panel natočený k hráči. Při ±90° se obsahu prohodí šířka a výška, ať vyplní místo.

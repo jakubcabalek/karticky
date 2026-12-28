@@ -110,6 +110,28 @@ final class ScreenSnapshots: XCTestCase {
     func testGameTotalTimer() {
         verify { LifeScreen().environment(GameModel.preview(players: 6, timer: .game)).environment(StatsModel.preview()) }
     }
+    /// Zvolené rozložení: já v čele a ostatní po levé a pravé straně, a výběr rozložení.
+    func testGameHeadOfTable() throws {
+        try chooseLayout(players: 3, summary: "Já dole, vlevo 1, vpravo 1")
+        verify { LifeScreen().environment(GameModel.preview(players: 3)).environment(StatsModel.preview()) }
+    }
+    func testGameTwoPerSide() throws {
+        try chooseLayout(players: 4, summary: "Já vlevo, vlevo 1, vpravo 2")
+        verify { LifeScreen().environment(GameModel.preview()).environment(StatsModel.preview()) }
+    }
+    func testTableLayout() throws {
+        try chooseLayout(players: 4, summary: "Já dole, vlevo 1, nahoře 1, vpravo 1")
+        verify { NavigationStack { TableLayoutScreen() }.environment(GameModel.preview()).environment(StatsModel.preview()) }
+    }
+    private func chooseLayout(players: Int, summary: String) throws {
+        var seatings = TableSeatings()
+        let layout = try XCTUnwrap(TableLayout.options(players: players).first { $0.summary(mySeat: 0) == summary })
+        seatings.choose(layout, mySeat: 0)
+        UserDefaults.standard.set(seatings.rawValue, forKey: TableSeatings.storageKey)
+    }
+    /// Volba rozložení je v UserDefaults: žádný snímek nesmí ovlivnit ty ostatní.
+    override func setUp() async throws { UserDefaults.standard.removeObject(forKey: TableSeatings.storageKey) }
+    override func tearDown() async throws { UserDefaults.standard.removeObject(forKey: TableSeatings.storageKey) }
     func testDice() { verify { DiceSheet(random: { 0.42 }) } }
     /// Panel se životy a štítky od velitelů, stránka commander damage (Tomáš dostal 7 od Kuby) a stránka jedu (Eva 3).
     func testGameCommanderDamagePage() {
