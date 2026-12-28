@@ -35,8 +35,12 @@ struct LifeScreen: View {
 
     var body: some View {
         let game = model.game
+        // Sdílený stůl: každý má svůj telefon, takže nic není vzhůru nohama a vlastní panel je dole.
+        let personal = sharedTable?.isActive == true
+        let mine = game.players.firstIndex { $0.profileId == stats.profile.id } ?? 0
+        let rows = seatRows(game.players.count, upright: personal, first: personal ? mine : 0)
         VStack(spacing: 6) {
-            ForEach(Array(seatRows(game.players.count).enumerated()), id: \.offset) { _, row in
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 6) {
                     ForEach(row, id: \.index) { seat in
                         if seat.index < game.players.count {
@@ -202,7 +206,15 @@ struct Seat: Hashable {
 }
 
 /// Řady panelů od horní. Hráči jdou po směru hodinových ručiček (tahy jdou doleva), hráč 1 vlevo dole.
-func seatRows(_ count: Int) -> [[Seat]] {
+/// `upright`: telefon jen pro jednoho hráče (sdílený stůl) – žádný panel se neotáčí a vlevo dole sedí
+/// hráč `first`, ostatní po směru hry od něj.
+func seatRows(_ count: Int, upright: Bool = false, first: Int = 0) -> [[Seat]] {
+    let rows = tableSeatRows(count)
+    guard upright, count > 0 else { return rows }
+    return rows.map { row in row.map { Seat(index: ($0.index + first) % count, angle: 0) } }
+}
+
+private func tableSeatRows(_ count: Int) -> [[Seat]] {
     switch count {
     case 1: [[Seat(index: 0, angle: 0)]]
     case 2: [[Seat(index: 1, angle: 180)], [Seat(index: 0, angle: 0)]]

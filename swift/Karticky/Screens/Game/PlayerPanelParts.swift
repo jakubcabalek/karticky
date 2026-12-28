@@ -9,6 +9,9 @@ struct LifeNumber: View {
     @Environment(GameModel.self) private var model
     let player: LifePlayer
     let side: CGFloat
+    /// Kdy se bublina naposledy přepočítala. Jen po změně hry a jednou po vypršení okna,
+    /// ne v pravidelném taktu (dřív 2× za sekundu v každém panelu po celou hru = baterka).
+    @State private var now = Date()
 
     var body: some View {
         Text(verbatim: "\(player.life)")
@@ -20,8 +23,8 @@ struct LifeNumber: View {
             .minimumScaleFactor(0.4)
             .lineLimit(1)
             .overlay(alignment: .topTrailing) {
-                TimelineView(.periodic(from: .now, by: 0.5)) { context in
-                    let delta = model.game.recentDelta(player.id, now: max(context.date, model.currentDate))
+                Group {
+                    let delta = model.game.recentDelta(player.id, now: max(now, model.currentDate))
                     if delta != 0 {
                         Text(verbatim: delta > 0 ? "+\(delta)" : "−\(-delta)")
                             .font(.system(size: max(13, side * 0.08), weight: .bold, design: .rounded))
@@ -33,6 +36,13 @@ struct LifeNumber: View {
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
+            }
+            // Nová změna: přepočítat hned a znovu, až okno sčítání (1,5 s) vyprší a bublina má zmizet.
+            .task(id: model.game.history.first) {
+                now = Date()
+                try? await Task.sleep(for: .seconds(1.6))
+                guard !Task.isCancelled else { return }
+                withAnimation(.snappy) { now = Date() }
             }
             .allowsHitTesting(false)
     }

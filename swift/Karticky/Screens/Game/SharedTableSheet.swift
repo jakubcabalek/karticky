@@ -23,8 +23,10 @@ struct SharedTableSheet: View {
                     nearbySection.kartickyRow()
                 case .hosting:
                     hostingSection.kartickyRow()
+                    seatSection.kartickyRow()
                 case let .joining(_, name), let .joined(_, name):
                     joinedSection(name: name).kartickyRow()
+                    seatSection.kartickyRow()
                 }
             }
             .kartickyScreenBackground()
@@ -41,7 +43,7 @@ struct SharedTableSheet: View {
                 isPresented: Binding(get: { joining != nil }, set: { if !$0 { joining = nil } }),
                 titleVisibility: .visible, presenting: joining
             ) { nearby in
-                Button("Připojit") { table.join(nearby, game: model, name: stats.sharedName) }
+                Button("Připojit") { table.join(nearby, game: model, name: stats.sharedName, profile: stats.profile.id) }
             } message: { _ in
                 Text("Rozehraná hra na tomhle telefonu se nahradí hrou ze stolu.")
             }
@@ -65,7 +67,7 @@ struct SharedTableSheet: View {
     private var hostSection: some View {
         Section {
             Button {
-                table.hostTable(game: model, name: stats.sharedName)
+                table.hostTable(game: model, name: stats.sharedName, profile: stats.profile.id)
             } label: {
                 Label("Založit stůl", systemImage: "person.3.fill")
                     .font(.headline)
@@ -132,6 +134,39 @@ struct SharedTableSheet: View {
             Ornament("Tvůj stůl")
         } footer: {
             Text("Ťuknutí na kterémkoli připojeném telefonu se ukáže všem. Stůl zůstane otevřený, i když Hru zavřeš.")
+        }
+    }
+
+    // MARK: - Kde sedím
+
+    /// Který panel je můj: na tomhle telefonu bude dole. Zapíše se i do hry (statistiky), takže to
+    /// vidí ostatní telefony a nikdo jiný ten panel už nemá.
+    private var seatSection: some View {
+        Section {
+            ForEach(model.game.players) { player in
+                let isMine = player.profileId == stats.profile.id
+                Button {
+                    model.change { $0.assign(player.id, profileId: stats.profile.id, deck: player.deck) }
+                } label: {
+                    HStack {
+                        Text(verbatim: player.name).foregroundStyle(Color.primary)
+                        Spacer(minLength: 8)
+                        if isMine {
+                            Image(systemName: "checkmark").foregroundStyle(Color.kartickyPositive)
+                        } else if player.profileId != nil {
+                            Text("Obsazeno").font(.caption).foregroundStyle(Color.kartickyMuted)
+                        }
+                    }
+                }
+                .accessibilityAddTraits(isMine ? .isSelected : [])
+            }
+        } header: {
+            Ornament("Kde sedíš")
+        } footer: {
+            Text("""
+                Tvůj panel je na tomhle telefonu dole a nic není vzhůru nohama, ostatní po směru hry nad ním. \
+                Po připojení si telefon sedne na volné místo sám, tady ho můžeš změnit.
+                """)
         }
     }
 
