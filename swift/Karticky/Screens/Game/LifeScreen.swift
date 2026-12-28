@@ -100,6 +100,7 @@ struct LifeScreen: View {
         .sensoryFeedback(.impact(weight: .light), trigger: game.history.first)
         .sensoryFeedback(.success, trigger: game.winner?.id) { _, new in new != nil }
         .sensoryFeedback(.selection, trigger: model.spotlight)
+        .modifier(TimesUpAlert())
         .onAppear {
             controlsOpen = game.players.count <= 4
             UIApplication.shared.isIdleTimerDisabled = true
@@ -169,6 +170,7 @@ struct LifeScreen: View {
                     isPicking: model.isPicking,
                     dayNight: model.game.dayNight,
                     sharing: sharedTable?.isActive == true,
+                    showsTimer: model.game.timer != nil && model.game.activePlayer != nil && !model.isPicking,
                     undo: { withAnimation(.snappy) { model.undo() } },
                     dice: { sheet = .dice },
                     pickFirst: { Task { await model.pickFirstPlayer() } },
@@ -181,13 +183,23 @@ struct LifeScreen: View {
                 Button {
                     withAnimation(.snappy) { controlsOpen = true }
                 } label: {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(Color.kartickyOnAccent)
-                        .frame(width: 46, height: 46)
-                        .background { GoldFill(cornerRadius: 23) }
-                        .overlay(Circle().strokeBorder(Color(hex: 0x050608), lineWidth: 3).padding(-3))
-                        .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
+                    if model.game.timer?.mode == .game, model.game.activePlayer != nil {
+                        // Odpočet celé hry je vidět i se sbaleným ovládáním (limit na tah ukazuje hráč na tahu).
+                        GameTimerLabel(symbol: model.game.timer?.isPaused == true ? "pause.fill" : "timer")
+                            .background(Capsule().fill(Color(hex: 0x050608)).padding(-3))
+                            .frame(minHeight: 46)
+                            .contentShape(Rectangle())
+                            // Podél mezery mezi panely: naležato by u 5–6 hráčů zakryl jména hráčů po stranách.
+                            .rotationEffect(.degrees(90))
+                    } else {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Color.kartickyOnAccent)
+                            .frame(width: 46, height: 46)
+                            .background { GoldFill(cornerRadius: 23) }
+                            .overlay(Circle().strokeBorder(Color(hex: 0x050608), lineWidth: 3).padding(-3))
+                            .shadow(color: .black.opacity(0.5), radius: 10, y: 5)
+                    }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Ovládání hry")
@@ -259,6 +271,8 @@ struct GameControls: View {
     let dayNight: DayNight?
     /// Telefon je u sdíleného stolu: u nastavení svítí zelená tečka.
     var sharing = false
+    /// Běží hra s časovačem: místo „Kdo začne?“ je zbývající čas s pauzou.
+    var showsTimer = false
     let undo: () -> Void
     let dice: () -> Void
     let pickFirst: () -> Void
@@ -270,14 +284,18 @@ struct GameControls: View {
         HStack(spacing: 2) {
             iconButton("arrow.uturn.backward", label: "Zpět", action: undo).disabled(!canUndo).opacity(canUndo ? 1 : 0.4)
             iconButton("dice", label: "Kostky a mince", action: dice)
-            Button(action: pickFirst) {
-                Text("Kdo začne?")
-                    .font(.footnote.weight(.bold))
-                    .lineLimit(1)
-                    .frame(height: 44)
+            if showsTimer {
+                GameTimerButton()
+            } else {
+                Button(action: pickFirst) {
+                    Text("Kdo začne?")
+                        .font(.footnote.weight(.bold))
+                        .lineLimit(1)
+                        .frame(height: 44)
+                }
+                .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 12))
+                .disabled(isPicking)
             }
-            .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 12))
-            .disabled(isPicking)
             if let dayNight {
                 let isDay = dayNight == .day
                 iconButton(isDay ? "sun.max.fill" : "moon.stars.fill", label: isDay ? "Den" : "Noc", action: toggleDayNight)
