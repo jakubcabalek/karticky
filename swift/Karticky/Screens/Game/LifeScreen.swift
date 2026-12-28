@@ -189,6 +189,8 @@ struct LifeScreen: View {
                             .background(Capsule().fill(Color(hex: 0x050608)).padding(-3))
                             .frame(minHeight: 46)
                             .contentShape(Rectangle())
+                            // Podél mezery mezi panely: naležato by u 5–6 hráčů zakryl jména hráčů po stranách.
+                            .rotationEffect(.degrees(90))
                     } else {
                         Image(systemName: "sparkles")
                             .font(.system(size: 18, weight: .semibold))

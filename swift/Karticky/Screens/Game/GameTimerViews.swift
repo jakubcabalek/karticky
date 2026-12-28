@@ -19,7 +19,7 @@ struct GameTimerButton: View {
         let paused = model.game.timer?.isPaused == true
         Button { model.toggleTimerPause() } label: {
             GameTimerLabel(symbol: paused ? "play.fill" : "pause.fill")
-                .padding(.horizontal, 12)
+                .padding(.horizontal, 6)
                 .frame(minWidth: 96, minHeight: 44)
                 .contentShape(Capsule())
         }
