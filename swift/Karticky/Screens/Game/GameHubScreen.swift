@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Záložka Hra: rozcestník všeho, co se děje u stolu. Nahoře počítadlo životů (pokračovat
 /// v rozehrané hře, nebo začít novou), pod ním čtyři pomůcky u stolu (boj, výhra, kostky, pravidla)
-/// a čtyři věci mimo hru (kurzy, statistiky her, booster, draft). Počítadlo se otevře přes celou
+/// a věci mimo hru (kurzy, statistiky her, booster, draft podle `ReleaseFeatures`). Počítadlo se otevře přes celou
 /// obrazovku; dřív ho záložka ukazovala rovnou a Statistiky s Draftem byly schované za ikonami
 /// v Balíčcích, Pravidla v Hledání.
 struct GameHubScreen: View {
@@ -87,11 +87,13 @@ struct GameHubScreen: View {
                             boosterCards > 0 ? "Pokračovat v boosteru" : "Otevřít booster", detail: boosterDetail,
                             systemImage: "sparkles", tint: .kartickyWarning
                         ) { openingBooster = true }
-                        HubRow(
-                            draftWaits ? "Pokračovat v draftu" : "Draft",
-                            detail: draftWaits ? "Rozehraný draft čeká, kde jsi skončil" : "Ty a sedm botů, tři boostery",
-                            systemImage: "square.stack.3d.up.fill", tint: ManaColor.green.color
-                        ) { drafting = true }
+                        if ReleaseFeatures.draft {
+                            HubRow(
+                                draftWaits ? "Pokračovat v draftu" : "Draft",
+                                detail: draftWaits ? "Rozehraný draft čeká, kde jsi skončil" : "Ty a sedm botů, tři boostery",
+                                systemImage: "square.stack.3d.up.fill", tint: ManaColor.green.color
+                            ) { drafting = true }
+                        }
                     }
                 }
                 .padding(.horizontal, 20)
