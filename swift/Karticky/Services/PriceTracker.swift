@@ -28,6 +28,7 @@ final class PriceTracker {
     @ObservationIgnored private var ratesCheckedAt: Date?
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private let pendingSave = SaveDebouncer()
+    @ObservationIgnored private let retry = LoadRetry()
     /// Historie má ceny všech karet za desítky dní (megabajty), po každém ťuknutí se proto nezapisuje.
     @ObservationIgnored var saveDelay: Duration = .seconds(2)
     @ObservationIgnored private var shopCache: [String: (prices: ShopPrices, at: Date)] = [:]
@@ -45,7 +46,14 @@ final class PriceTracker {
 
     func load() async {
         guard !loaded else { return }
-        let saved = await store.load()
+        let saved: StoredPrices
+        do {
+            saved = try await store.load()
+        } catch {
+            retry.start { [weak self] in await self?.load() }
+            return
+        }
+        retry.stop()
         rates = saved.rates
         history = saved.history
         ratesCheckedAt = saved.ratesCheckedAt
@@ -57,7 +65,8 @@ final class PriceTracker {
     func refresh(_ model: AppModel, force: Bool = false) async {
         await load()
         await model.load()
-        guard !isRefreshing else { return }
+        // Bez historie by se uložená přepsala prázdnou, bez knihovny by se do grafu zapsala nula.
+        guard loaded, model.isLoaded, !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
         problem = nil
@@ -157,7 +166,8 @@ struct StoredPrices: Codable, Sendable {
 }
 
 protocol PriceStore: Sendable {
-    func load() async -> StoredPrices
+    /// Chyba = ceny na disku jsou, ale teď nejdou přečíst (`FileUnreadable`).
+    func load() async throws -> StoredPrices
     func save(_ prices: StoredPrices) async throws
 }
 
@@ -172,7 +182,7 @@ actor FilePriceStore: PriceStore {
         file = JSONFileStore(fileName: Self.fileName, directory: directory, sortedKeys: false)
     }
 
-    func load() -> StoredPrices { file.read() ?? .empty }
+    func load() throws -> StoredPrices { try file.load() ?? .empty }
     func save(_ prices: StoredPrices) throws { try file.write(prices) }
 }
 
@@ -180,11 +190,21 @@ actor MemoryPriceStore: PriceStore {
     private(set) var prices: StoredPrices
     private(set) var saves = 0
 
-    init(_ prices: StoredPrices = .empty) {
+    /// Test: kolikrát ještě má načtení selhat.
+    private var failingLoads: Int
+
+    init(_ prices: StoredPrices = .empty, failingLoads: Int = 0) {
         self.prices = prices
+        self.failingLoads = failingLoads
     }
 
-    func load() -> StoredPrices { prices }
+    func load() throws -> StoredPrices {
+        if failingLoads > 0 {
+            failingLoads -= 1
+            throw FileUnreadable(underlying: CocoaError(.fileReadNoPermission))
+        }
+        return prices
+    }
 
     func save(_ prices: StoredPrices) {
         self.prices = prices

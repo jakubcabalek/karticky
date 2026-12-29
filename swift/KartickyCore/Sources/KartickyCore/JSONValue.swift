@@ -46,6 +46,9 @@ public enum JSONValue: Codable, Hashable, Sendable {
 
     public var stringValue: String? { if case .string(let value) = self { value } else { nil } }
     public var numberValue: Double? { if case .number(let value) = self { value } else { nil } }
+    /// Celé číslo (desetinná část se zahodí). `Int(_:)` s hodnotou mimo rozsah spadne, a data z internetu
+    /// nebo z jiného telefonu můžou obsahovat cokoli: nesmyslně velké číslo je proto `nil`.
+    public var intValue: Int? { numberValue.flatMap { $0.isFinite && abs($0) < 1e9 ? Int($0) : nil } }
     public var objectValue: [String: JSONValue]? { if case .object(let value) = self { value } else { nil } }
     public var arrayValue: [JSONValue]? { if case .array(let value) = self { value } else { nil } }
 }

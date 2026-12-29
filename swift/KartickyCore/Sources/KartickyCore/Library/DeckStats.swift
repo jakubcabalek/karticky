@@ -79,7 +79,7 @@ public func deckStats(_ deck: Deck) -> DeckStats {
             unknown += entry.quantity
             continue
         }
-        curve[max(0, min(7, Int(cmc.rounded(.down))))] += entry.quantity
+        curve[Int(max(0, min(7, cmc.rounded(.down))))] += entry.quantity
         manaSum += cmc * Double(entry.quantity)
         spells += entry.quantity
     }
