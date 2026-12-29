@@ -13,7 +13,7 @@ configFiles:
   Release: Config/Production.xcconfig
 settings:
   base:
-    MARKETING_VERSION: '0.2.0'
+    MARKETING_VERSION: '1.0.0'
     # Expo (EAS) buildy skončily na 3; Swift buildy začínají od 100, ať se to nemíchá.
     CURRENT_PROJECT_VERSION: '117'
 packages:
@@ -73,7 +73,7 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_CFBundleDisplayName: Kartičky
-        INFOPLIST_KEY_NSCameraUsageDescription: Fotoaparát slouží ke skenování karet do sbírky.
+        INFOPLIST_KEY_NSCameraUsageDescription: Fotoaparátem Kartičky přečtou karty, které naskenuješ do sbírky nebo vyfotíš na stole a v ruce. Obraz neopustí telefon.
         # „Uložit obrázek“ ve sdílení balíčku (ShareLink s obrázkem) bez tohoto klíče aplikaci shodí.
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Kartičky uloží obrázek balíčku nebo video ze hry do tvých Fotek.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
