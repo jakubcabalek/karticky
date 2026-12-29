@@ -319,6 +319,8 @@ extension ScreenSnapshots {
         verify(tracker: tracker) { SettingsScreen() }
     }
 
+    func testAbout() { verify { NavigationStack { AboutScreen(version: "1.0.0 (1)") } } }
+
     /// Nastavení se zapnutými účty: přihlášení přes Apple a odkazem z e-mailu.
     func testSettingsAccount() async {
         let tracker = await loadedTracker()

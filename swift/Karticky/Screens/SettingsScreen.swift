@@ -21,7 +21,7 @@ enum PriceSettings {
 // MARK: - Obrazovka
 
 /// Nastavení (z erbu „Profil“ ve Sbírce): účet a synchronizace, měna cen a přepočet na koruny podle ČNB,
-/// import, export a záloha.
+/// import, export a záloha, O aplikaci.
 struct SettingsScreen: View {
     @Environment(PriceTracker.self) private var tracker: PriceTracker?
     @Environment(\.dismiss) private var dismiss
@@ -65,6 +65,17 @@ struct SettingsScreen: View {
                     }
                 } header: {
                     Ornament("Data")
+                }
+                .kartickyRow()
+
+                Section {
+                    NavigationLink {
+                        AboutScreen()
+                    } label: {
+                        Label("O aplikaci", systemImage: "info.circle")
+                    }
+                } footer: {
+                    Text("Podpora, ochrana soukromí a odkud jsou data.")
                 }
                 .kartickyRow()
 

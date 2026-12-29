@@ -14,7 +14,7 @@ Swift píše agent s Xcode na Macu (Codex nebo Claude Code), Claude v cloudu nav
 
 - **Jen iPhone.** Žádný iPad, Android ani nové funkce na webu.
 - **Web se zmrazí.** karticky-9w4.pages.dev zůstane s poslední Expo verzí, nic nového tam nepřibude. Cloudflare Pages se dál nasazuje kvůli serverovým funkcím v `functions/api/` (ceny z českých e-shopů), které volá i Swift aplikace.
-- **Stejné bundle id `com.jakubcabalek.karticky`.** Swift verze je aktualizace dnešní aplikace v TestFlightu (buildy Expo skončily na 3, Swift začíná od 100). Verze 0.2.0.
+- **Stejné bundle id `com.jakubcabalek.karticky`.** Swift verze je aktualizace dnešní aplikace v TestFlightu (buildy Expo skončily na 3, Swift začíná od 100). Verze 0.2.0, od vydání v App Storu 1.0.0.
 - **Data se nemění.** Knihovna má stejný JSON jako `Library` v `cardData.ts` (sbírka, wishlist, balíčky, `deleted`, `pricesUpdatedAt`), stejná tabulka `library_data` v Supabase. Neznámá pole přežijí načtení a uložení.
 - **Dokud Swift aplikace nenahradí Expo aplikaci v TestFlightu, je TypeScript zdroj pravdy pro logiku.** Změna v `cardData.ts` a spol. přegeneruje testovací data (bod 8) a Swift ji dožene. Pak se Expo kód smaže a zdrojem pravdy je `KartickyCore`.
 

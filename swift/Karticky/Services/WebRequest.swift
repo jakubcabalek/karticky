@@ -1,7 +1,7 @@
 import Foundation
 
 extension URLRequest {
-    /// Jak se aplikace představuje službám (Scryfall a další to po klientech chtějí): „Karticky/0.2.0“.
+    /// Jak se aplikace představuje službám (Scryfall a další to po klientech chtějí): „Karticky/1.0.0“.
     static let kartickyAgent =
         "Karticky/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")"
 
