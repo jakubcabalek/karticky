@@ -68,14 +68,8 @@ public func toCzk(_ value: Double, _ currency: PriceCurrency, _ rates: ExchangeR
 public func formatCzk(_ value: Double) -> String {
     let space = "\u{00A0}"
     guard value.isFinite else { return "–" + space + "Kč" }
-    let crowns = Int((abs(value) + 0.5).rounded(.down))
-    let whole = String(crowns)
-    var grouped = ""
-    for (index, digit) in whole.enumerated() {
-        if index > 0, (whole.count - index) % 3 == 0 { grouped += space }
-        grouped.append(digit)
-    }
-    return (value < 0 && crowns > 0 ? "-" : "") + grouped + space + "Kč"
+    let crowns = (abs(value) + 0.5).rounded(.down)
+    return (value < 0 && crowns > 0 ? "-" : "") + groupedThousands(String(format: "%.0f", crowns)) + space + "Kč"
 }
 
 /// Změna se znaménkem: „+1 240 Kč“, „−85 Kč“ (typografické minus), „0 Kč“.

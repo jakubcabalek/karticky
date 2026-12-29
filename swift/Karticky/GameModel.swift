@@ -4,12 +4,13 @@ import Observation
 
 /// Kam se rozehraná hra ukládá. V aplikaci soubor, v náhledech a testech paměť.
 protocol GameStore: Sendable {
-    func load() async -> LifeGame?
+    /// Chyba = hra na disku je, ale teď nejde přečíst (`FileUnreadable`).
+    func load() async throws -> LifeGame?
     func save(_ game: LifeGame) async throws
 }
 
 /// Hra v `Application Support/karticky-life-game-v1.json` (stejný název jako klíč v AsyncStorage
-/// Expo aplikace). Poškozený soubor = nová hra, nic nespadne.
+/// Expo aplikace). Poškozený soubor se odloží vedle a začne se nová hra.
 actor FileGameStore: GameStore {
     static let fileName = "karticky-life-game-v1.json"
     private nonisolated let file: JSONFileStore<LifeGame>
@@ -19,7 +20,7 @@ actor FileGameStore: GameStore {
         file = JSONFileStore(fileName: Self.fileName, directory: directory)
     }
 
-    func load() -> LifeGame? { file.read() }
+    func load() throws -> LifeGame? { try file.load() }
     func save(_ game: LifeGame) throws { try file.write(game) }
 }
 
@@ -58,6 +59,7 @@ final class GameModel {
     @ObservationIgnored let random: @Sendable () -> Double
     @ObservationIgnored private let pendingSave = SaveDebouncer()
     @ObservationIgnored private var isLoaded: Bool
+    @ObservationIgnored private let retry = LoadRetry()
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
     init(
@@ -79,7 +81,15 @@ final class GameModel {
     /// Načte uloženou hru (jednou, při startu). Žádná uložená = Commander pro 4 hráče.
     func load() async {
         guard !isLoaded else { return }
-        if let saved = await store.load() {
+        let stored: LifeGame?
+        do {
+            stored = try await store.load()
+        } catch {
+            retry.start { [weak self] in await self?.load() }
+            return
+        }
+        retry.stop()
+        if let saved = stored {
             // Průběh se ukládá zvlášť: starší změny z něj, hra sama vždy z hlavního souboru.
             let earlier = await logs.load(saved.matchId)?.earlier ?? []
             log = GameLog(game: saved, earlier: earlier)

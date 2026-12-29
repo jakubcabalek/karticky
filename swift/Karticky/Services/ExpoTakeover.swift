@@ -79,9 +79,13 @@ enum ExpoTakeover {
             summary.wishes = expoLibrary.wishlist.count
             summary.decks = expoLibrary.decks.count
         }
-        if let expoGame = expo.game, await gameStore.load() == nil {
-            do { try await gameStore.save(expoGame) } catch { return }
-            summary.game = true
+        if let expoGame = expo.game {
+            do {
+                if try await gameStore.load() == nil {
+                    try await gameStore.save(expoGame)
+                    summary.game = true
+                }
+            } catch { return }
         }
 
         defaults.set(true, forKey: doneKey)

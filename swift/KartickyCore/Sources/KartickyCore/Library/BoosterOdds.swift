@@ -250,16 +250,7 @@ public enum BoosterOdds {
 
     public static func czechNumber(_ value: Double) -> String {
         if value == value.rounded() {
-            let whole = Int(value)
-            guard whole >= 1000 else { return String(whole) }
-            var digits = String(whole)
-            var groups: [String] = []
-            while digits.count > 3 {
-                groups.insert(String(digits.suffix(3)), at: 0)
-                digits.removeLast(3)
-            }
-            groups.insert(digits, at: 0)
-            return groups.joined(separator: "\u{00A0}")
+            return groupedThousands(String(format: "%.0f", value))
         }
         return String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
     }

@@ -35,7 +35,7 @@ extension GameOdds {
               let wins = value["engineWins"]?.arrayValue?.compactMap(\.numberValue),
               wins.allSatisfy({ $0.isFinite && abs($0) < 1e9 }) else { return nil }
         let tips = value["tips"]?.arrayValue?.map { tip in
-            tip.numberValue.flatMap { $0.isFinite && abs($0) < 1e9 ? Int($0) : nil }
+            tip.intValue
         }
         self.init(chances: chances, engineWins: wins.map { Int($0) }, tips: tips)
         guard isValid(players: players) else { return nil }

@@ -159,7 +159,7 @@ struct PriceWatchSheet: View {
 /// Cílová cena (EUR) → text do pole: v celých korunách, bez kurzu v eurech („12,50“).
 func targetFieldText(_ eur: Double, _ rates: ExchangeRates?) -> String {
     guard let rates else { return formatNumber(eur) }
-    return String(Int(toCzk(eur, .eur, rates).rounded()))
+    return String(format: "%.0f", toCzk(eur, .eur, rates).rounded())
 }
 
 /// Text z pole → cílová cena v EUR (pole je v korunách, když je kurz).

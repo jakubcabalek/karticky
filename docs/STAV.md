@@ -6,7 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
-| Claude | `claude/project-thread-pro9ay` | Příprava na App Store: verze 1.0.0, manifesty soukromí (`PrivacyInfo.xcprivacy`), obrazovka O aplikaci (`AboutScreen.swift`), stránky `public/soukromi.html` a `public/podpora.html` | PR, snímky Nastavení a O aplikaci se nahrávají na Macu |
+| Claude | `claude/project-thread-pro9ay` | Příprava na App Store: verze 1.0.0, manifesty soukromí (`PrivacyInfo.xcprivacy`), obrazovka O aplikaci (`AboutScreen.swift`), stránky `public/soukromi.html` a `public/podpora.html` | PR 188, zkontrolováno na Macu, čeká na sloučení |
 | Claude | `claude/project-thread-wwodu6` | Výběr rozložení stolu a mého místa v počítadle (`TableLayoutScreen`, `KartickyCore/Life/TableLayout.swift`), stojí na časovači | Přeloženo, snímky a simulátor zkontrolované na Macu |
 | Claude | `claude/project-thread-s4ljs4` | Časovač do hry: limit na tah nebo na celou hru, pauza, i u sdíleného stolu (`KartickyCore/Life/GameTimer.swift`, testy `GameTimerTests`; `Screens/Game/GameTimerViews.swift`) | PR, přeloženo a snímky nahrané na Macu |
 | Claude | `claude/project-thread-tvk1fz` | Přehlednější hráči v Nastavení hry (`PlayerSetupScreen`), jasné „Já“ a kamarádi (`SeatFields.swift`) | Zkontrolováno na Macu (překlad, testy, snímky), čeká na sloučení |

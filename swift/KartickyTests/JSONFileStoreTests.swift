@@ -20,7 +20,7 @@ struct JSONFileStoreTests {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         #expect(try Data(contentsOf: store.url) == encoder.encode(data))
-        #expect(await store.load() == data)
+        #expect(try await store.load() == data)
     }
 
     @Test func gameFileIsSortedJSONAndRoundTrips() async throws {
@@ -32,7 +32,7 @@ struct JSONFileStoreTests {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         #expect(try Data(contentsOf: store.url) == encoder.encode(game))
-        #expect(await store.load() == game)
+        #expect(try await store.load() == game)
     }
 
     @Test func pricesFileKeepsUnsortedEncoding() async throws {
@@ -45,7 +45,7 @@ struct JSONFileStoreTests {
         let written = try JSONSerialization.jsonObject(with: Data(contentsOf: store.url)) as? NSDictionary
         let expected = try JSONSerialization.jsonObject(with: JSONEncoder().encode(prices)) as? NSDictionary
         #expect(written != nil && written == expected)
-        #expect(await store.load().ratesCheckedAt == prices.ratesCheckedAt)
+        #expect(try await store.load().ratesCheckedAt == prices.ratesCheckedAt)
     }
 
     @Test func scanBatchFileRoundTripsAndClears() throws {
@@ -65,10 +65,61 @@ struct JSONFileStoreTests {
     @Test func missingOrBrokenFileReadsAsNothing() async throws {
         let directory = temporaryDirectory()
         let store = FileGameStore(directory: directory)
-        #expect(await store.load() == nil)
+        #expect(try await store.load() == nil)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try Data("{ nedopsané".utf8).write(to: store.url)
-        #expect(await store.load() == nil)
-        #expect(await FilePriceStore(directory: directory).load().history == PriceHistory())
+        #expect(try await store.load() == nil)
+        #expect(try await FilePriceStore(directory: directory).load().history == PriceHistory())
+    }
+
+    /// Poškozený soubor se odloží vedle, ať ho další zápis nepřepíše.
+    @Test func brokenFileIsSetAside() async throws {
+        let directory = temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = FileStatsStore(directory: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let broken = Data("{ nedopsané".utf8)
+        try broken.write(to: store.url)
+
+        #expect(try await store.load() == nil)
+        try await store.save(.fresh())
+        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        let kept = try #require(files.first { $0.lastPathComponent.contains("broken") })
+        #expect(try Data(contentsOf: kept) == broken)
+    }
+
+    /// Statistiky, které při startu nejdou přečíst, se nesmí přepsat prázdnými.
+    @Test func unreadableStatsAreNeverOverwritten() async {
+        let data = StatsData(profile: PlayerProfile(id: "kuba", name: "Kuba"), matches: [], friends: [])
+        let store = MemoryStatsStore(data, failingLoads: 1)
+        let model = StatsModel(store: store)
+        await model.load()
+        #expect(!model.isLoaded)
+        model.rename(to: "Někdo jiný")
+        await model.saveNow()
+        #expect(await store.data == data)
+
+        await model.load()
+        #expect(model.isLoaded)
+        #expect(model.data == data)
+    }
+
+    /// Obnova na pozadí před odemčením nesmí přepsat historii cen ani do ní zapsat nulu za prázdnou sbírku.
+    @Test func refreshWaitsForReadableData() async {
+        let rates = ExchangeRates(date: "2026-12-09", eur: 25, usd: 21)
+        let saved = StoredPrices(rates: rates, ratesCheckedAt: nil, history: PriceHistory())
+        func tracker(_ store: MemoryPriceStore) -> PriceTracker {
+            PriceTracker(store: store, dependencies: .init(
+                fetchRates: { rates }, fetchCards: { _ in [] },
+                fetchShopPrices: { ShopPrices(name: $0, shops: []) }, notify: { _, _ in }
+            ))
+        }
+        let lockedPrices = MemoryPriceStore(saved, failingLoads: 1)
+        await tracker(lockedPrices).refresh(AppModel(store: MemoryLibraryStore(.sample)))
+        #expect(await lockedPrices.saves == 0)
+
+        let lockedLibrary = MemoryPriceStore(saved)
+        await tracker(lockedLibrary).refresh(AppModel(store: MemoryLibraryStore(.sample, failingLoads: 1)))
+        #expect(await lockedLibrary.saves == 0)
     }
 }

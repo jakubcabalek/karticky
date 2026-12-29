@@ -23,15 +23,20 @@ public func formatPrice(_ value: Double, _ currency: PriceCurrency) -> String {
     let exact = String(format: "%.30f", abs(value))
     let parts = exact.split(separator: ".")
     let fraction = Array(parts.count > 1 ? parts[1] : "")
-    var cents = (Int(parts[0]) ?? 0) * 100 + (Int(String(fraction.prefix(2))) ?? 0)
+    var cents = Int(String(fraction.prefix(2))) ?? 0
     if fraction.count > 2, let third = fraction[2].wholeNumberValue, third >= 5 { cents += 1 }
+    // Od 2^53 výš nemá double haléře, takže se celá část přenosem mění jen u čísel, která se do Int vejdou.
+    let whole = cents < 100 ? String(parts[0]) : String((Int(parts[0]) ?? 0) + 1)
+    let decimals = String(format: "%02d", cents % 100)
+    return (value < 0 ? "-" : "") + groupedThousands(whole) + "," + decimals + space + currency.symbol
+}
 
-    let whole = String(cents / 100)
+/// „1234567“ → „1 234 567“ s pevnými mezerami. Bere text, ať libovolně velké číslo nespadne na rozsahu Int.
+func groupedThousands(_ digits: String) -> String {
     var grouped = ""
-    for (index, digit) in whole.enumerated() {
-        if index > 0, (whole.count - index) % 3 == 0 { grouped += space }
+    for (index, digit) in digits.enumerated() {
+        if index > 0, (digits.count - index) % 3 == 0 { grouped += "\u{00A0}" }
         grouped.append(digit)
     }
-    let decimals = String(format: "%02d", cents % 100)
-    return (value < 0 ? "-" : "") + grouped + "," + decimals + space + currency.symbol
+    return grouped
 }

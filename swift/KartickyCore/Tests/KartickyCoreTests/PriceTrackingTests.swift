@@ -213,3 +213,21 @@ USA|dolar|1|USD|20,876
     #expect(history.snapshots.first?.wishPrices == nil)
     #expect(wishPriceHistory(history, key: "jina:nonfoil", today: "2026-12-09").isEmpty)
 }
+
+/// Omylem napsaná obří cena v hlídání nesmí aplikaci shodit (`Int(_:)` mimo rozsah padá).
+@Test func hugePricesDoNotCrash() {
+    #expect(formatCzk(1e21) == "1" + String(repeating: "\u{00A0}000", count: 7) + "\u{00A0}Kč")
+    #expect(formatPrice(1e18, .eur) == "1" + String(repeating: "\u{00A0}000", count: 6) + ",00\u{00A0}€")
+    #expect(formatPrice(1e21, .eur) == "1" + String(repeating: "\u{00A0}000", count: 7) + ",00\u{00A0}€")
+    #expect(formatPrice(999.995000001, .eur) == "1\u{00A0}000,00\u{00A0}€")
+    #expect(BoosterOdds.czechNumber(1e21).hasPrefix("1\u{00A0}000"))
+    #expect(BoosterOdds.czechNumber(999) == "999")
+    #expect(BoosterOdds.czechNumber(10_000) == "10\u{00A0}000")
+}
+
+@Test func jsonIntegersOutOfRangeAreNil() {
+    #expect(JSONValue.number(12.9).intValue == 12)
+    #expect(JSONValue.number(1e300).intValue == nil)
+    #expect(JSONValue.number(-.infinity).intValue == nil)
+    #expect(JSONValue.string("5").intValue == nil)
+}

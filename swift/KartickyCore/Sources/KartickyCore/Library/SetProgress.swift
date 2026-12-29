@@ -38,7 +38,7 @@ public func parseSet(_ raw: JSONValue) -> CardSet? {
     guard let object = raw.objectValue, let code = object["code"]?.stringValue, !code.isEmpty else { return nil }
     return CardSet(
         code: code.lowercased(), name: object["name"]?.stringValue ?? code.uppercased(),
-        cardCount: Int(object["card_count"]?.numberValue ?? 0),
+        cardCount: object["card_count"]?.intValue ?? 0,
         releasedAt: object["released_at"]?.stringValue,
         setType: object["set_type"]?.stringValue ?? "",
         iconURL: object["icon_svg_uri"]?.stringValue.flatMap(URL.init(string:)),

@@ -29,7 +29,7 @@ final class AppModel {
     /// Knihovna se od posledního zápisu změnila.
     @ObservationIgnored private var isDirty = false
     @ObservationIgnored private var loading: Task<Void, Never>?
-    @ObservationIgnored private var retryObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private let retry = LoadRetry()
     /// Zápis po posledním ťuknutí (docs/swiftui-plan.md, „Lokální data“).
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
@@ -56,30 +56,11 @@ final class AppModel {
             library = try await store.load()
             isLoaded = true
             loadFailed = false
-            stopRetrying()
+            retry.stop()
         } catch {
             loadFailed = true
-            retryLater()
+            retry.start { [weak self] in await self?.load() }
         }
-    }
-
-    /// Další pokus, až iOS zpřístupní chráněná data (první odemčení) nebo se aplikace vrátí do popředí.
-    private func retryLater() {
-        #if canImport(UIKit)
-        guard retryObservers.isEmpty else { return }
-        let center = NotificationCenter.default
-        let names = [UIApplication.protectedDataDidBecomeAvailableNotification, UIApplication.didBecomeActiveNotification]
-        retryObservers = names.map { name in
-            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in await self?.load() }
-            }
-        }
-        #endif
-    }
-
-    private func stopRetrying() {
-        for observer in retryObservers { NotificationCenter.default.removeObserver(observer) }
-        retryObservers = []
     }
 
     /// „Teď“ jako v JavaScriptu (`toISOString`): „2026-11-17T14:00:00.123Z“.
