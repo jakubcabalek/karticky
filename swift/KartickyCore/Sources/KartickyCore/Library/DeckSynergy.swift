@@ -70,8 +70,8 @@ extension Edhrec {
                       seen.insert(synergyKey(cardName)).inserted else { continue }
                 cards.append(EdhrecCoCard(
                     id: id, name: cardName, lift: view["lift"]?.numberValue,
-                    decks: view["num_decks"]?.numberValue.map { Int($0) },
-                    potentialDecks: view["potential_decks"]?.numberValue.map { Int($0) }
+                    decks: view["num_decks"]?.intValue,
+                    potentialDecks: view["potential_decks"]?.intValue
                 ))
             }
         }

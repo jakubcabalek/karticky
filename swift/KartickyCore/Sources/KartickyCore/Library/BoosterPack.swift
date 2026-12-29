@@ -61,8 +61,8 @@ public struct BoosterPack: Hashable, Sendable {
         for item in json["v"]?.arrayValue ?? [] {
             guard let parts = item.arrayValue, parts.count == 2, let weight = parts[0].numberValue, weight > 0 else { return nil }
             let picks = (parts[1].arrayValue ?? []).compactMap { pick -> Pick? in
-                guard let fields = pick.arrayValue, fields.count == 2, let sheet = fields[0].numberValue.map({ Int($0) }),
-                      let count = fields[1].numberValue.map({ Int($0) }), sheets.indices.contains(sheet), count > 0 else { return nil }
+                guard let fields = pick.arrayValue, fields.count == 2, let sheet = fields[0].intValue,
+                      let count = fields[1].intValue, sheets.indices.contains(sheet), count > 0 else { return nil }
                 return Pick(sheet: sheet, count: count)
             }
             variants.append(Variant(weight: weight, picks: picks))

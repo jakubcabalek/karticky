@@ -165,7 +165,7 @@ public struct LinkedDeck: Hashable, Sendable {
             let card = entry["card"]
             guard let name = card?["oracleCard"]?["name"]?.stringValue ?? card?["displayName"]?.stringValue,
                   !cleanName(name).isEmpty else { continue }
-            let quantity = Int(entry["quantity"]?.numberValue ?? 1)
+            let quantity = entry["quantity"]?.intValue ?? 1
             guard quantity > 0 else { continue }
             let categories = entry["categories"]?.arrayValue?.compactMap(\.stringValue) ?? []
             let board: DeckBoard
@@ -184,7 +184,7 @@ public struct LinkedDeck: Hashable, Sendable {
             lines.append(DeckLine(quantity: quantity, name: cleanName(name), set: set, number: number,
                                   finish: modifier == "normal" ? .nonfoil : .foil, board: board))
         }
-        let format = json["deckFormat"]?.numberValue.flatMap { archidektFormats[Int($0)] }
+        let format = json["deckFormat"]?.intValue.flatMap { archidektFormats[$0] }
         return LinkedDeck(name: cleanName(json["name"]?.stringValue ?? ""), format: format, lines: lines)
     }
 
@@ -200,7 +200,7 @@ public struct LinkedDeck: Hashable, Sendable {
             for entry in cards.values {
                 let card = entry["card"]
                 guard let name = card?["name"]?.stringValue, !cleanName(name).isEmpty else { continue }
-                let quantity = Int(entry["quantity"]?.numberValue ?? 1)
+                let quantity = entry["quantity"]?.intValue ?? 1
                 guard quantity > 0 else { continue }
                 let finish = entry["finish"]?.stringValue?.lowercased() ?? "nonfoil"
                 let (set, number) = printing(set: card?["set"]?.stringValue, number: card?["cn"]?.stringValue)

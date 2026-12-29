@@ -135,15 +135,15 @@ public enum Edhrec {
                 guard let id = view["id"]?.stringValue, let name = view["name"]?.stringValue, !id.isEmpty, !name.isEmpty else { return nil }
                 return EdhrecCard(
                     id: id, name: name, synergy: view["synergy"]?.numberValue,
-                    decks: view["num_decks"]?.numberValue.map { Int($0) },
-                    potentialDecks: view["potential_decks"]?.numberValue.map { Int($0) }
+                    decks: view["num_decks"]?.intValue,
+                    potentialDecks: view["potential_decks"]?.intValue
                 )
             }
             guard !cards.isEmpty else { return nil }
             return EdhrecSection(tag: tag, title: titles[tag] ?? list["header"]?.stringValue ?? tag, cards: cards)
         }
         guard !sections.isEmpty else { return nil }
-        return EdhrecPage(commander: commander, decks: card?["num_decks"]?.numberValue.map { Int($0) }, sections: sections)
+        return EdhrecPage(commander: commander, decks: card?["num_decks"]?.intValue, sections: sections)
     }
 }
 

@@ -43,7 +43,7 @@ struct LibraryStoreTests {
         let store = FileLibraryStore(directory: directory)
         // Místo souboru složka: existuje, ale přečíst nejde (stejně jako soubor chráněný do odemčení).
         try FileManager.default.createDirectory(at: store.url, withIntermediateDirectories: true)
-        await #expect(throws: LibraryUnreadable.self) { try await store.load() }
+        await #expect(throws: FileUnreadable.self) { try await store.load() }
         #expect(FileManager.default.fileExists(atPath: store.url.path(percentEncoded: false)))
     }
 

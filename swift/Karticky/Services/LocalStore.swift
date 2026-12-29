@@ -9,11 +9,6 @@ protocol LibraryStore: Sendable {
     func save(_ library: Library) async throws
 }
 
-/// Knihovnu teď nejde přečíst, i když na disku je.
-struct LibraryUnreadable: Error {
-    var underlying: Error
-}
-
 /// Knihovna v `Application Support/karticky-library-v1.json` (stejný název jako klíč v AsyncStorage
 /// Expo aplikace). Zápis je atomický: rozepsaný soubor nikdy nenahradí dobrý.
 /// Jednou denně se před zápisem odloží záloha (`….backup.json`); když je hlavní soubor poškozený,
@@ -34,29 +29,9 @@ actor FileLibraryStore: LibraryStore {
     /// Chybějící soubor = prázdná knihovna (první spuštění). Poškozený soubor se odloží vedle
     /// (ať se neztratí) a načte se záloha. Soubor, který existuje, ale přečíst nejde, je chyba.
     func load() throws -> Library {
-        if let library = try read(url) { return library }
+        if let library = try readSavedFile(url, fileManager: fileManager, decode: Library.decode) { return library }
         // Hlavní soubor chybí nebo je poškozený: záloha, jinak prázdná knihovna.
-        return try read(backupURL) ?? emptyLibrary()
-    }
-
-    /// `nil` = soubor není nebo je poškozený (a byl odložen).
-    private func read(_ file: URL) throws -> Library? {
-        guard fileManager.fileExists(atPath: file.path(percentEncoded: false)) else { return nil }
-        let data: Data
-        do {
-            data = try Data(contentsOf: file)
-        } catch {
-            // Soubor tu je, ale přečíst nejde (ochrana dat před prvním odemčením, chyba disku).
-            throw LibraryUnreadable(underlying: error)
-        }
-        do {
-            return try Library.decode(data)
-        } catch {
-            let stamp = Int(Date().timeIntervalSince1970)
-            let broken = file.deletingPathExtension().appendingPathExtension("broken-\(stamp).json")
-            try? fileManager.moveItem(at: file, to: broken)
-            return nil
-        }
+        return try readSavedFile(backupURL, fileManager: fileManager, decode: Library.decode) ?? emptyLibrary()
     }
 
     func save(_ library: Library) throws {
@@ -99,7 +74,7 @@ actor MemoryLibraryStore: LibraryStore {
     func load() throws -> Library {
         if failingLoads > 0 {
             failingLoads -= 1
-            throw LibraryUnreadable(underlying: CocoaError(.fileReadNoPermission))
+            throw FileUnreadable(underlying: CocoaError(.fileReadNoPermission))
         }
         return library
     }

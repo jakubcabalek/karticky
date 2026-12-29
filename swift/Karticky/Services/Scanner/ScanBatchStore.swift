@@ -23,7 +23,7 @@ struct FileScanBatchStore: ScanBatchStore {
         file = JSONFileStore(fileName: fileName, directory: directory, sortedKeys: false)
     }
 
-    func load() -> ScanBatch? { file.read() }
+    func load() -> ScanBatch? { (try? file.load()) ?? nil }
     func save(_ batch: ScanBatch) { try? file.write(batch) }
 
     func clear() {

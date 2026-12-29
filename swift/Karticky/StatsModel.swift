@@ -16,7 +16,8 @@ struct StatsData: Codable, Hashable, Sendable {
 
 /// Kam se statistiky ukládají. V aplikaci soubor, v náhledech a testech paměť.
 protocol StatsStore: Sendable {
-    func load() async -> StatsData?
+    /// Chyba = statistiky na disku jsou, ale teď nejdou přečíst (`FileUnreadable`).
+    func load() async throws -> StatsData?
     func save(_ data: StatsData) async throws
 }
 
@@ -30,18 +31,29 @@ actor FileStatsStore: StatsStore {
         file = JSONFileStore(fileName: Self.fileName, directory: directory)
     }
 
-    func load() -> StatsData? { file.read() }
+    func load() throws -> StatsData? { try file.load() }
     func save(_ data: StatsData) throws { try file.write(data) }
 }
 
 actor MemoryStatsStore: StatsStore {
     private(set) var data: StatsData?
 
-    init(_ data: StatsData? = nil) {
+    /// Test: kolikrát ještě má načtení selhat.
+    private var failingLoads: Int
+
+    init(_ data: StatsData? = nil, failingLoads: Int = 0) {
         self.data = data
+        self.failingLoads = failingLoads
     }
 
-    func load() -> StatsData? { data }
+    func load() throws -> StatsData? {
+        if failingLoads > 0 {
+            failingLoads -= 1
+            throw FileUnreadable(underlying: CocoaError(.fileReadNoPermission))
+        }
+        return data
+    }
+
     func save(_ data: StatsData) { self.data = data }
 }
 
@@ -54,6 +66,7 @@ final class StatsModel {
     @ObservationIgnored private let store: StatsStore
     @ObservationIgnored private let clock: @Sendable () -> Date
     @ObservationIgnored private let pendingSave = SaveDebouncer()
+    @ObservationIgnored private let retry = LoadRetry()
     @ObservationIgnored var saveDelay: Duration = .milliseconds(400)
 
     init(store: StatsStore, data: StatsData? = nil, clock: @escaping @Sendable () -> Date = Date.init) {
@@ -79,8 +92,14 @@ final class StatsModel {
 
     func load() async {
         guard !isLoaded else { return }
-        if let saved = await store.load() { data = saved } else { scheduleSave() }
-        isLoaded = true
+        do {
+            if let saved = try await store.load() { data = saved } else { scheduleSave() }
+            isLoaded = true
+            retry.stop()
+        } catch {
+            // Nenačtené statistiky se neukládají (`saveNow`), odehrané hry na disku zůstanou.
+            retry.start { [weak self] in await self?.load() }
+        }
     }
 
     func change(_ update: (inout StatsData) -> Void) {
