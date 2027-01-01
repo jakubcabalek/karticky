@@ -40,6 +40,7 @@ struct DateTimeField: View {
         // V řádku seznamu by jinak ťuknutí kamkoli spustilo obě tlačítka.
         .buttonStyle(.plain)
         .accessibilityLabel(Text(name))
+        .accessibilityValue(Text(verbatim: text))
         .popover(isPresented: Binding(get: { picking == part }, set: { if !$0 { picking = nil } }),
                  arrowEdge: .top) {
             picker(part).presentationCompactAdaptation(.popover)
