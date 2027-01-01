@@ -65,7 +65,7 @@ Docs: https://docs.expo.dev/eas/index.md
 ## Kartičky release tracking
 
 - **For now there is one version.** The owner is not sharing the app yet, so every change goes straight to `main` (via a pull request with green CI). No feature switches, no separate test release. `dev` is kept equal to `main`.
-- **iPhone only (owner, 17. 11. 2026).** The web at karticky-9w4.pages.dev is frozen: no new features there. Cloudflare Pages keeps deploying because the Swift app calls `functions/api/` (shop prices).
+- **iPhone and iPad (owner: iPhone only 17. 11. 2026, iPad added 1. 1. 2027).** One SwiftUI app; layout rules in `docs/swiftui-design.md`, "iPad". The web at karticky-9w4.pages.dev is frozen: no new features there. Cloudflare Pages keeps deploying because the Swift app calls `functions/api/` (shop prices).
 - When the owner starts sharing the app, switch to the Fakturo way: new features to `dev` (dev.karticky-9w4.pages.dev) behind switches in `devFeatures.ts`, released to `main` only when the owner says so. Until then `developmentFeatures` stays empty.
 - After every deploy (web or an iPhone build), update the owner's status page "Kartičky – kde co běží" (claude.ai artifact 8gEqQT18Jz9rGXyZRV3Yyr): what changed, where it is now, and the date.
 

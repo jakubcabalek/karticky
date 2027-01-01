@@ -167,7 +167,10 @@ struct PrintingPickerScreen: View {
     // MARK: - Mřížka velkých obrázků
 
     private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: typeSize.isAccessibilitySize ? 1 : 2)
+        // Na telefonu vyjdou dva sloupce, v širším listu na iPadu tři.
+        typeSize.isAccessibilitySize
+            ? [GridItem(.flexible(), spacing: 14, alignment: .top)]
+            : [GridItem(.adaptive(minimum: 130), spacing: 14, alignment: .top)]
     }
 
     private var gridBody: some View {

@@ -35,6 +35,7 @@ struct DeckHeader: View {
     let deck: Deck
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var zoomed = false
 
     var body: some View {
@@ -84,7 +85,16 @@ struct DeckHeader: View {
                 startPoint: .leading, endPoint: .trailing
             )
             .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-            .padding(.horizontal, -20)
+            .mask {
+                // Na iPadu přechod nekončí na kraji displeje, do stran proto mizí.
+                let edge = sizeClass == .regular ? 0.0 : 1.0
+                LinearGradient(
+                    stops: [.init(color: .black.opacity(edge), location: 0), .init(color: .black, location: 0.2),
+                            .init(color: .black, location: 0.8), .init(color: .black.opacity(edge), location: 1)],
+                    startPoint: .leading, endPoint: .trailing
+                )
+            }
+            .padding(.horizontal, sizeClass == .regular ? -60 : -20)
             .padding(.top, -60)
             .accessibilityHidden(true)
         }

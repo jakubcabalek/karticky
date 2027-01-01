@@ -35,3 +35,12 @@ struct CardLayoutToolbarButton: View {
         .accessibilityLabel(Text(layout == .grid ? "Zobrazit jako seznam" : "Zobrazit velké obrázky"))
     }
 }
+
+/// Sloupce mřížky karet. Telefon má pevně tři (při velkém písmu dva, ať jde přečíst název a cena),
+/// na široké ploše iPadu se jich vejde víc a karty zůstávají podobně velké.
+func cardGridColumns(largeText: Bool, sizeClass: UserInterfaceSizeClass?) -> [GridItem] {
+    if sizeClass == .regular {
+        return [GridItem(.adaptive(minimum: largeText ? 200 : 140), spacing: 16, alignment: .top)]
+    }
+    return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: largeText ? 2 : 3)
+}

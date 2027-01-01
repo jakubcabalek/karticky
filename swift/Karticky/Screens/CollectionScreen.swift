@@ -10,6 +10,7 @@ import SwiftUI
 struct CollectionScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.priceDisplay) private var priceDisplay
     @Environment(\.appLinks) private var links
     @Environment(\.tabReselected) private var tabReselected
@@ -35,9 +36,8 @@ struct CollectionScreen: View {
         _filters = State(initialValue: filters)
     }
 
-    /// Tři sloupce, při velkém písmu dva (ať jde přečíst název a cena).
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3)
+        cardGridColumns(largeText: typeSize.isAccessibilitySize, sizeClass: sizeClass)
     }
 
     var body: some View {
@@ -74,7 +74,7 @@ struct CollectionScreen: View {
                 path = []
             }
             .scrollDismissesKeyboard(.interactively)
-            .kartickyScreenBackground()
+            .kartickyScreenBackground(width: .wide)
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showsAdd) { CollectionAddSheet() }
             .navigationDestination(for: CollectionRoute.self) { route in

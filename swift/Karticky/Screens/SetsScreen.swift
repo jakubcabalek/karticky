@@ -82,11 +82,12 @@ struct SetDetailScreen: View {
     let code: String
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var cards: [CardPrinting]?
     @State private var failed = false
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3)
+        cardGridColumns(largeText: typeSize.isAccessibilitySize, sizeClass: sizeClass)
     }
 
     var body: some View {
@@ -151,7 +152,7 @@ struct SetDetailScreen: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .kartickyScreenBackground()
+        .kartickyScreenBackground(width: .wide)
         .kartickyNavigationTitle(verbatim: code.uppercased())
         .task { await load() }
     }

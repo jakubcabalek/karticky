@@ -11,6 +11,7 @@ struct SnapshotDevice {
     let size: CGSize
     let safeArea: UIEdgeInsets
     let scale: CGFloat
+    var isPad = false
 
     static let pro = SnapshotDevice(
         name: "18-pro", size: CGSize(width: 402, height: 874),
@@ -19,6 +20,15 @@ struct SnapshotDevice {
     static let se = SnapshotDevice(
         name: "se", size: CGSize(width: 375, height: 667),
         safeArea: UIEdgeInsets(top: 20, left: 0, bottom: 0, right: 0), scale: 2
+    )
+    /// iPad Pro 13": snímek má 2064 × 2752 bodů, přesně jak ho chce App Store.
+    static let padPortrait = SnapshotDevice(
+        name: "ipad-13", size: CGSize(width: 1032, height: 1376),
+        safeArea: UIEdgeInsets(top: 32, left: 0, bottom: 20, right: 0), scale: 2, isPad: true
+    )
+    static let padLandscape = SnapshotDevice(
+        name: "ipad-13-sirka", size: CGSize(width: 1376, height: 1032),
+        safeArea: UIEdgeInsets(top: 32, left: 0, bottom: 20, right: 0), scale: 2, isPad: true
     )
 }
 
@@ -29,10 +39,10 @@ enum SnapshotVariant: CaseIterable {
     var largeText: Bool { self == .lightLarge || self == .darkLarge }
     var name: String { [isDark ? "dark" : "light", largeText ? "accessibility3" : "standard"].joined(separator: "-") }
 
-    func traits(scale: CGFloat) -> UITraitCollection {
+    func traits(scale: CGFloat, isPad: Bool = false) -> UITraitCollection {
         UITraitCollection {
-            $0.userInterfaceIdiom = .phone
-            $0.horizontalSizeClass = .compact
+            $0.userInterfaceIdiom = isPad ? .pad : .phone
+            $0.horizontalSizeClass = isPad ? .regular : .compact
             $0.verticalSizeClass = .regular
             $0.displayScale = scale
             // sRGB, 8 bitů na kanál: s širokým gamutem má snímek 16 bitů a třikrát až čtyřikrát větší soubor.

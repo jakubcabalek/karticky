@@ -23,6 +23,12 @@ struct LifeScreen: View {
     /// Krátké potvrzení, že se výsledek zapsal do Statistik.
     @State private var recorded = false
     @State private var film: OpenFilm?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Tvar plochy s panely, podle něj se kreslí obrázky v Rozložení stolu.
+    @State private var tableShape = TableShape.phone
+
+    /// Velký displej (iPad): větší ovládání i písmo v panelech, ať je čtou všichni kolem stolu.
+    private var isLarge: Bool { sizeClass == .regular }
 
     enum GameSheet: String, Identifiable {
         case dice, setup
@@ -54,16 +60,19 @@ struct LifeScreen: View {
                 }
             }
         }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            tableShape = isLarge ? TableShape(size) : .phone
+        }
         .padding(6)
         .background(Color(hex: 0x050608).ignoresSafeArea())
-        .overlay { centerControls }
+        .overlay { centerControls.scaleEffect(isLarge ? 1.3 : 1) }
         .overlay(alignment: .center) {
             if game.winner != nil {
                 Button { film = OpenFilm(model.log) } label: {
                     Label("Film hry", systemImage: "play.rectangle.fill").font(.subheadline.weight(.bold)).frame(height: 44)
                 }
                 .buttonStyle(GoldButtonStyle(cornerRadius: 22, horizontalPadding: 18))
-                .offset(y: 58)
+                .offset(y: isLarge ? 74 : 58)
                 .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
@@ -86,18 +95,18 @@ struct LifeScreen: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 24)
                     // Pod tlačítkem Film hry; se shrnutím kurzů je štítek vyšší.
-                    .offset(y: oddsSummary == nil ? 104 : 128)
+                    .offset(y: (oddsSummary == nil ? 104 : 128) + (isLarge ? 20 : 0))
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
                     .allowsHitTesting(false)
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .dynamicTypeSize((isLarge ? DynamicTypeSize.xxLarge : .xSmall)...DynamicTypeSize.xxLarge)
         // Hra je vždy „noční stůl“: tmavé panely i ve světlém režimu.
         .environment(\.colorScheme, .dark)
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .dice: DiceSheet(random: model.random)
-            case .setup: GameSetupSheet()
+            case .setup: GameSetupSheet().environment(\.tableShape, tableShape)
             }
         }
         .fullScreenCover(item: $film) { GameFilmScreen(film: $0.film) }

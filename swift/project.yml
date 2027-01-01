@@ -37,6 +37,7 @@ targets:
       GENERATE_INFOPLIST_FILE: YES
       PRODUCT_BUNDLE_IDENTIFIER: com.jakubcabalek.karticky.ui
       DEVELOPMENT_TEAM: NL96UW5HVB
+      TARGETED_DEVICE_FAMILY: '1,2'
       SWIFT_VERSION: '6.0'
       SWIFT_EMIT_LOC_STRINGS: YES
   Karticky:
@@ -71,15 +72,19 @@ targets:
         DEVELOPMENT_TEAM: NL96UW5HVB
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        # Telefon jen na výšku; iPad jakkoli natočený a v okně libovolné velikosti.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+          UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         INFOPLIST_KEY_CFBundleDisplayName: Kartičky
-        INFOPLIST_KEY_NSCameraUsageDescription: Fotoaparátem Kartičky přečtou karty, které naskenuješ do sbírky nebo vyfotíš na stole a v ruce. Obraz neopustí telefon.
+        INFOPLIST_KEY_NSCameraUsageDescription: Fotoaparátem Kartičky přečtou karty, které naskenuješ do sbírky nebo vyfotíš na stole a v ruce. Obraz neopustí zařízení.
         # „Uložit obrázek“ ve sdílení balíčku (ShareLink s obrázkem) bez tohoto klíče aplikaci shodí.
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Kartičky uloží obrázek balíčku nebo video ze hry do tvých Fotek.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Config/Cloud.plist
-        TARGETED_DEVICE_FAMILY: '1'
+        TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_VERSION: '6.0'
         SWIFT_EMIT_LOC_STRINGS: YES
         ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -108,7 +113,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_FILE: KartickyWidget/Info.plist
         GENERATE_INFOPLIST_FILE: YES
-        TARGETED_DEVICE_FAMILY: '1'
+        TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_VERSION: '6.0'
         SWIFT_EMIT_LOC_STRINGS: YES
         SKIP_INSTALL: YES

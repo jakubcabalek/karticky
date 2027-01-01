@@ -133,6 +133,8 @@ struct CardZoomView: View {
 
     private var image: some View {
         CardImage(url: card.imageNormal ?? card.imageSmall, name: card.name, colors: ManaColor.from(card.colors))
+            // Na iPadu by karta přes celou šířku byla vyšší než displej.
+            .frame(maxWidth: 480)
             .frame(maxWidth: .infinity)
             .scaleEffect(scale)
             .zIndex(1)
@@ -189,6 +191,7 @@ struct LoadingCardZoomView: View {
                     VStack(spacing: 16) {
                         ScreenHeader(verbatim: name, compact: true)
                         CardImage(url: imageURL, name: name)
+                            .frame(maxWidth: 480)
                             .frame(maxWidth: .infinity)
                             .accessibilityLabel(name)
                         if failed {

@@ -27,6 +27,7 @@ struct GameHubScreen: View {
     /// Rozdělaný draft a booster: řádek pak nabízí pokračování.
     @State private var draftWaits = false
     @State private var boosterCards = 0
+    @State private var hasColumns = false
 
     private enum Route: Hashable {
         case odds, combat, win, rules, stats
@@ -44,63 +45,20 @@ struct GameHubScreen: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ScreenHeader("Hra") { ProfileButton() }
                     GameHubHero(game: model.game) { counter = $0 }
-                    Ornament("U stolu").padding(.top, 4)
-                    HubPanel {
-                        NavigationLink(value: Route.combat) {
-                            HubRowLabel(
-                                "Vyfotit boj", detail: "Jak boj dopadne: vyfoť stůl, nebo ho zadej ručně",
-                                systemImage: "camera.viewfinder", tint: .kartickyAccent
-                            )
-                        }
-                        NavigationLink(value: Route.win) {
-                            HubRowLabel(
-                                "Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy",
-                                tint: .kartickyWarning
-                            )
-                        }
-                        HubRow(
-                            "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
-                            tint: ManaColor.blue.color
-                        ) { showsDice = true }
-                        NavigationLink(value: Route.rules) {
-                            HubRowLabel(
-                                "Pravidla", detail: "Pojmy česky a jak se potkají dvě karty", systemImage: "book.closed",
-                                tint: ManaColor.black.color
-                            )
-                        }
-                    }
-                    Ornament("Před hrou a po hře").padding(.top, 4)
-                    HubPanel {
-                        NavigationLink(value: Route.odds) {
-                            HubRowLabel(
-                                "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
-                                systemImage: "chart.line.uptrend.xyaxis", tint: .kartickyPositive
-                            )
-                        }
-                        NavigationLink(value: Route.stats) {
-                            HubRowLabel(
-                                "Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill",
-                                tint: ManaColor.blue.color
-                            )
-                        }
-                        HubRow(
-                            boosterCards > 0 ? "Pokračovat v boosteru" : "Otevřít booster", detail: boosterDetail,
-                            systemImage: "sparkles", tint: .kartickyWarning
-                        ) { openingBooster = true }
-                        if ReleaseFeatures.draft {
-                            HubRow(
-                                draftWaits ? "Pokračovat v draftu" : "Draft",
-                                detail: draftWaits ? "Rozehraný draft čeká, kde jsi skončil" : "Ty a sedm botů, tři boostery",
-                                systemImage: "square.stack.3d.up.fill", tint: ManaColor.green.color
-                            ) { drafting = true }
-                        }
+                    // Na iPadu vedle sebe, na telefonu pod sebou.
+                    let layout = hasColumns
+                        ? AnyLayout(HStackLayout(alignment: .top, spacing: 20)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+                    layout {
+                        VStack(alignment: .leading, spacing: 14) { atTheTable }
+                        VStack(alignment: .leading, spacing: 14) { aroundTheGame }
                     }
                 }
+                .onGeometryChange(for: Bool.self) { $0.size.width >= 640 } action: { hasColumns = $0 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)
             }
             .scrollPosition($scroll)
-            .kartickyScreenBackground()
+            .kartickyScreenBackground(width: .medium)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
@@ -133,6 +91,63 @@ struct GameHubScreen: View {
             guard !drafting, !openingBooster else { return }
             draftWaits = FileManager.default.fileExists(atPath: JSONFileStore<DraftModel.Saved>.draft.url.path)
             boosterCards = FileScanBatchStore(fileName: FileScanBatchStore.boosterFileName).load()?.cardCount ?? 0
+        }
+    }
+
+    @ViewBuilder private var atTheTable: some View {
+        Ornament("U stolu").padding(.top, 4)
+        HubPanel {
+            NavigationLink(value: Route.combat) {
+                HubRowLabel(
+                    "Vyfotit boj", detail: "Jak boj dopadne: vyfoť stůl, nebo ho zadej ručně",
+                    systemImage: "camera.viewfinder", tint: .kartickyAccent
+                )
+            }
+            NavigationLink(value: Route.win) {
+                HubRowLabel(
+                    "Najdi výhru", detail: "Ze stolu a z ruky, ještě v tomhle tahu", systemImage: "trophy",
+                    tint: .kartickyWarning
+                )
+            }
+            HubRow(
+                "Kostky a mince", detail: "k4 až k100, mince a planární kostka", systemImage: "dice",
+                tint: ManaColor.blue.color
+            ) { showsDice = true }
+            NavigationLink(value: Route.rules) {
+                HubRowLabel(
+                    "Pravidla", detail: "Pojmy česky a jak se potkají dvě karty", systemImage: "book.closed",
+                    tint: ManaColor.black.color
+                )
+            }
+        }
+    }
+
+    @ViewBuilder private var aroundTheGame: some View {
+        Ornament("Před hrou a po hře").padding(.top, 4)
+        HubPanel {
+            NavigationLink(value: Route.odds) {
+                HubRowLabel(
+                    "Kdo dneska vyhraje?", detail: "Šance všech u stolu a tipy před hrou",
+                    systemImage: "chart.line.uptrend.xyaxis", tint: .kartickyPositive
+                )
+            }
+            NavigationLink(value: Route.stats) {
+                HubRowLabel(
+                    "Statistiky her", detail: Text(verbatim: statsDetail), systemImage: "chart.bar.fill",
+                    tint: ManaColor.blue.color
+                )
+            }
+            HubRow(
+                boosterCards > 0 ? "Pokračovat v boosteru" : "Otevřít booster", detail: boosterDetail,
+                systemImage: "sparkles", tint: .kartickyWarning
+            ) { openingBooster = true }
+            if ReleaseFeatures.draft {
+                HubRow(
+                    draftWaits ? "Pokračovat v draftu" : "Draft",
+                    detail: draftWaits ? "Rozehraný draft čeká, kde jsi skončil" : "Ty a sedm botů, tři boostery",
+                    systemImage: "square.stack.3d.up.fill", tint: ManaColor.green.color
+                ) { drafting = true }
+            }
         }
     }
 

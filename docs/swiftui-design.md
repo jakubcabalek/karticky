@@ -57,6 +57,19 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
   - Ptáme se jen na to, co nejde vrátit. Smazaná karta se neptá, hlášení nabízí *Vrátit*.
 - **Stavy:** prázdná obrazovka vždy nabízí další krok, chyba *Zkusit znovu* a řekne, co se nepovedlo. Dokud se knihovna nenačte, netvrdíme, že je prázdná (`LibraryStatusView`).
 
+## iPad
+
+Od 1. 1. 2027 běží stejná aplikace i na iPadu (Jakub: „udělej verzi pro ipad“), ve všech natočeních i v okně. Není to druhá aplikace ani jiný vzhled, jen se jinak skládá:
+
+- **Rozhoduje šířka, ne typ zařízení** (`horizontalSizeClass`, u sloupců naměřená šířka). Úzké okno na iPadu vypadá jako telefon.
+- **Postranní lišta** (`AppSideRail`) místo spodní: záložky nahoře, Skenovat dole. ⌘1 až ⌘4 přepíná záložky.
+- **Obsah se neroztahuje od kraje ke kraji.** `kartickyScreenBackground(width:)` ho drží uprostřed: `.readable` (výchozí: seznamy, formuláře, text), `.medium` (Hra), `.wide` (mřížky karet a dva sloupce). Pozadí jde do krajů.
+- **Mřížky** (`cardGridColumns`) přidávají sloupce, karty zůstávají podobně velké. Balíčky jsou vedle sebe.
+- **Detail karty a balíčku** (`SidePaneLayout`): vlevo karta nebo hlavička balíčku a stojí na místě, vpravo obsah.
+- **Počítadlo** vyplní celý displej i na šířku, ovládání a štítky jsou větší; obrázky v Rozložení stolu mají tvar iPadu (`tableShape`).
+- **Kamera** se otáčí s rozhraním. Když ji systém v děleném okně vypne, obrazovka to řekne.
+- **Texty:** kde se mluví o „telefonu“ jako o tomhle zařízení, má `Localizable.xcstrings` variantu pro iPad.
+
 ## Obrazovky
 
 - **Sbírka:** titulek, karta „Hodnota pokladu“ (Kč, změna za týden, graf 30 dní), Seznamy jako kapsle (Vše, šanony, Na výměnu, Chci s odznakem „3 zlevnily“, Bulk), mřížka karet po 3 (jméno, počet a foil, cena v Kč).
@@ -86,4 +99,4 @@ Rozdělení (přepracováno 21. 12. 2026, „zamysli se nad strukturou všech me
 
 ## Snapshoty
 
-Každá obrazovka s mock daty: tmavý a světlý režim, iPhone 18 Pro, nejmenší iPhone, accessibility3. Referenční PNG v `swift/KartickyTests/__Snapshots__`.
+Každá obrazovka s mock daty: tmavý a světlý režim, iPhone 18 Pro, nejmenší iPhone, accessibility3. Hlavní obrazovky i na iPadu 13" na výšku a na šířku (`PadSnapshots`). Referenční PNG v `swift/KartickyTests/__Snapshots__`.

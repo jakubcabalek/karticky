@@ -1,6 +1,190 @@
 {
   "sourceLanguage": "cs",
   "strings": {
+    "Karty i balíčky zůstaly uložené v telefonu, nic se nesmazalo. Zkusíme to znovu, až se do aplikace vrátíš.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Karty i balíčky zůstaly uložené v iPadu, nic se nesmazalo. Zkusíme to znovu, až se do aplikace vrátíš."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Karty i balíčky zůstaly uložené v telefonu, nic se nesmazalo. Zkusíme to znovu, až se do aplikace vrátíš."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Každý tah má stejný limit. Po vypršení telefon zapípá a počítá čas navíc, tah ukončuje hráč sám.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Každý tah má stejný limit. Po vypršení iPad zapípá a počítá čas navíc, tah ukončuje hráč sám."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Každý tah má stejný limit. Po vypršení telefon zapípá a počítá čas navíc, tah ukončuje hráč sám."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Jeden odpočet pro celý stůl. Po vypršení telefon zapípá a počítá čas navíc.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeden odpočet pro celý stůl. Po vypršení iPad zapípá a počítá čas navíc."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Jeden odpočet pro celý stůl. Po vypršení telefon zapípá a počítá čas navíc."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Zvýrazněné místo jsi ty, čárka ukazuje, kde kdo sedí. Telefon si pamatuje rozložení pro každý počet hráčů.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zvýrazněné místo jsi ty, čárka ukazuje, kde kdo sedí. iPad si pamatuje rozložení pro každý počet hráčů."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Zvýrazněné místo jsi ty, čárka ukazuje, kde kdo sedí. Telefon si pamatuje rozložení pro každý počet hráčů."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Majitel tohoto telefonu": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Majitel tohoto iPadu"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Majitel tohoto telefonu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Rozehraná hra na tomhle telefonu se nahradí hrou ze stolu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Rozehraná hra na tomhle iPadu se nahradí hrou ze stolu."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Rozehraná hra na tomhle telefonu se nahradí hrou ze stolu."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Hra na tomhle telefonu zůstane, jak je, dál se počítá jen tady.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hra na tomhle iPadu zůstane, jak je, dál se počítá jen tady."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Hra na tomhle telefonu zůstane, jak je, dál se počítá jen tady."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Ostatní u stolu pak v Kartičkách otevřou Hru → Sdílet stůl a připojí se. Platí hra, která je teď na tomhle telefonu.": {
+      "extractionState": "manual",
+      "localizations": {
+        "cs": {
+          "variations": {
+            "device": {
+              "ipad": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ostatní u stolu pak v Kartičkách otevřou Hru → Sdílet stůl a připojí se. Platí hra, která je teď na tomhle iPadu."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Ostatní u stolu pak v Kartičkách otevřou Hru → Sdílet stůl a připojí se. Platí hra, která je teď na tomhle telefonu."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "1 · Herní pojmy": {},
     "2 · Části karty": {},
     "3 · Typy karet": {},

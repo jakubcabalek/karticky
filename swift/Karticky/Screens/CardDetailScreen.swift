@@ -30,7 +30,7 @@ struct CardDetailScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            SidePaneLayout {
                 Button { zoomed = true } label: {
                     CardImage(url: card.imageNormal ?? card.imageSmall, name: card.name, colors: ManaColor.from(card.colors))
                         .frame(maxWidth: 260)
@@ -46,6 +46,7 @@ struct CardDetailScreen: View {
                     actions
                 }
                 AddToDeckButton(card: card, finish: ownedKey.map { $0.wrappedValue.hasSuffix(":foil") } == true ? .foil : .nonfoil)
+            } main: {
                 CardDeckUsageSection(card: card)
                 KartickySegmented(selection: $tab, options: [(.rules, "Jak funguje"), (.versions, "Verze a ceny")])
                     .accessibilityLabel("Část detailu")
@@ -63,7 +64,7 @@ struct CardDetailScreen: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .kartickyScreenBackground()
+        .kartickyScreenBackground(width: .wide)
         // Jméno je velké pod kartou; v liště jen tlačítka (jeden titulek na obrazovku).
         .kartickyNavigationTitle(verbatim: card.printedName ?? card.name)
         .sensoryFeedback(.success, trigger: addedCount)
