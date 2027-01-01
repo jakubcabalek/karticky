@@ -6,7 +6,7 @@ Agenti si nic nepamatují mezi sezeními. Tady je, kde se skončilo. Na začátk
 
 | Agent | Větev | Co | Stav |
 | --- | --- | --- | --- |
-| Claude | `claude/project-thread-buxc8c` | Verze pro iPad: postranní lišta, šířka obsahu, dva sloupce, počítadlo a kamera na šířku (`ScreenWidth.swift`, `AppSideRail`, `PadSnapshots`) | Přeloženo, simulátory iPad 13" a 11" projité a snímky nahrané na Macu (`claude/ipad-mac`, obrázky v `docs/ipad/`); zbývá kamera a sdílení na skutečném iPadu |
+| Claude | `claude/project-thread-buxc8c` | Verze pro iPad: postranní lišta, šířka obsahu, dva sloupce, počítadlo a kamera na šířku (`ScreenWidth.swift`, `AppSideRail`, `PadSnapshots`) | Přeloženo, simulátory iPad 13" a 11" projité a snímky nahrané na Macu (`claude/ipad-mac`, obrázky v `docs/ipad/`); Zapsat hru: datum se neusekne (`DateTimeField`); zbývá kamera a sdílení na skutečném iPadu |
 | Claude | `claude/project-thread-pro9ay` | Příprava na App Store: verze 1.0.0, manifesty soukromí (`PrivacyInfo.xcprivacy`), obrazovka O aplikaci (`AboutScreen.swift`), stránky `public/soukromi.html` a `public/podpora.html` | PR 188, zkontrolováno na Macu, čeká na sloučení |
 | Claude | `claude/project-thread-wwodu6` | Výběr rozložení stolu a mého místa v počítadle (`TableLayoutScreen`, `KartickyCore/Life/TableLayout.swift`), stojí na časovači | Přeloženo, snímky a simulátor zkontrolované na Macu |
 | Claude | `claude/project-thread-s4ljs4` | Časovač do hry: limit na tah nebo na celou hru, pauza, i u sdíleného stolu (`KartickyCore/Life/GameTimer.swift`, testy `GameTimerTests`; `Screens/Game/GameTimerViews.swift`) | PR, přeloženo a snímky nahrané na Macu |
