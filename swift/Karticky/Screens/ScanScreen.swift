@@ -158,7 +158,9 @@ struct ScanScreen: View {
                 message("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
             }
             if cameraBlocked {
-                message(String(localized: "Kamera teď nejde. Otevři Kartičky přes celý displej a zavři ostatní aplikace, které ji používají."))
+                message(String(
+                    localized: "Kamera teď nejde. Otevři Kartičky přes celý displej a zavři ostatní aplikace, které ji používají."
+                ))
             }
             if let photos {
                 HStack(spacing: 8) {

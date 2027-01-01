@@ -84,7 +84,13 @@ struct DeckHeader: View {
                 colors: gradientColors.map { $0.color.opacity(0.3) },
                 startPoint: .leading, endPoint: .trailing
             )
-            .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+            .mask(LinearGradient(
+                // Na iPadu (i v úzkém okně) přechod nezačíná u kraje displeje, mizí proto i nahoru.
+                stops: sizeClass == .regular || UIDevice.current.userInterfaceIdiom == .pad
+                    ? [.init(color: .clear, location: 0), .init(color: .black, location: 0.35), .init(color: .clear, location: 1)]
+                    : [.init(color: .black, location: 0), .init(color: .clear, location: 1)],
+                startPoint: .top, endPoint: .bottom
+            ))
             .mask {
                 // Na iPadu přechod nekončí na kraji displeje, do stran proto mizí.
                 let edge = sizeClass == .regular ? 0.0 : 1.0

@@ -103,7 +103,8 @@ struct LifeScreen: View {
         .dynamicTypeSize((isLarge ? DynamicTypeSize.xxLarge : .xSmall)...DynamicTypeSize.xxLarge)
         // Hra je vždy „noční stůl“: tmavé panely i ve světlém režimu.
         .environment(\.colorScheme, .dark)
-        .sheet(item: $sheet) { sheet in
+        // Tvar stolu se musí přečíst tady: stav čtený jen uvnitř listu by po otočení iPadu zůstal starý.
+        .sheet(item: $sheet) { [tableShape] sheet in
             switch sheet {
             case .dice: DiceSheet(random: model.random)
             case .setup: GameSetupSheet().environment(\.tableShape, tableShape)

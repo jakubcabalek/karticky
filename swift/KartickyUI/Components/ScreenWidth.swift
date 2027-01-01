@@ -47,23 +47,38 @@ public struct SidePaneLayout<Side: View, Main: View>: View {
         // Stejné podstromy v obou rozloženích: otočení iPadu nezahodí stav (spočítanou simulaci).
         let layout = isWide
             ? AnyLayout(HStackLayout(alignment: .top, spacing: 32)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 18))
-        let pins = isWide
         layout {
             VStack(alignment: .leading, spacing: 18) { side }
                 .frame(width: isWide ? 340 : nil)
-                .visualEffect { content, proxy in
-                    content.offset(y: pins ? Self.pinnedOffset(proxy) : 0)
-                }
+                .modifier(PinnedColumn(pins: isWide))
             VStack(alignment: .leading, spacing: 18) { main }
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.threshold } action: { isWide = $0 }
     }
+}
+
+/// Sloupec, který při posouvání zůstává nahoře na displeji.
+private struct PinnedColumn: ViewModifier {
+    let pins: Bool
+
+    /// Telefon sloupce nemá a samotný `visualEffect` by mu text posunul o bod displeje. Rozhoduje zařízení,
+    /// ne šířka: větev se tak za běhu nezmění a otočení iPadu nezahodí stav sloupce.
+    private static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+
+    func body(content: Content) -> some View {
+        if Self.isPad {
+            let pins = pins
+            content.visualEffect { content, proxy in content.offset(y: pins ? Self.offset(proxy) : 0) }
+        } else {
+            content
+        }
+    }
 
     /// O kolik sloupec posunout, aby zůstal nahoře. Vyšší než displej se posouvá s obsahem, jinak by
     /// na jeho spodek nešlo dojet.
-    private nonisolated static func pinnedOffset(_ proxy: GeometryProxy) -> CGFloat {
+    private nonisolated static func offset(_ proxy: GeometryProxy) -> CGFloat {
         guard let visible = proxy.bounds(of: .scrollView(axis: .vertical)), proxy.size.height <= visible.height else { return 0 }
         return max(0, visible.minY)
     }
