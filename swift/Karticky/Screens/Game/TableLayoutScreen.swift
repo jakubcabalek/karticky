@@ -7,15 +7,43 @@ extension TableSeatings {
     static let storageKey = "tableSeatings"
 }
 
+/// Poměr stran displeje s počítadlem. Telefon leží na výšku, iPad může i na šířku a obrázek
+/// stolu musí vypadat stejně jako stůl.
+struct TableShape: Equatable {
+    /// Šířka ku výšce; `nil` = telefon.
+    private let ratio: CGFloat?
+
+    static let phone = TableShape(ratio: nil)
+
+    private init(ratio: CGFloat?) { self.ratio = ratio }
+
+    init(_ size: CGSize) {
+        self.init(ratio: size.height > 0 ? (size.width / size.height * 100).rounded() / 100 : nil)
+    }
+
+    /// Velikost obrázku: telefon přesně `phone`, jinak co největší do `box`.
+    func size(phone: CGSize, box: CGSize) -> CGSize {
+        guard let ratio else { return phone }
+        let width = min(box.width, box.height * ratio)
+        return CGSize(width: width, height: width / ratio)
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var tableShape = TableShape.phone
+}
+
 /// Rozložení stolu v Nastavení hry: malý obrázek stolu a kdo kde sedí.
 struct TableLayoutRow: View {
     let seating: TableSeating
     let me: Int
+    @Environment(\.tableShape) private var shape
 
     var body: some View {
+        let size = shape.size(phone: CGSize(width: 24, height: 40), box: CGSize(width: 34, height: 40))
         HStack(spacing: 12) {
             TableDiagram(layout: seating.layout, mySeat: seating.seat(me: me), spacing: 2)
-                .frame(width: 24, height: 40)
+                .frame(width: size.width, height: size.height)
                 .frame(width: 34)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -36,6 +64,7 @@ struct TableLayoutScreen: View {
     @Environment(StatsModel.self) private var stats
     @Environment(SharedTable.self) private var sharedTable: SharedTable?
     @AppStorage(TableSeatings.storageKey) private var seatings = TableSeatings()
+    @Environment(\.tableShape) private var shape
 
     var body: some View {
         let count = model.game.players.count
@@ -85,7 +114,8 @@ struct TableLayoutScreen: View {
 
     /// Telefon na stole se jmény hráčů, jak je uvidí v počítadle.
     private func table(_ seating: TableSeating) -> some View {
-        GeometryReader { proxy in
+        let size = shape.size(phone: CGSize(width: 176, height: 340), box: CGSize(width: 340, height: 340))
+        return GeometryReader { proxy in
             ZStack {
                 ForEach(seating.layout.spots(in: proxy.size, spacing: 4)) { spot in
                     let index = seating.player(at: spot.seat, me: me)
@@ -108,7 +138,7 @@ struct TableLayoutScreen: View {
             }
         }
         .padding(6)
-        .frame(width: 176, height: 340)
+        .frame(width: size.width, height: size.height)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: 0x050608)))
         .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
     }
@@ -130,13 +160,14 @@ struct TableLayoutScreen: View {
     }
 
     private func option(_ layout: TableLayout, isSelected: Bool, mySeat: Int) -> some View {
-        Button {
+        let size = shape.size(phone: CGSize(width: 48, height: 84), box: CGSize(width: 64, height: 84))
+        return Button {
             guard !isSelected else { return }
             // Nové rozložení mě posadí dolů, do čela; jiné místo se vybere ťuknutím nahoře.
             withAnimation(.snappy) { seatings.choose(layout, mySeat: 0) }
         } label: {
             TableDiagram(layout: layout, mySeat: mySeat, spacing: 3)
-                .frame(width: 48, height: 84)
+                .frame(width: size.width, height: size.height)
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity)
                 .overlay {

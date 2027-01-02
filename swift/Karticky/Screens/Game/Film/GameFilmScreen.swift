@@ -40,7 +40,8 @@ struct GameFilmScreen: View {
             }
             .buttonStyle(.plain)
             player
-            shareButton
+            // Na iPadu by se tlačítko roztáhlo přes celý displej.
+            shareButton.frame(maxWidth: 560)
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 12)

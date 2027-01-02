@@ -14,6 +14,9 @@ struct BoosterOpeningScreen: View {
     @State private var booster: BoosterOpeningModel
     @State private var showsSummary: Bool
     @State private var torch = false
+    /// iPad kameru v děleném okně vypne, dokud aplikace není sama na displeji.
+    @State private var cameraBlocked = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
     /// Trefa, která se právě odhaluje přes celou obrazovku.
     @State private var hit: ScanItem?
     /// Karty, které už se jednou odhalily (oprava karty je znovu neodhaluje).
@@ -133,7 +136,8 @@ struct BoosterOpeningScreen: View {
                 onTorchUnavailable: {
                     torch = false
                     scan.showHint("Svítilna teď nejde zapnout")
-                }
+                },
+                onBlocked: { cameraBlocked = $0 }
             )
             .ignoresSafeArea()
             .accessibilityHidden(true)
@@ -205,9 +209,9 @@ struct BoosterOpeningScreen: View {
 
     private var frame: some View {
         ScanFrame()
-            .frame(maxWidth: 230, maxHeight: 320)
+            .frame(maxWidth: sizeClass == .regular ? 400 : 230, maxHeight: sizeClass == .regular ? 557 : 320)
             .overlay {
-                if scan.cameraDenied { deniedText }
+                if scan.cameraDenied { deniedText } else if cameraBlocked { blockedText }
             }
             .overlay(alignment: .bottom) {
                 if scan.isIdentifying { ProgressView().tint(Color.kartickyAccentFill).padding(.bottom, 16) }
@@ -217,6 +221,14 @@ struct BoosterOpeningScreen: View {
 
     private var deniedText: some View {
         Text("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
+            .font(.subheadline)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(Color.white)
+            .padding()
+    }
+
+    private var blockedText: some View {
+        Text("Kamera teď nejde. Otevři Kartičky přes celý displej a zavři ostatní aplikace, které ji používají.")
             .font(.subheadline)
             .multilineTextAlignment(.center)
             .foregroundStyle(Color.white)
@@ -258,6 +270,7 @@ struct BoosterOpeningScreen: View {
                 .fill(Color(hex: 0x101217, opacity: 0.92))
                 .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         }
+        .frame(maxWidth: 620)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
         .animation(.spring(duration: 0.3), value: scan.lastItem?.id)

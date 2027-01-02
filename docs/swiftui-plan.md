@@ -12,7 +12,7 @@ Swift píše agent s Xcode na Macu (Codex nebo Claude Code), Claude v cloudu nav
 
 ## 1. Cíl a hranice
 
-- **Jen iPhone.** Žádný iPad, Android ani nové funkce na webu.
+- **iPhone a iPad** (iPad od 1. 1. 2027). Žádný Android ani nové funkce na webu.
 - **Web se zmrazí.** karticky-9w4.pages.dev zůstane s poslední Expo verzí, nic nového tam nepřibude. Cloudflare Pages se dál nasazuje kvůli serverovým funkcím v `functions/api/` (ceny z českých e-shopů), které volá i Swift aplikace.
 - **Stejné bundle id `com.jakubcabalek.karticky`.** Swift verze je aktualizace dnešní aplikace v TestFlightu (buildy Expo skončily na 3, Swift začíná od 100). Verze 0.2.0, od vydání v App Storu 1.0.0.
 - **Data se nemění.** Knihovna má stejný JSON jako `Library` v `cardData.ts` (sbírka, wishlist, balíčky, `deleted`, `pricesUpdatedAt`), stejná tabulka `library_data` v Supabase. Neznámá pole přežijí načtení a uložení.
@@ -104,7 +104,7 @@ Build do TestFlightu jde udělat po kterékoli fázi (`scripts/testflight.sh`), 
 
 ## 7. Co se nedělá (zatím)
 
-iPad, Android, web, widgety, push upozornění na zlevnění (jen v aplikaci jako dnes), sdílení balíčků odkazem.
+Android, web, widgety, push upozornění na zlevnění (jen v aplikaci jako dnes), sdílení balíčků odkazem.
 
 ## 8. Jak ověřit, že Swift počítá stejně
 

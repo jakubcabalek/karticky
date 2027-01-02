@@ -40,9 +40,10 @@ struct DeckDetailScreen: View {
         let stats = deckStats(deck)
         let missing = missingForDeck(deck, model.library.collection)
         return ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            SidePaneLayout {
                 DeckHeader(deck: deck)
                 tiles(deck, stats: stats, missing: missing)
+            } main: {
                 tabPicker
                 // Všechny záložky přes sebe; vidět je jen vybraná, ostatní mají nulovou výšku.
                 // Navštívené zůstanou ve stromu, takže spočítaná simulace se přepnutím neztratí.
@@ -56,7 +57,7 @@ struct DeckDetailScreen: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .kartickyScreenBackground()
+        .kartickyScreenBackground(width: .wide)
         .kartickyNavigationTitle(verbatim: deck.name)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { toolbar(deck) }

@@ -47,6 +47,7 @@ struct DecksScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.appLinks) private var links
     @Environment(\.tabReselected) private var tabReselected
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var path: [DeckRoute]
     @State private var creating = false
@@ -97,20 +98,13 @@ struct DecksScreen: View {
                         if !decks.isEmpty {
                             Ornament(verbatim: "\(kind == .physical ? "Mám doma" : "Online návrhy") · \(decks.count)")
                                 .padding(.top, 4)
-                            ForEach(decks) { deck in
-                                NavigationLink(value: DeckRoute.deck(deck.id)) {
-                                    DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
+                            if sizeClass == .regular {
+                                // iPad: balíčky vedle sebe.
+                                LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 14, alignment: .top)], spacing: 14) {
+                                    rows(decks)
                                 }
-                                .buttonStyle(.plain)
-                                .contextMenu {
-                                    Button(
-                                        kind == .physical ? "Přesunout do online návrhů" : "Mám ho doma",
-                                        systemImage: kind == .physical ? "cloud" : "house"
-                                    ) {
-                                        model.setDeckKind(deck.id, to: kind == .physical ? .online : .physical)
-                                    }
-                                    Button("Smazat balíček", systemImage: "trash", role: .destructive) { deleting = deck }
-                                }
+                            } else {
+                                rows(decks)
                             }
                         }
                     }
@@ -123,7 +117,7 @@ struct DecksScreen: View {
                 if path.isEmpty { withAnimation { scroll.scrollTo(edge: .top) } }
                 path = []
             }
-            .kartickyScreenBackground()
+            .kartickyScreenBackground(width: .wide)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: DeckRoute.self) { route in
                 switch route {
@@ -152,6 +146,24 @@ struct DecksScreen: View {
                 Button("Smazat balíček", role: .destructive) { model.deleteDeck(deck.id) }
             } message: { _ in
                 Text("Karty ve sbírce zůstanou.")
+            }
+        }
+    }
+
+    private func rows(_ decks: [Deck]) -> some View {
+        ForEach(decks) { deck in
+            NavigationLink(value: DeckRoute.deck(deck.id)) {
+                DeckRow(deck: DeckSummary(deck: deck, collection: model.library.collection))
+            }
+            .buttonStyle(.plain)
+            .contextMenu {
+                Button(
+                    deck.kind == .physical ? "Přesunout do online návrhů" : "Mám ho doma",
+                    systemImage: deck.kind == .physical ? "cloud" : "house"
+                ) {
+                    model.setDeckKind(deck.id, to: deck.kind == .physical ? .online : .physical)
+                }
+                Button("Smazat balíček", systemImage: "trash", role: .destructive) { deleting = deck }
             }
         }
     }

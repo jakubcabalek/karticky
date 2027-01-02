@@ -14,6 +14,9 @@ struct ScanScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var scan: ScanController
     @State private var torch = false
+    /// iPad kameru v děleném okně vypne, dokud aplikace není sama na displeji.
+    @State private var cameraBlocked = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var list: ScanListScreen.Purpose?
     /// „Hotovo“ v seznamu ke kontrole: skener se zavře, až se zavře seznam.
     @State private var finishAfterList = false
@@ -73,7 +76,8 @@ struct ScanScreen: View {
                 onTorchUnavailable: {
                     torch = false
                     scan.showHint("Svítilna teď nejde zapnout")
-                }
+                },
+                onBlocked: { cameraBlocked = $0 }
             )
             .accessibilityHidden(true)
             LinearGradient(
@@ -127,7 +131,7 @@ struct ScanScreen: View {
 
     private var frame: some View {
         ScanFrame()
-            .frame(maxWidth: 270, maxHeight: 376)
+            .frame(maxWidth: sizeClass == .regular ? 400 : 270, maxHeight: sizeClass == .regular ? 557 : 376)
             .overlay(alignment: .bottom) {
                 if scan.isIdentifying {
                     ProgressView().tint(Color.kartickyAccentFill).padding(.bottom, 16)
@@ -152,6 +156,11 @@ struct ScanScreen: View {
         VStack(spacing: 8) {
             if scan.cameraDenied {
                 message("Povol Kartičkám fotoaparát v Nastavení → Soukromí → Fotoaparát.")
+            }
+            if cameraBlocked {
+                message(String(
+                    localized: "Kamera teď nejde. Otevři Kartičky přes celý displej a zavři ostatní aplikace, které ji používají."
+                ))
             }
             if let photos {
                 HStack(spacing: 8) {
@@ -214,6 +223,7 @@ struct ScanScreen: View {
             RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .fill(Color(hex: 0x101217, opacity: 0.92))
         }
+        .frame(maxWidth: 620)
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
     }

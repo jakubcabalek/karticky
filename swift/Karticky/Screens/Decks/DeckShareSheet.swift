@@ -29,13 +29,20 @@ struct DeckShareSheet: View {
                 }
                 .padding()
             }
-            .safeAreaInset(edge: .bottom) { buttons.padding() }
+            .safeAreaInset(edge: .bottom) {
+                buttons.padding().background {
+                    // List na iPadu je nízký a obrázek zajíždí pod tlačítka, tak pod nimi nesmí prosvítat.
+                    if UIDevice.current.userInterfaceIdiom == .pad { Rectangle().fill(.bar).ignoresSafeArea() }
+                }
+            }
             .kartickyScreenBackground()
             .kartickyNavigationTitle("Sdílet balíček")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Hotovo") { dismiss() } }
             }
         }
+        // iPad: vyšší list, ať je z obrázku vidět víc. Telefonu se to netýká.
+        .presentationSizing(.page)
         .task { image = await render() }
     }
 

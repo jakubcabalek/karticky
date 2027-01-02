@@ -14,12 +14,15 @@ struct CardCamera: UIViewRepresentable {
     var onFrame: @MainActor (CameraFrame) -> Void
     var onDenied: @MainActor () -> Void
     var onTorchUnavailable: @MainActor () -> Void = {}
+    /// iPad: systém kameru vypnul, protože je na displeji víc aplikací (`true`), nebo ji vrátil.
+    var onBlocked: @MainActor (Bool) -> Void = { _ in }
 
     func makeUIView(context: Context) -> CardCameraView {
         let view = CardCameraView()
         view.onFrame = onFrame
         view.onDenied = onDenied
         view.onTorchUnavailable = onTorchUnavailable
+        view.onBlocked = onBlocked
         return view
     }
 
@@ -42,6 +45,9 @@ final class CardCameraView: UIView {
     private let previewLayer = AVCaptureVideoPreviewLayer()
     private let reader = CameraReader()
     private var isActive = false
+    /// Natočení obrazu kamery. Telefon je vždy na výšku, iPad se otáčí.
+    private var rotation: CGFloat = 90
+    var onBlocked: (@MainActor (Bool) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -53,6 +59,10 @@ final class CardCameraView: UIView {
         reader.onFrame = { [weak self] frame in
             Task { @MainActor in self?.onFrame?(frame) }
         }
+        reader.onConfigured = { [weak self] in
+            Task { @MainActor in self?.updateRotation(force: true) }
+        }
+        observeSession()
         let reader = reader
         Task.detached(priority: .userInitiated) { reader.setIndex(await ArtIndexStore.shared.load()) }
     }
@@ -63,6 +73,57 @@ final class CardCameraView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         previewLayer.frame = bounds
+        updateRotation()
+    }
+
+    private func observeSession() {
+        let center = NotificationCenter.default
+        center.addObserver(
+            self, selector: #selector(deviceTurned), name: UIDevice.orientationDidChangeNotification, object: nil
+        )
+        center.addObserver(
+            self, selector: #selector(interrupted), name: AVCaptureSession.wasInterruptedNotification, object: reader.session
+        )
+        center.addObserver(
+            self, selector: #selector(interruptionEnded), name: AVCaptureSession.interruptionEndedNotification, object: reader.session
+        )
+    }
+
+    /// Otočení o 180° nezmění velikost, `layoutSubviews` se proto nezavolá. Rozhraní se otáčí o chvíli později.
+    @objc private func deviceTurned() {
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            self?.updateRotation()
+        }
+    }
+
+    // Oznámení kamery nechodí na hlavním vlákně.
+    @objc private nonisolated func interrupted(_ notification: Notification) {
+        let reason = notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int
+        guard reason == AVCaptureSession.InterruptionReason.videoDeviceNotAvailableWithMultipleForegroundApps.rawValue else { return }
+        Task { @MainActor [weak self] in self?.onBlocked?(true) }
+    }
+
+    @objc private nonisolated func interruptionEnded(_ notification: Notification) {
+        Task { @MainActor [weak self] in self?.onBlocked?(false) }
+    }
+
+    /// Na iPadu natočí náhled i čtené snímky podle rozhraní, ať karta stojí tak, jak ji člověk vidí.
+    private func updateRotation(force: Bool = false) {
+        guard traitCollection.userInterfaceIdiom == .pad,
+              let orientation = window?.windowScene?.effectiveGeometry.interfaceOrientation else { return }
+        let angle: CGFloat = switch orientation {
+        case .landscapeRight: 0
+        case .landscapeLeft: 180
+        case .portraitUpsideDown: 270
+        default: 90
+        }
+        guard force || angle != rotation else { return }
+        rotation = angle
+        if let connection = previewLayer.connection, connection.isVideoRotationAngleSupported(angle) {
+            connection.videoRotationAngle = angle
+        }
+        reader.setRotation(angle)
     }
 
     func setActive(_ active: Bool) {
@@ -118,6 +179,10 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
     private var configured = false
     private var lastFrame = Date.distantPast
     private var device: AVCaptureDevice?
+    /// Natočení čtených snímků (90 = na výšku); mění se jen na iPadu.
+    private var rotation: CGFloat = 90
+    /// Kamera je připojená k náhledu, jde nastavit jeho natočení.
+    var onConfigured: (@Sendable () -> Void)?
     /// Index ilustrací; než se načte (nebo když není), čte se jen text.
     private var index: ArtIndex?
 
@@ -149,6 +214,21 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
             guard on != self.wantsTorch else { return }
             self.wantsTorch = on
             self.applyTorch()
+        }
+    }
+
+    func setRotation(_ angle: CGFloat) {
+        sessionQueue.async {
+            self.rotation = angle
+            self.applyRotation()
+        }
+    }
+
+    /// Snímky stojí jako na displeji, karta v nich tedy taky.
+    private func applyRotation() {
+        for output in session.outputs {
+            guard let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(rotation) else { continue }
+            connection.videoRotationAngle = rotation
         }
     }
 
@@ -204,11 +284,11 @@ private final class CameraReader: NSObject, AVCaptureVideoDataOutputSampleBuffer
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
         output.setSampleBufferDelegate(self, queue: queue)
         if session.canAddOutput(output) { session.addOutput(output) }
-        if let connection = output.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
-            // Snímky na výšku, karta stojí jako na displeji.
-            connection.videoRotationAngle = 90
-        }
+        applyRotation()
+        // iPad: kamera běží i vedle jiné aplikace, kde to systém dovolí.
+        if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true }
         session.commitConfiguration()
+        onConfigured?()
     }
 
     /// Přiblížení, při kterém karta vyplní rámeček na nejkratší vzdálenost, na kterou objektiv zaostří.

@@ -4,6 +4,7 @@ import SwiftUI
 /// Záložky aplikace. Systémová lišta je skrytá a místo ní je vlastní: skleněná kapsle
 /// se čtyřmi záložkami a vedle ní kulaté tlačítko Skenovat v barvě jiskry
 /// (docs/swiftui-design.md, „Navigace“).
+/// Na iPadu je místo ní postranní lišta (`AppSideRail`), ať výška displeje patří obsahu.
 /// Wishlist je seznam „Chci“ ve Sbírce. Hra je rozcestník (`GameHubScreen`): počítadlo životů,
 /// kostky, pravidla, statistiky a draft; erb s nastavením je na všech čtyřech záložkách.
 enum AppTab: String, CaseIterable, Hashable {
@@ -40,6 +41,10 @@ struct RootView: View {
     @State private var notice: AppNotice?
     /// Kolikrát uživatel ťukl na záložku, na které už byl (`tabReselected`).
     @State private var reselected: [AppTab: Int] = [:]
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    /// iPad přes celý displej nebo v širokém okně; v úzkém okně má aplikace lištu jako telefon.
+    private var usesRail: Bool { sizeClass == .regular }
 
     init(tab: AppTab = .collection, scanning: Bool = false) {
         _tab = State(initialValue: tab)
@@ -47,38 +52,13 @@ struct RootView: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            Tab(AppTab.collection.title, systemImage: AppTab.collection.systemImage, value: AppTab.collection) {
-                CollectionScreen(openPath: $collectionToOpen).inTab(.collection, reselected)
+        HStack(spacing: 0) {
+            if usesRail {
+                AppSideRail(selection: selection) { scanning = true }
+                    .ignoresSafeArea(.keyboard)
             }
-            Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
-                DecksScreen(openDeck: $deckToOpen).inTab(.decks, reselected)
-            }
-            Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
-                GameHubScreen().inTab(.game, reselected)
-            }
-            Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
-                SearchScreen().inTab(.search, reselected)
-            }
-        }
-        // Lišta leží přes obsah. `safeAreaInset` na TabView se do záložek nepropíše (každá má
-        // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
-        // si proto drží každá záložka sama (`appTabBarClearance`).
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 0) {
-                if let notice {
-                    NoticeBar(notice: notice) { show(nil) }
-                        .id(notice.id)
-                        .padding(.bottom, 6)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
-                if !keyboardVisible {
-                    AppTabBar(selection: selection) { scanning = true }
-                        .ignoresSafeArea(.keyboard, edges: .bottom)
-                        .transition(.opacity)
-                }
-            }
+            // Lišta je vedle záložek, ne kolem nich: změna šířky okna tak nezahodí rozdělanou práci.
+            tabs
         }
         .task(id: notice?.id) {
             guard let notice else { return }
@@ -94,6 +74,43 @@ struct RootView: View {
             ScanScreen().environment(\.appLinks, links)
         }
         .sensoryFeedback(.selection, trigger: tab)
+    }
+
+    private var tabs: some View {
+        TabView(selection: $tab) {
+            Tab(AppTab.collection.title, systemImage: AppTab.collection.systemImage, value: AppTab.collection) {
+                CollectionScreen(openPath: $collectionToOpen).inTab(.collection, reselected, bottomBar: !usesRail)
+            }
+            Tab(AppTab.decks.title, systemImage: AppTab.decks.systemImage, value: AppTab.decks) {
+                DecksScreen(openDeck: $deckToOpen).inTab(.decks, reselected, bottomBar: !usesRail)
+            }
+            Tab(AppTab.game.title, systemImage: AppTab.game.systemImage, value: AppTab.game) {
+                GameHubScreen().inTab(.game, reselected, bottomBar: !usesRail)
+            }
+            Tab(AppTab.search.title, systemImage: AppTab.search.systemImage, value: AppTab.search) {
+                SearchScreen().inTab(.search, reselected, bottomBar: !usesRail)
+            }
+        }
+        // Lišta leží přes obsah. `safeAreaInset` na TabView se do záložek nepropíše (každá má
+        // vlastní UIKit kontejner), takže poslední řádky seznamů zůstávaly pod lištou; místo pro ni
+        // si proto drží každá záložka sama (`appTabBarClearance`).
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                if let notice {
+                    NoticeBar(notice: notice) { show(nil) }
+                        .id(notice.id)
+                        .frame(maxWidth: 560)
+                        .padding(.bottom, usesRail ? 16 : 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                // Při psaní se lišta schová: nad klávesnicí by zakrývala výsledky hledání.
+                if !keyboardVisible && !usesRail {
+                    AppTabBar(selection: selection) { scanning = true }
+                        .ignoresSafeArea(.keyboard, edges: .bottom)
+                        .transition(.opacity)
+                }
+            }
+        }
     }
 
     /// Ťuknutí na vybranou záložku ji vrátí na začátek (jako systémová lišta).
@@ -130,9 +147,9 @@ struct RootView: View {
 
 private extension View {
     /// Společné nastavení obrazovky v záložce: bez systémové lišty, s místem pro naši.
-    func inTab(_ tab: AppTab, _ reselected: [AppTab: Int]) -> some View {
+    func inTab(_ tab: AppTab, _ reselected: [AppTab: Int], bottomBar: Bool) -> some View {
         toolbar(.hidden, for: .tabBar)
-            .appTabBarClearance()
+            .appTabBarClearance(bottomBar ? AppTabBar.height : 0)
             .environment(\.tabReselected, reselected[tab] ?? 0)
     }
 }
@@ -141,8 +158,8 @@ extension View {
     /// Místo pro spodní lištu: obsah záložky (i obrazovky otevřené v ní) se dá doscrollovat nad lištu.
     /// `safeAreaInset` by se do ScrollView pod NavigationStackem nedostal (ověřeno v simulátoru:
     /// spodní inset zůstal 34 pt, jen home indicator); okraj obsahu přes prostředí ano.
-    func appTabBarClearance() -> some View {
-        contentMargins(.bottom, AppTabBar.height, for: .scrollContent)
+    func appTabBarClearance(_ height: CGFloat = AppTabBar.height) -> some View {
+        contentMargins(.bottom, height, for: .scrollContent)
     }
 }
 
@@ -222,6 +239,69 @@ struct AppTabBar: View {
         .accessibilityShowsLargeContentViewer {
             Label(item.title, systemImage: item.systemImage)
         }
+        .accessibilityLabel(Text(item.title))
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+    }
+}
+
+/// Postranní lišta na iPadu: záložky nahoře pod sebou, Skenovat dole u palce.
+/// S klávesnicí přepíná ⌘1 až ⌘4.
+struct AppSideRail: View {
+    @Binding var selection: AppTab
+    let scan: () -> Void
+
+    static let width: CGFloat = 92
+
+    var body: some View {
+        VStack(spacing: 8) {
+            ForEach(Array(AppTab.allCases.enumerated()), id: \.element) { index, item in
+                tabButton(item).keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+            }
+            Spacer(minLength: 12)
+            Button(action: scan) {
+                VStack(spacing: 8) {
+                    ScanGem(size: 62)
+                    Text("Skenovat").font(.caption2.weight(.semibold)).foregroundStyle(Color.kartickyHeading)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityShowsLargeContentViewer { Label("Skenovat", systemImage: "viewfinder") }
+            .accessibilityLabel("Skenovat kartu")
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 16)
+        .frame(width: Self.width)
+        .frame(maxHeight: .infinity)
+        .background {
+            Color.kartickySurface
+                .overlay(alignment: .trailing) { Color.kartickyHairline.frame(width: 1) }
+                .ignoresSafeArea()
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+
+    private func tabButton(_ item: AppTab) -> some View {
+        let selected = item == selection
+        return Button { selection = item } label: {
+            VStack(spacing: 4) {
+                Image(systemName: item.systemImage)
+                    .symbolVariant(selected ? .fill : .none)
+                    .font(.system(size: 21, weight: .medium))
+                    .frame(height: 26)
+                Text(item.title).font(.caption2.weight(.semibold))
+            }
+            .foregroundStyle(selected ? Color.kartickyHeading : Color.kartickyMuted)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background {
+                if selected { RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.kartickySurfaceRaised) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityShowsLargeContentViewer { Label(item.title, systemImage: item.systemImage) }
         .accessibilityLabel(Text(item.title))
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
     }

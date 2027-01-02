@@ -39,9 +39,11 @@ public struct KartickyBackground: View {
 }
 
 public extension View {
-    /// Pozadí obrazovky s aurou; seznamy ztratí své systémové šedé pozadí.
-    func kartickyScreenBackground() -> some View {
+    /// Pozadí obrazovky s aurou; seznamy ztratí své systémové šedé pozadí. Na iPadu drží obsah
+    /// uprostřed v čitelné šířce (`ScreenWidth`), pozadí jde až do krajů.
+    func kartickyScreenBackground(width: ScreenWidth = .readable) -> some View {
         scrollContentBackground(.hidden)
+            .modifier(ScreenWidthModifier(width: width))
             .background { KartickyBackground() }
     }
 }

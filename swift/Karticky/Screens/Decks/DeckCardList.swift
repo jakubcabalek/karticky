@@ -12,6 +12,7 @@ struct DeckCardList: View {
     let paste: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         if deck.commander.isEmpty && deck.main.isEmpty && deck.sideboard.isEmpty {
@@ -93,8 +94,8 @@ struct DeckCardList: View {
         DeckCardActions(open: { open(entry, board) }, menu: { menu(entry, board: board) })
     }
 
-    /// Dva velké obrázky vedle sebe, při velkém písmu jeden.
-    private var gridColumns: Int { typeSize.isAccessibilitySize ? 1 : 2 }
+    /// Dva velké obrázky vedle sebe, při velkém písmu jeden; na iPadu dvakrát tolik.
+    private var gridColumns: Int { (typeSize.isAccessibilitySize ? 1 : 2) * (sizeClass == .regular ? 2 : 1) }
 
     /// Fyzický balíček máš celý doma, nic v něm nechybí.
     private func owned(_ entry: CardEntry) -> Int {

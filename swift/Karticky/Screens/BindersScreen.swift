@@ -59,12 +59,13 @@ struct BinderDetailScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var renaming = false
     @State private var newName = ""
     @State private var binding: CardEntry?
 
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : 3)
+        cardGridColumns(largeText: typeSize.isAccessibilitySize, sizeClass: sizeClass)
     }
 
     var body: some View {
@@ -84,7 +85,7 @@ struct BinderDetailScreen: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 24)
         }
-        .kartickyScreenBackground()
+        .kartickyScreenBackground(width: .wide)
         .overlay {
             if cards.isEmpty {
                 ContentUnavailableView("Šanon je prázdný", systemImage: "books.vertical")
